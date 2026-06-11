@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "バースタイル",
+    "comment": "ステータスバーの視覚スタイル (pills | bar | bar-curved)",
+    "label_pills": "ピル型",
+    "label_bar":   "フルバー",
+    "label_curved":"カーブバー"
+  },
+  "autohide": {
+    "title": "自動非表示",
+    "comment": "マウスを画面端に移動したときにバーを表示/非表示にします"
+  },
+  "position": {
+    "title": "バーの位置",
+    "comment": "ステータスバーの垂直方向の位置 (top | bottom)",
+    "label_top":    "上部",
+    "label_bottom": "下部"
+  },
+  "header_appearance": "外観",
+  "bg_color_mode": "背景色",
+  "bg_color_mode_comment": "テーマのサーフェスカラー、純黒、または純白を使用します。",
+  "bg_mode_surface": "テーマのサーフェス",
+  "bg_mode_black": "黒",
+  "bg_mode_white": "白",
+  "bg_mode_gray": "グレー",
+  "bg_opacity": "背景の透明度",
+  "applet_opacity": "アプレットの透明度",
+  "bar_height": "バーの高さ",
+  "bar_height_comment": "ステータスバーの高さ（ピクセル、5–50）。",
+  "privacy_dot": {
+    "title": "プライバシードット",
+    "comment": "ステータスバーが非表示または覆われているときにプライバシーインジケータドットを表示する"
+  },
+  "config_header": "ステータスバー — 永続構成"
+}

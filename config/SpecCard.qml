@@ -1,0 +1,99 @@
+// SpecCard.qml — card reusable para mostrar specs en pares label/value.
+//
+// Usado por AboutThisPC. Estética: Nested Card L1 de kitchen-sink.
+
+import "."
+import ".."
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+
+Rectangle {
+    id: card
+
+    property string title: ""
+    property string icon: "settings.svg"
+    property var rows: []  // [{ label, value }]
+
+    Layout.fillWidth: true
+    implicitHeight: col.implicitHeight + 20
+    radius: 12
+    color: Qt.hsva(Theme.surface.hsvHue,
+                   Math.min(1, Theme.surface.hsvSaturation),
+                   Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+    border.width: 1
+
+    ColumnLayout {
+        id: col
+        anchors { left: parent.left; right: parent.right; top: parent.top; margins: 10 }
+        spacing: 8
+
+        // Header
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Image {
+                width: 14; height: 14
+                source: Theme.iconsPath + card.icon
+                sourceSize: Qt.size(14,14)
+                layer.enabled: true
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+            }
+            Text {
+                Layout.fillWidth: true
+                text: card.title
+                color: Theme.text
+                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+            }
+        }
+
+        // Filas label/value (Card L2 nested)
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: rowsCol.implicitHeight + 16
+            radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.09), 1)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+            border.width: 1
+
+            ColumnLayout {
+                id: rowsCol
+                anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                spacing: 6
+
+                Repeater {
+                    model: card.rows
+                    delegate: RowLayout {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        spacing: 12
+
+                        Text {
+                            Layout.preferredWidth: 180
+                            text: modelData.label || ""
+                            color: Theme.muted
+                            elide: Text.ElideRight
+                            font { pixelSize: 12; family: Theme.fontFamily }
+                        }
+                        TextEdit {
+                            Layout.fillWidth: true
+                            text: modelData.value || "—"
+                            color: Theme.text
+                            readOnly: true
+                            selectByMouse: true
+                            wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                            selectedTextColor: Theme.surface
+                            font { pixelSize: 12; family: "Monospace" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,20 @@
+{
+  "capslock_on":  "Caps Lock: ATIVO",
+  "capslock_off": "Caps Lock: INATIVO",
+  "urgency_critical": "crítica",
+  "urgency_low":      "baixa",
+  "kblayout": {
+    "spanish":      "Espanhol",
+    "english_us":   "Inglês (US)",
+    "english_uk":   "Inglês (UK)",
+    "french":       "Francês",
+    "german":       "Alemão",
+    "italian":      "Italiano",
+    "portuguese":   "Português",
+    "russian":      "Russo",
+    "japanese":     "Japonês",
+    "chinese":      "Chinês",
+    "korean":       "Coreano",
+    "arabic":       "Árabe"
+  }
+}

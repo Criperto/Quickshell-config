@@ -1,0 +1,202 @@
+// OverviewState.qml — singleton del overview de workspaces.
+//
+// Lee ~/.config/quickshell/config/overview.conf vía ConfigIO.parseIni.
+// Schema declarativo abajo es la fuente única de tipos/defaults/comentarios
+// (consumido por ConfigRegistry para la Config App).
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".."
+
+Singleton {
+    id: root
+
+    // ── Estado runtime ───────────────────────────────────────────────────
+    property bool visible: false
+    property bool exclusiveFocus: true
+    property string searchQuery: ""
+
+    // Tooltip global (renderizado en PanelWindow, fuera del Flickable)
+    property string tooltipText: ""
+    property real tooltipX: 0
+    property real tooltipY: 0
+    readonly property bool tooltipVisible: tooltipText !== ""
+
+    function showTooltip(text, x, y) {
+        _tooltipHideTimer.stop()
+        tooltipText = text
+        tooltipX = x
+        tooltipY = y
+    }
+    function hideTooltip() { _tooltipHideTimer.restart() }
+    function updateTooltipPos(x, y) { tooltipX = x; tooltipY = y }
+
+    Timer {
+        id: _tooltipHideTimer
+        interval: 120
+        repeat: false
+        onTriggered: root.tooltipText = ""
+    }
+
+    // ── Schema declarativo (config persistente) ──────────────────────────
+    readonly property var schema: [
+        { key: "gridCols",     type: "int",  min: 1, max: 10, default: 5,
+          label: I18n.t("overview.grid_cols"),
+          comment: I18n.t("overview.grid_cols_comment") },
+        { key: "blurStrength", type: "real", min: 0, max: 1, step: 0.05, default: 0.45,
+          label: I18n.t("overview.blur_strength"),
+          comment: I18n.t("overview.blur_strength_comment") },
+        { key: "dragFollowsWindowByDefault", type: "bool", default: true,
+          label: I18n.t("overview.drag_follows"),
+          comment: I18n.t("overview.drag_follows_comment") },
+        { key: "resizeEnabled", type: "bool", default: false,
+          label: I18n.t("overview.resize_enabled"),
+          comment: I18n.t("overview.resize_enabled_comment") },
+        { key: "tabCycleOrder", type: "enum", values: ["xy","yx","mru"], default: "yx",
+          label: I18n.t("overview.tab_order"),
+          comment: I18n.t("overview.tab_order_comment") },
+        { key: "tabCycleReverse", type: "bool", default: false,
+          label: I18n.t("overview.tab_reverse"),
+          comment: I18n.t("overview.tab_reverse_comment") },
+        { key: "searchAutoFocusInTabCycle", type: "bool", default: false,
+          label: I18n.t("overview.search_autofocus"),
+          comment: I18n.t("overview.search_autofocus_comment") },
+        { key: "tabCycleRestoreCursor", type: "bool", default: false,
+          label: I18n.t("overview.restore_cursor"),
+          comment: I18n.t("overview.restore_cursor_comment") },
+    ]
+
+    // ── Properties tunables (consumers bindean acá) ──────────────────────
+    property int gridCols: 5
+    property real blurStrength: 0.45
+    property bool dragFollowsWindowByDefault: true
+    property bool resizeEnabled: false
+    property string tabCycleOrder: "xy"
+    property bool tabCycleReverse: false
+    property bool searchAutoFocusInTabCycle: false
+    property bool tabCycleRestoreCursor: false
+
+    // ── Cache hyprctl (runtime) ──────────────────────────────────────────
+    property var clientsByAddr: ({})
+
+    // ── Cache hyprctl workspacerules (lee config Lua/conf via hyprctl) ────
+    property var workspaceMonitors: ({})
+    property int workspaceCount: 10 // Dinámico desde hyprctl workspacerules
+
+    ConfigBinder { target: root; configName: "overview" }
+
+    function open()   { root.visible = true; root.exclusiveFocus = true; clientsRefresh.running = true }
+    function close()  {
+        root.visible = false
+        root.searchQuery = ""
+    }
+    function toggle() { if (root.visible) close(); else open() }
+
+    // Match tokenizado: AND de tokens (split por whitespace) sobre el haystack.
+    // Tokens en cualquier orden — "fox moz" matchea "Mozilla Firefox".
+    function matchTokens(haystack, query) {
+        var q = (query || "").toLowerCase().trim()
+        if (q.length === 0) return true
+        var hay = (haystack || "").toLowerCase()
+        var tokens = q.split(/\s+/).filter(function(t) { return t.length > 0 })
+        for (var i = 0; i < tokens.length; i++) {
+            if (hay.indexOf(tokens[i]) === -1) return false
+        }
+        return true
+    }
+
+    // ConfigBinder handles config file loading/saving/watching
+
+    // Lee reglas vía hyprctl — agnóstico al formato (lua/conf) de Hyprland.
+    Process {
+        id: wsRulesRefresh
+        command: ["hyprctl", "workspacerules", "-j"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: root._parseHyprWorkspaces(text)
+        }
+    }
+
+    // Reload cuando cambie el archivo de config (lua o conf), o al iniciar.
+    FileView {
+        id: hyprWorkspacesLuaFile
+        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/workspaces.lua"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: { reload(); wsRulesRefresh.running = true }
+    }
+    FileView {
+        id: hyprWorkspacesConfFile
+        path: (Quickshell.env("HOME") ?? "") + "/.config/hypr/workspaces.conf"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: { reload(); wsRulesRefresh.running = true }
+    }
+
+    Component.onCompleted: wsRulesRefresh.running = true
+
+    function _parseHyprWorkspaces(src) {
+        var map = ({})
+        var maxWs = 0
+        try {
+            var arr = JSON.parse(src || "[]")
+            for (var i = 0; i < arr.length; i++) {
+                var r = arr[i]
+                var wsId = parseInt(r.workspaceString, 10)
+                if (isNaN(wsId)) continue
+                var monName = (r.monitor || "").trim()
+                if (monName === "") continue
+                map[wsId] = monName
+                if (wsId > maxWs) maxWs = wsId
+            }
+        } catch (e) {
+            console.warn("[Overview] workspacerules parse error:", e)
+            return
+        }
+        root.workspaceMonitors = map
+        if (maxWs > 0) root.workspaceCount = maxWs
+    }
+
+    function getWorkspacesForMonitor(monName) {
+        var res = []
+        for (var wsId in root.workspaceMonitors) {
+            if (root.workspaceMonitors[wsId] === monName) {
+                res.push(parseInt(wsId, 10))
+            }
+        }
+        return res.sort(function(a,b){return a-b})
+    }
+
+    // ── Refresh hyprctl clients ──────────────────────────────────────────
+    Process {
+        id: clientsRefresh
+        command: ["hyprctl", "clients", "-j"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var arr = JSON.parse(text)
+                    var map = ({})
+                    for (var i = 0; i < arr.length; i++) {
+                        var c = arr[i]
+                        var a = c.address
+                        if (a && !a.startsWith("0x")) a = "0x" + a
+                        map[a] = c
+                    }
+                    root.clientsByAddr = map
+                } catch (e) {
+                    console.warn("[Overview] hyprctl parse error:", e)
+                }
+            }
+        }
+    }
+
+    Timer {
+        interval: 500
+        repeat: true
+        running: root.visible
+        onTriggered: clientsRefresh.running = true
+    }
+}

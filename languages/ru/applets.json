@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "Камера",
+    "microphone": "Микрофон",
+    "title": "Используется сейчас",
+    "screen_share": "Демонстрация экрана",
+    "ssh_access": "SSH-доступ",
+    "no_activity": "Активность не обнаружена"
+  },
+  "recording": {
+    "start": "Начать запись",
+    "stop":  "Стоп",
+    "paused": "ПАУЗА",
+    "recording_label": "ЗАП",
+    "ready_to_record": "Готово к записи"
+  },
+  "bluetooth": {
+    "no_adapter":   "Адаптер Bluetooth не найден.",
+    "turn_on_hint": "Включите Bluetooth, чтобы увидеть\nсохранённые устройства.",
+    "title": "Bluetooth",
+    "state_unavailable": "· недоступно",
+    "state_on": "· вкл",
+    "state_off": "· выкл",
+    "devices_saved": "Сохранённые устройства",
+    "no_saved_devices": "Нет сохранённых устройств.",
+    "battery_suffix": "%",
+    "manage": "Управление Bluetooth",
+    "error_toggle": "Не удалось изменить состояние Bluetooth.",
+    "error_connect": "Не удалось подключиться к устройству.",
+    "error_disconnect": "Не удалось отключить устройство."
+  },
+  "tray": {
+    "title":   "Системный трей",
+    "submenu": "Подменю",
+    "menu":    "Меню"
+  },
+  "notifications": {
+    "title": "Уведомления",
+    "dnd": "Не беспокоить",
+    "empty": "Нет уведомлений",
+    "urgent": "срочно",
+    "dnd_disabled_title": "«Не беспокоить» отключён",
+    "dnd_disabled_body_singular": "Пока был включён режим «Не беспокоить», пришло 1 уведомление.",
+    "dnd_disabled_body_plural": "Пока был включён режим «Не беспокоить», пришло уведомлений: %1."
+  },
+  "volume": {
+    "manage": "Управление громкостью"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "Адаптер Wi-Fi недоступен",
+    "disabled": "Wi-Fi отключён",
+    "scanning": "Поиск сетей…",
+    "no_networks": "Сети не найдены",
+    "connected_no_internet": "Подключено, без интернета",
+    "manage": "Управление Wi-Fi"
+  },
+  "calendar": {
+    "today_label": "СЕГОДНЯ:",
+    "date_copied": "Дата скопирована",
+    "time_copied": "Время скопировано"
+  },
+  "battery": {
+    "charging_at": "Зарядка на",
+    "charging": "Зарядка",
+    "full": "Полный",
+    "discharging": "Разрядка",
+    "to_full": "до полного",
+    "remaining": "осталось"
+  },
+  "screenshot": {
+    "app_name": "Система",
+    "saved_title": "Снимок экрана сохранён",
+    "saved_body": "Снимок экрана сохранён в ~/Pictures/Screenshots",
+    "area_title": "Снимок области сохранён",
+    "area_body": "Выделение сохранено в ~/Pictures/Screenshots",
+    "cancelled": "Снимок экрана отменён",
+    "error": "Ошибка снимка экрана"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "Файл получен",
+    "received_body_prefix": "Получено:"
+  }
+}

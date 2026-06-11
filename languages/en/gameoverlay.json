@@ -1,0 +1,70 @@
+{
+  "common": {
+    "adjust_hint": "↵ adjust with ←→"
+  },
+  "audio": {
+    "title": "Audio",
+    "speakers_label": "SPEAKERS",
+    "mic_label": "MICROPHONE",
+    "apps_label": "APPLICATIONS"
+  },
+  "multimedia": {
+    "title": "Multimedia",
+    "no_player": "No active player"
+  },
+  "lyrics": {
+    "disabled": "Lyrics disabled",
+    "loading": "Searching lyrics…",
+    "notfound": "No lyrics available",
+    "header": "Lyrics"
+  },
+  "power": {
+    "menu_label": "Power",
+    "title": "Energy Mode",
+    "current": "Current: %1",
+    "powersave": "Power saver",
+    "schedutil": "Standard",
+    "performance": "Performance",
+    "charging": "Charging",
+    "charging_at": "Charging at %1W",
+    "full": "Full",
+    "discharging": "Discharging",
+    "time_hm": "%1 h %2 min",
+    "time_h": "%1 h",
+    "time_m": "%1 min",
+    "charging_time": "%1 · %2 to full",
+    "discharging_time": "%1 · %2 remaining",
+    "tdp_title": "Power Limit",
+    "tdp_status": "STAPM %1W · Slow %2W · Fast %3W",
+    "tdp_preset_eco": "Eco",
+    "tdp_preset_balanced": "Balanced",
+    "tdp_preset_turbo": "Turbo",
+    "tdp_custom": "Custom",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ apply",
+    "other_devices": "Other devices",
+    "no_bt_devices": "No connected devices with battery",
+    "battery_status": "Battery: %1%",
+    "disconnect": "Disconnect"
+  },
+  "recording": {
+    "menu_label": "Recording",
+    "title": "Screen Recording",
+    "paused": "PAUSED",
+    "rec": "REC",
+    "ready": "Ready",
+    "stop_prefix": "Stop",
+    "start": "Start recording",
+    "recent": "Recent recordings",
+    "none_in_prefix": "No recordings in"
+  },
+  "stats": {
+    "menu_label": "Statistics",
+    "title": "Usage Statistics",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "NET"
+  }
+}

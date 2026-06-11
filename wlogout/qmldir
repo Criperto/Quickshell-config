@@ -1,0 +1,4 @@
+singleton Theme 1.0 Theme.qml
+singleton I18n  1.0 I18n.qml
+WLogout 1.0 WLogout.qml
+LogoutButton 1.0 LogoutButton.qml

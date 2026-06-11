@@ -1,0 +1,70 @@
+{
+  "common": {
+    "adjust_hint": "↵ 用左右键调整"
+  },
+  "audio": {
+    "title": "音频",
+    "speakers_label": "扬声器",
+    "mic_label": "麦克风",
+    "apps_label": "应用"
+  },
+  "multimedia": {
+    "title": "多媒体",
+    "no_player": "无活动播放器"
+  },
+  "lyrics": {
+    "disabled": "歌词已禁用",
+    "loading": "正在搜索歌词…",
+    "notfound": "未找到歌词",
+    "header": "歌词"
+  },
+  "power": {
+    "menu_label": "电源",
+    "title": "性能模式",
+    "current": "当前: %1",
+    "powersave": "省电",
+    "schedutil": "标准",
+    "performance": "高性能",
+    "charging": "正在充电",
+    "charging_at": "正在以 %1W 充电",
+    "full": "已充满",
+    "discharging": "正在放电",
+    "time_hm": "%1 小时 %2 分钟",
+    "time_h": "%1 小时",
+    "time_m": "%1 分钟",
+    "charging_time": "%1 · 距离充满还剩 %2",
+    "discharging_time": "%1 · 剩余时间 %2",
+    "tdp_title": "功耗限制",
+    "tdp_status": "STAPM %1W · 慢速 %2W · 快速 %3W",
+    "tdp_preset_eco": "节能",
+    "tdp_preset_balanced": "平衡",
+    "tdp_preset_turbo": "极速",
+    "tdp_custom": "自定义",
+    "tdp_slider_hint_active": "←→ 调节功耗 ±1W · ↵ 应用",
+    "other_devices": "其他设备",
+    "no_bt_devices": "无已连接的有电蓝牙设备",
+    "battery_status": "电量: %1%",
+    "disconnect": "断开连接"
+  },
+  "recording": {
+    "menu_label": "录屏",
+    "title": "屏幕录制",
+    "paused": "已暂停",
+    "rec": "录制中",
+    "ready": "准备就绪",
+    "stop_prefix": "停止",
+    "start": "开始录屏",
+    "recent": "最近录制",
+    "none_in_prefix": "无录制内容于"
+  },
+  "stats": {
+    "menu_label": "系统状态",
+    "title": "资源使用率",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "SWAP",
+    "net": "网络"
+  }
+}

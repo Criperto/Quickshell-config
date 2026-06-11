@@ -1,0 +1,9 @@
+{
+  "capslock_on": "⇪ Feststelltaste aktiviert",
+  "power": {
+    "logout":   "Abmelden",
+    "suspend":  "Bereitschaft",
+    "reboot":   "Neu starten",
+    "shutdown": "Herunterfahren"
+  }
+}

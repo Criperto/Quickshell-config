@@ -1,0 +1,70 @@
+{
+  "common": {
+    "adjust_hint": "↵ 左右キーで調整"
+  },
+  "audio": {
+    "title": "オーディオ",
+    "speakers_label": "スピーカー",
+    "mic_label": "マイク",
+    "apps_label": "アプリケーション"
+  },
+  "multimedia": {
+    "title": "マルチメディア",
+    "no_player": "アクティブなプレイヤーはありません"
+  },
+  "lyrics": {
+    "disabled": "歌詞は無効です",
+    "loading": "歌詞を検索中…",
+    "notfound": "歌詞が見つかりません",
+    "header": "歌詞"
+  },
+  "power": {
+    "menu_label": "電源",
+    "title": "電源モード",
+    "current": "現在: %1",
+    "powersave": "省電力",
+    "schedutil": "標準",
+    "performance": "パフォーマンス",
+    "charging": "充電中",
+    "charging_at": "%1W で充電中",
+    "full": "満充電",
+    "discharging": "放電中",
+    "time_hm": "%1 時間 %2 分",
+    "time_h": "%1 時間",
+    "time_m": "%1 分",
+    "charging_time": "%1 · 満充電まで %2",
+    "discharging_time": "%1 · 残り %2",
+    "tdp_title": "電力制限",
+    "tdp_status": "STAPM %1W · Slow %2W · Fast %3W",
+    "tdp_preset_eco": "エコ",
+    "tdp_preset_balanced": "バランス",
+    "tdp_preset_turbo": "ターボ",
+    "tdp_custom": "カスタム",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ 適用",
+    "other_devices": "他のデバイス",
+    "no_bt_devices": "バッテリーを搭載した接続デバイスはありません",
+    "battery_status": "バッテリー: %1%",
+    "disconnect": "切断"
+  },
+  "recording": {
+    "menu_label": "録画",
+    "title": "画面録画",
+    "paused": "一時停止中",
+    "rec": "録画中",
+    "ready": "準備完了",
+    "stop_prefix": "停止",
+    "start": "録画を開始",
+    "recent": "最近の録画",
+    "none_in_prefix": "録画はありません: "
+  },
+  "stats": {
+    "menu_label": "統計",
+    "title": "使用状況の統計",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "スワップ",
+    "net": "ネットワーク"
+  }
+}

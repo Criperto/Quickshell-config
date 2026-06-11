@@ -1,0 +1,266 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// shell.qml  —  Raíz del shell de Quickshell
+// ─────────────────────────────────────────────────────────────────────────────
+//import "./keyboard_layout"
+
+import "."
+import "./Overview"
+import "./config"
+import "./game_overlay"
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Io
+import Quickshell.Services.Pipewire
+import Quickshell.Services.SystemTray
+import Quickshell.Wayland
+import Quickshell.Widgets
+
+ShellRoot {
+    // ── Auto-reload watch para subcarpetas internas ──────────────────────
+    // Quickshell auto-watch solo el shell.qml directo. FileView+watchChanges
+    // pierde cambios cuando el editor hace atomic save (write-temp + rename).
+    // Solución robusta: inotifywait recursivo + touch shell.qml.
+    // (necesita render context — un hijo directo de ShellRoot no pinta Canvas).
+
+    // ── IPC: reload manual sin tocar archivos ──────────────────────────
+    // Uso: qs ipc call shell reload  |  qs ipc call shell hardReload
+    IpcHandler {
+        function reload() {
+            Quickshell.reload(false);
+        }
+
+        function hardReload() {
+            Quickshell.reload(true);
+        }
+
+        function clearAllNotifications() {
+            NotificationStore.clearAll();
+        }
+
+        target: "shell"
+    }
+
+    // ── IPC: simular click en cada ícono del MainPanel ─────────────────
+    // Uso: qs ipc call panel <funcion>
+    //   volume | bluetooth | wifi | tray | notifications | battery
+    //   calendar | privacy | mediaplayer | recording | wlogout
+    // Cada función reusa la lógica del onClicked: mapToItem del ícono
+    // visible y AppletManager.toggle. Si el ícono no está visible (e.g.
+    // bluetooth no disponible, batería ausente) la llamada no hace nada.
+    IpcHandler {
+        function volume() {
+            AppletManager.triggerByName("volume");
+        }
+
+        function bluetooth() {
+            AppletManager.triggerByName("bluetooth");
+        }
+
+        function wifi() {
+            AppletManager.triggerByName("wifi");
+        }
+
+        function tray() {
+            AppletManager.triggerByName("tray");
+        }
+
+        function battery() {
+            AppletManager.triggerByName("battery");
+        }
+
+        function calendar() {
+            AppletManager.triggerByName("calendar");
+        }
+
+        function privacy() {
+            AppletManager.triggerByName("privacy");
+        }
+
+        function mediaplayer() {
+            AppletManager.triggerByName("mediaplayer");
+        }
+
+        function recording() {
+            AppletManager.triggerByName("recording");
+        }
+
+        function notifications() {
+            AppletManager.triggerByName("notifications");
+            if (AppletManager.isOpen("notifications"))
+                NotificationStore.markAllRead();
+
+        }
+
+        function wlogout() {
+            wlogoutIpcProc.running = true;
+        }
+
+        function launcher() {
+            appLauncher.show("")
+        }
+
+        function clipboard() {
+            appLauncher.showClipboard("")
+        }
+
+        target: "panel"
+    }
+
+    // ── IPC: abre mixer según preferencia ─────────────────────────────────
+    // Uso: qs ipc call mixer open
+    Scope {
+        id: mixerIpcScope
+        property string _pendingModule: ""
+
+        Timer {
+            id: mixerReopenTimer
+            interval: 290
+            repeat: false
+            onTriggered: {
+                var mid = mixerIpcScope._pendingModule
+                mixerIpcScope._pendingModule = ""
+                ConfigAppState.select(mid)
+            }
+        }
+
+        IpcHandler {
+            target: "mixer"
+
+            function open() {
+                if (!AudioConfig.useConfigAppForMixer) {
+                    AppletManager.triggerByName("volume")
+                    return
+                }
+                if (!ConfigAppState.visible) { ConfigAppState.select("audio"); return }
+                var curWs = Hyprland.focusedWorkspace?.id ?? -1
+                var tls   = Hyprland.toplevels?.values ?? []
+                for (var i = 0; i < tls.length; i++) {
+                    if (tls[i].title !== "qs-config") continue
+                    var tlWs = tls[i].workspace?.id ?? -1
+                    if (tlWs === curWs) { ConfigAppState.select("audio"); return }
+                    mixerIpcScope._pendingModule = "audio"
+                    ConfigAppState.close()
+                    mixerReopenTimer.restart()
+                    return
+                }
+                ConfigAppState.select("audio")
+            }
+        }
+    }
+
+    // Process dedicado para IPC wlogout (el del MainPanel vive por-pantalla
+    // en Variants; uno solo a nivel ShellRoot evita duplicados).
+    Process {
+        id: wlogoutIpcProc
+
+        command: ["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/wlogout/shell.qml"]
+        running: false
+    }
+
+    // Barra superior
+    MainPanel {
+    }
+
+    // Monitor de WiFi en background
+    WifiMonitor {
+    }
+
+    // Monitor de LocalSend en background
+    LocalSendMonitor {
+    }
+
+    // Registra el StatusNotifierWatcher en DBus desde el arranque.
+    Scope {
+        readonly property int _trayCount: SystemTray.items.values.length
+    }
+
+    // ── Applets ──────────────────────────────────────────────────────────────
+    BatteryApplet {
+    }
+
+    BluetoothApplet {
+    }
+
+    CalendarApplet {
+    }
+
+    MediaPlayerApplet {
+    }
+
+    NotificationApplet {
+    }
+
+    OverviewApplet {
+    }
+
+    ConfigApp {
+    }
+
+    GameOverlayApplet {
+    }
+
+    PrivacyApplet {
+    }
+
+    RecordingApplet {
+    }
+
+    SystemTrayApplet {
+    }
+
+    VolumeApplet {
+    }
+
+    WifiApplet {
+    }
+
+    // ── OSDs ─────────────────────────────────────────────────────────────────
+    BrightnessOsd {
+    }
+
+    NotificationOsd {
+    }
+
+    VolumeOsd {
+    }
+
+    CapsLock {
+    }
+
+    KbLayout {
+    }
+
+    // Capa de wallpaper con parallax opcional. Pinta sobre awww en WlrLayer.Bottom.
+    Background {
+    }
+
+    // Subcarpetas internas (primera letra mayúscula): Singletons/, Applets/,
+    // Osd/, Services/, Overview/, launcher/ (AppLauncher embebido).
+    // También MainPanel.qml y Theme.qml en raíz.
+    // MediaColorSource se instancia dentro del PanelWindow primario de MainPanel
+
+    // Lanzador de aplicaciones — embebido en el shell, precargado al arranque.
+    // Caché + procesos auxiliares se cargan 1× al iniciar el shell. Apertura
+    // instantánea (toggle de PanelWindow.visible).
+    // Trigger: qs ipc call panel launcher
+    AppLauncher {
+        id: appLauncher
+    }
+
+    // Dock — apps abiertas + fijadas. Una instancia por pantalla via Variants,
+    // filtrado por workspace activo de cada monitor. Config en DockConfig.
+    Dock {
+    }
+
+    // Polkit authentication agent — embebido, siempre disponible.
+    // Reemplaza polkit-gnome del autostart.conf de Hyprland.
+    PolkitDialog {
+    }
+
+    // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/polkit/asksudo.
+    SudoAskDialog {
+    }
+
+}

@@ -1,0 +1,190 @@
+// HardwareInfo.qml — specs estáticas del hardware del sistema.
+//
+// Lee fuentes sin privilegios: /sys/devices/virtual/dmi/id/, lscpu -J,
+// lspci, /proc/meminfo, lsblk -J. No expone stats en vivo, solo
+// especificaciones nominales (modelo, capacidad, MHz nominal, etc).
+//
+// Datos que requieren sudo (RAM type/speed real, módulos individuales,
+// SMBIOS detallado) quedan vacíos si dmidecode no se puede leer.
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    // ── Motherboard ──────────────────────────────────────────────────────
+    property string moboVendor: ""
+    property string moboName:   ""
+    property string moboProduct: ""
+
+    // ── CPU ──────────────────────────────────────────────────────────────
+    property string cpuModel:    ""
+    property string cpuArch:     ""
+    property string cpuVendor:   ""
+    property int    cpuCores:    0   // núcleos físicos
+    property int    cpuThreads:  0   // hilos lógicos
+    property real   cpuMaxMHz:   0
+    property real   cpuMinMHz:   0
+    property int    cpuSockets:  1
+
+    // ── GPU ──────────────────────────────────────────────────────────────
+    // Lista de { vendor, model, slot }
+    property var gpus: []
+
+    // ── RAM ──────────────────────────────────────────────────────────────
+    property real ramTotalGB: 0      // GB redondeados
+    property real ramTotalKB: 0
+    // Detalle DMI (vacío si no hay sudo)
+    property var  ramModules: []     // [{ size, speed, type, locator, manufacturer }]
+
+    // ── Storage ──────────────────────────────────────────────────────────
+    // [{ name, size, type, model, transport, rotational, isSSD }]
+    property var disks: []
+
+    // ── Loaders ──────────────────────────────────────────────────────────
+
+    // Mobo: 3 archivos del DMI virtual filesystem
+    Process {
+        running: true
+        command: ["sh", "-c",
+            "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var parts = text.split("---")
+                root.moboVendor  = (parts[0] || "").trim()
+                root.moboName    = (parts[1] || "").trim()
+                root.moboProduct = (parts[2] || "").trim()
+            }
+        }
+    }
+
+    // CPU: lscpu -J (JSON locale-independent)
+    Process {
+        running: true
+        command: ["sh", "-c", "LC_ALL=C lscpu -J"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var arr = JSON.parse(text).lscpu || []
+                    var get = function(field) {
+                        for (var i = 0; i < arr.length; i++)
+                            if ((arr[i].field || "").indexOf(field) >= 0)
+                                return (arr[i].data || "").trim()
+                        return ""
+                    }
+                    root.cpuModel   = get("Model name:")
+                    root.cpuArch    = get("Architecture:")
+                    root.cpuVendor  = get("Vendor ID:")
+                    root.cpuCores   = parseInt(get("Core(s) per socket:"), 10) * parseInt(get("Socket(s):") || "1", 10) || 0
+                    root.cpuThreads = parseInt(get("CPU(s):"), 10) || 0
+                    root.cpuMaxMHz  = parseFloat(get("CPU max MHz:").replace(",", ".")) || 0
+                    root.cpuMinMHz  = parseFloat(get("CPU min MHz:").replace(",", ".")) || 0
+                    root.cpuSockets = parseInt(get("Socket(s):"), 10) || 1
+                } catch (e) {
+                    console.warn("[HardwareInfo] lscpu parse error:", e)
+                }
+            }
+        }
+    }
+
+    // GPU: lspci -mm filtrado por VGA/3D/Display
+    Process {
+        running: true
+        command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var lines = text.split("\n")
+                var out = []
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim()
+                    if (line === "") continue
+                    // Formato: slot "class" "vendor" "model" ...
+                    var m = line.match(/^(\S+)\s+"([^"]+)"\s+"([^"]+)"\s+"([^"]+)"/)
+                    if (m) out.push({ slot: m[1], cls: m[2], vendor: m[3], model: m[4] })
+                }
+                root.gpus = out
+            }
+        }
+    }
+
+    // RAM total: /proc/meminfo
+    Process {
+        running: true
+        command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var kb = parseInt(text.trim(), 10) || 0
+                root.ramTotalKB = kb
+                root.ramTotalGB = Math.round((kb / 1024 / 1024) * 10) / 10
+            }
+        }
+    }
+
+    // RAM módulos (dmidecode -t 17, requiere sudo). Si falla, ramModules queda [].
+    Process {
+        running: true
+        command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (text.trim() === "") return
+                // Parser muy simple: split por "Memory Device" y extrae fields.
+                var blocks = text.split(/Memory Device/).slice(1)
+                var out = []
+                for (var i = 0; i < blocks.length; i++) {
+                    var b = blocks[i]
+                    var get = function(key) {
+                        var re = new RegExp(key + ":\\s*(.+)")
+                        var m = b.match(re)
+                        return m ? m[1].trim() : ""
+                    }
+                    var size = get("Size")
+                    if (size === "" || size === "No Module Installed") continue
+                    out.push({
+                        size:         size,
+                        speed:        get("Configured Memory Speed") || get("Speed"),
+                        type:         get("Type"),
+                        locator:      get("Locator"),
+                        manufacturer: get("Manufacturer"),
+                        partNumber:   get("Part Number"),
+                    })
+                }
+                root.ramModules = out
+            }
+        }
+    }
+
+    // Discos: lsblk -dJ (solo top-level)
+    Process {
+        running: true
+        command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var arr = JSON.parse(text).blockdevices || []
+                    var out = []
+                    for (var i = 0; i < arr.length; i++) {
+                        var d = arr[i]
+                        if (d.type !== "disk") continue
+                        if ((d.name || "").indexOf("zram") === 0) continue
+                        out.push({
+                            name:       d.name,
+                            size:       d.size,
+                            model:      (d.model || "").trim(),
+                            transport:  d.tran || "",
+                            rotational: d.rota === true || d.rota === 1 || d.rota === "1",
+                            isSSD:      d.rota === false || d.rota === 0 || d.rota === "0",
+                        })
+                    }
+                    root.disks = out
+                } catch (e) {
+                    console.warn("[HardwareInfo] lsblk parse error:", e)
+                }
+            }
+        }
+    }
+}

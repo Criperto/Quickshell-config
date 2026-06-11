@@ -1,0 +1,11 @@
+{
+  "search_placeholder": "",
+  "clip_placeholder":   "",
+  "apps":               "",
+  "dock": {
+    "pin":             "",
+    "unpin":           "",
+    "actions_header":  "",
+    "force_close":     ""
+  }
+}

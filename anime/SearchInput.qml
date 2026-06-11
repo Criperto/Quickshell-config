@@ -1,0 +1,251 @@
+// SearchInput.qml — Input de tags con popover de sugerencias autocompletadas.
+//
+// El campo se enfoca al iniciar; al teclear, dispara
+// BooruService.triggerTagSearch sobre la última palabra (la que está editándose).
+// Tab acepta la primera sugerencia; click en chip reemplaza la última palabra.
+
+import "."
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+
+Item {
+    id: root
+    implicitHeight: 40
+    Layout.fillWidth: true
+
+    signal submitted(string text)
+
+    function _lastWord(s) {
+        const m = s.match(/(\S+)$/)
+        return m ? m[1] : ""
+    }
+
+    function _replaceLastWord(s, repl) {
+        if (/\S+$/.test(s)) return s.replace(/\S+$/, repl) + " "
+        return (s + " " + repl + " ").replace(/^\s+/, "")
+    }
+
+    // ── Caja del input ────────────────────────────────────────────────────────
+    Rectangle {
+        id: box
+        anchors.fill: parent
+        radius: 8
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+        border.color: tagsInput.activeFocus
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+        border.width: 1
+        Behavior on border.color { ColorAnimation { duration: 120 } }
+
+        RowLayout {
+            anchors {
+                fill: parent
+                leftMargin: 10
+                rightMargin: 4
+            }
+            spacing: 8
+
+            Image {
+                source: Theme.iconsPath + "search.svg"
+                sourceSize.width: 14; sourceSize.height: 14
+                width: 14; height: 14
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.muted
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+                implicitHeight: 20
+
+                Text {
+                    visible: tagsInput.text === "" && !tagsInput.activeFocus
+                    text: I18n.t("anime.search.placeholder", "Buscar tags (espacios separan)…")
+                    color: Theme.muted
+                    anchors.verticalCenter: parent.verticalCenter
+                    font { pixelSize: 12; family: Theme.fontFamily }
+                }
+
+                TextInput {
+                    id: tagsInput
+                    anchors.fill: parent
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.text
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                    selectedTextColor: Theme.text
+                    clip: true
+                    font { pixelSize: 12; family: Theme.fontFamily }
+
+                    cursorDelegate: Component {
+                        Rectangle {
+                            width: 2; radius: 1
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75)
+                        }
+                    }
+
+                    onTextChanged: BooruService.triggerTagSearch(root._lastWord(text))
+
+                    Keys.onReturnPressed: {
+                        root.submitted(text)
+                        BooruService.makeRequest(text, 1)
+                        suggBox.dismiss()
+                    }
+                    Keys.onEnterPressed:  Keys.onReturnPressed(event)
+
+                    Keys.onTabPressed: {
+                        if (BooruService.tagSuggestions.length > 0) {
+                            const pick = BooruService.tagSuggestions[0].name
+                            text = root._replaceLastWord(text, pick)
+                            cursorPosition = text.length
+                            BooruService.tagSuggestions = []
+                            event.accepted = true
+                        }
+                    }
+
+                    Keys.onEscapePressed: {
+                        if (BooruService.tagSuggestions.length > 0) {
+                            suggBox.dismiss()
+                        } else {
+                            event.accepted = false
+                        }
+                    }
+
+                    Component.onCompleted: forceActiveFocus()
+                }
+            }
+
+            // Botón clear
+            Rectangle {
+                visible: tagsInput.text !== ""
+                width: 28; height: 28; radius: 8
+                color: clearHov.hovered
+                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    : "transparent"
+                HoverHandler { id: clearHov }
+
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "close.svg"
+                    sourceSize.width: 16; sourceSize.height: 16
+                    width: 16; height: 16
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: clearHov.hovered ? Theme.text : Theme.muted
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: { tagsInput.text = ""; tagsInput.forceActiveFocus() }
+                }
+            }
+
+            // Botón submit (send icon)
+            Rectangle {
+                implicitWidth: 32; implicitHeight: 32; radius: 8
+                color: submitMa.pressed
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    : submitHov.hovered
+                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                Behavior on color { ColorAnimation { duration: 80 } }
+                scale: submitMa.pressed ? 0.94 : 1
+                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                HoverHandler { id: submitHov }
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "send.svg"
+                    sourceSize.width: 16; sourceSize.height: 16
+                    width: 16; height: 16
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.accent
+                    }
+                }
+                MouseArea {
+                    id: submitMa
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.submitted(tagsInput.text)
+                        BooruService.makeRequest(tagsInput.text, 1)
+                        suggBox.dismiss()
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Sugerencias (popover) ─────────────────────────────────────────────────
+    Rectangle {
+        id: suggBox
+        z: 1000
+        anchors.top: box.bottom
+        anchors.left: box.left
+        anchors.topMargin: 6
+        width: box.width
+        radius: 10
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.10), 0.98)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.width: 1
+        visible: opacity > 0.01
+        opacity: (BooruService.tagSuggestions.length > 0 && tagsInput.activeFocus) ? 1 : 0
+        Behavior on opacity { NumberAnimation { duration: 120 } }
+
+        function dismiss() { BooruService.tagSuggestions = [] }
+
+        implicitHeight: suggFlow.implicitHeight + 16
+
+        Flow {
+            id: suggFlow
+            anchors {
+                left: parent.left; right: parent.right
+                top: parent.top
+                margins: 8
+            }
+            spacing: 6
+
+            Repeater {
+                model: BooruService.tagSuggestions
+                delegate: Rectangle {
+                    required property var modelData
+                    implicitWidth: suggText.implicitWidth + 16
+                    implicitHeight: 22
+                    radius: 11
+                    color: suggHov.hovered
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                    HoverHandler { id: suggHov }
+                    Text {
+                        id: suggText
+                        anchors.centerIn: parent
+                        text: modelData.name + (modelData.count > 0 ? "  " + modelData.count : "")
+                        color: Theme.accent
+                        font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            tagsInput.text = root._replaceLastWord(tagsInput.text, modelData.name)
+                            tagsInput.cursorPosition = tagsInput.text.length
+                            BooruService.tagSuggestions = []
+                            tagsInput.forceActiveFocus()
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

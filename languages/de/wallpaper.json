@@ -1,0 +1,15 @@
+{
+  "title": "Hintergrundbilder",
+  "files_count": "Dateien",
+  "loading": "Hintergrundbilder werden geladen…",
+  "applying": "Hintergrundbild wird angewendet…",
+  "no_dir_warning": "⚠  Kein Hintergrundbild-Ordner festgelegt.\nKonfiguriere wallpaperDir in Config → Wallpaper, oder direkt in wallpaper.conf",
+  "sort": {
+    "button": "Sortieren",
+    "name_asc":  "Name  A → Z",
+    "name_desc": "Name  Z → A",
+    "date_desc": "Neueste zuerst",
+    "date_asc":  "Älteste zuerst",
+    "random":    "Zufällig"
+  }
+}

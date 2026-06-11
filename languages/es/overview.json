@@ -1,0 +1,20 @@
+{
+  "grid_cols":                "Columnas del grid",
+  "grid_cols_comment":        "Columnas del grid del overview (filas se calculan automaticamente)",
+  "blur_strength":            "Intensidad del blur",
+  "blur_strength_comment":    "Intensidad del blur en las previews (0.0 - 1.0)",
+  "drag_follows":             "Drag sigue ventana por defecto",
+  "drag_follows_comment":     "Comportamiento al arrastrar a otro workspace (true: ir al WS, false: silencioso).\nShift al soltar invierte el comportamiento.",
+  "resize_enabled":           "Redimensionar desde bordes",
+  "resize_enabled_comment":   "Permite redimensionar ventanas arrastrando bordes/esquinas en el Overview",
+  "tab_order":                "Orden Alt+Tab",
+  "tab_order_comment":        "xy: izquierda→derecha, top→bottom (lectura horizontal).\nyx: top→bottom, izquierda→derecha (lectura vertical).\nmru: más recientemente usado (estilo Windows real, focusHistoryID).",
+  "tab_reverse":              "Invertir dirección Alt+Tab",
+  "tab_reverse_comment":      "true = Alt+Tab va hacia atrás como Alt+Shift+Tab",
+  "search_autofocus":         "Auto-focus búsqueda en Alt+Tab",
+  "search_autofocus_comment": "Al abrir con Alt+Tab, el TextField de búsqueda se auto-focusea (true) o queda inactivo (false)",
+  "restore_cursor":           "Restaurar cursor al confirmar",
+  "restore_cursor_comment":   "Restaurar posición del cursor en cada dispatch de focus de Alt+Tab.\nfalse (default): focus dispatch directo. true: cursor queda donde estaba.",
+  "config_header":            "Overview de workspaces — Configuración Persistente",
+  "search_placeholder":       "Buscar ventana..."
+}

@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "摄像头",
+    "microphone": "麦克风",
+    "title": "当前正在使用",
+    "screen_share": "屏幕共享",
+    "ssh_access": "SSH 访问",
+    "no_activity": "未检测到活动"
+  },
+  "recording": {
+    "start": "开始录屏",
+    "stop":  "停止",
+    "paused": "已暂停",
+    "recording_label": "录制中",
+    "ready_to_record": "准备就绪"
+  },
+  "bluetooth": {
+    "no_adapter":   "未找到蓝牙适配器。",
+    "turn_on_hint": "开启蓝牙以查看\n已保存的设备。",
+    "title": "蓝牙",
+    "state_unavailable": "· 不可用",
+    "state_on": "· 开启",
+    "state_off": "· 关闭",
+    "devices_saved": "已保存的设备",
+    "no_saved_devices": "无已保存的设备。",
+    "battery_suffix": "%",
+    "manage": "管理蓝牙",
+    "error_toggle": "无法更改蓝牙状态。",
+    "error_connect": "无法连接到设备。",
+    "error_disconnect": "无法断开连接设备。"
+  },
+  "tray": {
+    "title":   "系统托盘",
+    "submenu": "子菜单",
+    "menu":    "菜单"
+  },
+  "notifications": {
+    "title": "通知",
+    "dnd": "勿扰",
+    "empty": "无通知",
+    "urgent": "紧急",
+    "dnd_disabled_title": "勿扰模式已关闭",
+    "dnd_disabled_body_singular": "在勿扰模式开启期间收到了 1 条通知。",
+    "dnd_disabled_body_plural": "在勿扰模式开启期间收到了 %1 条通知。"
+  },
+  "volume": {
+    "manage": "音量管理"
+  },
+  "wifi": {
+    "ethernet": "以太网",
+    "title": "Wi-Fi",
+    "no_adapter": "无可用 Wi-Fi 适配器",
+    "disabled": "Wi-Fi 已禁用",
+    "scanning": "正在搜索网络…",
+    "no_networks": "未找到网络",
+    "connected_no_internet": "已连接，无互联网连接",
+    "manage": "管理 Wi-Fi"
+  },
+  "calendar": {
+    "today_label": "今天:",
+    "date_copied": "日期已复制",
+    "time_copied": "时间已复制"
+  },
+  "battery": {
+    "charging_at": "充电功率",
+    "charging": "正在充电",
+    "full": "已充满",
+    "discharging": "放电中",
+    "to_full": "距离充满",
+    "remaining": "剩余时间"
+  },
+  "screenshot": {
+    "app_name": "系统",
+    "saved_title": "截图已保存",
+    "saved_body": "截图已保存至 ~/图片/截图",
+    "area_title": "区域截图已保存",
+    "area_body": "选区已保存至 ~/图片/截图",
+    "cancelled": "截图已取消",
+    "error": "截图错误"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "文件已接收",
+    "received_body_prefix": "已接收："
+  }
+}

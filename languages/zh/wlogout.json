@@ -1,0 +1,8 @@
+{
+  "title": "注销",
+  "buttons": {
+    "lock":         "锁定",
+    "task_manager": "任务管理器"
+  },
+  "hint": "按 Esc 取消"
+}

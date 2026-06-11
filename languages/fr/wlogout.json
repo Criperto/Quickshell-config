@@ -1,0 +1,8 @@
+{
+  "title": "Logout",
+  "buttons": {
+    "lock":         "Verrouiller",
+    "task_manager": "Gestionnaire des tâches"
+  },
+  "hint": "Échap pour annuler"
+}

@@ -1,0 +1,9 @@
+{
+  "capslock_on": "⇪ Caps Lock 有効",
+  "power": {
+    "logout":   "ログアウト",
+    "suspend":  "サスペンド",
+    "reboot":   "再起動",
+    "shutdown": "シャットダウン"
+  }
+}
