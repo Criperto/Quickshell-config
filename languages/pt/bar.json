@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "Estilo da barra",
+    "comment": "Estilo visual da barra de status (pills | bar | bar-curved)",
+    "label_pills": "Pills",
+    "label_bar":   "Barra",
+    "label_curved":"Barra curva"
+  },
+  "autohide": {
+    "title": "Auto-ocultar",
+    "comment": "A barra se oculta e reaparece quando o mouse passa pela borda"
+  },
+  "position": {
+    "title": "Posição da barra",
+    "comment": "Posição vertical da barra de status (top | bottom)",
+    "label_top":    "Topo",
+    "label_bottom": "Base"
+  },
+  "header_appearance": "Aparência",
+  "bg_color_mode": "Cor de fundo",
+  "bg_color_mode_comment": "Use a cor de superfície do tema, preto puro ou branco puro.",
+  "bg_mode_surface": "Superfície do tema",
+  "bg_mode_black": "Preto",
+  "bg_mode_white": "Branco",
+  "bg_mode_gray": "Cinza",
+  "bg_opacity": "Transparência do fundo",
+  "applet_opacity": "Transparência dos applets",
+  "bar_height": "Altura da barra",
+  "bar_height_comment": "Altura da barra de status em pixels (5–50).",
+  "privacy_dot": {
+    "title": "Ponto de privacidade",
+    "comment": "Mostrar um ponto indicador de privacidade quando a barra de status estiver oculta ou coberta"
+  },
+  "config_header": "Barra de status — configuração persistente"
+}

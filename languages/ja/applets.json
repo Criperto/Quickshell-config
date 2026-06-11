@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "カメラ",
+    "microphone": "マイク",
+    "title": "使用中",
+    "screen_share": "画面共有",
+    "ssh_access": "SSH アクセス",
+    "no_activity": "アクティビティは検出されませんでした"
+  },
+  "recording": {
+    "start": "録画を開始",
+    "stop":  "停止",
+    "paused": "一時停止中",
+    "recording_label": "録画中",
+    "ready_to_record": "録画可能"
+  },
+  "bluetooth": {
+    "no_adapter":   "Bluetooth アダプターが見つかりません。",
+    "turn_on_hint": "保存されたデバイスを表示するには\nBluetoothをオンにしてください。",
+    "title": "Bluetooth",
+    "state_unavailable": "· 利用不可",
+    "state_on": "· オン",
+    "state_off": "· オフ",
+    "devices_saved": "保存されたデバイス",
+    "no_saved_devices": "保存されたデバイスはありません。",
+    "battery_suffix": "%",
+    "manage": "Bluetooth を管理",
+    "error_toggle": "Bluetoothの状態を変更できませんでした。",
+    "error_connect": "デバイスに接続できませんでした。",
+    "error_disconnect": "デバイスを切断できませんでした。"
+  },
+  "tray": {
+    "title":   "システムトレイ",
+    "submenu": "サブメニュー",
+    "menu":    "メニュー"
+  },
+  "notifications": {
+    "title": "通知",
+    "dnd": "応答不可",
+    "empty": "通知はありません",
+    "urgent": "緊急",
+    "dnd_disabled_title": "応答不可モード解除",
+    "dnd_disabled_body_singular": "応答不可モード中に1件の通知が届きました。",
+    "dnd_disabled_body_plural": "応答不可モード中に%1件の通知が届きました。"
+  },
+  "volume": {
+    "manage": "音量を管理"
+  },
+  "wifi": {
+    "ethernet": "有線LAN",
+    "title": "Wi-Fi",
+    "no_adapter": "Wi-Fi アダプターが利用できません",
+    "disabled": "Wi-Fi 無効",
+    "scanning": "ネットワークを検索中…",
+    "no_networks": "ネットワークが見つかりません",
+    "connected_no_internet": "接続済み、インターネットなし",
+    "manage": "Wi-Fi を管理"
+  },
+  "calendar": {
+    "today_label": "今日:",
+    "date_copied": "日付をコピーしました",
+    "time_copied": "時間をコピーしました"
+  },
+  "battery": {
+    "charging_at": "充電電力",
+    "charging": "充電中",
+    "full": "満充電",
+    "discharging": "放電中",
+    "to_full": "満充電まで",
+    "remaining": "残り時間"
+  },
+  "screenshot": {
+    "app_name": "システム",
+    "saved_title": "スクリーンショット保存済み",
+    "saved_body": "スクリーンショットを ~/ピクチャ/スクリーンショット に保存しました",
+    "area_title": "範囲スクリーンショット保存済み",
+    "area_body": "選択範囲を ~/ピクチャ/スクリーンショット に保存しました",
+    "cancelled": "スクリーンショットがキャンセルされました",
+    "error": "スクリーンショットエラー"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "ファイルを受信しました",
+    "received_body_prefix": "受信:"
+  }
+}

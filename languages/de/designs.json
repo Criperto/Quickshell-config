@@ -1,0 +1,153 @@
+{
+  "title": "Sammelsurium",
+
+  "sections": {
+    "typography": "TYPOGRAFIE",
+    "buttons":    "SCHALTFLÄCHEN",
+    "inputs":     "TEXTFELDER",
+    "switches":   "SCHALTER UND KONTROLLKÄSTCHEN",
+    "sliders":    "SCHIEBEREGLER UND FORTSCHRITT",
+    "pills":      "PILLEN UND PLAKETTEN",
+    "cards":      "VERSCHACHTELTE KARTEN",
+    "list":       "LISTE VON ELEMENTEN",
+    "palette":    "FARBPALETTE",
+    "banners":    "STATUSBANNER",
+    "icons":      "SYMBOLE",
+    "empty":      "LEERZUSTAND",
+    "charts":     "INTERAKTIVE ECHTZEIT-TELEMETRIE"
+  },
+
+  "title_subtitle": "Premium-Interaktion und UI-Telemetrie-Showcase",
+  "version_badge":  "PRO",
+
+  "tabs": {
+    "controls":  "Steuerelemente",
+    "visuals":   "Visuals",
+    "feedback":  "Feedback",
+    "analytics": "Analysen"
+  },
+
+  "typography": {
+    "display":        "Anzeigetitel — 22px Fett",
+    "heading":        "Überschrift — 16px Fett",
+    "body":           "Fließtext — 13px normal",
+    "secondary":      "Sekundärer Text — 12px gedämpft",
+    "caption":        "BESCHRIFTUNG GROSSBUCHSTABEN · ZEICHENABSTAND 1.5",
+    "code":           "Monospace · Code · 11px",
+    "sample_display": "Anzeige-Header Fett",
+    "sample_heading": "Abschnittskategorie-Header",
+    "sample_body":    "Standard-Schnittstellenfließtext für Benutzerbeschreibungen.",
+    "sample_caption": "Hilfsuntertiteltext mit gedämpftem Kontrast.",
+    "sample_code":    "qs ipc call shell reload"
+  },
+
+  "buttons": {
+    "primary":     "Primär",
+    "secondary":   "Sekundär",
+    "destructive": "Destruktiv",
+    "action":      "Aktion"
+  },
+
+  "inputs": {
+    "search_placeholder":    "Etwas suchen...",
+    "search_placeholder_v2": "Systemkonfiguration durchsuchen...",
+    "name_label":            "Name",
+    "name_sample":           "Tomas",
+    "admin_label":           "Administratoridentität",
+    "disabled_label":        "Deaktiviert",
+    "readonly_sample":       "Schreibgeschützt"
+  },
+
+  "switches": {
+    "on":         "Aktiviert",
+    "off":        "Deaktiviert",
+    "on_state":   "Aktiver Zustand",
+    "off_state":  "Deaktivierter Zustand",
+    "option_a":   "Option A",
+    "option_b":   "Option B",
+    "radio_a":    "Radio A",
+    "radio_b":    "Radio B",
+    "checkbox_a": "Kontrollkästchen Option A",
+    "checkbox_b": "Kontrollkästchen Option B",
+    "radio_x":    "Radio-Auswahl X",
+    "radio_y":    "Radio-Auswahl Y"
+  },
+
+  "sliders": {
+    "volume":      "Lautstärke",
+    "download":    "Download",
+    "volume_v2":   "Systemlautstärke",
+    "download_v2": "Telemetrie-Asset-Download"
+  },
+
+  "pills": {
+    "active":    "Aktiv",
+    "beta":      "Beta",
+    "connected": "Verbunden",
+    "warning":   "Warnung",
+    "archived":  "Archiviert",
+    "stable":    "Stabil",
+    "pending":   "Ausstehend",
+    "muted_lbl": "Stummgeschaltet"
+  },
+
+  "cards": {
+    "level_1":      "Karte Ebene 1",
+    "level_2":      "Karte Ebene 2 (verschachtelt)",
+    "level_2_body": "Ränder und Hintergründe vertiefen sich schrittweise, um eine visuelle Hierarchie aufzubauen. Jede Ebene verringert die Helligkeit des Hintergrunds.",
+    "tier_1":       "Erste Verschachtelungsebene",
+    "tier_2":       "Zweite Einbettungsbox",
+    "tier_2_body":  "Demonstration physischer Schichten und Shadow-Elevations-Hierarchie."
+  },
+
+  "list": {
+    "bluetooth_title":     "Bluetooth",
+    "bluetooth_sub":       "Verbunden · Sony WH-1000XM5",
+    "wifi_title":          "WLAN",
+    "wifi_sub":            "Heimnetzwerk · 72 MBit/s",
+    "notifications_title": "Benachrichtigungen",
+    "notifications_sub":   "3 ungelesen"
+  },
+
+  "banners": {
+    "success":    "Vorgang erfolgreich abgeschlossen.",
+    "warning":    "Warnung: Diese Aktion kann nicht rückgängig gemacht werden.",
+    "error":      "Fehler: Verbindung zum Server konnte nicht hergestellt werden.",
+    "success_v2": "Aufgabe erfolgreich abgeschlossen. Alle Telemetriepakete verifiziert.",
+    "error_v2":   "Verbindungsfehler: Telemetrie-Endpunkt des Systems nicht erreichbar."
+  },
+
+  "icons": {
+    "settings":      "Einstellungen",
+    "notifications": "Benachrichtigungen",
+    "bluetooth":     "Bluetooth",
+    "wifi":          "WLAN",
+    "music":         "Musik",
+    "search":        "Suchen",
+    "action":        "Aktion",
+    "lock":          "Sperren",
+    "camera":        "Kamera",
+    "keyboard":      "Tastatur",
+    "terminal":      "Terminal",
+    "loading":       "Laden"
+  },
+
+  "empty": {
+    "title":    "Keine Ergebnisse",
+    "hint":     "Versuchen Sie es mit einem anderen Suchbegriff.",
+    "title_v2": "Keine Elemente registriert",
+    "hint_v2":  "Suchanfrageparameter anpassen, um Datenbankeinträge abzurufen."
+  },
+
+  "charts": {
+    "cpu_label":    "CPU-TELEMETRIE",
+    "cpu_unit":     "Last",
+    "temp_label":   "SYS-TEMPERATUR",
+    "temp_unit":    "stabil",
+    "temp_value":   "47.2°C",
+    "time_20s":     "vor 20s",
+    "time_10s":     "vor 10s",
+    "time_now":     "Echtzeit",
+    "tooltip_load": "Last"
+  }
+}

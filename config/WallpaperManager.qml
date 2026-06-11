@@ -1,0 +1,944 @@
+// WallpaperManager.qml — Custom Wallpaper settings view for Config App.
+// Replaces the generic SchemaForm.qml for the "wallpaper" module.
+
+import "."
+import ".."
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+
+Item {
+    id: root
+
+    // ── Processes and State ──────────────────────────────────────────────
+    Process {
+        id: applyProcess
+        property string targetPath: ""
+        command: [Quickshell.env("HOME") + "/wallpaper.sh", targetPath]
+        running: false
+    }
+
+    FileView {
+        id: currentWallpaperFile
+        path: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        property string currentPath: ""
+        onLoaded: {
+            var raw = text() || ""
+            currentPath = raw.trim()
+        }
+        onFileChanged: reload()
+    }
+
+    function getFileName(path) {
+        if (!path) return ""
+        var parts = path.split("/")
+        return parts[parts.length - 1]
+    }
+
+    function applyRecentWallpaper(path) {
+        applyProcess.targetPath = path
+        applyProcess.running = true
+
+        // Move to the beginning of the list, limit to 10
+        var updated = [path]
+        for (var i = 0; i < WallpaperConfig.recents.length && updated.length < 10; i++) {
+            if (WallpaperConfig.recents[i] !== path) {
+                updated.push(WallpaperConfig.recents[i])
+            }
+        }
+        WallpaperConfig.recents = updated
+    }
+
+    // ── Local Components ──────────────────────────────────────────────────
+    component SectionLabel: ColumnLayout {
+        id: secLbl
+        Layout.fillWidth: true
+        property string label: ""
+        spacing: 0
+
+        Item { Layout.fillWidth: true; height: 8 }
+
+        Text {
+            text: secLbl.label
+            color: Theme.accent
+            font { pixelSize: 11; bold: true; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 1.2 }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+
+        Item { Layout.fillWidth: true; height: 4 }
+    }
+
+    component FormRow: Rectangle {
+        id: row
+        property string title: ""
+        property string comment: ""
+        property bool active: true
+        Layout.fillWidth: true
+        implicitHeight: comment !== "" ? 54 : 44
+        radius: 8
+        color: "transparent"
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.width: 1
+        opacity: active ? 1.0 : 0.45
+
+        default property alias content: rowContent.data
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    text: row.title
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                }
+                Text {
+                    visible: row.comment !== ""
+                    text: row.comment
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+            }
+
+            RowLayout {
+                id: rowContent
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                spacing: 8
+            }
+        }
+    }
+
+    component FormSwitch: Rectangle {
+        id: sw
+        property bool checked: false
+        property bool enabled: true
+        signal toggled()
+
+        width: 38; height: 20; radius: 10
+        color: sw.checked
+            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
+            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+        Behavior on color { ColorAnimation { duration: 200 } }
+
+        Rectangle {
+            width: 14; height: 14; radius: 7; color: Theme.text
+            anchors.verticalCenter: parent.verticalCenter
+            x: sw.checked ? parent.width - width - 3 : 3
+            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            enabled: sw.enabled
+            onClicked: sw.toggled()
+        }
+    }
+
+    component FormSlider: ColumnLayout {
+        id: sl
+        property string title: ""
+        property string comment: ""
+        property int value: 100
+        property int minVal: 100
+        property int maxVal: 200
+        property bool active: true
+        property string suffix: "%"
+        signal valChanged(int newVal)
+
+        width: parent ? parent.width : implicitWidth
+        spacing: 6
+        opacity: active ? 1.0 : 0.45
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                Layout.fillWidth: true
+                text: sl.title
+                color: Theme.text
+                font { pixelSize: 13; family: Theme.fontFamily }
+            }
+            Text {
+                text: sl.value + sl.suffix
+                color: Theme.accent
+                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+            }
+        }
+
+        Item {
+            id: track
+            readonly property real frac: (sl.value - sl.minVal) / Math.max(1, (sl.maxVal - sl.minVal))
+            Layout.fillWidth: true
+            Layout.preferredHeight: 6
+            Layout.topMargin: 4
+            Layout.leftMargin: 3
+            Layout.rightMargin: 3
+
+            Rectangle {
+                anchors.fill: parent; radius: 3
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+            }
+            Rectangle {
+                width: Math.max(height, track.frac * track.width)
+                height: parent.height; radius: 3
+                color: Theme.accent
+            }
+            Rectangle {
+                id: knob
+                z: 1
+                width: 6; height: 20; radius: 3
+                anchors.verticalCenter: parent.verticalCenter
+                x: track.frac * track.width - 3
+                color: Theme.text
+                scale: kDrag.active ? 1.25 : 1
+                Behavior on scale { NumberAnimation { duration: 100 } }
+
+                DragHandler {
+                    id: kDrag
+                    target: null
+                    xAxis.enabled: true
+                    yAxis.enabled: false
+                    enabled: sl.active
+                    onCentroidChanged: {
+                        if (active) {
+                            var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 3))
+                            var frac = nx / track.width
+                            var newVal = Math.round(sl.minVal + frac * (sl.maxVal - sl.minVal))
+                            sl.valChanged(newVal)
+                        }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    cursorShape: sl.active ? Qt.SizeHorCursor : Qt.ArrowCursor
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: sl.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+                enabled: sl.active
+                onClicked: mouse => {
+                    var frac = Math.max(0, Math.min(1, mouse.x / track.width))
+                    var newVal = Math.round(sl.minVal + frac * (sl.maxVal - sl.minVal))
+                    sl.valChanged(newVal)
+                }
+            }
+        }
+
+        Text {
+            visible: sl.comment !== ""
+            text: sl.comment
+            color: Theme.muted
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font { pixelSize: 11; family: Theme.fontFamily }
+        }
+    }
+
+    component SegmentedPicker: Flow {
+        id: picker
+        property var options: []
+        property string currentValue: ""
+        property bool active: true
+        signal selected(string value)
+
+        spacing: 4
+        Layout.fillWidth: true
+
+        Repeater {
+            model: picker.options
+            delegate: Rectangle {
+                id: enumBtn
+                required property var modelData
+                required property int index
+
+                readonly property bool isSelected: modelData.value === picker.currentValue
+                implicitWidth: Math.max(76, lbl.implicitWidth + 20)
+                implicitHeight: 30
+                radius: 8
+
+                color: isSelected
+                    ? (enumMA.pressed && picker.active
+                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.35)
+                       : hov.containsMouse && picker.active
+                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28))
+                    : (hov.containsMouse && picker.active
+                       ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                       : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+
+                border.color: "transparent"
+                border.width: 0
+
+                opacity: picker.active ? 1.0 : (isSelected ? 1.0 : 0.18)
+                scale: (picker.active && enumMA.pressed) ? 0.94 : 1.0
+
+                Behavior on color { ColorAnimation { duration: 120 } }
+                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                HoverHandler { id: hov; enabled: picker.active }
+
+                Text {
+                    id: lbl
+                    anchors.centerIn: parent
+                    text: modelData.label
+                    color: isSelected ? Theme.accent : Theme.text
+                    font { pixelSize: 11; bold: isSelected; family: Theme.fontFamily }
+                    opacity: picker.active ? 1.0 : (isSelected ? 1.0 : 0.4)
+                }
+
+                MouseArea {
+                    id: enumMA
+                    anchors.fill: parent
+                    cursorShape: picker.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    enabled: picker.active
+                    onClicked: picker.selected(modelData.value)
+                }
+            }
+        }
+    }
+
+    component FolderInput: ColumnLayout {
+        id: fi
+        property string title: ""
+        property string comment: ""
+        property string value: ""
+        signal valChanged(string newVal)
+
+        width: parent ? parent.width : implicitWidth
+        spacing: 4
+
+        Text {
+            text: fi.title
+            color: Theme.text
+            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; implicitHeight: 34; radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+            border.color: input.activeFocus
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
+            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+            TextInput {
+                id: input
+                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                verticalAlignment: TextInput.AlignVCenter
+                color: Theme.text
+                text: fi.value
+                font { pixelSize: 12; family: Theme.fontFamily }
+                clip: true
+                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                selectedTextColor: Theme.text
+                onEditingFinished: fi.valChanged(text)
+
+                cursorDelegate: Component {
+                    Rectangle {
+                        width: 3; radius: 1.5
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: fi.comment !== ""
+            text: fi.comment
+            color: Theme.muted
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font { pixelSize: 11; family: Theme.fontFamily }
+        }
+    }
+
+    component FormSpinBox: ColumnLayout {
+        id: sb
+        property string title: ""
+        property string comment: ""
+        property int value: 250
+        property int minVal: 0
+        property int maxVal: 5000
+        property int stepVal: 50
+        property bool active: true
+        property string suffix: " ms"
+        signal valChanged(int newVal)
+
+        width: parent ? parent.width : implicitWidth
+        spacing: 4
+        opacity: active ? 1.0 : 0.45
+
+        onValueChanged: {
+            var t = value.toString()
+            if (input.text !== t) input.text = t
+        }
+
+        Timer {
+            id: delayTimer
+            interval: 400
+            repeat: false
+            onTriggered: repeatTimer.start()
+        }
+
+        Timer {
+            id: repeatTimer
+            interval: 40
+            repeat: true
+            property bool isIncrement: true
+            onTriggered: sb.adjustValue(isIncrement ? 1 : -1)
+        }
+
+        function adjustValue(delta) {
+            if (!active) return
+            var newVal = sb.value + delta * sb.stepVal
+            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, newVal))
+            sb.valChanged(clamped)
+        }
+
+        Text {
+            text: sb.title
+            color: Theme.text
+            font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+        }
+
+        RowLayout {
+            width: parent ? parent.width : implicitWidth
+            height: 38
+            spacing: 6
+
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                border.color: input.activeFocus
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 10
+                    spacing: 6
+
+                    TextInput {
+                        id: input
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.text
+                        text: sb.value.toString()
+                        inputMethodHints: Qt.ImhDigitsOnly
+                        validator: IntValidator { bottom: sb.minVal; top: sb.maxVal }
+                        font { pixelSize: 12; family: "Monospace" }
+                        clip: true
+                        readOnly: !sb.active
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectedTextColor: Theme.text
+
+                        onEditingFinished: {
+                            if (!sb.active) return
+                            var parsed = parseInt(text, 10)
+                            if (isNaN(parsed)) {
+                                text = sb.value.toString()
+                                return
+                            }
+                            var clamped = Math.max(sb.minVal, Math.min(sb.maxVal, parsed))
+                            sb.valChanged(clamped)
+                        }
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 3; radius: 1.5
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: sb.suffix !== ""
+                        text: sb.suffix
+                        color: Theme.muted
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 34
+                Layout.fillHeight: true
+                radius: 6
+                color: !sb.active ? "transparent" : (upMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1))
+                border.color: !sb.active ? "transparent" : (upMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                border.width: 1
+                opacity: sb.active ? 1.0 : 0.45
+
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    sourceSize: Qt.size(16, 16)
+                    rotation: 180
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: sb.active ? Theme.text : Theme.muted
+                    }
+                }
+
+                MouseArea {
+                    id: upMa
+                    anchors.fill: parent
+                    enabled: sb.active
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: {
+                        repeatTimer.isIncrement = true
+                        sb.adjustValue(1)
+                        delayTimer.start()
+                    }
+                    onReleased: {
+                        delayTimer.stop()
+                        repeatTimer.stop()
+                    }
+                }
+            }
+
+            Rectangle {
+                Layout.preferredWidth: 34
+                Layout.fillHeight: true
+                radius: 6
+                color: !sb.active ? "transparent" : (downMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1))
+                border.color: !sb.active ? "transparent" : (downMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                border.width: 1
+                opacity: sb.active ? 1.0 : 0.45
+
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    sourceSize: Qt.size(16, 16)
+                    rotation: 0
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: sb.active ? Theme.text : Theme.muted
+                    }
+                }
+
+                MouseArea {
+                    id: downMa
+                    anchors.fill: parent
+                    enabled: sb.active
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onPressed: {
+                        repeatTimer.isIncrement = false
+                        sb.adjustValue(-1)
+                        delayTimer.start()
+                    }
+                    onReleased: {
+                        delayTimer.stop()
+                        repeatTimer.stop()
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: sb.comment !== ""
+            text: sb.comment
+            color: Theme.muted
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font { pixelSize: 11; family: Theme.fontFamily }
+        }
+    }
+
+    // ── Main UI Layout ────────────────────────────────────────────────────
+    Flickable {
+        anchors.fill: parent
+        contentHeight: mainCol.implicitHeight + 24
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            visible: size < 1.0
+            contentItem: Rectangle {
+                implicitWidth: 4; radius: 2
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+        }
+
+        ColumnLayout {
+            id: mainCol
+            width: parent.width - 12
+            spacing: 14
+
+            // ── Header ────────────────────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 6
+                spacing: 4
+
+                Text {
+                    text: I18n.t("config.modules.wallpaper")
+                    color: Theme.text
+                    font { pixelSize: 22; bold: true; family: Theme.fontFamilyDisplay }
+                }
+                Text {
+                    text: I18n.t("config.schema.preferences_of", "Preferencias de") + " " + I18n.t("config.modules.wallpaper").toLowerCase()
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+            }
+
+            // ── PARALLAX SECTION ──────────────────────────────────────────
+            SectionLabel { label: I18n.t("config.wallpaper.header_parallax") }
+
+            FormRow {
+                title: I18n.t("config.wallpaper.enable_parallax")
+                comment: I18n.t("config.wallpaper.enable_parallax_comment")
+                FormSwitch {
+                    checked: WallpaperConfig.enableParallax
+                    onToggled: WallpaperConfig.enableParallax = !WallpaperConfig.enableParallax
+                }
+            }
+
+            FormSlider {
+                title: I18n.t("config.wallpaper.zoom_percent")
+                comment: I18n.t("config.wallpaper.zoom_percent_comment")
+                active: WallpaperConfig.enableParallax
+                value: WallpaperConfig.zoomPercent
+                onValChanged: newVal => WallpaperConfig.zoomPercent = newVal
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+                opacity: WallpaperConfig.enableParallax ? 1.0 : 0.45
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: WallpaperConfig.autoVertical ? I18n.t("config.wallpaper.direction_auto") : I18n.t("config.wallpaper.direction")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        visible: text !== ""
+                        text: I18n.t("config.wallpaper.direction_comment")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SegmentedPicker {
+                    active: WallpaperConfig.enableParallax && !WallpaperConfig.autoVertical
+                    currentValue: WallpaperConfig.autoVertical ? WallpaperConfig.effectiveAxis : WallpaperConfig.direction
+                    options: [
+                        { value: "horizontal", label: I18n.t("config.wallpaper.direction_horizontal") },
+                        { value: "vertical", label: I18n.t("config.wallpaper.direction_vertical") }
+                    ]
+                    onSelected: val => WallpaperConfig.direction = val
+                }
+            }
+
+            FormRow {
+                title: I18n.t("config.wallpaper.auto_vertical")
+                comment: I18n.t("config.wallpaper.auto_vertical_comment")
+                active: WallpaperConfig.enableParallax
+                FormSwitch {
+                    enabled: WallpaperConfig.enableParallax
+                    checked: WallpaperConfig.autoVertical
+                    onToggled: WallpaperConfig.autoVertical = !WallpaperConfig.autoVertical
+                }
+            }
+
+            FormRow {
+                title: I18n.t("config.wallpaper.reverse_direction")
+                comment: I18n.t("config.wallpaper.reverse_direction_comment")
+                active: WallpaperConfig.enableParallax
+                FormSwitch {
+                    enabled: WallpaperConfig.enableParallax
+                    checked: WallpaperConfig.reverseDirection
+                    onToggled: WallpaperConfig.reverseDirection = !WallpaperConfig.reverseDirection
+                }
+            }
+
+            // ── FOLDER AND SORTING SECTION ────────────────────────────────
+            SectionLabel { label: I18n.t("config.wallpaper.header_folder") }
+
+            FolderInput {
+                title: I18n.t("config.wallpaper.wallpaper_dir")
+                comment: I18n.t("config.wallpaper.wallpaper_dir_comment")
+                value: WallpaperConfig.wallpaperDir
+                onValChanged: newVal => WallpaperConfig.wallpaperDir = newVal
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.sort_order")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        visible: text !== ""
+                        text: I18n.t("config.wallpaper.sort_order_comment")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SegmentedPicker {
+                    currentValue: WallpaperConfig.sortOrder
+                    options: [
+                        { value: "name_asc", label: I18n.t("wallpaper.sort.name_asc") },
+                        { value: "name_desc", label: I18n.t("wallpaper.sort.name_desc") },
+                        { value: "date_desc", label: I18n.t("wallpaper.sort.date_desc") },
+                        { value: "date_asc", label: I18n.t("wallpaper.sort.date_asc") },
+                        { value: "random", label: I18n.t("wallpaper.sort.random") }
+                    ]
+                    onSelected: val => WallpaperConfig.sortOrder = val
+                }
+            }
+
+            // ── TRANSITION SECTION ────────────────────────────────────────
+            SectionLabel { label: I18n.t("config.wallpaper.header_transition", "Efecto de transición") }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        text: I18n.t("config.wallpaper.transition_type")
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+                    Text {
+                        visible: text !== ""
+                        text: I18n.t("config.wallpaper.transition_type_comment")
+                        color: Theme.muted
+                        Layout.fillWidth: true
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                SegmentedPicker {
+                    currentValue: WallpaperConfig.transitionType
+                    options: [
+                        { value: "simple", label: I18n.t("config.wallpaper.transition_simple") },
+                        { value: "fade", label: I18n.t("config.wallpaper.transition_fade") },
+                        { value: "slide_left", label: I18n.t("config.wallpaper.transition_slide_left") },
+                        { value: "slide_right", label: I18n.t("config.wallpaper.transition_slide_right") },
+                        { value: "slide_up", label: I18n.t("config.wallpaper.transition_slide_up") },
+                        { value: "slide_down", label: I18n.t("config.wallpaper.transition_slide_down") },
+                        { value: "wipe_left", label: I18n.t("config.wallpaper.transition_wipe_left") },
+                        { value: "wipe_right", label: I18n.t("config.wallpaper.transition_wipe_right") },
+                        { value: "wipe_up", label: I18n.t("config.wallpaper.transition_wipe_up") },
+                        { value: "wipe_down", label: I18n.t("config.wallpaper.transition_wipe_down") },
+                        { value: "grow", label: I18n.t("config.wallpaper.transition_grow") }
+                    ]
+                    onSelected: val => WallpaperConfig.transitionType = val
+                }
+            }
+
+            FormSpinBox {
+                title: I18n.t("config.wallpaper.transition_duration")
+                comment: I18n.t("config.wallpaper.transition_duration_comment")
+                value: WallpaperConfig.transitionDuration
+                minVal: 0
+                maxVal: 5000
+                stepVal: 50
+                suffix: " ms"
+                onValChanged: newVal => WallpaperConfig.transitionDuration = newVal
+            }
+
+            FormSlider {
+                title: I18n.t("config.wallpaper.transition_fps")
+                comment: I18n.t("config.wallpaper.transition_fps_comment")
+                value: WallpaperConfig.transitionFps
+                minVal: 0
+                maxVal: 240
+                suffix: WallpaperConfig.transitionFps === 0 ? " (VSync)" : ""
+                onValChanged: newVal => WallpaperConfig.transitionFps = newVal
+            }
+
+            // ── RECENT WALLPAPERS SECTION ─────────────────────────────────
+            SectionLabel { label: I18n.t("config.wallpaper.header_recents", "Recientes") }
+
+            Text {
+                visible: WallpaperConfig.recents.length === 0
+                text: I18n.t("config.wallpaper.no_recents", "No hay imágenes recientes")
+                color: Theme.muted
+                font { pixelSize: 12; family: Theme.fontFamily }
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: WallpaperConfig.recents
+                    delegate: Item {
+                        required property string modelData
+                        required property int index
+
+                        width: 178
+                        height: 132
+
+                        readonly property bool isCurrent: modelData === currentWallpaperFile.currentPath
+
+                        Rectangle {
+                            anchors.centerIn: parent
+                            width: 172
+                            height: 126
+                            radius: 10
+                            z: isCurrent ? 10 : 0
+                            color: isCurrent
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                : cardHov.containsMouse
+                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                  : "transparent"
+                            border.color: isCurrent ? Theme.accent : "transparent"
+                            border.width: 2
+
+                            scale: isCurrent ? 1.05 : cardHov.containsMouse ? 1.02 : 1.0
+                            Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutQuad } }
+                            Behavior on color { ColorAnimation { duration: 130 } }
+                            Behavior on border.color { ColorAnimation { duration: 130 } }
+
+                            HoverHandler { id: cardHov }
+
+                            ColumnLayout {
+                                anchors { fill: parent; margins: 7 }
+                                spacing: 6
+
+                                ClippingRectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 7
+                                    clip: true
+
+                                    Image {
+                                        id: img
+                                        anchors.fill: parent
+                                        source: "file://" + modelData
+                                        fillMode: Image.PreserveAspectCrop
+                                        asynchronous: true
+                                        smooth: true
+                                    }
+
+                                    Rectangle {
+                                        anchors.fill: parent
+                                        radius: 7
+                                        color: isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        Behavior on color { ColorAnimation { duration: 130 } }
+                                    }
+                                }
+
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.getFileName(modelData)
+                                    color: isCurrent ? Theme.accent : Theme.muted
+                                    font { pixelSize: 11; family: Theme.fontFamily; bold: isCurrent }
+                                    elide: Text.ElideRight
+                                    horizontalAlignment: Text.AlignHCenter
+                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.applyRecentWallpaper(modelData)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Footer: Restore Defaults ─────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 20
+                Layout.bottomMargin: 8
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    id: restoreBtn
+                    implicitWidth: restoreTxt.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: restoreMA.pressed
+                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.60)
+                        : restoreHov.containsMouse
+                            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
+                            : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
+                    scale: restoreMA.pressed ? 0.94 : 1.0
+                    Behavior on color { ColorAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                    HoverHandler { id: restoreHov }
+
+                    Text {
+                        id: restoreTxt
+                        anchors.centerIn: parent
+                        text: I18n.t("config.schema.restore_defaults", "Restaurar valores por defecto")
+                        color: Theme.warning
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                    }
+
+                    MouseArea {
+                        id: restoreMA
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: ConfigRegistry.resetModule("wallpaper")
+                    }
+                }
+            }
+        }
+    }
+}

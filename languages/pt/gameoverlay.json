@@ -1,0 +1,70 @@
+{
+  "common": {
+    "adjust_hint": "↵ ajuste com ←→"
+  },
+  "audio": {
+    "title": "Áudio",
+    "speakers_label": "ALTO-FALANTES",
+    "mic_label": "MICROFONE",
+    "apps_label": "APLICATIVOS"
+  },
+  "multimedia": {
+    "title": "Multimídia",
+    "no_player": "Nenhum player ativo"
+  },
+  "lyrics": {
+    "disabled": "Letras desativadas",
+    "loading": "Buscando letras…",
+    "notfound": "Nenhuma letra disponível",
+    "header": "Letras"
+  },
+  "power": {
+    "menu_label": "Energia",
+    "title": "Modo de Energia",
+    "current": "Atual: %1",
+    "powersave": "Economia de energia",
+    "schedutil": "Padrão",
+    "performance": "Desempenho",
+    "charging": "Carregando",
+    "charging_at": "Carregando a %1W",
+    "full": "Carregada",
+    "discharging": "Descarregando",
+    "time_hm": "%1 h %2 min",
+    "time_h": "%1 h",
+    "time_m": "%1 min",
+    "charging_time": "%1 · %2 até carregar totalmente",
+    "discharging_time": "%1 · %2 restante",
+    "tdp_title": "Limite de Energia",
+    "tdp_status": "STAPM %1W · Lento %2W · Rápido %3W",
+    "tdp_preset_eco": "Eco",
+    "tdp_preset_balanced": "Equilibrado",
+    "tdp_preset_turbo": "Turbo",
+    "tdp_custom": "Personalizado",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ aplicar",
+    "other_devices": "Outros dispositivos",
+    "no_bt_devices": "Nenhum dispositivo conectado com bateria",
+    "battery_status": "Bateria: %1%",
+    "disconnect": "Desconectar"
+  },
+  "recording": {
+    "menu_label": "Gravação",
+    "title": "Gravação de Tela",
+    "paused": "PAUSADO",
+    "rec": "REC",
+    "ready": "Pronto",
+    "stop_prefix": "Parar",
+    "start": "Iniciar gravação",
+    "recent": "Gravações recentes",
+    "none_in_prefix": "Nenhuma gravação em"
+  },
+  "stats": {
+    "menu_label": "Estatísticas",
+    "title": "Estatísticas de Uso",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "REDE"
+  }
+}

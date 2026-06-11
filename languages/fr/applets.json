@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "Caméra",
+    "microphone": "Microphone",
+    "title": "En cours d'utilisation",
+    "screen_share": "Partage d'écran",
+    "ssh_access": "Accès SSH",
+    "no_activity": "Aucune activité détectée"
+  },
+  "recording": {
+    "start": "Démarrer l'enregistrement",
+    "stop":  "Arrêter",
+    "paused": "PAUSE",
+    "recording_label": "ENR",
+    "ready_to_record": "Prêt à enregistrer"
+  },
+  "bluetooth": {
+    "no_adapter":   "Aucun adaptateur Bluetooth trouvé.",
+    "turn_on_hint": "Activez le Bluetooth pour voir\nles appareils enregistrés.",
+    "title": "Bluetooth",
+    "state_unavailable": "· indisponible",
+    "state_on": "· activé",
+    "state_off": "· désactivé",
+    "devices_saved": "Appareils enregistrés",
+    "no_saved_devices": "Aucun appareil enregistré.",
+    "battery_suffix": "%",
+    "manage": "Gérer le Bluetooth",
+    "error_toggle": "Impossible de modifier l'état du Bluetooth.",
+    "error_connect": "Impossible de se connecter à l'appareil.",
+    "error_disconnect": "Impossible de se déconnecter de l'appareil."
+  },
+  "tray": {
+    "title":   "Zone de notification",
+    "submenu": "Sous-menu",
+    "menu":    "Menu"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "dnd": "Ne pas déranger",
+    "empty": "Aucune notification",
+    "urgent": "urgent",
+    "dnd_disabled_title": "Ne pas déranger désactivé",
+    "dnd_disabled_body_singular": "1 notification est arrivée pendant que Ne pas déranger était actif.",
+    "dnd_disabled_body_plural": "%1 notifications sont arrivées pendant que Ne pas déranger était actif."
+  },
+  "volume": {
+    "manage": "Gérer le volume"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "Aucun adaptateur Wi-Fi disponible",
+    "disabled": "Wi-Fi désactivé",
+    "scanning": "Recherche de réseaux…",
+    "no_networks": "Aucun réseau trouvé",
+    "connected_no_internet": "Connecté, sans internet",
+    "manage": "Gérer le Wi-Fi"
+  },
+  "calendar": {
+    "today_label": "AUJOURD'HUI :",
+    "date_copied": "Date copiée",
+    "time_copied": "Heure copiée"
+  },
+  "battery": {
+    "charging_at": "Charge à",
+    "charging": "Charge",
+    "full": "Chargée",
+    "discharging": "Décharge",
+    "to_full": "jusqu'à charge complète",
+    "remaining": "restant"
+  },
+  "screenshot": {
+    "app_name": "Système",
+    "saved_title": "Capture d'écran enregistrée",
+    "saved_body": "Capture d'écran enregistrée dans ~/Images/Captures d'écran",
+    "area_title": "Capture de zone enregistrée",
+    "area_body": "Sélection enregistrée dans ~/Images/Captures d'écran",
+    "cancelled": "Capture d'écran annulée",
+    "error": "Erreur de capture d'écran"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "Fichier reçu",
+    "received_body_prefix": "Reçu :"
+  }
+}

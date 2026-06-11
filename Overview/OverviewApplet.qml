@@ -1,0 +1,242 @@
+// OverviewApplet.qml — Workspaces overview con previews live de ventanas
+// y drag-drop para mover entre workspaces. Activación: SUPER+TAB (IPC) o
+// hover sostenido sobre los workspace pills del MainPanel.
+
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Controls
+import Quickshell
+import Quickshell.Wayland
+import Quickshell.Hyprland
+import Quickshell.Io
+import "."
+import ".."
+
+Scope {
+    id: root
+
+    IpcHandler {
+        target: "overview"
+        function toggle() { OverviewState.toggle() }
+        function open()   { OverviewState.open() }
+        function close()  { OverviewState.close() }
+    }
+
+    IpcHandler {
+        target: "tabcycle"
+        function next()    { TabCycle.advance(true) }
+        function prev()    { TabCycle.advance(false) }
+        function release() { TabCycle.confirm() }
+        function cancel()  { TabCycle.cancel() }
+    }
+
+    // keepActive = activo del loader, controlado solo desde el Connections
+    // handler. Evita race: si LazyLoader.active dependiera directo de
+    // OverviewState.visible, el binding se re-evalúa antes que el handler
+    // ejecute lingerTimer.restart() → destruye el stage antes de animar.
+    property bool keepActive: false
+
+    Timer {
+        id: lingerTimer
+        interval: 320
+        repeat: false
+        onTriggered: root.keepActive = false
+    }
+
+    Connections {
+        target: OverviewState
+        function onVisibleChanged() {
+            if (OverviewState.visible) {
+                lingerTimer.stop()
+                root.keepActive = true
+            } else {
+                lingerTimer.restart()
+            }
+        }
+    }
+
+    LazyLoader {
+        id: loader
+        active: root.keepActive
+
+        PanelWindow {
+            id: overviewWindow
+
+            screen: Hyprland.focusedMonitor
+                ? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
+                  ?? Quickshell.screens[0]
+                : Quickshell.screens[0]
+
+            WlrLayershell.namespace: "qs-overview"
+            WlrLayershell.layer: WlrLayer.Overlay
+            // Exclusive: roba mouse y teclado al juego/ventana de abajo.
+            // Cuando exclusiveFocus = false, suelta el foco temporalmente para que
+            // Hyprland pueda darle foco a la ventana seleccionada con Shift+Click.
+            WlrLayershell.keyboardFocus: OverviewState.exclusiveFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+            anchors.top:    true
+            anchors.bottom: true
+            anchors.left:   true
+            anchors.right:  true
+            exclusiveZone: 0
+            color: "transparent"
+
+            // ── Click-out catcher (cierra al click fuera del stage) ────
+            MouseArea {
+                anchors.fill: parent
+                propagateComposedEvents: true
+                onClicked: OverviewState.close()
+            }
+
+            // ── Stage compacto anclado arriba ──────────────────────────
+            // Estilo end-4: franja superior con search + grid, no fullscreen.
+            Item {
+                id: stage
+
+                // Fallback de Alt release si el bindrn de Hyprland no llega
+                // (ej. compositor reload sin re-registrar el keyword).
+                focus: true
+                Keys.onReleased: function(event) {
+                    if (TabCycle.active
+                        && (event.key === Qt.Key_Alt
+                            || event.key === Qt.Key_AltGr
+                            || event.key === Qt.Key_Meta)) {
+                        TabCycle.confirm()
+                        event.accepted = true
+                    }
+                }
+
+                readonly property real maxAvailHeight: parent.height - 100   // margen
+                readonly property real desiredHeight: searchBar.height + grid.implicitHeight + 50
+                readonly property real targetWidth:  Math.min(parent.width * 0.78, 1500)
+                readonly property real targetHeight: Math.min(desiredHeight, maxAvailHeight)
+
+                width:  targetWidth
+                height: targetHeight
+
+                // animOpen arranca en false al instanciar el LazyLoader, y muta
+                // a OverviewState.visible en el siguiente tick → dispara Behavior
+                // (sin esto, el stage nace con scale=1 y no anima la apertura).
+                property bool animOpen: false
+                Component.onCompleted: Qt.callLater(() => animOpen = OverviewState.visible)
+                Connections {
+                    target: OverviewState
+                    function onVisibleChanged() { stage.animOpen = OverviewState.visible }
+                }
+
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: AppletManager.barAtBottom
+                    ? (animOpen
+                        ? (parent.height - targetHeight - overviewWindow.margins.bottom - AppletManager.barBottomOffset - 23)
+                        : (parent.height - targetHeight - overviewWindow.margins.bottom - AppletManager.barBottomOffset - 13))
+                    : (animOpen
+                        ? (overviewWindow.margins.top + AppletManager.barTopOffset + 23)
+                        : (overviewWindow.margins.top + AppletManager.barTopOffset + 13))
+
+                opacity: animOpen ? 1.0 : 0.0
+                scale:   animOpen ? 1.0 : 0.0
+                transformOrigin: AppletManager.barAtBottom ? Item.Bottom : Item.Top
+
+                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                Behavior on scale   { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                Behavior on y       { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+
+                // Fondo translúcido del stage (no cubre toda la pantalla)
+                Rectangle {
+                    anchors.fill: parent
+                    anchors.margins: -16
+                    radius: 22
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.78)
+                    border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
+                    border.width: 1
+                }
+
+                ColumnLayout {
+                    anchors.fill: parent
+                    spacing: 14
+
+                    WindowSearch {
+                        id: searchBar
+                        Layout.alignment: Qt.AlignHCenter
+                        Layout.preferredWidth:  420
+                        Layout.preferredHeight: 42
+                    }
+
+                    // Flickable para scroll vertical si grid overflow
+                    Flickable {
+                        id: gridScroll
+                        Layout.fillWidth:  true
+                        Layout.fillHeight: true
+                        contentWidth:  width
+                        contentHeight: grid.implicitHeight
+                        clip: true
+                        flickableDirection: Flickable.VerticalFlick
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        WorkspaceGrid {
+                            id: grid
+                            width: gridScroll.width
+                            height: implicitHeight
+                        }
+
+                        ScrollBar.vertical: ScrollBar {
+                            policy: gridScroll.contentHeight > gridScroll.height
+                                ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
+                            width: 8
+                            contentItem: Rectangle {
+                                radius: 4
+                                color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.45)
+                            }
+                        }
+                    }
+                }
+
+                // Absorbe clicks dentro del stage para que no cierre
+                MouseArea {
+                    anchors.fill: parent
+                    anchors.margins: -16
+                    z: -1
+                    onClicked: {}
+                    onPressed: (m) => m.accepted = true
+                }
+            }
+
+            Shortcut {
+                sequence: "Escape"
+                onActivated: OverviewState.close()
+            }
+
+            // Tooltip global — hijo directo del PanelWindow, encima del Flickable.
+            // PanelWindow cubre la pantalla completa → coords globales = coords locales.
+            Rectangle {
+                id: globalTooltip
+                visible: OverviewState.tooltipText !== "" && OverviewState.visible
+
+                readonly property real _maxW: 400
+                width:  Math.min(tipLabel.implicitWidth + 16, _maxW)
+                height: tipLabel.implicitHeight + 16
+                x: Math.max(0, Math.min(parent.width  - width,  OverviewState.tooltipX - width  / 2))
+                y: Math.max(0, Math.min(parent.height - height, OverviewState.tooltipY - height - 12))
+                radius: 8
+                z: 1000
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
+                               Theme.surface.hsvValue + 0.12, 0.92)
+                border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.15)
+                border.width: 1
+
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on width   { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+                Text {
+                    id: tipLabel
+                    anchors { left: parent.left; right: parent.right; top: parent.top; margins: 8 }
+                    width: Math.min(implicitWidth, globalTooltip._maxW - 16)
+                    wrapMode: Text.WordWrap
+                    text: OverviewState.tooltipText
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 12 }
+                }
+            }
+        }
+    }
+}

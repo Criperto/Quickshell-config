@@ -1,0 +1,9 @@
+{
+  "capslock_on": "⇪ Caps Lock ativo",
+  "power": {
+    "logout":   "Sair",
+    "suspend":  "Suspender",
+    "reboot":   "Reiniciar",
+    "shutdown": "Desligar"
+  }
+}

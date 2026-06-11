@@ -1,0 +1,21 @@
+{
+  "notifications": {
+    "dnd_disabled_title": "",
+    "dnd_disabled_body_singular": "",
+    "dnd_disabled_body_plural": ""
+  },
+  "screenshot": {
+    "app_name": "",
+    "saved_title": "",
+    "saved_body": "",
+    "area_title": "",
+    "area_body": "",
+    "cancelled": "",
+    "error": ""
+  },
+  "localsend": {
+    "app_name": "",
+    "received_title": "",
+    "received_body_prefix": ""
+  }
+}

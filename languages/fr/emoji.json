@@ -1,0 +1,19 @@
+{
+  "title": "Émojis",
+  "search_placeholder": "Rechercher…",
+  "empty": {
+    "no_recents": "Aucun émoji récent",
+    "no_results": "Aucun résultat pour \"%1\""
+  },
+  "categories": {
+    "recent":     "Récents",
+    "smileys":    "Smileys & personnes",
+    "animals":    "Animaux & nature",
+    "food":       "Nourriture & boissons",
+    "activities": "Activités",
+    "travel":     "Voyages & lieux",
+    "objects":    "Objets",
+    "symbols":    "Symboles",
+    "flags":      "Drapeaux"
+  }
+}

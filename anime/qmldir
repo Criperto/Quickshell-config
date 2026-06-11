@@ -1,0 +1,13 @@
+# anime/qmldir — módulo del browser de booru (yande.re / konachan)
+
+singleton Theme         1.0 Theme.qml
+singleton I18n          1.0 I18n.qml
+singleton BooruService  1.0 BooruService.qml
+singleton AnimeConfig   1.0 AnimeConfig.qml
+
+SourceChips   1.0 SourceChips.qml
+SearchInput   1.0 SearchInput.qml
+BooruCard     1.0 BooruCard.qml
+BooruGrid     1.0 BooruGrid.qml
+Paginator     1.0 Paginator.qml
+AnimeContent  1.0 AnimeContent.qml

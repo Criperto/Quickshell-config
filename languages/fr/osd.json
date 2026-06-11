@@ -1,0 +1,20 @@
+{
+  "capslock_on":  "Verr Maj : ACTIVÉ",
+  "capslock_off": "Verr Maj : DÉSACTIVÉ",
+  "urgency_critical": "critique",
+  "urgency_low":      "faible",
+  "kblayout": {
+    "spanish":      "Espagnol",
+    "english_us":   "Anglais (É-U)",
+    "english_uk":   "Anglais (R-U)",
+    "french":       "Français",
+    "german":       "Allemand",
+    "italian":      "Italien",
+    "portuguese":   "Portugais",
+    "russian":      "Russe",
+    "japanese":     "Japonais",
+    "chinese":      "Chinois",
+    "korean":       "Coréen",
+    "arabic":       "Arabe"
+  }
+}

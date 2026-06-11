@@ -1,0 +1,8 @@
+{
+  "title": "Sair",
+  "buttons": {
+    "lock":         "Bloquear",
+    "task_manager": "Gerenciador de tarefas"
+  },
+  "hint": "Esc para cancelar"
+}

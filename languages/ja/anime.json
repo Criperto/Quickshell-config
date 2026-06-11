@@ -1,0 +1,29 @@
+{
+  "header": {
+    "title": "アニメ"
+  },
+  "search": {
+    "placeholder": "タグを検索 (スペース区切り)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "オリジナルを開く",
+    "no_source": "ソースなし",
+    "download": "ダウンロード",
+    "nsfw_badge": "NSFW"
+  },
+  "paginator": {
+    "page": "ページ"
+  },
+  "error": {
+    "no_response": "応答なし (ネットワーク接続を確認してください)",
+    "parse": "応答の解析エラー"
+  },
+  "notify": {
+    "downloaded_title": "画像をダウンロードしました",
+    "downloaded_body_prefix": "保存先",
+    "error_title": "ダウンロードエラー"
+  }
+}

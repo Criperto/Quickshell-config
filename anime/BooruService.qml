@@ -1,0 +1,257 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// BooruService.qml — Singleton para consultar yande.re y konachan.
+//
+// Responsabilidades:
+//   • Mantener estado del proveedor actual, tags, página, toggle NSFW.
+//   • Disparar `curl` contra `post.json` para listar imágenes.
+//   • Disparar `curl` contra `tag.json` (con debounce) para autocompletar tags.
+//   • Resolver xdg-user-dir PICTURES → rutas `anime/SFW` y `anime/NSFW`.
+//   • Lanzar descargas detached con notificación.
+//
+// Patrón de Process+SplitParser tomado de Singletons/RecordingState.qml.
+// ─────────────────────────────────────────────────────────────────────────────
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+
+Singleton {
+    id: root
+
+    // ── Configuración de proveedores ──────────────────────────────────────────
+    readonly property var providers: ({
+        "yande.re": {
+            label: "yande.re",
+            postUrl: "https://yande.re/post.json",
+            tagUrl:  "https://yande.re/tag.json",
+            postPage: "https://yande.re/post/show/"
+        },
+        "konachan": {
+            label: "konachan",
+            postUrl: "https://konachan.net/post.json",
+            tagUrl:  "https://konachan.net/tag.json",
+            postPage: "https://konachan.net/post/show/"
+        }
+    })
+
+    readonly property var providerKeys: ["yande.re", "konachan"]
+
+    // ── Estado público ────────────────────────────────────────────────────────
+    property string currentProvider: "yande.re"
+    property bool   allowNsfw:       false
+    property string currentTags:     ""
+    property int    currentPage:     1
+    property int    limit:           20
+    property var    posts:           []
+    property bool   loading:         false
+    property string errorMessage:    ""
+    property bool   lastPageWasEmpty: false  // hint para deshabilitar "next"
+
+    // ── Autocompletado ────────────────────────────────────────────────────────
+    property var    tagSuggestions: []
+    property string _tagPrefix:     ""
+
+    // ── Rutas de descarga ─────────────────────────────────────────────────────
+    property string picturesDir: ""
+    readonly property string sfwPath:  picturesDir + "/anime/SFW"
+    readonly property string nsfwPath: picturesDir + "/anime/NSFW"
+
+    // ── Persistencia simple del toggle NSFW ───────────────────────────────────
+    readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/anime/state.json"
+
+    FileView {
+        id: stateFile
+        path: root.statePath
+        onLoaded: {
+            try {
+                const s = JSON.parse(text())
+                if (typeof s.allowNsfw === "boolean") root.allowNsfw = s.allowNsfw
+                if (typeof s.provider === "string" && providers[s.provider]) root.currentProvider = s.provider
+            } catch (e) { /* archivo vacío o corrupto: ignorar */ }
+        }
+    }
+
+    function _persistState() {
+        const payload = JSON.stringify({ allowNsfw: root.allowNsfw, provider: root.currentProvider })
+        // Escape single quotes for shell single-quote string.
+        const escaped = payload.replace(/'/g, "'\\''")
+        persistProc.command = ["sh", "-c",
+            "mkdir -p \"$(dirname '" + statePath + "')\" && " +
+            "printf '%s' '" + escaped + "' > '" + statePath + "'"]
+        persistProc.running = true
+    }
+
+    Process {
+        id: persistProc
+        running: false
+    }
+
+    onAllowNsfwChanged:       _persistState()
+    onCurrentProviderChanged: _persistState()
+
+    // ── Construcción de URLs ──────────────────────────────────────────────────
+    function _postsUrl(tagsStr, page) {
+        const p = providers[currentProvider]
+        let tags = tagsStr.trim()
+        if (!allowNsfw) {
+            tags = (tags + " rating:safe").trim()
+        }
+        return p.postUrl
+             + "?tags=" + encodeURIComponent(tags)
+             + "&limit=" + limit
+             + "&page=" + page
+    }
+
+    function _tagUrl(prefix) {
+        const p = providers[currentProvider]
+        return p.tagUrl
+             + "?name=" + encodeURIComponent(prefix) + "*"
+             + "&order=count&limit=10"
+    }
+
+    function postPageUrl(postId) {
+        return providers[currentProvider].postPage + postId
+    }
+
+    // ── Fetch principal de posts ──────────────────────────────────────────────
+    function makeRequest(tagsStr, page) {
+        currentTags = tagsStr
+        currentPage = Math.max(1, page | 0)
+        errorMessage = ""
+        loading = true
+        postsProc._buf = ""
+        postsProc.command = ["curl", "-sSL", "-m", "20", "-A", "quickshell-anime", _postsUrl(tagsStr, currentPage)]
+        postsProc.running = true
+    }
+
+    Process {
+        id: postsProc
+        property string _buf: ""
+        running: false
+        stdout: SplitParser {
+            onRead: line => { postsProc._buf += line + "\n" }
+        }
+        stderr: SplitParser {
+            onRead: line => { /* swallow */ }
+        }
+        onRunningChanged: {
+            if (running) return
+            try {
+                const txt = postsProc._buf.trim()
+                if (txt === "") {
+                    root.posts = []
+                    root.lastPageWasEmpty = true
+                    root.errorMessage = I18n.t("anime.error.no_response", "Sin respuesta (¿sin red?)")
+                } else {
+                    const arr = JSON.parse(txt)
+                    const cleaned = (Array.isArray(arr) ? arr : []).map(p => ({
+                        id:          p.id,
+                        preview_url: p.preview_url || p.sample_url || p.file_url || "",
+                        sample_url:  p.sample_url  || p.file_url   || "",
+                        file_url:    p.file_url    || "",
+                        source:      p.source      || "",
+                        rating:      p.rating      || "s",
+                        tags:        p.tags        || "",
+                        width:       p.width  || 0,
+                        height:      p.height || 0,
+                        is_nsfw:     (p.rating || "s") !== "s"
+                    })).filter(p => p.file_url !== "")
+                    root.posts = cleaned
+                    root.lastPageWasEmpty = cleaned.length === 0
+                    if (cleaned.length === 0 && root.currentPage === 1) {
+                        root.errorMessage = I18n.t("common.states.no_results", "Sin resultados")
+                    }
+                }
+            } catch (e) {
+                root.posts = []
+                root.errorMessage = I18n.t("anime.error.parse", "Error parseando respuesta")
+                console.warn("BooruService parse error:", e, postsProc._buf.substring(0, 200))
+            }
+            root.loading = false
+        }
+    }
+
+    // ── Autocompletado de tags (con debounce 210 ms) ──────────────────────────
+    Timer {
+        id: tagDebounce
+        interval: 210
+        repeat: false
+        onTriggered: {
+            if (root._tagPrefix.length === 0) {
+                root.tagSuggestions = []
+                return
+            }
+            tagsProc._buf = ""
+            tagsProc.command = ["curl", "-sSL", "-m", "8", "-A", "quickshell-anime", _tagUrl(root._tagPrefix)]
+            tagsProc.running = true
+        }
+    }
+
+    function triggerTagSearch(prefix) {
+        _tagPrefix = (prefix || "").trim().toLowerCase()
+        if (_tagPrefix.length === 0) { tagSuggestions = []; return }
+        tagDebounce.restart()
+    }
+
+    Process {
+        id: tagsProc
+        property string _buf: ""
+        running: false
+        stdout: SplitParser { onRead: line => { tagsProc._buf += line + "\n" } }
+        stderr: SplitParser { onRead: line => { /* swallow */ } }
+        onRunningChanged: {
+            if (running) return
+            try {
+                const arr = JSON.parse(tagsProc._buf.trim() || "[]")
+                root.tagSuggestions = (Array.isArray(arr) ? arr : [])
+                    .map(t => ({ name: t.name, count: t.count || 0 }))
+                    .filter(t => typeof t.name === "string" && t.name.length > 0)
+                    .slice(0, 10)
+            } catch (e) {
+                root.tagSuggestions = []
+            }
+        }
+    }
+
+    // ── Resolver xdg-user-dir PICTURES ────────────────────────────────────────
+    Process {
+        id: resolveDir
+        command: ["bash", "-c",
+            "p=\"$(xdg-user-dir PICTURES 2>/dev/null)\"; " +
+            "[ -z \"$p\" ] && p=\"$HOME/Pictures\"; " +
+            "printf '%s' \"$p\""]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                const p = line.trim()
+                if (p.length > 0) root.picturesDir = p
+            }
+        }
+    }
+
+    // ── Descarga ──────────────────────────────────────────────────────────────
+    function downloadImage(post) {
+        if (!post || !post.file_url || picturesDir === "") return
+        const baseDir = post.is_nsfw ? nsfwPath : sfwPath
+        let fname = post.file_url.split("/").pop()
+        try { fname = decodeURIComponent(fname) } catch (e) { /* keep raw */ }
+        // Saneo ligero: ' y / fuera del nombre
+        fname = fname.replace(/'/g, "_").replace(/\//g, "_")
+        const titleOk = I18n.t("anime.notify.downloaded_title", "Imagen descargada")
+        const bodyOk = I18n.t("anime.notify.downloaded_body_prefix", "Guardado") + ": " + fname
+        const titleErr = I18n.t("anime.notify.error_title", "Error al descargar")
+        const cmd =
+            "mkdir -p '" + baseDir + "' && " +
+            "curl -L -sS -A quickshell-anime '" + post.file_url + "' -o '" + baseDir + "/" + fname + "' && " +
+            "notify-send -a 'anime' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || " +
+            "notify-send -a 'anime' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
+        Quickshell.execDetached(["bash", "-c", cmd])
+    }
+
+    // ── Lanzar primera carga al iniciar ───────────────────────────────────────
+    Component.onCompleted: {
+        // Carga vacía inicial: tags = "" trae lo más reciente.
+        makeRequest("", 1)
+    }
+}

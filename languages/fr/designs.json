@@ -1,0 +1,153 @@
+{
+  "title": "Kitchen Sink",
+
+  "sections": {
+    "typography": "TYPOGRAPHIE",
+    "buttons":    "BOUTONS",
+    "inputs":     "CHAMPS DE TEXTE",
+    "switches":   "COMMUTATEURS ET CASES À COCHER",
+    "sliders":    "CURSEURS ET PROGRESSION",
+    "pills":      "PILULES ET BADGES",
+    "cards":      "CARTES IMBRIQUÉES",
+    "list":       "LISTE D'ÉLÉMENTS",
+    "palette":    "PALETTE DE COULEURS",
+    "banners":    "BANNIÈRES D'ÉTAT",
+    "icons":      "ICÔNES",
+    "empty":      "ÉTAT VIDE",
+    "charts":     "TÉLÉMÉTRIE INTERACTIF EN TEMPS RÉEL"
+  },
+
+  "title_subtitle": "Vitrine d'interaction et de télémétrie UI premium",
+  "version_badge":  "PRO",
+
+  "tabs": {
+    "controls":  "Contrôles",
+    "visuals":   "Visuels",
+    "feedback":  "Retour",
+    "analytics": "Analyses"
+  },
+
+  "typography": {
+    "display":        "Titre d'affichage — 22px Gras",
+    "heading":        "En-tête — 16px Gras",
+    "body":           "Texte brut — 13px normal",
+    "secondary":      "Texte secondaire — 12px muet",
+    "caption":        "LÉGENDE MAJUSCULES · ESPACEMENT LETTRES 1.5",
+    "code":           "police à chasse fixe · code · 11px",
+    "sample_display": "En-tête d'affichage gras",
+    "sample_heading": "En-tête de catégorie de section",
+    "sample_body":    "Texte de corps d'interface standard pour les descriptions utilisateur.",
+    "sample_caption": "Texte d'aide avec contraste atténué.",
+    "sample_code":    "qs ipc call shell reload"
+  },
+
+  "buttons": {
+    "primary":     "Principal",
+    "secondary":   "Secondaire",
+    "destructive": "Destructeur",
+    "action":      "Action"
+  },
+
+  "inputs": {
+    "search_placeholder":    "Rechercher quelque chose...",
+    "search_placeholder_v2": "Rechercher dans la configuration système...",
+    "name_label":            "Nom",
+    "name_sample":           "Tomas",
+    "admin_label":           "Identité administrateur",
+    "disabled_label":        "Désactivé",
+    "readonly_sample":       "Lecture seule"
+  },
+
+  "switches": {
+    "on":         "Activé",
+    "off":        "Désactivé",
+    "on_state":   "État actif",
+    "off_state":  "État désactivé",
+    "option_a":   "Option A",
+    "option_b":   "Option B",
+    "radio_a":    "Bouton radio A",
+    "radio_b":    "Bouton radio B",
+    "checkbox_a": "Case à cocher A",
+    "checkbox_b": "Case à cocher B",
+    "radio_x":    "Choix radio X",
+    "radio_y":    "Choix radio Y"
+  },
+
+  "sliders": {
+    "volume":      "Volume",
+    "download":    "Téléchargement",
+    "volume_v2":   "Volume système",
+    "download_v2": "Téléchargement de télémétrie"
+  },
+
+  "pills": {
+    "active":    "Actif",
+    "beta":      "Bêta",
+    "connected": "Connecté",
+    "warning":   "Avertissement",
+    "archived":  "Archivé",
+    "stable":    "Stable",
+    "pending":   "En attente",
+    "muted_lbl": "Silencié"
+  },
+
+  "cards": {
+    "level_1":      "Carte niveau 1",
+    "level_2":      "Carte niveau 2 (imbriquée)",
+    "level_2_body": "Les bordures et arrière-plans s'intensifient progressivement pour structurer la hiérarchie visuelle. Chaque niveau diminue la luminance du fond.",
+    "tier_1":       "Carte de premier niveau",
+    "tier_2":       "Boîte intégrée de deuxième niveau",
+    "tier_2_body":  "Démonstration des couches physiques et de la hiérarchie d'élévation d'ombre."
+  },
+
+  "list": {
+    "bluetooth_title":     "Bluetooth",
+    "bluetooth_sub":       "Connecté · Sony WH-1000XM5",
+    "wifi_title":          "Wi-Fi",
+    "wifi_sub":            "HomeNetwork · 72 Mbps",
+    "notifications_title": "Notifications",
+    "notifications_sub":   "3 non lues"
+  },
+
+  "banners": {
+    "success":    "Opération terminée avec succès.",
+    "warning":    "Avertissement : cette action ne peut pas être annulée.",
+    "error":      "Erreur : impossible de se connecter au serveur.",
+    "success_v2": "Tâche terminée avec succès. Tous les paquets de télémétrie vérifiés.",
+    "error_v2":   "Erreur de connexion : le point de terminaison de télémétrie est inaccessible."
+  },
+
+  "icons": {
+    "settings":      "Paramètres",
+    "notifications": "Notifications",
+    "bluetooth":     "Bluetooth",
+    "wifi":          "Wi-Fi",
+    "music":         "Musique",
+    "search":        "Rechercher",
+    "action":        "Action",
+    "lock":          "Verrouiller",
+    "camera":        "Caméra",
+    "keyboard":      "Clavier",
+    "terminal":      "Terminal",
+    "loading":       "Chargement"
+  },
+
+  "empty": {
+    "title":    "Aucun résultat",
+    "hint":     "Essayez un autre terme de recherche.",
+    "title_v2": "Aucun élément enregistré",
+    "hint_v2":  "Ajustez les paramètres de filtre de recherche pour récupérer des entrées."
+  },
+
+  "charts": {
+    "cpu_label":    "TÉLÉMÉTRIE CPU",
+    "cpu_unit":     "charge",
+    "temp_label":   "TEMPÉRATURE SYS",
+    "temp_unit":    "stable",
+    "temp_value":   "47.2°C",
+    "time_20s":     "il y a 20s",
+    "time_10s":     "il y a 10s",
+    "time_now":     "Temps réel",
+    "tooltip_load": "Charge"
+  }
+}

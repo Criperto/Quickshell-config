@@ -1,0 +1,86 @@
+// WorkspaceTile.qml — backplate de workspace en el canvas único. Sin clip,
+// sin ventanas internas (las renderiza el canvas en capa superior).
+// Solo: fondo + número + DropArea (set draggingTargetWs en el grid root).
+
+import QtQuick
+import Quickshell
+import Quickshell.Hyprland
+import "."
+
+Rectangle {
+    id: root
+
+    required property int wsId
+    property var gridRef: null
+
+    readonly property bool isActive: Hyprland.focusedWorkspace?.id === root.wsId
+    readonly property bool isDragTarget: gridRef?.draggingTargetWs === root.wsId
+                                      && gridRef?.draggingFromWs !== root.wsId
+
+    radius: 10
+    color: isDragTarget
+        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.28)
+        : (isActive
+            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+            : Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.55))
+    border.color: isDragTarget
+        ? Theme.accent
+        : (isActive
+            ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.7)
+            : Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10))
+    border.width: isDragTarget ? 3 : (isActive ? 2 : 1)
+
+    Behavior on color        { ColorAnimation { duration: 150 } }
+    Behavior on border.color { ColorAnimation { duration: 150 } }
+
+    // Número workspace (background, debajo de las ventanas en z)
+    Text {
+        anchors.centerIn: parent
+        text: root.wsId.toString()
+        color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.18)
+        font {
+            family: Theme.fontFamilyDisplay
+            pixelSize: Math.min(parent.width, parent.height) * 0.5
+            bold: true
+        }
+    }
+
+    // Click vacío → ir al workspace
+    MouseArea {
+        anchors.fill: parent
+        cursorShape: Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        z: 0
+        onClicked: (mouse) => {
+            if (root.gridRef?.draggingTargetWs !== -1) return
+
+            if (mouse.button === Qt.RightButton) {
+                Hyprland.dispatch("hl.dsp.focus({workspace=" + root.wsId + "})")
+                Hyprland.dispatch("hl.dsp.layout(\"togglesplit\")")
+                return
+            }
+
+            Hyprland.dispatch("hl.dsp.focus({workspace=" + root.wsId + "})")
+            OverviewState.close()
+        }
+    }
+
+    // Drop target
+    DropArea {
+        id: dropTarget
+        anchors.fill: parent
+        keys: ["overview-window"]
+        z: 5
+
+        onEntered: (drag) => {
+            if (!root.gridRef) return
+            root.gridRef.draggingTargetWs = root.wsId
+        }
+        onExited: {
+            if (!root.gridRef) return
+            if (root.gridRef.draggingTargetWs === root.wsId) {
+                root.gridRef.draggingTargetWs = -1
+            }
+        }
+    }
+}

@@ -1,0 +1,186 @@
+// shell.qml — ShellRoot del módulo anime.
+//
+// Soporta 2 modos según AnimeConfig.animeWindowMode:
+//   window     → FloatingWindow (XDG toplevel normal)
+//   panel-left / panel-right → PanelWindow layer-shell con slide lateral
+//
+// Lanzar:  qs --no-duplicate -p ~/.config/quickshell/anime/shell.qml
+
+import "."
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+
+ShellRoot {
+    id: shellRoot
+
+    readonly property string lockFile: {
+        var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
+        if (runtimeDir) return runtimeDir + "/qs-anime.lock";
+        var user = Quickshell.env("USER") || "user";
+        return "/dev/shm/qs-anime-" + user + ".lock";
+    }
+    readonly property string winTitle: "qs-anime"
+    readonly property int    cardW:    720
+    readonly property int    cardH:    860
+
+    // ── Lock + toggle (PID-aware, mode-aware) ────────────────────────────
+    Process {
+        id: lockCheck
+        running: AnimeConfig._loaded
+        command: ["/bin/sh", "-c",
+            "L='" + lockFile + "'; " +
+            "MODE=$(grep -oP '(?<=animeWindowMode = )\\S+' \"$HOME/.config/quickshell/config/anime.conf\" 2>/dev/null || echo window); " +
+            "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
+            "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'anime/shell.qml' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
+            "  if [ \"$MODE\" = window ]; then " +
+            "    WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
+            "      '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
+            "    if [ -z \"$WIN\" ]; then " +
+            "      AGE=$(( $(date +%s) - $(date -r \"$L\" +%s 2>/dev/null || echo 0) )); " +
+            "      if [ \"$AGE\" -lt 3 ]; then echo exists; " +
+            "      else kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; echo \"$PPID\" > \"$L\"; echo new; fi; " +
+            "    else " +
+            "      WA=$(echo \"$WIN\" | awk '{print $1}'); " +
+            "      WW=$(echo \"$WIN\" | awk '{print $2}'); " +
+            "      AW=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); " +
+            "      if [ \"$WW\" = \"$AW\" ]; then kill -TERM \"$PID\"; " +
+            "      else hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; " +
+            "        hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
+            "      echo exists; " +
+            "    fi; " +
+            "  else " +
+            "    kill -TERM \"$PID\" 2>/dev/null; echo exists; " +
+            "  fi; " +
+            "else echo \"$PPID\" > \"$L\"; echo new; fi"]
+        stdout: SplitParser {
+            onRead: line => {
+                const t = line.trim()
+                if (t === "exists") Qt.quit()
+                else if (t === "new") showDelayTimer.start()
+            }
+        }
+    }
+
+    Timer {
+        id: showDelayTimer
+        interval: 100
+        repeat: false
+        property bool _fired: false
+        onTriggered: _fired = true
+    }
+
+    Process {
+        id: lockRemove
+        command: ["/bin/sh", "-c", "rm -f '" + lockFile + "'"]
+        running: false
+        onRunningChanged: if (!running) Qt.quit()
+    }
+
+    // ── Selector de ventana ──────────────────────────────────────────────
+    Loader {
+        id: winLoader
+        active: showDelayTimer._fired
+        sourceComponent: AnimeConfig.animeWindowMode === "window"
+            ? floatWinComp : panelWinComp
+    }
+
+    // ── Modo ventana (FloatingWindow XDG toplevel) ───────────────────────
+    Component {
+        id: floatWinComp
+
+        FloatingWindow {
+            title:         shellRoot.winTitle
+            implicitWidth: shellRoot.cardW
+            implicitHeight: shellRoot.cardH
+            color:         "transparent"
+            visible:       true
+
+            property bool _wasShown: false
+
+            onVisibleChanged: {
+                if (visible) {
+                    _wasShown = true
+                } else if (_wasShown) {
+                    lockRemove.running = true
+                }
+            }
+
+            Component.onDestruction: {
+                if (_wasShown) lockRemove.running = true
+            }
+
+            AnimeContent {
+                anchors.fill: parent
+                onCloseRequested: lockRemove.running = true
+            }
+        }
+    }
+
+    // ── Modo panel (PanelWindow layer-shell con slide lateral) ───────────
+    Component {
+        id: panelWinComp
+
+        PanelWindow {
+            id: panelWin
+
+            WlrLayershell.layer:         WlrLayer.Overlay
+            WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+            WlrLayershell.namespace:     shellRoot.winTitle
+            exclusionMode:               ExclusionMode.Ignore
+            anchors { top: true; bottom: true; left: true; right: true }
+            color: "transparent"
+
+            property bool _panelOpen: false
+
+            Component.onCompleted: openTimer.start()
+            Component.onDestruction: lockRemove.running = true
+
+            Timer { id: openTimer;  interval: 60;  onTriggered: panelWin._panelOpen = true }
+            Timer { id: closeTimer; interval: 400; onTriggered: lockRemove.running = true }
+
+            function closePanel() {
+                _panelOpen = false
+                closeTimer.start()
+            }
+
+            // Backdrop click-outside cierra
+            MouseArea {
+                anchors.fill: parent
+                onClicked: panelWin.closePanel()
+            }
+
+            // Tarjeta lateral animada
+            Item {
+                id: panelCard
+                anchors.top:    parent.top
+                anchors.bottom: parent.bottom
+                width: shellRoot.cardW
+
+                // Ancla según el lado elegido
+                anchors.left:  AnimeConfig.animeWindowMode === "panel-left"  ? parent.left  : undefined
+                anchors.right: AnimeConfig.animeWindowMode === "panel-right" ? parent.right : undefined
+
+                // Offset de entrada: empieza fuera de pantalla, anima a 0
+                anchors.leftMargin: AnimeConfig.animeWindowMode === "panel-left"
+                    ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
+                anchors.rightMargin: AnimeConfig.animeWindowMode === "panel-right"
+                    ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
+
+                Behavior on anchors.leftMargin  { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on anchors.rightMargin { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+
+                // Absorbe clics para que no lleguen al backdrop
+                MouseArea { anchors.fill: parent; z: -1 }
+
+                AnimeContent {
+                    anchors.fill: parent
+                    squareSide: AnimeConfig.animeWindowMode === "panel-left" ? "left" : "right"
+                    onCloseRequested: panelWin.closePanel()
+                }
+            }
+        }
+    }
+}

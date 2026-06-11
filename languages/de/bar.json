@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "Leistenstil",
+    "comment": "Visueller Stil der Statusleiste (Pillen | Leiste | abgerundete Leiste)",
+    "label_pills": "Pillen",
+    "label_bar":   "Leiste",
+    "label_curved":"Abgerundete Leiste"
+  },
+  "autohide": {
+    "title": "Automatisch ausblenden",
+    "comment": "Die Leiste wird ausgeblendet und erscheint wieder, wenn sich die Maus über ihren Rand bewegt"
+  },
+  "position": {
+    "title": "Leistenposition",
+    "comment": "Vertikale Position der Statusleiste (oben | unten)",
+    "label_top":    "Oben",
+    "label_bottom": "Unten"
+  },
+  "header_appearance": "Erscheinungsbild",
+  "bg_color_mode": "Hintergrundfarbe",
+  "bg_color_mode_comment": "Verwende die Oberflächenfarbe des Themas, reines Schwarz oder reines Weiß.",
+  "bg_mode_surface": "Themenoberfläche",
+  "bg_mode_black": "Schwarz",
+  "bg_mode_white": "Weiß",
+  "bg_mode_gray": "Grau",
+  "bg_opacity": "Hintergrundtransparenz",
+  "applet_opacity": "Applet-Transparenz",
+  "bar_height": "Leistenhöhe",
+  "bar_height_comment": "Höhe der Statusleiste in Pixeln (5–50).",
+  "privacy_dot": {
+    "title": "Datenschutzpunkt",
+    "comment": "Datenschutz-Indikatorpunkt anzeigen, wenn die Statusleiste ausgeblendet oder verdeckt ist"
+  },
+  "config_header": "Statusleiste — dauerhafte Konfiguration"
+}

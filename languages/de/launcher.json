@@ -1,0 +1,11 @@
+{
+  "search_placeholder": "Anwendung suchen…",
+  "clip_placeholder":   "Zum Kopieren auswählen…",
+  "apps":               "Anwendungen",
+  "dock": {
+    "pin":             "An Dock anheften",
+    "unpin":           "Vom Dock lösen",
+    "actions_header":  "Aktionen",
+    "force_close":     "Schließen erzwingen"
+  }
+}

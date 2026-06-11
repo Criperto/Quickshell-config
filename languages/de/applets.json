@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "Kamera",
+    "microphone": "Mikrofon",
+    "title": "Jetzt verwendet",
+    "screen_share": "Bildschirmfreigabe",
+    "ssh_access": "SSH-Zugriff",
+    "no_activity": "Keine Aktivität erkannt"
+  },
+  "recording": {
+    "start": "Aufnahme starten",
+    "stop":  "Stopp",
+    "paused": "PAUSIERT",
+    "recording_label": "REC",
+    "ready_to_record": "Bereit zur Aufnahme"
+  },
+  "bluetooth": {
+    "no_adapter":   "Kein Bluetooth-Adapter gefunden.",
+    "turn_on_hint": "Bluetooth einschalten, um\ngespeicherte Geräte zu sehen.",
+    "title": "Bluetooth",
+    "state_unavailable": "· nicht verfügbar",
+    "state_on": "· an",
+    "state_off": "· aus",
+    "devices_saved": "Gespeicherte Geräte",
+    "no_saved_devices": "Keine gespeicherten Geräte.",
+    "battery_suffix": "%",
+    "manage": "Bluetooth verwalten",
+    "error_toggle": "Bluetooth-Status konnte nicht geändert werden.",
+    "error_connect": "Verbindung zum Gerät konnte nicht hergestellt werden.",
+    "error_disconnect": "Verbindung zum Gerät konnte nicht getrennt werden."
+  },
+  "tray": {
+    "title":   "Infobereich",
+    "submenu": "Untermenü",
+    "menu":    "Menü"
+  },
+  "notifications": {
+    "title": "Benachrichtigungen",
+    "dnd": "Nicht stören",
+    "empty": "Keine Benachrichtigungen",
+    "urgent": "dringend",
+    "dnd_disabled_title": "Nicht stören deaktiviert",
+    "dnd_disabled_body_singular": "1 Benachrichtigung ist eingegangen, während Nicht stören aktiv war.",
+    "dnd_disabled_body_plural": "%1 Benachrichtigungen sind eingegangen, während Nicht stören aktiv war."
+  },
+  "volume": {
+    "manage": "Lautstärke verwalten"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "WLAN",
+    "no_adapter": "Kein WLAN-Adapter verfügbar",
+    "disabled": "WLAN deaktiviert",
+    "scanning": "Netzwerke suchen…",
+    "no_networks": "Keine Netzwerke gefunden",
+    "connected_no_internet": "Verbunden, kein Internet",
+    "manage": "WLAN verwalten"
+  },
+  "calendar": {
+    "today_label": "HEUTE:",
+    "date_copied": "Datum kopiert",
+    "time_copied": "Uhrzeit kopiert"
+  },
+  "battery": {
+    "charging_at": "Laden mit",
+    "charging": "Laden",
+    "full": "Voll",
+    "discharging": "Entladen",
+    "to_full": "bis voll",
+    "remaining": "verbleibend"
+  },
+  "screenshot": {
+    "app_name": "System",
+    "saved_title": "Screenshot gespeichert",
+    "saved_body": "Screenshot gespeichert unter ~/Bilder/Screenshots",
+    "area_title": "Bereichs-Screenshot gespeichert",
+    "area_body": "Auswahl gespeichert unter ~/Bilder/Screenshots",
+    "cancelled": "Screenshot abgebrochen",
+    "error": "Screenshot-Fehler"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "Datei empfangen",
+    "received_body_prefix": "Empfangen:"
+  }
+}

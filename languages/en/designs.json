@@ -1,0 +1,153 @@
+{
+  "title": "Kitchen Sink",
+
+  "sections": {
+    "typography": "TYPOGRAPHY",
+    "buttons":    "BUTTONS",
+    "inputs":     "TEXT FIELDS",
+    "switches":   "SWITCHES AND CHECKBOXES",
+    "sliders":    "SLIDERS AND PROGRESS",
+    "pills":      "PILLS AND BADGES",
+    "cards":      "NESTED CARDS",
+    "list":       "LIST OF ITEMS",
+    "palette":    "COLOR PALETTE",
+    "banners":    "STATUS BANNERS",
+    "icons":      "ICONS",
+    "empty":      "EMPTY STATE",
+    "charts":     "INTERACTIVE REAL-TIME TELEMETRY"
+  },
+
+  "title_subtitle": "Premium Interaction & UI Telemetry Showcase",
+  "version_badge":  "PRO",
+
+  "tabs": {
+    "controls":  "Controls",
+    "visuals":   "Visuals",
+    "feedback":  "Feedback",
+    "analytics": "Analytics"
+  },
+
+  "typography": {
+    "display":        "Display title — 22px Bold",
+    "heading":        "Heading — 16px Bold",
+    "body":           "Body text — 13px normal",
+    "secondary":      "Secondary text — 12px muted",
+    "caption":        "CAPTION UPPERCASE · LETTER SPACING 1.5",
+    "code":           "monospace · code · 11px",
+    "sample_display": "Display Header Bold",
+    "sample_heading": "Section Category Header",
+    "sample_body":    "Standard interface body copy for user descriptions.",
+    "sample_caption": "Helper caption text with muted contrast.",
+    "sample_code":    "qs ipc call shell reload"
+  },
+
+  "buttons": {
+    "primary":     "Primary",
+    "secondary":   "Secondary",
+    "destructive": "Destructive",
+    "action":      "Action"
+  },
+
+  "inputs": {
+    "search_placeholder":    "Search something...",
+    "search_placeholder_v2": "Search system configuration...",
+    "name_label":            "Name",
+    "name_sample":           "Tomas",
+    "admin_label":           "Administrator Identity",
+    "disabled_label":        "Disabled",
+    "readonly_sample":       "Read-only"
+  },
+
+  "switches": {
+    "on":         "Enabled",
+    "off":        "Disabled",
+    "on_state":   "Active State",
+    "off_state":  "Disabled State",
+    "option_a":   "Option A",
+    "option_b":   "Option B",
+    "radio_a":    "Radio A",
+    "radio_b":    "Radio B",
+    "checkbox_a": "Checkbox Option A",
+    "checkbox_b": "Checkbox Option B",
+    "radio_x":    "Radio Choice X",
+    "radio_y":    "Radio Choice Y"
+  },
+
+  "sliders": {
+    "volume":      "Volume",
+    "download":    "Download",
+    "volume_v2":   "System Volume",
+    "download_v2": "Telemetry Asset Download"
+  },
+
+  "pills": {
+    "active":    "Active",
+    "beta":      "Beta",
+    "connected": "Connected",
+    "warning":   "Warning",
+    "archived":  "Archived",
+    "stable":    "Stable",
+    "pending":   "Pending",
+    "muted_lbl": "Muted"
+  },
+
+  "cards": {
+    "level_1":      "Card level 1",
+    "level_2":      "Card level 2 (nested)",
+    "level_2_body": "Borders and backgrounds deepen progressively to build visual hierarchy. Each level lowers the background luminance.",
+    "tier_1":       "First-Tier Nested Card",
+    "tier_2":       "Second-Tier Embedded Box",
+    "tier_2_body":  "Demonstrating physical layering and shadow elevation hierarchy."
+  },
+
+  "list": {
+    "bluetooth_title":     "Bluetooth",
+    "bluetooth_sub":       "Connected · Sony WH-1000XM5",
+    "wifi_title":          "Wi-Fi",
+    "wifi_sub":            "HomeNetwork · 72 Mbps",
+    "notifications_title": "Notifications",
+    "notifications_sub":   "3 unread"
+  },
+
+  "banners": {
+    "success":    "Operation completed successfully.",
+    "warning":    "Warning: this action cannot be undone.",
+    "error":      "Error: could not connect to the server.",
+    "success_v2": "Task completed successfully. All telemetry packets verified.",
+    "error_v2":   "Connection failure: system telemetry endpoint unreachable."
+  },
+
+  "icons": {
+    "settings":      "Settings",
+    "notifications": "Notifications",
+    "bluetooth":     "Bluetooth",
+    "wifi":          "Wi-Fi",
+    "music":         "Music",
+    "search":        "Search",
+    "action":        "Action",
+    "lock":          "Lock",
+    "camera":        "Camera",
+    "keyboard":      "Keyboard",
+    "terminal":      "Terminal",
+    "loading":       "Loading"
+  },
+
+  "empty": {
+    "title":    "No results",
+    "hint":     "Try another search term.",
+    "title_v2": "No Items Registered",
+    "hint_v2":  "Adjust search filter parameters to fetch database entries."
+  },
+
+  "charts": {
+    "cpu_label":    "CPU TELEMETRY",
+    "cpu_unit":     "load",
+    "temp_label":   "SYS TEMPERATURE",
+    "temp_unit":    "stable",
+    "temp_value":   "47.2°C",
+    "time_20s":     "20s ago",
+    "time_10s":     "10s ago",
+    "time_now":     "Real-time",
+    "tooltip_load": "Load"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "title": "Salir",
+  "buttons": {
+    "lock":         "Bloquear",
+    "task_manager": "Administrador de tareas"
+  },
+  "hint": "Esc para cancelar"
+}

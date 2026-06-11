@@ -1,0 +1,37 @@
+# ~/.config/systemd/user/qs-cache-invalidate.path
+#
+# Vigila los directorios donde pacman, yay y flatpak instalan/eliminan
+# archivos .desktop y dispara qs-cache-invalidate.service automáticamente.
+#
+# Instalación (una sola vez):
+#   cp qs-cache-invalidate.path ~/.config/systemd/user/
+#   cp qs-cache-invalidate.service ~/.config/systemd/user/
+#   systemctl --user daemon-reload
+#   systemctl --user enable --now qs-cache-invalidate.path
+#
+# Para verificar que está activo:
+#   systemctl --user status qs-cache-invalidate.path
+
+[Unit]
+Description=Vigilar instalación/desinstalación de aplicaciones
+
+[Path]
+# pacman / yay (paquetes del sistema)
+PathChanged=/usr/share/applications
+
+# AUR helpers que instalan en local
+PathChanged=%h/.local/share/applications
+
+# Flatpak (usuario)
+PathChanged=%h/.local/share/flatpak/exports/share/applications
+
+# Flatpak (sistema)
+PathChanged=/var/lib/flatpak/exports/share/applications
+
+# Esperar 2 s antes de disparar para que el gestor de paquetes
+# termine de escribir todos sus archivos .desktop
+TriggerLimitIntervalSec=5s
+TriggerLimitBurst=3
+
+[Install]
+WantedBy=default.target

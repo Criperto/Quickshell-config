@@ -1,0 +1,11 @@
+# overview/qmldir — módulo del Overview de workspaces
+# (singleton + componentes propios)
+
+singleton Theme         1.0 Theme.qml
+singleton OverviewState 1.0 OverviewState.qml
+
+OverviewApplet  1.0 OverviewApplet.qml
+WorkspaceGrid   1.0 WorkspaceGrid.qml
+WorkspaceTile   1.0 WorkspaceTile.qml
+WindowThumb     1.0 WindowThumb.qml
+WindowSearch    1.0 WindowSearch.qml

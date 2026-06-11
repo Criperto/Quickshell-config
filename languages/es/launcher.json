@@ -1,0 +1,11 @@
+{
+  "search_placeholder": "Buscar aplicación…",
+  "clip_placeholder":   "Selecciona para copiar…",
+  "apps":               "aplicaciones",
+  "dock": {
+    "pin":             "Fijar al dock",
+    "unpin":           "Desfijar del dock",
+    "actions_header":  "Acciones",
+    "force_close":     "Forzar cierre"
+  }
+}

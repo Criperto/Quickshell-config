@@ -1,0 +1,28 @@
+{
+    "checksum": "cyberpunk-2077-preset",
+    "wallpaper": "",
+    "alpha": "100",
+    "special": {
+        "background": "#0c0d12",
+        "foreground": "#e2e8f0",
+        "cursor": "#e2e8f0"
+    },
+    "colors": {
+        "color0": "#0c0d12",
+        "color1": "#ff0055",
+        "color2": "#00f0ff",
+        "color3": "#fcee0a",
+        "color4": "#00ff66",
+        "color5": "#ff9900",
+        "color6": "#9d4edd",
+        "color7": "#e2e8f0",
+        "color8": "#41455c",
+        "color9": "#ff3377",
+        "color10": "#33f3ff",
+        "color11": "#fdf033",
+        "color12": "#33ff88",
+        "color13": "#ffad33",
+        "color14": "#b070ed",
+        "color15": "#ffffff"
+    }
+}

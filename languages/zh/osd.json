@@ -1,0 +1,20 @@
+{
+  "capslock_on":  "大写锁定: 开启",
+  "capslock_off": "大写锁定: 关闭",
+  "urgency_critical": "紧急",
+  "urgency_low":      "低",
+  "kblayout": {
+    "spanish":      "西班牙语",
+    "english_us":   "英语 (美国)",
+    "english_uk":   "英语 (英国)",
+    "french":       "法语",
+    "german":       "德语",
+    "italian":      "意大利语",
+    "portuguese":   "葡萄牙语",
+    "russian":      "俄语",
+    "japanese":     "日语",
+    "chinese":      "中文",
+    "korean":       "韩语",
+    "arabic":       "阿拉伯语"
+  }
+}

@@ -1,0 +1,233 @@
+// WallpaperConfig.qml — Configuración persistente del wallpaper y parallax.
+// Capa Quickshell de "Background.qml":
+//   • enableParallax:  activa/desactiva el efecto (fade del shell sobre awww)
+//   • zoomPercent:     multiplicador de zoom adicional sobre el ajuste mínimo
+//   • direction:       eje del desplazamiento entre workspaces
+//   • autoVertical:    detecta imagen vertical y usa el eje Y automáticamente
+//   • reverseDirection: invierte el sentido del desplazamiento (WS 1↔N)
+//   • wallpaperDir:    ruta por defecto del selector
+//   • sortOrder:       criterio de orden del listado
+//   • recents:         últimos N wallpapers aplicados (migrado de sort-pref.txt)
+// Patrón idéntico a DockConfig.qml: schema declarativo + .conf + FileView.
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".."
+
+Singleton {
+    id: root
+
+    readonly property var schema: [{
+        "header": I18n.t("config.wallpaper.header_parallax")
+    }, {
+        "key": "enableParallax",
+        "type": "bool",
+        "default": true,
+        "label": I18n.t("config.wallpaper.enable_parallax"),
+        "comment": I18n.t("config.wallpaper.enable_parallax_comment")
+    }, {
+        "key": "zoomPercent",
+        "type": "int",
+        "min": 100,
+        "max": 200,
+        "default": 110,
+        "label": I18n.t("config.wallpaper.zoom_percent"),
+        "comment": I18n.t("config.wallpaper.zoom_percent_comment")
+    }, {
+        "key": "direction",
+        "type": "enum",
+        "values": ["horizontal", "vertical"],
+        "default": "horizontal",
+        "labels": [I18n.t("config.wallpaper.direction_horizontal"), I18n.t("config.wallpaper.direction_vertical")],
+        "label": I18n.t("config.wallpaper.direction"),
+        "comment": I18n.t("config.wallpaper.direction_comment"),
+        "disabledWhen": {
+            "key": "enableParallax",
+            "equals": false
+        }
+    }, {
+        "key": "autoVertical",
+        "type": "bool",
+        "default": true,
+        "label": I18n.t("config.wallpaper.auto_vertical"),
+        "comment": I18n.t("config.wallpaper.auto_vertical_comment"),
+        "disabledWhen": {
+            "key": "enableParallax",
+            "equals": false
+        }
+    }, {
+        "key": "reverseDirection",
+        "type": "bool",
+        "default": false,
+        "label": I18n.t("config.wallpaper.reverse_direction"),
+        "comment": I18n.t("config.wallpaper.reverse_direction_comment"),
+        "disabledWhen": {
+            "key": "enableParallax",
+            "equals": false
+        }
+    }, {
+        "header": I18n.t("config.wallpaper.header_folder")
+    }, {
+        "key": "wallpaperDir",
+        "type": "string",
+        "default": "~/wallpapers",
+        "label": I18n.t("config.wallpaper.wallpaper_dir"),
+        "comment": I18n.t("config.wallpaper.wallpaper_dir_comment")
+    }, {
+        "key": "sortOrder",
+        "type": "enum",
+        "values": ["name_asc", "name_desc", "date_asc", "date_desc", "random"],
+        "default": "date_desc",
+        "labels": [I18n.t("wallpaper.sort.name_asc"), I18n.t("wallpaper.sort.name_desc"), I18n.t("wallpaper.sort.date_asc"), I18n.t("wallpaper.sort.date_desc"), I18n.t("wallpaper.sort.random")],
+        "label": I18n.t("config.wallpaper.sort_order"),
+        "comment": I18n.t("config.wallpaper.sort_order_comment")
+    }, {
+        "header": I18n.t("config.wallpaper.header_transition", "Efecto de transición")
+    }, {
+        "key": "transitionType",
+        "type": "enum",
+        "values": ["simple", "fade", "slide_left", "slide_right", "slide_up", "slide_down", "wipe_left", "wipe_right", "wipe_up", "wipe_down"],
+        "default": "fade",
+        "labels": [
+            I18n.t("config.wallpaper.transition_simple"),
+            I18n.t("config.wallpaper.transition_fade"),
+            I18n.t("config.wallpaper.transition_slide_left"),
+            I18n.t("config.wallpaper.transition_slide_right"),
+            I18n.t("config.wallpaper.transition_slide_up"),
+            I18n.t("config.wallpaper.transition_slide_down"),
+            I18n.t("config.wallpaper.transition_wipe_left"),
+            I18n.t("config.wallpaper.transition_wipe_right"),
+            I18n.t("config.wallpaper.transition_wipe_up"),
+            I18n.t("config.wallpaper.transition_wipe_down")
+        ],
+        "label": I18n.t("config.wallpaper.transition_type"),
+        "comment": I18n.t("config.wallpaper.transition_type_comment")
+    }, {
+        "key": "transitionDuration",
+        "type": "int",
+        "min": 0,
+        "max": 5000,
+        "default": 250,
+        "label": I18n.t("config.wallpaper.transition_duration"),
+        "comment": I18n.t("config.wallpaper.transition_duration_comment")
+    }, {
+        "key": "transitionFps",
+        "type": "int",
+        "min": 0,
+        "max": 240,
+        "default": 0,
+        "label": I18n.t("config.wallpaper.transition_fps"),
+        "comment": I18n.t("config.wallpaper.transition_fps_comment")
+    }, {
+        "header": I18n.t("config.wallpaper.header_recents", "Recientes")
+    }, {
+        "key": "recents",
+        "type": "list",
+        "separator": "|",
+        "default": [],
+        "comment": I18n.t("config.wallpaper.recents_comment", "Últimos wallpapers aplicados (uso interno, no editar manualmente)"),
+        "internal": true
+    }]
+    property bool enableParallax: true
+    property int zoomPercent: 110
+    property string direction: "horizontal"
+    property bool autoVertical: true
+    property bool reverseDirection: false
+    property string wallpaperDir: "~/wallpapers"
+    property string sortOrder: "date_desc"
+    property string transitionType: "fade"
+    property int transitionDuration: 250
+    property int transitionFps: 0
+    property var recents: []
+    // Eje efectivo del parallax en el monitor primario.
+    // "horizontal" | "vertical". Lo actualiza Background.qml (monitor primario).
+    property string effectiveAxis: "horizontal"
+    // Último style aplicado a theme.lua, para evitar escrituras/reloads redundantes.
+    property string _lastAppliedStyle: ""
+    // Style que se aplicaría AHORA, sin filtrar.
+    readonly property string _desiredStyle: {
+        var axis = root.effectiveAxis;
+        var rev = root.reverseDirection;
+        var base = (axis === "vertical") ? "slidevert" : "slide";
+        return rev ? (base + " -100%") : base;
+    }
+    function _scheduleStyleApply() {
+        styleDebounce.restart();
+    }
+
+    onReverseDirectionChanged: _scheduleStyleApply()
+    onEffectiveAxisChanged: _scheduleStyleApply()
+
+    ConfigBinder { target: root; configName: "wallpaper" }
+
+    // ── Migración one-time: sort-pref.txt → wallpaper.conf ──────────────
+    // Si el archivo legacy existe y recents está vacío, lee los paths,
+    // los pone en recents (que dispara saveConfig → wallpaper.conf),
+    // y elimina el archivo. Idempotente: si no existe, no hace nada.
+    Process {
+        id: migrateRecentsProc
+
+        command: ["/bin/sh", "-c", "F=" + Quickshell.env("HOME") + "/.config/quickshell/wallpaper_selector/sort-pref.txt; " + "if [ -f \"$F\" ]; then " + "  cat \"$F\" 2>/dev/null | grep -v '^$' | head -3 | paste -sd '|' -; " + "  rm -f \"$F\"; " + "fi"]
+        running: true
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                var s = line.trim();
+                if (s !== "" && root.recents.length === 0)
+                    root.recents = ConfigIO.toList(s, "|", []);
+
+            }
+        }
+
+    }
+
+    // ── Sync animation style de Hyprland ───────────────────────────────────
+    // Cuando cambia effectiveAxis o reverseDirection, se edita theme.lua
+    // (hl.animation workspaces style) y se dispara hyprctl reload.
+    // Debounce 400ms para coalescer cambios rápidos (scroll de wallpapers).
+    Timer {
+        id: styleDebounce
+
+        interval: 400
+        repeat: false
+        onTriggered: {
+            var s = root._desiredStyle;
+            if (s === root._lastAppliedStyle)
+                return ;
+
+            root._lastAppliedStyle = s;
+            var home = Quickshell.env("HOME");
+            themeStyleProc.command = ["/bin/sh", "-c", "F=\"" + home + "/.config/hypr/theme.lua\"; " + "if [ ! -f \"$F\" ]; then " + "  echo \"[wallpaper] theme.lua no existe en $F\" >&2; exit 1; " + "fi; " + "if ! grep -q 'leaf = \"workspaces\"' \"$F\"; then " + "  echo \"[wallpaper] hl.animation workspaces no encontrada en $F\" >&2; exit 1; " + "fi; " + "if grep -qE 'leaf = \"workspaces\"[^}]*style = \"" + s + "\"' \"$F\"; then " + "  echo \"[wallpaper] style ya es " + s + ", no-op\"; exit 0; " + "fi; " + "sed -i.bak -E 's/(leaf = \"workspaces\"[^}]*style = \")[^\"]*(\"[^}]*})/\\1" + s + "\\2/' \"$F\" " + "  && hyprctl reload " + "  && echo \"[wallpaper] theme.lua style -> " + s + "\" " + "  || echo \"[wallpaper] sed/reload falló\" >&2"];
+            themeStyleProc.running = true;
+        }
+    }
+
+    Process {
+        id: themeStyleProc
+
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+        onExited: function(exitCode) {
+            if (exitCode !== 0) {
+                console.warn("[wallpaper] themeStyleProc exit=" + exitCode);
+                root._lastAppliedStyle = "";
+            }
+        }
+
+        stdout: SplitParser {
+            onRead: (line) => {
+                return console.log(line);
+            }
+        }
+
+        stderr: SplitParser {
+            onRead: (line) => {
+                return console.warn(line);
+            }
+        }
+
+    }
+
+}

@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "Camera",
+    "microphone": "Microphone",
+    "title": "In use now",
+    "screen_share": "Screen sharing",
+    "ssh_access": "SSH access",
+    "no_activity": "No activity detected"
+  },
+  "recording": {
+    "start": "Start recording",
+    "stop":  "Stop",
+    "paused": "PAUSED",
+    "recording_label": "REC",
+    "ready_to_record": "Ready to record"
+  },
+  "bluetooth": {
+    "no_adapter":   "No Bluetooth adapter found.",
+    "turn_on_hint": "Turn Bluetooth on to see\nsaved devices.",
+    "title": "Bluetooth",
+    "state_unavailable": "· unavailable",
+    "state_on": "· on",
+    "state_off": "· off",
+    "devices_saved": "Saved devices",
+    "no_saved_devices": "No saved devices.",
+    "battery_suffix": "%",
+    "manage": "Manage Bluetooth",
+    "error_toggle": "Could not change Bluetooth state.",
+    "error_connect": "Could not connect to the device.",
+    "error_disconnect": "Could not disconnect the device."
+  },
+  "tray": {
+    "title":   "System tray",
+    "submenu": "Submenu",
+    "menu":    "Menu"
+  },
+  "notifications": {
+    "title": "Notifications",
+    "dnd": "DND",
+    "empty": "No notifications",
+    "urgent": "urgent",
+    "dnd_disabled_title": "DND deactivated",
+    "dnd_disabled_body_singular": "1 notification arrived while DND was active.",
+    "dnd_disabled_body_plural": "%1 notifications arrived while DND was active."
+  },
+  "volume": {
+    "manage": "Manage volume"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "No WiFi adapter available",
+    "disabled": "WiFi disabled",
+    "scanning": "Searching networks…",
+    "no_networks": "No networks found",
+    "connected_no_internet": "Connected, no internet",
+    "manage": "Manage WiFi"
+  },
+  "calendar": {
+    "today_label": "TODAY:",
+    "date_copied": "Date copied",
+    "time_copied": "Time copied"
+  },
+  "battery": {
+    "charging_at": "Charging at",
+    "charging": "Charging",
+    "full": "Full",
+    "discharging": "Discharging",
+    "to_full": "to full",
+    "remaining": "remaining"
+  },
+  "screenshot": {
+    "app_name": "System",
+    "saved_title": "Screenshot saved",
+    "saved_body": "Screenshot saved to ~/Pictures/Screenshots",
+    "area_title": "Area screenshot saved",
+    "area_body": "Selection saved to ~/Pictures/Screenshots",
+    "cancelled": "Screenshot cancelled",
+    "error": "Screenshot error"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "File received",
+    "received_body_prefix": "Received:"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "Bar style",
+    "comment": "Visual style of the status bar (pills | bar | bar-curved)",
+    "label_pills": "Pills",
+    "label_bar":   "Bar",
+    "label_curved":"Curved bar"
+  },
+  "autohide": {
+    "title": "Auto-hide",
+    "comment": "The bar hides and reappears when the mouse moves over its edge"
+  },
+  "position": {
+    "title": "Bar position",
+    "comment": "Vertical position of the status bar (top | bottom)",
+    "label_top":    "Top",
+    "label_bottom": "Bottom"
+  },
+  "header_appearance": "Appearance",
+  "bg_color_mode": "Background color",
+  "bg_color_mode_comment": "Use the theme surface color, pure black, or pure white.",
+  "bg_mode_surface": "Theme surface",
+  "bg_mode_black": "Black",
+  "bg_mode_white": "White",
+  "bg_mode_gray": "Gray",
+  "bg_opacity": "Background transparency",
+  "applet_opacity": "Applet transparency",
+  "bar_height": "Bar height",
+  "bar_height_comment": "Height of the status bar in pixels (5–50).",
+  "privacy_dot": {
+    "title": "Privacy dot",
+    "comment": "Show a privacy indicator dot when the status bar is hidden or covered"
+  },
+  "config_header": "Status bar — persistent configuration"
+}

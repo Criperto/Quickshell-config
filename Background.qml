@@ -1,0 +1,551 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Background.qml  —  Capa de wallpaper del shell con parallax opcional.
+//
+// Capa transparente en WlrLayer.Bottom que pinta una copia del wallpaper
+// actual de awww escalada y desplazada según el workspace activo.
+//
+// Comportamiento:
+//   • enableParallax = true  → la imagen se zoomea y desplaza; opacity = 1
+//   • enableParallax = false → la imagen queda neutra (factor 1.0); opacity = 0
+//                               (fade de 200ms). Solo awww se ve a través.
+//
+// Imagen actual: leída de ~/.cache/qs-wallpaper/current (watchChanges).
+// Si la ruta está vacía o el archivo no existe → imagen vacía, no rompe.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import QtQuick
+import QtQuick.Effects
+
+Variants {
+    id: bgVariants
+    model: Quickshell.screens
+
+Scope {
+    id: bgScope
+    required property ShellScreen modelData
+
+    readonly property string _cachePath:
+        Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+
+    readonly property string _typePath:
+        Quickshell.env("HOME") + "/.cache/qs-wallpaper/type"
+
+    property string _currentPath: ""
+
+    // ¿Es esta la instancia del monitor primario?
+    // Solo el monitor con screens[0] publica _useVertical al singleton,
+    // para evitar race conditions multi-monitor al escribir theme.lua.
+    readonly property bool _isPrimary: {
+        var screens = Quickshell.screens ?? []
+        return screens.length > 0 && screens[0] === modelData
+    }
+
+    // Resolver la ruta actual: si es video, usar el frame en /dev/shm.
+    // Si no existe archivo → vacío.
+    function _resolvePath() {
+        var t = ""
+        try {
+            t = typeFile.text().trim()
+        } catch (e) {}
+        if (t === "video") {
+            var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+            var f = runtimeDir + "/qs_video_frame.png"
+            // Fallback: la ruta cacheada
+            var cur = ""
+            try { cur = cacheFile.text().trim() } catch (e) {}
+            return "file://" + (cur !== "" ? cur : f)
+        }
+        var p = ""
+        try { p = cacheFile.text().trim() } catch (e) {}
+        return p !== "" ? "file://" + p : ""
+    }
+
+    // ── Monitor y workspace del scope (este monitor) ───────────────────────
+    readonly property var _monitor: {
+        var mons = Hyprland.monitors?.values ?? []
+        for (var i = 0; i < mons.length; i++)
+            if (mons[i].name === modelData.name) return mons[i]
+        return null
+    }
+    readonly property int _currentWs: _monitor?.activeWorkspace?.id ?? 1
+
+    // Total de workspaces: máximo id presente en Hyprland (fallback 10).
+    readonly property int _totalWs: {
+        var ws = Hyprland.workspaces?.values ?? []
+        var m = 0
+        for (var i = 0; i < ws.length; i++)
+            if ((ws[i].id ?? 0) > m) m = ws[i].id
+        return Math.max(m, 10)
+    }
+
+    property string currentPath: ""
+    property string _oldPath: ""
+    property string _newPath: ""
+    property real _progress: 1.0
+    property bool _isFirstLoad: true
+    property real _firstLoadOpacity: 0.0
+
+    readonly property real workspaceFrac: {
+        if (!WallpaperConfig.enableParallax) return 0
+        var f = (_currentWs - 1) / Math.max(1, _totalWs - 1)
+        return f - 0.5
+    }
+
+    // Cuando la transición termina, sincronizar _oldPath con _newPath
+    // para que ambas capas muestren el wallpaper actual.
+    on_ProgressChanged: {
+        if (_progress === 1.0 && _oldPath !== _newPath) {
+            _oldPath = _newPath
+        }
+    }
+
+    // Animación de fade-in exclusiva para el primer load (reload de QS)
+    NumberAnimation {
+        id: firstLoadFadeIn
+        target: bgScope
+        property: "_firstLoadOpacity"
+        from: 0.0
+        to: 1.0
+        duration: Math.max(WallpaperConfig.transitionDuration, 300)
+        easing.type: Easing.InOutQuad
+        onFinished: bgScope._isFirstLoad = false
+    }
+
+    onCurrentPathChanged: {
+        console.log("[Background] currentPath changed to:", currentPath)
+        if (currentPath === "") return
+
+        if (_newPath === "") {
+            console.log("[Background] Initializing paths to:", currentPath)
+            _oldPath = currentPath
+            _newPath = currentPath
+            _progress = 1.0
+            return
+        }
+
+        if (_newPath === currentPath) {
+            console.log("[Background] _newPath is already equal to currentPath, ignoring")
+            return
+        }
+
+        transitionAnimation.stop()
+        transitionTimer.stop()
+
+        _oldPath = _newPath
+        _newPath = currentPath
+        _progress = 0.0
+        console.log("[Background] Transition prepared. _oldPath:", _oldPath, "_newPath:", _newPath)
+
+        // Snap del parallax del oldWp para que no tenga posición residual
+        if (typeof oldWp !== "undefined") {
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            var v = sign * workspaceFrac
+            if (oldWp.useVertical) {
+                oldWp._parYTarget = v
+                oldWp._parYCurrent = v
+                oldWp._parXTarget = 0
+                oldWp._parXCurrent = 0
+            } else {
+                oldWp._parXTarget = v
+                oldWp._parXCurrent = v
+                oldWp._parYTarget = 0
+                oldWp._parYCurrent = 0
+            }
+        }
+
+        if (newWp.status === Image.Ready) {
+            console.log("[Background] newWp already ready, starting transition immediately")
+            startTransition()
+        } else {
+            console.log("[Background] newWp not ready yet (status:", newWp.status, "), waiting for Image.Ready")
+        }
+    }
+
+    function startTransition() {
+        if (WallpaperConfig.transitionType === "simple" || WallpaperConfig.transitionDuration <= 0) {
+            _progress = 1.0
+            return
+        }
+
+        if (WallpaperConfig.transitionFps === 0) {
+            transitionAnimation.duration = WallpaperConfig.transitionDuration
+            transitionAnimation.start()
+        } else {
+            var fps = WallpaperConfig.transitionFps
+            var duration = WallpaperConfig.transitionDuration
+            var intervalMs = 1000.0 / fps
+            transitionTimer.interval = Math.max(4, Math.round(intervalMs))
+            transitionTimer.stepSize = transitionTimer.interval / duration
+            transitionTimer.start()
+        }
+    }
+
+    NumberAnimation {
+        id: transitionAnimation
+        target: bgScope
+        property: "_progress"
+        from: 0.0
+        to: 1.0
+        easing.type: Easing.InOutQuad
+    }
+
+    Timer {
+        id: transitionTimer
+        property real stepSize: 0.02
+        repeat: true
+        onTriggered: {
+            var next = bgScope._progress + stepSize
+            if (next >= 1.0) {
+                bgScope._progress = 1.0
+                stop()
+            } else {
+                bgScope._progress = next
+            }
+        }
+    }
+
+    // ── Component: WallpaperImage ──────────────────────────────────────────
+    component WallpaperImage: Image {
+        id: img
+        property real workspaceFrac: 0
+        property bool isSlide: false
+
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+        smooth: true
+        cache: false
+        mipmap: true
+
+        opacity: WallpaperConfig.enableParallax ? 1 : 0
+        Behavior on opacity {
+            NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
+        }
+
+        readonly property real _imgW: sourceSize.width  > 0
+            ? sourceSize.width  : (implicitWidth  > 0 ? implicitWidth  : 0)
+        readonly property real _imgH: sourceSize.height > 0
+            ? sourceSize.height : (implicitHeight > 0 ? implicitHeight : 0)
+
+        readonly property real _minScale: {
+            if (_imgW <= 0 || _imgH <= 0) return 1
+            return Math.max(parent.parent.width / _imgW, parent.parent.height / _imgH)
+        }
+        readonly property real _zoomMul: WallpaperConfig.enableParallax
+            ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
+        readonly property real _parallaxFactor: 1.1
+        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+
+        width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1
+        height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
+
+        Behavior on width {
+            enabled: bgScope._progress === 1.0
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            enabled: bgScope._progress === 1.0
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        }
+
+        property bool useVertical: {
+            if (!WallpaperConfig.enableParallax) return false
+            if (WallpaperConfig.autoVertical) {
+                return _imgW > 0 && _imgH > _imgW
+            }
+            return WallpaperConfig.direction === "vertical"
+        }
+
+        readonly property real _totalPxX: Math.max(0, width  - parent.parent.width)
+        readonly property real _totalPxY: Math.max(0, height - parent.parent.height)
+
+        readonly property real _centerX: -(width - parent.parent.width) / 2
+        readonly property real _centerY: -(height - parent.parent.height) / 2
+
+        property real _parX: {
+            if (!WallpaperConfig.enableParallax || useVertical) return 0
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * workspaceFrac
+        }
+        property real _parY: {
+            if (!WallpaperConfig.enableParallax || !useVertical) return 0
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * workspaceFrac
+        }
+
+        property real _parTau: 0.25
+        property real _lastFrac: 0
+
+        property real _parXCurrent: 0
+        property real _parXTarget:  0
+        property real _parYCurrent: 0
+        property real _parYTarget:  0
+
+        onWorkspaceFracChanged: {
+            var delta = Math.abs(workspaceFrac - _lastFrac)
+            _lastFrac = workspaceFrac
+
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            var v = sign * workspaceFrac
+            if (useVertical) {
+                _parYTarget = v
+                _parXTarget = 0
+            } else {
+                _parXTarget = v
+                _parYTarget = 0
+            }
+
+            if (delta > 0.10)      _parTau = 0.08
+            else if (delta > 0.05) _parTau = 0.15
+            else                   _parTau = 0.25
+        }
+
+        Timer {
+            interval: 16
+            running: WallpaperConfig.enableParallax && (bgScope._progress < 1.0 || (img.useVertical ? Math.abs(img._parYTarget - img._parYCurrent) > 0.0001 : Math.abs(img._parXTarget - img._parXCurrent) > 0.0001))
+            repeat: true
+            onTriggered: {
+                if (bgScope._progress < 1.0) {
+                    img._parXCurrent = img._parXTarget
+                    img._parYCurrent = img._parYTarget
+                    return
+                }
+                var dt = 0.016
+                var alpha = dt / (img._parTau + dt)
+                if (img.useVertical) {
+                    var diffY = img._parYTarget - img._parYCurrent
+                    if (Math.abs(diffY) < 0.0001) {
+                        img._parYCurrent = img._parYTarget
+                    } else {
+                        img._parYCurrent += diffY * alpha
+                    }
+                    img._parXCurrent = 0
+                } else {
+                    var diffX = img._parXTarget - img._parXCurrent
+                    if (Math.abs(diffX) < 0.0001) {
+                        img._parXCurrent = img._parXTarget
+                    } else {
+                        img._parXCurrent += diffX * alpha
+                    }
+                    img._parYCurrent = 0
+                }
+            }
+        }
+
+        x: _centerX + _parXCurrent * _totalPxX - (isSlide ? 0 : parent.x)
+        y: _centerY + _parYCurrent * _totalPxY - (isSlide ? 0 : parent.y)
+    }
+
+    // ── Panel: capa WlrLayer.Bottom, transparente ──────────────────────────
+    PanelWindow {
+        id: bgWindow
+        screen: bgScope.modelData
+        WlrLayershell.layer: WlrLayer.Bottom
+        WlrLayershell.namespace: "qs-wallpaper-bg"
+        WlrLayershell.exclusiveZone: -1
+        color: "transparent"
+        visible: true
+        anchors { top: true; bottom: true; left: true; right: true }
+
+        Item {
+            id: bgClipper
+            anchors.fill: parent
+            clip: true
+            opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
+
+            // ── OLD WALLPAPER LAYER ────────────────────────────────────────
+            Item {
+                id: oldWrapper
+                anchors.fill: parent
+                clip: true
+
+                x: {
+                    if (bgScope._progress === 1.0) return 0
+                    var type = WallpaperConfig.transitionType
+                    if (type === "slide_left")  return -bgScope._progress * parent.width
+                    if (type === "slide_right") return bgScope._progress * parent.width
+                    return 0
+                }
+                y: {
+                    if (bgScope._progress === 1.0) return 0
+                    var type = WallpaperConfig.transitionType
+                    if (type === "slide_up")    return -bgScope._progress * parent.height
+                    if (type === "slide_down")  return bgScope._progress * parent.height
+                    return 0
+                }
+
+                opacity: {
+                    var type = WallpaperConfig.transitionType
+                    if (type === "fade") return 1.0 - bgScope._progress
+                    return 1.0
+                }
+
+                WallpaperImage {
+                    id: oldWp
+                    source: bgScope._oldPath
+                    workspaceFrac: bgScope.workspaceFrac
+                    isSlide: WallpaperConfig.transitionType.startsWith("slide_")
+                }
+            }
+
+            // ── NEW WALLPAPER LAYER ────────────────────────────────────────
+            Item {
+                id: newWrapper
+                anchors.fill: parent
+
+                clip: {
+                    var type = WallpaperConfig.transitionType
+                    return type.startsWith("wipe_") || type === "grow" || type.startsWith("slide_")
+                }
+
+                opacity: {
+                    var type = WallpaperConfig.transitionType
+                    if (type === "fade") return bgScope._progress
+                    return 1.0
+                }
+
+                Rectangle {
+                    id: newContainerMask
+                    width: newContainer.width
+                    height: newContainer.height
+                    radius: newContainer.radius
+                    color: "black"
+                    visible: false
+                }
+
+                Rectangle {
+                    id: newContainer
+                    color: "transparent"
+                    clip: WallpaperConfig.transitionType !== "grow"
+
+                    layer.enabled: WallpaperConfig.transitionType === "grow"
+                    layer.effect: MultiEffect {
+                        maskEnabled: true
+                        maskSource: newContainerMask
+                    }
+
+                    anchors.fill: {
+                        var type = WallpaperConfig.transitionType
+                        if (type === "grow" || type.startsWith("slide_") || type.startsWith("wipe_")) {
+                            return undefined
+                        }
+                        return parent
+                    }
+
+                    anchors.centerIn: {
+                        return WallpaperConfig.transitionType === "grow" ? parent : undefined
+                    }
+
+                    readonly property real maxDiagonal: Math.sqrt(parent.width * parent.width + parent.height * parent.height)
+
+                    x: {
+                        var type = WallpaperConfig.transitionType
+                        if (type === "slide_left")  return (1.0 - bgScope._progress) * parent.width
+                        if (type === "slide_right") return -(1.0 - bgScope._progress) * parent.width
+                        if (type === "wipe_left")   return parent.width - width
+                        return 0
+                    }
+
+                    y: {
+                        var type = WallpaperConfig.transitionType
+                        if (type === "slide_up")    return (1.0 - bgScope._progress) * parent.height
+                        if (type === "slide_down")  return -(1.0 - bgScope._progress) * parent.height
+                        if (type === "wipe_up")     return parent.height - height
+                        return 0
+                    }
+
+                    width: {
+                        var type = WallpaperConfig.transitionType
+                        if (type === "grow") return bgScope._progress * maxDiagonal
+                        if (type === "wipe_left")  return bgScope._progress * parent.width
+                        if (type === "wipe_right") return bgScope._progress * parent.width
+                        return parent.width
+                    }
+
+                    height: {
+                        var type = WallpaperConfig.transitionType
+                        if (type === "grow") return bgScope._progress * maxDiagonal
+                        if (type === "wipe_up")   return bgScope._progress * parent.height
+                        if (type === "wipe_down") return bgScope._progress * parent.height
+                        return parent.height
+                    }
+
+                    radius: WallpaperConfig.transitionType === "grow" ? width / 2 : 0
+
+                    WallpaperImage {
+                        id: newWp
+                        source: bgScope._newPath
+                        workspaceFrac: bgScope.workspaceFrac
+                        isSlide: WallpaperConfig.transitionType.startsWith("slide_")
+                        visible: status === Image.Ready
+
+                        onUseVerticalChanged: {
+                            if (status === Image.Ready && bgScope._isPrimary) {
+                                WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                            }
+                        }
+
+                        onStatusChanged: {
+                            console.log("[Background] newWp status changed to:", status, "for source:", source)
+                            if (status === Image.Ready) {
+                                // Snap parallax positions immediately to avoid sliding during transition
+                                var sign = WallpaperConfig.reverseDirection ? 1 : -1
+                                var v = sign * workspaceFrac
+                                if (useVertical) {
+                                    _parYTarget = v
+                                    _parYCurrent = v
+                                    _parXTarget = 0
+                                    _parXCurrent = 0
+                                } else {
+                                    _parXTarget = v
+                                    _parXCurrent = v
+                                    _parYTarget = 0
+                                    _parYCurrent = 0
+                                }
+
+                                if (bgScope._isFirstLoad) {
+                                    console.log("[Background] First load: starting fade-in")
+                                    firstLoadFadeIn.start()
+                                } else if (bgScope._progress === 0.0) {
+                                    console.log("[Background] Image ready. Starting transition animation.")
+                                    bgScope.startTransition()
+                                } else {
+                                    console.log("[Background] Image ready, but progress is already:", bgScope._progress)
+                                }
+                                if (bgScope._isPrimary) {
+                                    WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
+                                }
+                            } else if (status === Image.Error) {
+                                console.log("[Background] ERROR: failed to load image:", source)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── FileView: wallpaper actual (watch) ─────────────────────────────────
+    FileView {
+        id: cacheFile
+        path: bgScope._cachePath
+        watchChanges: true
+        printErrors: false
+        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onFileChanged: reload()
+    }
+
+    // ── FileView: tipo (image|video), solo para resolver path en videos ────
+    FileView {
+        id: typeFile
+        path: bgScope._typePath
+        watchChanges: true
+        printErrors: false
+        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onFileChanged: reload()
+    }
+}
+}

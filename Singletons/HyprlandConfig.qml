@@ -1,0 +1,311 @@
+// HyprlandConfig.qml — Singleton de configuración para Hyprland.
+//
+// Se encarga de:
+//   1. Exponer la configuración del compositor bajo el esquema declarativo.
+//   2. Leer y parsear archivos .lua (~/.config/hypr/theme.lua, input.lua, windows.lua).
+//   3. Actualizar estos archivos en base a cambios reactivos desde la interfaz.
+//   4. Invocar 'hyprctl reload' con un timer de rebote (debounce).
+
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".."
+
+Singleton {
+    id: root
+
+    readonly property string homeDir: Quickshell.env("HOME") ?? ""
+
+    // ── Schema declarativo para SchemaForm ───────────────────────────────
+    readonly property var schema: [
+        { header: I18n.t("config.hyprland.header_theme"),
+          key: "borderSize", type: "int", min: 0, max: 20, default: 3,
+          label: I18n.t("config.hyprland.border_size"),
+          comment: I18n.t("config.hyprland.border_size_comment") },
+        { key: "gapsIn", type: "int", min: 0, max: 60, default: 3,
+          label: I18n.t("config.hyprland.gaps_in"),
+          comment: I18n.t("config.hyprland.gaps_in_comment") },
+        { key: "gapsOut", type: "int", min: 0, max: 60, default: 10,
+          label: I18n.t("config.hyprland.gaps_out"),
+          comment: I18n.t("config.hyprland.gaps_out_comment") },
+        { key: "resizeOnBorder", type: "bool", default: false,
+          label: I18n.t("config.hyprland.resize_on_border"),
+          comment: I18n.t("config.hyprland.resize_on_border_comment") },
+        { key: "allowTearing", type: "bool", default: true,
+          label: I18n.t("config.hyprland.allow_tearing"),
+          comment: I18n.t("config.hyprland.allow_tearing_comment") },
+        { key: "layout", type: "enum", default: "dwindle",
+          values: ["dwindle", "master"],
+          labels: ["Dwindle", "Master"],
+          label: I18n.t("config.hyprland.layout"),
+          comment: I18n.t("config.hyprland.layout_comment") },
+        { key: "rounding", type: "int", min: 0, max: 30, default: 10,
+          label: I18n.t("config.hyprland.rounding"),
+          comment: I18n.t("config.hyprland.rounding_comment") },
+        { key: "blurEnabled", type: "bool", default: true,
+          label: I18n.t("config.hyprland.blur_enabled"),
+          comment: I18n.t("config.hyprland.blur_enabled_comment") },
+        { key: "blurSize", type: "int", min: 1, max: 20, default: 4,
+          label: I18n.t("config.hyprland.blur_size"),
+          comment: I18n.t("config.hyprland.blur_size_comment") },
+        { key: "blurPasses", type: "int", min: 1, max: 10, default: 4,
+          label: I18n.t("config.hyprland.blur_passes"),
+          comment: I18n.t("config.hyprland.blur_passes_comment") },
+        { key: "animationsEnabled", type: "bool", default: true,
+          label: I18n.t("config.hyprland.animations_enabled"),
+          comment: I18n.t("config.hyprland.animations_enabled_comment") },
+        { key: "preserveSplit", type: "bool", default: true,
+          label: I18n.t("config.hyprland.preserve_split"),
+          comment: I18n.t("config.hyprland.preserve_split_comment") },
+        { key: "smartSplit", type: "bool", default: false,
+          label: I18n.t("config.hyprland.smart_split"),
+          comment: I18n.t("config.hyprland.smart_split_comment") },
+
+        { header: I18n.t("config.hyprland.header_input"),
+          key: "followMouse", type: "enum", default: "1",
+          values: ["0", "1", "2", "3"],
+          labels: [
+              I18n.t("config.hyprland.follow_mouse_click"),
+              I18n.t("config.hyprland.follow_mouse_move"),
+              I18n.t("config.hyprland.follow_mouse_strict"),
+              I18n.t("config.hyprland.follow_mouse_detached")
+          ],
+          label: I18n.t("config.hyprland.follow_mouse"),
+          comment: I18n.t("config.hyprland.follow_mouse_comment") },
+        { key: "sensitivity", type: "real", min: -1.0, max: 1.0, default: 0.0,
+          label: I18n.t("config.hyprland.sensitivity"),
+          comment: I18n.t("config.hyprland.sensitivity_comment") },
+        { key: "naturalScroll", type: "bool", default: false,
+          label: I18n.t("config.hyprland.natural_scroll"),
+          comment: I18n.t("config.hyprland.natural_scroll_comment") },
+
+        { header: I18n.t("config.hyprland.header_windows"),
+          key: "xwaylandZeroScaling", type: "bool", default: true,
+          label: I18n.t("config.hyprland.xwayland_zero_scaling"),
+          comment: I18n.t("config.hyprland.xwayland_zero_scaling_comment") },
+        { key: "noUpdateNews", type: "bool", default: true,
+          label: I18n.t("config.hyprland.no_update_news"),
+          comment: I18n.t("config.hyprland.no_update_news_comment") }
+    ]
+
+    // ── Properties reactivas ─────────────────────────────────────────────
+    property int borderSize: 3
+    property int gapsIn: 3
+    property int gapsOut: 10
+    property bool resizeOnBorder: false
+    property bool allowTearing: true
+    property string layout: "dwindle"
+    property int rounding: 10
+    property bool blurEnabled: true
+    property int blurSize: 4
+    property int blurPasses: 4
+    property bool animationsEnabled: true
+    property bool preserveSplit: true
+    property bool smartSplit: false
+
+    property string followMouse: "1"
+    property real sensitivity: 0.0
+    property bool naturalScroll: false
+
+    property bool xwaylandZeroScaling: true
+    property bool noUpdateNews: true
+
+    // Evita loops infinitos de actualización al leer el archivo.
+    property bool _loading: false
+
+    // ── FileViews para carga y detección de cambios ───────────────────────
+    FileView {
+        id: themeFile
+        path: root.homeDir + "/.config/hypr/theme.lua"
+        watchChanges: true
+        preload: true
+        onLoaded: {
+            root._loading = true
+            root.parseTheme(text())
+            root._loading = false
+        }
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: inputFile
+        path: root.homeDir + "/.config/hypr/input.lua"
+        watchChanges: true
+        preload: true
+        onLoaded: {
+            root._loading = true
+            root.parseInput(text())
+            root._loading = false
+        }
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: windowsFile
+        path: root.homeDir + "/.config/hypr/windows.lua"
+        watchChanges: true
+        preload: true
+        onLoaded: {
+            root._loading = true
+            root.parseWindows(text())
+            root._loading = false
+        }
+        onFileChanged: reload()
+    }
+
+    // ── Parseadores Regex de Lua ──────────────────────────────────────────
+    function parseTheme(content) {
+        if (!content) return
+        var mBorder = content.match(/border_size\s*=\s*(\d+)/)
+        if (mBorder) borderSize = parseInt(mBorder[1])
+
+        var mGapsIn = content.match(/gaps_in\s*=\s*(\d+)/)
+        if (mGapsIn) gapsIn = parseInt(mGapsIn[1])
+
+        var mGapsOut = content.match(/gaps_out\s*=\s*(\d+)/)
+        if (mGapsOut) gapsOut = parseInt(mGapsOut[1])
+
+        var mResizeOnBorder = content.match(/resize_on_border\s*=\s*(true|false)/)
+        if (mResizeOnBorder) resizeOnBorder = (mResizeOnBorder[1] === "true")
+
+        var mAllowTearing = content.match(/allow_tearing\s*=\s*(true|false)/)
+        if (mAllowTearing) allowTearing = (mAllowTearing[1] === "true")
+
+        var mLayout = content.match(/layout\s*=\s*["']([^"']+)["']/)
+        if (mLayout) layout = mLayout[1]
+
+        var mRounding = content.match(/rounding\s*=\s*(\d+)/)
+        if (mRounding) rounding = parseInt(mRounding[1])
+
+        var mBlurEnabled = content.match(/[bB]lur\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mBlurEnabled) blurEnabled = (mBlurEnabled[1] === "true")
+
+        var mBlurSize = content.match(/[bB]lur\s*=\s*\{[^}]*size\s*=\s*(\d+)/)
+        if (mBlurSize) blurSize = parseInt(mBlurSize[1])
+
+        var mBlurPasses = content.match(/[bB]lur\s*=\s*\{[^}]*passes\s*=\s*(\d+)/)
+        if (mBlurPasses) blurPasses = parseInt(mBlurPasses[1])
+
+        var mAnimEnabled = content.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mAnimEnabled) animationsEnabled = (mAnimEnabled[1] === "true")
+
+        var mPreserveSplit = content.match(/dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*(true|false)/)
+        if (mPreserveSplit) preserveSplit = (mPreserveSplit[1] === "true")
+
+        var mSmartSplit = content.match(/dwindle\s*=\s*\{[^}]*smart_split\s*=\s*(true|false)/)
+        if (mSmartSplit) smartSplit = (mSmartSplit[1] === "true")
+    }
+
+    function parseInput(content) {
+        if (!content) return
+        var mFollow = content.match(/follow_mouse\s*=\s*(\d+)/)
+        if (mFollow) followMouse = mFollow[1]
+
+        var mSens = content.match(/sensitivity\s*=\s*([-\d\.]+)/)
+        if (mSens) sensitivity = parseFloat(mSens[1])
+
+        var mNatural = content.match(/touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*(true|false)/)
+        if (mNatural) naturalScroll = (mNatural[1] === "true")
+    }
+
+    function parseWindows(content) {
+        if (!content) return
+        var mZero = content.match(/xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*(true|false)/)
+        if (mZero) xwaylandZeroScaling = (mZero[1] === "true")
+
+        var mNews = content.match(/ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*(true|false)/)
+        if (mNews) noUpdateNews = (mNews[1] === "true")
+    }
+
+    // ── Escritura y reemplazo Regex en archivos ──────────────────────────
+    function writeTheme() {
+        if (root._loading) return
+        var content = themeFile.text()
+        if (!content) return
+
+        content = content.replace(/(border_size\s*=\s*)\d+/, "$1" + borderSize)
+        content = content.replace(/(gaps_in\s*=\s*)\d+/, "$1" + gapsIn)
+        content = content.replace(/(gaps_out\s*=\s*)\d+/, "$1" + gapsOut)
+        content = content.replace(/(resize_on_border\s*=\s*)(true|false)/, "$1" + resizeOnBorder)
+        content = content.replace(/(allow_tearing\s*=\s*)(true|false)/, "$1" + allowTearing)
+        content = content.replace(/(layout\s*=\s*["'])[^"']+(["'])/, "$1" + layout + "$2")
+        content = content.replace(/(rounding\s*=\s*)\d+/, "$1" + rounding)
+
+        content = content.replace(/([bB]lur\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + blurEnabled)
+        content = content.replace(/([bB]lur\s*=\s*\{[^}]*size\s*=\s*)\d+/, "$1" + blurSize)
+        content = content.replace(/([bB]lur\s*=\s*\{[^}]*passes\s*=\s*)\d+/, "$1" + blurPasses)
+        content = content.replace(/(animations\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + animationsEnabled)
+        content = content.replace(/(dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*)(true|false)/, "$1" + preserveSplit)
+        content = content.replace(/(dwindle\s*=\s*\{[^}]*smart_split\s*=\s*)(true|false)/, "$1" + smartSplit)
+
+        themeFile.setText(content)
+        triggerReload()
+    }
+
+    function writeInput() {
+        if (root._loading) return
+        var content = inputFile.text()
+        if (!content) return
+
+        content = content.replace(/(follow_mouse\s*=\s*)\d+/, "$1" + followMouse)
+        content = content.replace(/(sensitivity\s*=\s*)[-\d\.]+/, "$1" + sensitivity)
+        content = content.replace(/(touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*)(true|false)/, "$1" + naturalScroll)
+
+        inputFile.setText(content)
+        triggerReload()
+    }
+
+    function writeWindows() {
+        if (root._loading) return
+        var content = windowsFile.text()
+        if (!content) return
+
+        content = content.replace(/(xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*)(true|false)/, "$1" + xwaylandZeroScaling)
+        content = content.replace(/(ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*)(true|false)/, "$1" + noUpdateNews)
+
+        windowsFile.setText(content)
+        triggerReload()
+    }
+
+    // Vinculación de señales onPropertyChanged
+    onBorderSizeChanged: writeTheme()
+    onGapsInChanged: writeTheme()
+    onGapsOutChanged: writeTheme()
+    onResizeOnBorderChanged: writeTheme()
+    onAllowTearingChanged: writeTheme()
+    onLayoutChanged: writeTheme()
+    onRoundingChanged: writeTheme()
+    onBlurEnabledChanged: writeTheme()
+    onBlurSizeChanged: writeTheme()
+    onBlurPassesChanged: writeTheme()
+    onAnimationsEnabledChanged: writeTheme()
+    onPreserveSplitChanged: writeTheme()
+    onSmartSplitChanged: writeTheme()
+
+    onFollowMouseChanged: writeInput()
+    onSensitivityChanged: writeInput()
+    onNaturalScrollChanged: writeInput()
+
+    onXwaylandZeroScalingChanged: writeWindows()
+    onNoUpdateNewsChanged: writeWindows()
+
+    // ── Debounce de recarga de Hyprland ──────────────────────────────────
+    property Timer reloadTimer: Timer {
+        interval: 350
+        repeat: false
+        onTriggered: {
+            reloadProcess.running = true
+        }
+    }
+
+    function triggerReload() {
+        reloadTimer.restart()
+    }
+
+    Process {
+        id: reloadProcess
+        command: ["/bin/sh", "-c", "hyprctl reload"]
+        running: false
+    }
+}

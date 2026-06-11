@@ -1,0 +1,86 @@
+{
+  "privacy": {
+    "camera": "Câmera",
+    "microphone": "Microfone",
+    "title": "Em uso agora",
+    "screen_share": "Tela compartilhada",
+    "ssh_access": "Acesso SSH",
+    "no_activity": "Nenhuma atividade detectada"
+  },
+  "recording": {
+    "start": "Iniciar gravação",
+    "stop":  "Parar",
+    "paused": "PAUSA",
+    "recording_label": "REC",
+    "ready_to_record": "Pronto para gravar"
+  },
+  "bluetooth": {
+    "no_adapter":   "Nenhum adaptador Bluetooth encontrado.",
+    "turn_on_hint": "Ative o Bluetooth para ver\nos dispositivos salvos.",
+    "title": "Bluetooth",
+    "state_unavailable": "· indisponível",
+    "state_on": "· ligado",
+    "state_off": "· desligado",
+    "devices_saved": "Dispositivos salvos",
+    "no_saved_devices": "Nenhum dispositivo salvo.",
+    "battery_suffix": "%",
+    "manage": "Gerenciar Bluetooth",
+    "error_toggle": "Não foi possível alterar o estado do Bluetooth.",
+    "error_connect": "Não foi possível conectar ao dispositivo.",
+    "error_disconnect": "Não foi possível desconectar o dispositivo."
+  },
+  "tray": {
+    "title":   "Bandeja do sistema",
+    "submenu": "Submenu",
+    "menu":    "Menu"
+  },
+  "notifications": {
+    "title": "Notificações",
+    "dnd": "DND",
+    "empty": "Sem notificações",
+    "urgent": "urgente",
+    "dnd_disabled_title": "DND desativado",
+    "dnd_disabled_body_singular": "1 notificação chegou enquanto o DND estava ativo.",
+    "dnd_disabled_body_plural": "%1 notificações chegaram enquanto o DND estava ativo."
+  },
+  "volume": {
+    "manage": "Gerenciar volume"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "Nenhum adaptador WiFi disponível",
+    "disabled": "WiFi desativado",
+    "scanning": "Procurando redes…",
+    "no_networks": "Nenhuma rede encontrada",
+    "connected_no_internet": "Conectado, sem internet",
+    "manage": "Gerenciar WiFi"
+  },
+  "calendar": {
+    "today_label": "HOJE:",
+    "date_copied": "Data copiada",
+    "time_copied": "Hora copiada"
+  },
+  "battery": {
+    "charging_at": "Carregando a",
+    "charging": "Carregando",
+    "full": "Completa",
+    "discharging": "Descarregando",
+    "to_full": "para completar",
+    "remaining": "restantes"
+  },
+  "screenshot": {
+    "app_name": "Sistema",
+    "saved_title": "Captura de tela salva",
+    "saved_body": "Captura de tela salva em ~/Imagens/Capturas de tela",
+    "area_title": "Captura de área salva",
+    "area_body": "Seleção salva em ~/Imagens/Capturas de tela",
+    "cancelled": "Captura de tela cancelada",
+    "error": "Erro na captura de tela"
+  },
+  "localsend": {
+    "app_name": "LocalSend",
+    "received_title": "Arquivo recebido",
+    "received_body_prefix": "Recebido:"
+  }
+}

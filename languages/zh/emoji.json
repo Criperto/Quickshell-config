@@ -1,0 +1,19 @@
+{
+  "title": "表情符号",
+  "search_placeholder": "搜索…",
+  "empty": {
+    "no_recents": "暂无最近使用的表情符号",
+    "no_results": "未找到与“%1”相关的结果"
+  },
+  "categories": {
+    "recent":     "最近",
+    "smileys":    "表情与人物",
+    "animals":    "动物与自然",
+    "food":       "食物与饮料",
+    "activities": "活动",
+    "travel":     "旅行与地点",
+    "objects":    "物品",
+    "symbols":    "符号",
+    "flags":      "旗帜"
+  }
+}
