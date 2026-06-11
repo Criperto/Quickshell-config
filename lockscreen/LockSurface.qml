@@ -1784,14 +1784,14 @@ Rectangle {
         fillMode: Image.PreserveAspectCrop
         smooth: true
         z: 100
-        opacity: source !== "" ? 1 : 0
+        opacity: (source !== "" && !root.context.isSuspendLock) ? 1 : 0
 
         // ── ENTRADA: retardo mínimo → fade-out para revelar el lockscreen ──
         Timer {
             id: snapFadeTimer
-            interval: 120
+            interval: 50
             repeat: false
-            running: screenshotOverlay.source !== ""
+            running: screenshotOverlay.source !== "" && !root.context.isSuspendLock
             onTriggered: snapFadeOut.start()
         }
 
@@ -1800,7 +1800,7 @@ Rectangle {
             target: screenshotOverlay
             property: "opacity"
             from: 1; to: 0
-            duration: 650
+            duration: 250
             easing.type: Easing.InOutCubic
         }
 

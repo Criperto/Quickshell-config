@@ -18,6 +18,9 @@ Scope {
 	property string screenshotPath: ""   // ruta a la captura pre-lock (en XDG_RUNTIME_DIR/)
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 
+	// Detectamos la variable de entorno para saber si es por suspensión
+	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
+
 	// ── Sincronización: esperamos a que terminen tanto awwwQuery como screenshot ──
 	property bool _awwwDone: false
 	property bool _shotDone: false
@@ -55,13 +58,24 @@ Scope {
 	Process {
 		id: screenshotProc
 		command: ["grim", root._xdgDir + "/qs_lock_snap.png"]
-		running: true
+		running: false
 		onRunningChanged: {
 			if (!running) {
 				root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
 				root._shotDone = true
 				root._checkReady()
 			}
+		}
+	}
+
+	Component.onCompleted: {
+		if (isSuspendLock) {
+			// Es suspensión: no necesitamos captura, marcamos como listo
+			_shotDone = true
+			_checkReady()
+		} else {
+			// Bloqueo normal: iniciamos grim
+			screenshotProc.running = true
 		}
 	}
 
