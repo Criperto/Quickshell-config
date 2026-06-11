@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "",
+    "comment": "",
+    "label_pills": "",
+    "label_bar": "",
+    "label_curved": ""
+  },
+  "autohide": {
+    "title": "",
+    "comment": ""
+  },
+  "position": {
+    "title": "",
+    "comment": "",
+    "label_top": "",
+    "label_bottom": ""
+  },
+  "header_appearance": "",
+  "bg_color_mode": "",
+  "bg_color_mode_comment": "",
+  "bg_mode_surface": "",
+  "bg_mode_black": "",
+  "bg_mode_white": "",
+  "bg_mode_gray": "",
+  "bg_opacity": "",
+  "applet_opacity": "",
+  "bar_height": "",
+  "bar_height_comment": "",
+  "privacy_dot": {
+    "title": "",
+    "comment": ""
+  },
+  "config_header": ""
+}

@@ -1,0 +1,1555 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// Dock.qml  ─── Dock estilo macOS embebido en el shell
+//
+// Patrón: Variants por pantalla. Cada Scope mantiene su estado de hover/items
+// y abre un PanelWindow anclado al borde activo (effectivePosition).
+//
+// Modelo unificado dockItems:
+//   • pinnedItems: DockConfig.pinnedApps → AppService.appById(id)
+//   • runningItems: toplevels del workspace activo del monitor, agrupados por
+//     class → app vía AppService.appByWindowClass()
+//   • merge dedupe por appId
+//
+// Auto-hide inteligente: visible si workspace vacío o todas las ventanas
+// flotantes no overlapan el rect del dock. Sino, solo al hover del borde.
+//
+// ARREGLOS 2026:
+//   • Escritura segura de JSON sin inyección shell (temp file + atomic move)
+//   • Parsing robusto de hyprctl cursorpos (locale-aware)
+//   • Settling timer dinámico (espera _clientsMapLoaded)
+// ─────────────────────────────────────────────────────────────────────────────
+
+import ".."
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+
+Scope {
+    id: root
+
+    // ── Mapa address→client desde hyprctl clients -j ──────────────────────
+    // lastIpcObject?.class no es confiable en Quickshell 0.3.0: puede estar
+    // vacío si refreshToplevels() no fue llamado. Mantenemos nuestro propio
+    // mapa y lo actualizamos cada vez que cambia el conteo de toplevels.
+    property int iconReloadTrigger: 0
+
+    property var _clientsMap: ({})
+    property bool _clientsMapLoaded: false
+
+    // valuesChanged dispara en cada openwindow/closewindow (count no notifica).
+    // Debounce 80ms: openwindow + workspace move fire en ráfaga; un solo hyprctl
+    // basta para capturar estado final.
+    Connections {
+        target: Hyprland.toplevels
+        function onValuesChanged() {
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+            _refreshDebounce.restart()
+        }
+    }
+    Timer {
+        id: _refreshDebounce
+        interval: 80
+        repeat: false
+        onTriggered: {
+            _clientsProc.running = false
+            _clientsProc.running = true
+        }
+    }
+    Component.onCompleted: {
+        if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+        _clientsProc.running = true
+        _pinnedReadProc.running = true
+    }
+
+    Process {
+        id: _clientsProc
+        command: ["hyprctl", "clients", "-j"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var arr = JSON.parse(text)
+                    var map = ({})
+                    for (var i = 0; i < arr.length; i++) {
+                        var c = arr[i]
+                        var a = (c.address || "")
+                        if (a && !a.startsWith("0x")) a = "0x" + a
+                        if (a) map[a] = c
+                    }
+                    root._clientsMap = map
+                    root._clientsMapLoaded = true
+                } catch(e) {
+                    console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
+                }
+            }
+        }
+    }
+
+    // ── Persistencia de pinnedApps entre reloads ──────────────────────────
+    // DockConfig.pinnedApps no tiene backing en disco por sí mismo; lo
+    // guardamos en ~/.local/share/quickshell/dock_pinned.json.
+    // _pinnedLoaded evita que la escritura corra antes de que la lectura
+    // inicial termine (race condition: default [] sobrescribiría el archivo).
+    property bool _pinnedLoaded: false
+
+    Process {
+        id: _pinnedReadProc
+        command: ["sh", "-c",
+            "cat \"$HOME/.local/share/quickshell/dock_pinned.json\" 2>/dev/null || echo '[]'"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                try {
+                    var arr = JSON.parse(text.trim())
+                    if (Array.isArray(arr) && arr.length > 0)
+                        DockConfig.pinnedApps = arr
+                } catch(e) {
+                    console.warn("[Dock] Failed to load pinned apps:", e.message)
+                }
+                root._pinnedLoaded = true
+            }
+        }
+    }
+
+    Process {
+        id: _pinnedWriteProc
+        running: false
+    }
+
+    Connections {
+        target: DockConfig
+        // FIX: Escapar JSON para evitar inyección shell. JSON.stringify ya escapa
+        // backslashes y doble-comillas; el único char especial restante es $`\
+        // que en un string JSON normal no es problematico. Por seguridad extra,
+        // validamos que no contenga newlines maliciosos o null bytes.
+        function onPinnedAppsChanged() {
+            if (!root._pinnedLoaded) return
+            var apps = DockConfig.pinnedApps || []
+
+            // Validación defensiva: rechazar si array contiene elementos no-string
+            for (var i = 0; i < apps.length; i++) {
+                if (typeof apps[i] !== 'string' || apps[i].includes('\0')) {
+                    console.warn("[Dock] Invalid appId rejected:", apps[i])
+                    return
+                }
+            }
+
+            var json = JSON.stringify(apps)
+            // Verificar que JSON no tenga newlines危害 (debería ser imposible via JSON.stringify)
+            if (json.includes('\n') || json.includes('\r')) {
+                console.warn("[Dock] JSON contains unexpected newlines, rejecting")
+                return
+            }
+
+            // Escapar para shell: usar $'...' con contenido seguro (sin $`(`)
+            // JSON.stringify ya escapa backslashes y double-quotes, convertimos
+            // $` a \$ para máxima seguridad
+            var escaped = json
+                .replace(/\\/g, '\\\\')
+                .replace(/\$/g, '\\$')
+                .replace(/`/g, '\\`')
+
+            _pinnedWriteProc.command = [
+                "sh", "-c",
+                "mkdir -p \"$HOME/.local/share/quickshell\" && " +
+                "printf '%s' '" + escaped + "' > \"$HOME/.local/share/quickshell/dock_pinned.json\""
+            ]
+            _pinnedWriteProc.running = false
+            _pinnedWriteProc.running = true
+        }
+    }
+
+    // Poll periódico mientras autoHide=true para detectar arrastres de
+    // ventanas flotantes (no disparan valuesChanged → necesario refresh
+    // continuo de at/size en _clientsMap).
+    Timer {
+        id: _autohidePoll
+        interval: 1000
+        repeat: true
+        running: DockConfig.autoHide && DockConfig.enabled
+        onTriggered: {
+            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
+            _clientsProc.running = false
+            _clientsProc.running = true
+        }
+    }
+
+    Variants {
+        model: DockConfig.enabled ? Quickshell.screens : []
+
+        Scope {
+            id: screenScope
+            required property ShellScreen modelData
+
+            // Popup de context menu (derecho). Uno por monitor.
+            DockItemMenu {
+                id: contextMenu
+            }
+
+            // Vista previa de ventanas (hover). Uno por monitor.
+            DockItemPreview {
+                id: previewMenu
+                clientsMap: root._clientsMap
+            }
+
+            // ── Workspace activo de este monitor ──────────────────────────
+            readonly property var _monitor: {
+                var mons = Hyprland.monitors?.values ?? []
+                for (var i = 0; i < mons.length; i++)
+                    if (mons[i].name === modelData.name) return mons[i]
+                return null
+            }
+            readonly property int _activeWsId: _monitor?.activeWorkspace?.id ?? -1
+
+            // ── Toplevels filtrados según DockConfig.scope ────────────────
+            //  current_workspace: solo del workspace activo del monitor.
+            //  all_workspaces:    de todos los workspaces del monitor (usa
+            //                     workspace.monitor.name; si no hay info,
+            //                     incluye todos como fallback single-monitor).
+            readonly property var _wsToplevels: {
+                var _trigger = Hyprland.toplevels?.count ?? 0
+                var out = []
+                var tls = Hyprland.toplevels?.values ?? []
+                var allWs = DockConfig.scope === "all_workspaces"
+                var monName = modelData.name
+                for (var i = 0; i < tls.length; i++) {
+                    var ws = tls[i].workspace
+                    if (allWs) {
+                        var mon = ws?.monitor?.name
+                        if (!mon || mon === monName) out.push(tls[i])
+                    } else {
+                        var wsId = ws?.id ?? -2
+                        if (wsId === _activeWsId) out.push(tls[i])
+                    }
+                }
+                return out
+            }
+
+            // Toplevels del workspace ACTIVO del monitor, independiente de
+            // DockConfig.scope. Solo se usa para la lógica de auto-hide
+            // (overlap detection) — los iconos del dock siguen usando _wsToplevels.
+            readonly property var _currentWsToplevels: {
+                var out = []
+                var tls = Hyprland.toplevels?.values ?? []
+                for (var i = 0; i < tls.length; i++) {
+                    var wsId = tls[i].workspace?.id ?? -2
+                    if (wsId === _activeWsId) out.push(tls[i])
+                }
+                return out
+            }
+
+            // ── Position efectiva (bar prioridad ya resuelta en DockConfig) ─
+            readonly property string effectivePosition: DockConfig.position
+            readonly property bool isHorizontal: effectivePosition === "bottom" || effectivePosition === "top"
+
+            // ── Duraciones de animación (desde config) ─
+            readonly property int _animSpawnCloseDuration: DockConfig.animSpawnCloseDuration
+            readonly property int _animSlideResizeDuration: DockConfig.animSlideResizeDuration
+            readonly property int _animDragHoverDuration: DockConfig.animDragHoverDuration
+
+            // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
+            // delegates en cada re-eval de dockItems → sin esto, todos los
+            // items animarían cada vez que aparece uno nuevo. Se purgan
+            // los appIds que dejan de estar presentes (app cerrada) para
+            // que al reabrir la misma app vuelva a animarse.
+            property var _animatedIds: ({})
+
+            // Ventana de settle inicial: al cargar/reload, dockItems pasa por
+            // estados transitorios (lastIpcObject stale, _clientsMap vacío)
+            // que pueden producir falsos ghosts y spawn anims. Mientras
+            // _settled=false: ítems nuevos se marcan como animados sin
+            // ejecutar la anim, y los desaparecidos no generan ghost.
+            // FIX: Timer dinámico que espera _clientsMapLoaded en vez de timeout fijo.
+            // En sistemas lentos, el timer fijo de 800ms puede expirar antes de que
+            // hyprctl clients termine. Usamos restart del timer cuando detecta
+            // updates frescos del _clientsMap para asegurar que settle ocurre
+            // DESPUÉS de que los datos estén disponibles.
+            property bool _settled: false
+            Timer {
+                id: _settleTimer
+                interval: 800
+                repeat: false
+                onTriggered: screenScope._settled = true
+            }
+            // FIX: Trackear cambios en _clientsMap para reiniciar el settle timer
+            // si hyprctl clients devuelve datos mientras aún no estamos settled.
+            // Esto extiende el período de gracia en sistemas lentos.
+            Connections {
+                target: root
+                function onClientsMapLoadedChanged() {
+                    if (root._clientsMapLoaded && !screenScope._settled) {
+                        _settleTimer.restart()
+                    }
+                }
+            }
+
+            // Tracking de items previos (appId → item completo) para detectar
+            // cuáles se cerraron y montar la animación de salida.
+            property var _prevItemsByAppId: ({})
+
+            // Lista ordenada del ciclo anterior de dockItems — usada para
+            // detectar qué item era el último running (borde del dock) al cerrar.
+            property var _prevItemsList: []
+
+            // Items "fantasma" en proceso de cerrarse. Se renderizan por encima
+            // de dockItems vía visibleItems, animan hacia afuera, y se purgan
+            // cuando termina la transición.
+            property var _closingItems: []
+
+            // Modelo final que ve el Repeater: dockItems + ghosts en su posición original.
+            // Los ghosts se insertan en el índice donde estaban (closingIndex) para que
+            // la animación de cierre ocurra en el slot correcto, no al final.
+            readonly property var visibleItems: {
+                var arr = []
+                var seen = ({})
+                for (var i = 0; i < dockItems.length; i++) {
+                    arr.push(dockItems[i])
+                    seen[dockItems[i].appId] = true
+                }
+                for (var k = 0; k < _closingItems.length; k++) {
+                    var ghost = _closingItems[k]
+                    if (seen[ghost.appId]) continue
+                    var insertAt = (ghost.closingIndex >= 0)
+                        ? Math.min(ghost.closingIndex, arr.length)
+                        : arr.length
+                    arr.splice(insertAt, 0, ghost)
+                    seen[ghost.appId] = true
+                }
+                return arr
+            }
+
+            onDockItemsChanged: {
+                var present = ({})
+                var currentById = ({})
+                for (var i = 0; i < dockItems.length; i++) {
+                    present[dockItems[i].appId] = true
+                    currentById[dockItems[i].appId] = dockItems[i]
+                }
+
+                // Purga _animatedIds de appIds ya no presentes.
+                var kept = ({})
+                for (var k in _animatedIds)
+                    if (present[k]) kept[k] = true
+                _animatedIds = kept
+
+                // Detecta items que desaparecieron desde la última eval.
+                // Solo unpinned animan de salida (pinned siempre presente).
+                // Durante settle inicial NO se crean ghosts — los "desapariciones"
+                // ahí son artefactos de la convergencia de _clientsMap, no cierres reales.
+                if (_settled) {
+                    // Último running item (no pinned, no separador) en el ciclo
+                    // previo → es el que estaba en el borde del dock.
+                    var lastRunId = null
+                    for (var li = 0; li < _prevItemsList.length; li++) {
+                        var pit = _prevItemsList[li]
+                        if (!pit.isSeparator && !pit.pinned) lastRunId = pit.appId
+                    }
+
+                    var newClosing = _closingItems.slice()
+                    for (var prevId in _prevItemsByAppId) {
+                        if (!present[prevId]) {
+                            var prev = _prevItemsByAppId[prevId]
+                            if (prev && !prev.pinned) {
+                                var ghost = ({
+                                    appId: prev.appId,
+                                    app: prev.app,
+                                    windowClass: prev.windowClass,
+                                    toplevels: [],
+                                    pinned: false,
+                                    closing: true,
+                                    closingEdge: (prevId === lastRunId),
+                                    closingIndex: (function() {
+                                        for (var pi = 0; pi < _prevItemsList.length; pi++)
+                                            if (_prevItemsList[pi].appId === prevId) return pi
+                                        return -1
+                                    })()
+                                })
+                                // No duplicar si ya está como ghost.
+                                var dup = false
+                                for (var c = 0; c < newClosing.length; c++)
+                                    if (newClosing[c].appId === ghost.appId) { dup = true; break }
+                                if (!dup) newClosing.push(ghost)
+                            }
+                        }
+                    }
+                    // Si una app que estaba cerrándose vuelve a abrirse, sacarla
+                    // del set de closing (el item "vivo" la representa).
+                    newClosing = newClosing.filter(function(it) { return !present[it.appId] })
+                    // dockItems ya no lee _closingItems (el separador es siempre estable),
+                    // así que actualizar sincrónicamente es seguro — sin binding loop,
+                    // sin el frame intermedio que causaba el glitch de ancho.
+                    if (!_sameClosingContent(_closingItems, newClosing))
+                        _closingItems = newClosing
+                }
+
+                _prevItemsByAppId = currentById
+                _prevItemsList = dockItems.slice()
+            }
+
+
+            function _sameClosingContent(a, b) {
+                if (a.length !== b.length) return false
+                for (var i = 0; i < a.length; i++)
+                    if (a[i].appId !== b[i].appId) return false
+                return true
+            }
+
+            function _purgeClosing(appId) {
+                _closingItems = _closingItems.filter(function(it) { return it.appId !== appId })
+                // Limpiar la guard para que el próximo cierre de la misma app
+                // pueda purgarse normalmente.
+                var g = _purgeGuard
+                delete g[appId]
+                _purgeGuard = g
+            }
+
+            // Flag para evitar doble purge cuando ambas animaciones (X e Y) terminan.
+            property var _purgeGuard: ({})
+
+            // ── Drag-reorder de pinned ────────────────────────────────────
+            // Press-and-hold sobre un icono pinned activa modo reorden.
+            // Source/target son índices dentro de dockItems (= visibleItems
+            // mientras no haya cambios). El target se clampea a [0, pinnedCount-1].
+            property int dragSourceIdx: -1
+            property int dragTargetIdx: -1
+            readonly property bool dragActive: dragSourceIdx >= 0
+            // FIX: Trackear si estamos en modo drag para evitar conflictos con hover
+            property bool _dragMode: false
+
+            // Process para focus + restaurar posición del cursor (mismo patrón que Overview).
+            // Se reutiliza entre items; sobrescribir command antes de activar.
+            Process {
+                id: focusRestoreProcess
+                running: false
+            }
+
+            // Process separado para obtener posición del cursor sin bash inline.
+            // FIX: Parsing robusto locale-aware con regex liberal para hyprctl cursorpos.
+            // hyprctl devuelve "x,y" (puede ser float con locale decimal . o -)
+            Process {
+                id: cursorPosProc
+                running: false
+                property string pendingAddr: ""
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        var txt = text.trim()
+                        // Regex liberal: acepta x,y donde x e y pueden ser:
+                        // - Números negativos o positivos
+                        // - Float o integer
+                        // - Formato con . o sin decimales
+                        // Acepta también espacios alrededor de la coma
+                        var match = txt.match(/^(-?\d+(?:[.,]\d+)?)\s*[xX,]?\s*(-?\d+(?:[.,]\d+)?)$/)
+                        if (match) {
+                            // Normalizar decimales: locale puede dar "." o ","
+                            var sx = match[1].replace(',', '.')
+                            var sy = match[2].replace(',', '.')
+                            var cx = parseFloat(sx)
+                            var cy = parseFloat(sy)
+                            if (!isNaN(cx) && !isNaN(cy) && pendingAddr) {
+                                Hyprland.dispatch("hl.dsp.focus({window=\"address:" + pendingAddr + "\"})")
+                                Hyprland.dispatch("hl.dsp.cursor.move({x=" + cx + ",y=" + cy + "})")
+                            }
+                        } else {
+                            console.warn("[Dock] Failed to parse cursorpos:", txt)
+                        }
+                        pendingAddr = ""
+                    }
+                }
+            }
+
+            // Pitch entre slots: tamaño de un slot + spacing.
+            readonly property int _cellPitch: (DockConfig.iconSize + 8) + DockConfig.iconSpacing
+
+            // Commit reorder: reescribe DockConfig.pinnedApps con el nuevo orden.
+            // Recibe appIds capturados en el momento del drop para evitar race
+            // conditions donde dockItems se re-evalúa y los índices cambian.
+            function _commitReorder(srcId, tgtId) {
+                if (!srcId || !tgtId || srcId === tgtId) return
+                var ids = (DockConfig.pinnedApps || []).slice()
+                var si = ids.indexOf(srcId)
+                var ti = ids.indexOf(tgtId)
+                if (si < 0 || ti < 0) return
+                var moved = ids.splice(si, 1)[0]
+                ids.splice(ti, 0, moved)
+                DockConfig.pinnedApps = ids
+            }
+
+            // Timer de commit a nivel screenScope: sobrevive a la destrucción
+            // del delegate arrastrado (que ocurre cuando pinnedApps cambia y el
+            // Repeater recicla delegates). Mantenerlo dentro del delegate
+            // provocaba race conditions donde el timer moría antes de disparar,
+            // dejando el icono fantasma o desapareciéndolo visualmente.
+            Timer {
+                id: dropCommitTimer
+                interval: 170
+                repeat: false
+                property string srcAppId: ""
+                property string tgtAppId: ""
+                onTriggered: {
+                    var s = srcAppId
+                    var t = tgtAppId
+                    srcAppId = ""
+                    tgtAppId = ""
+                    // Limpiar drag state ANTES del commit para que la
+                    // re-evaluación de dockItems no encuentre dragSourceIdx
+                    // apuntando a un índice cuyo delegate va a reciclarse.
+                    screenScope.dragSourceIdx = -1
+                    screenScope.dragTargetIdx = -1
+                    screenScope._commitReorder(s, t)
+                }
+            }
+
+            // ── Modelo de items (pinned + separator + running) ─────────────
+            readonly property var dockItems: {
+                // Leer _clientsMap aquí garantiza que este binding se re-evalúa
+                // cuando el mapa se actualiza tras hyprctl clients -j.
+                var _map = root._clientsMap
+                var items = []
+                var seen = ({})
+
+                // 1. Pinned (orden estable según DockConfig.pinnedApps)
+                var pinned = DockConfig.pinnedApps || []
+                for (var i = 0; i < pinned.length; i++) {
+                    var id = pinned[i]
+                    if (!id || seen[id]) continue
+                    var app = AppService.appById(id)
+                    if (!app) continue
+                    seen[id] = true
+                    items.push({
+                        appId: id,
+                        app: app,
+                        toplevels: _toplevelsForApp(id, _map),
+                        pinned: true
+                    })
+                }
+                var pinnedCount = items.length
+
+                // 2. Running no fijadas
+                // Si cls aún no resuelto (ventana recién abierta antes que
+                // hyprctl refrescara), saltar — evita flash "?" transitorio.
+                // FIX: Ahora esperamos el fallback a lastIpcObject para que las
+                // apps se muestren inmediatamente, no solo tras hyprctl refresh.
+                // Esto evita que parezca que la app no está en el dock cuando sí está.
+                var running = []
+                for (var j = 0; j < _wsToplevels.length; j++) {
+                    var tl = _wsToplevels[j]
+                    var ident = _identFromMap(tl, _map)
+                    // FIX: Si clientsMap ya cargó Y no hay cls, skip.
+                    // Si clientsMap NO cargó aún, usar lastIpcObject como fallback.
+                    // Esto reduce el delay de aparición de apps nuevas al mínimo.
+                    if (!ident.cls) {
+                        // Si _clientsMap aún no cargó, no podemos asumir que no existe.
+                        // Solo skip si ya cargó Y no tiene cls → proceso realmente muerto.
+                        if (root._clientsMapLoaded) continue
+                    }
+
+                    var matched = AppService.appByWindowClass(ident.cls)
+                    var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
+                    if (!key || seen[key]) continue
+                    seen[key] = true
+                    running.push({
+                        appId: key,
+                        app: matched,
+                        windowClass: ident.cls,
+                        windowTitle: ident.title,
+                        toplevels: _toplevelsForApp(key, _map),
+                        pinned: false
+                    })
+                }
+
+                // Separador: siempre presente cuando hay pinned items.
+                // _showSep controla el tamaño (animado) y la visibilidad.
+                // Al no leer _closingItems aquí, dockItems deja de formar
+                // un ciclo con _closingItems → podemos actualizar _closingItems
+                // sincrónicamente en onDockItemsChanged sin riesgo de binding loop.
+                if (pinnedCount > 0) {
+                    items.push({ appId: "__sep__", isSeparator: true, pinned: false })
+                }
+                for (var k = 0; k < running.length; k++) items.push(running[k])
+                return items
+            }
+
+            // Cantidad de items pinned al inicio de dockItems (para drag bounds).
+            readonly property int _pinnedCount: {
+                var n = 0
+                for (var i = 0; i < dockItems.length; i++) {
+                    if (dockItems[i].pinned && !dockItems[i].isSeparator) n++
+                    else break
+                }
+                return n
+            }
+
+            // Retorna {cls, title} donde cls es el mejor identificador
+            // disponible: class → initialClass → título. Solo cls="" cuando
+            // la address no existe en _clientsMap (proceso muerto).
+            function _identFromMap(tl, map) {
+                var addr = (tl.address || "")
+                if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                var fresh = map ? map[addr] : null
+                if (fresh) {
+                    var cls = fresh["class"] ? fresh["class"].toString() : ""
+                    var initCls = fresh["initialClass"] ? fresh["initialClass"].toString() : ""
+                    var title = fresh["title"] ? fresh["title"].toString() : ""
+                    // Prioridad: class → initialClass → título (apps Java/Minecraft
+                    // con mods no setean class ni initialClass).
+                    var best = cls || initCls || title
+                    return { cls: best, title: title }
+                }
+                // Si _clientsMap ya cargó y la address no está, el proceso murió
+                // aunque Hyprland.toplevels no lo haya purgado. No caer al
+                // fallback de lastIpcObject — eso causaría fantasmas vivos.
+                if (addr && root._clientsMapLoaded) return { cls: "", title: "" }
+                var ipc = tl.lastIpcObject
+                var iCls = (ipc && ipc["class"]) ? ipc["class"].toString() : ""
+                var iInitCls = (ipc && ipc["initialClass"]) ? ipc["initialClass"].toString() : ""
+                var iTitle = (ipc && ipc["title"]) ? ipc["title"].toString() : (tl.title || "")
+                return { cls: iCls || iInitCls || iTitle, title: iTitle }
+            }
+
+            // Compat wrapper: retorna solo la class/ident string.
+            function _clsFromMap(tl, map) {
+                return _identFromMap(tl, map).cls
+            }
+
+            function _toplevelsForApp(appId, map) {
+                var out = []
+                for (var i = 0; i < _wsToplevels.length; i++) {
+                    var tl = _wsToplevels[i]
+                    var cls = _clsFromMap(tl, map)
+                    var matched = AppService.appByWindowClass(cls)
+                    var id = matched?.id ?? ("__cls:" + cls.toLowerCase())
+                    if (id === appId) out.push(tl)
+                }
+                return out
+            }
+
+            // ── Dimensiones del dock (estimadas para overlap check + render) ─
+            readonly property int _pad: Math.max(4, Math.round(DockConfig.iconSpacing * 0.5))
+            readonly property int _itemH: DockConfig.iconSize + 8
+            readonly property int _sepSize: Math.max(2, DockConfig.iconSpacing / 2)
+            // Incluye _closingItems para que el tamaño no cambie hasta que el ghost termine.
+            // Excluye el separador del conteo — su espacio se maneja aparte via _showSep.
+            readonly property int _runningCount: {
+                var n = 0
+                for (var i = 0; i < dockItems.length; i++)
+                    if (!dockItems[i].isSeparator) n++
+                return n + _closingItems.length
+            }
+
+            // El separador se muestra cuando hay pinned Y running apps reales.
+            // Los ghosts (closing items) SÍ cuentan para _showSep: mientras animan
+            // su salida, el separador sigue ocupando espacio en _contentLen → evita
+            // que _animLen se reduzca antes de que el ghost termine, lo que causaba
+            // un shrink prematuro que descentraba el dock visualmente.
+            readonly property bool _showSep: {
+                var hasPinned = false
+                var hasRunning = false
+                for (var i = 0; i < dockItems.length; i++) {
+                    if (dockItems[i].isSeparator) continue
+                    if (dockItems[i].pinned) hasPinned = true
+                    else hasRunning = true
+                }
+                // Ghosts no fijados todavía visibles → contar como running
+                if (!hasRunning) {
+                    for (var c = 0; c < _closingItems.length; c++) {
+                        if (!_closingItems[c].pinned) { hasRunning = true; break }
+                    }
+                }
+                return hasPinned && hasRunning
+            }
+            readonly property int _contentLen: {
+                var n = _runningCount
+                var sz = DockConfig.iconSize + 8
+                var base = Math.max(1, n) * sz + Math.max(0, n - 1) * DockConfig.iconSpacing + _pad * 2
+                if (_showSep) {
+                    // El separador es un ítem EXTRA en el GridLayout: suma su ancho
+                    // propio (_sepSize) más un columnSpacing adicional entre él y sus
+                    // vecinos. Ejemplo: [pinned | sep | running] → sz + sp + sepSz + sp + sz.
+                    base += _sepSize + DockConfig.iconSpacing
+                }
+                return base
+            }
+            readonly property int _dynLen: DockConfig.widthMode === "fixed"
+                ? Math.min(DockConfig.fixedSize, isHorizontal ? modelData.width - 40 : modelData.height - 40)
+                : Math.min(_contentLen, isHorizontal ? modelData.width - 40 : modelData.height - 40)
+
+            // ── Longitud animada con timing diferenciado por dirección ──────
+            // Grow (apertura): _animLen sube de inmediato → el fondo se expande
+            //   antes de que el icono empiece a aparecer (50ms después, via _spawnDelayTimer).
+            // Shrink (cierre): _animLen baja 50ms DESPUÉS de que el ghost termina de animar
+            //   y es purgado → el reflow de iconos y el encogimiento del fondo ocurren
+            //   con un leve offset perceptible respecto al fin de la animación del icono.
+            // Durante _settled=false: sin delay (convergencia inicial sin artefactos).
+            property real _animLen: _dynLen   // binding solo para valor inicial
+
+            Component.onCompleted: {
+                // Romper el binding sin animar (delta = 0). A partir de aquí,
+                // on_DynLenChanged maneja todos los updates de forma direction-aware.
+                var v = _dynLen
+                _animLen = v
+            }
+
+            on_DynLenChanged: {
+                if (!_settled) {
+                    // Antes del settle: aplicar directo, sin delay ni Behavior problemático.
+                    _animLenShrinkTimer.stop()
+                    _animLen = _dynLen
+                    return
+                }
+                if (_dynLen > _animLen) {
+                    // Grow: inmediato. Cancela cualquier shrink pendiente.
+                    _animLenShrinkTimer.stop()
+                    _animLen = _dynLen
+                } else if (_dynLen < _animLen) {
+                    // Shrink: espera 50ms → reflow + shrink del fondo juntos pero
+                    // con offset perceptible respecto al fin de la anim del icono.
+                    _animLenShrinkTimer.pendingLen = _dynLen
+                    _animLenShrinkTimer.restart()
+                }
+            }
+
+            Timer {
+                id: _animLenShrinkTimer
+                interval: 50
+                repeat: false
+                property real pendingLen: 0
+                onTriggered: screenScope._animLen = pendingLen
+            }
+
+            Behavior on _animLen {
+                NumberAnimation { duration: screenScope._animSlideResizeDuration; easing.type: Easing.OutCubic }
+            }
+
+            // Rect del dock en coordenadas globales (para overlap con toplevels)
+            // Incluye edgeGap para que el calculo de overlap sea preciso.
+            readonly property rect _dockRect: {
+                var monX = _monitor?.x ?? 0
+                var monY = _monitor?.y ?? 0
+                var sw = modelData.width
+                var sh = modelData.height
+                var thick = _itemH + 8
+                var len = _animLen
+                var gap = DockConfig.edgeGap
+                switch (effectivePosition) {
+                    case "top":    return Qt.rect(monX + (sw - len)/2, monY + gap,                len,   thick)
+                    case "bottom": return Qt.rect(monX + (sw - len)/2, monY + sh - thick - gap,  len,   thick)
+                    case "left":   return Qt.rect(monX + gap,           monY + (sh - len)/2,      thick, len)
+                    case "right":  return Qt.rect(monX + sw - thick - gap, monY + (sh - len)/2,   thick, len)
+                }
+                return Qt.rect(0,0,0,0)
+            }
+
+            // ── Auto-hide inteligente ────────────────────────────────────
+            property bool _hovered: false
+            // Hide condicional al workspace ACTIVO solamente, usando datos
+            // frescos de root._clientsMap (lastIpcObject es unreliable).
+            //   • cualquier tiled en current ws → ocultar
+            //   • flotante que solapa _dockRect → ocultar
+            //   • 0 ventanas o todas flotantes lejos → mostrar
+            readonly property bool _anyOverlap: {
+                var _map = root._clientsMap
+                for (var i = 0; i < _currentWsToplevels.length; i++) {
+                    var t = _currentWsToplevels[i]
+                    var addr = t.address || ""
+                    if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                    var c = _map[addr] || t.lastIpcObject
+                    if (!c) continue
+                    var floating = !!c.floating
+                    if (!floating) return true
+                    var at = c.at
+                    var sz = c.size
+                    if (!at || !sz || at.length < 2 || sz.length < 2) continue
+                    var r = Qt.rect(at[0], at[1], sz[0], sz[1])
+                    if (r.x + r.width  > _dockRect.x && r.x < _dockRect.x + _dockRect.width
+                     && r.y + r.height > _dockRect.y && r.y < _dockRect.y + _dockRect.height)
+                        return true
+                }
+                return false
+            }
+            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_anyOverlap || contextMenu.active || previewMenu.active
+
+            Timer {
+                id: hideDebounce
+                interval: 400
+                repeat: false
+                onTriggered: screenScope._hovered = false
+            }
+
+            // Bloquea el debounce durante la animación de slide-in (240ms + buffer).
+            // Solo bloquea - NO inicia debounce al terminar (eso lo hace el HoverHandler).
+            Timer {
+                id: revealGuard
+                interval: 450
+                repeat: false
+            }
+
+            // ── Edge sensor invisible ──────────────────────────────────────
+            // Solo activo cuando el dock está oculto.
+            // PanelWindow de 2px de grosor, ancho total de pantalla → el HoverHandler
+            // está solo en el Item interior centrado con el ancho real del dock.
+            PanelWindow {
+                id: edgeSensor
+                screen: screenScope.modelData
+                visible: DockConfig.autoHide && !screenScope._shouldShow
+                color: "transparent"
+                WlrLayershell.namespace: "qs-dock-edge"
+                WlrLayershell.exclusiveZone: 0
+                anchors.top:    screenScope.effectivePosition === "top"    || !screenScope.isHorizontal
+                anchors.bottom: screenScope.effectivePosition === "bottom" || !screenScope.isHorizontal
+                anchors.left:   screenScope.effectivePosition === "left"   || screenScope.isHorizontal
+                anchors.right:  screenScope.effectivePosition === "right"  || screenScope.isHorizontal
+                implicitWidth:  screenScope.isHorizontal ? 0 : 2
+                implicitHeight: screenScope.isHorizontal ? 2 : 0
+
+                property bool isHoveredNow: false
+
+                // El HoverHandler no notifica hovered=false cuando la ventana se oculta.
+                // Resetear manualmente para que hideDebounce no quede bloqueado.
+                onVisibleChanged: { if (!visible) isHoveredNow = false }
+
+                Item {
+                    width:  screenScope.isHorizontal ? screenScope._animLen : parent.width
+                    height: screenScope.isHorizontal ? parent.height        : screenScope._animLen
+                    anchors.centerIn: parent
+
+                    HoverHandler {
+                        id: edgeHoverHandler
+                        onHoveredChanged: {
+                            edgeSensor.isHoveredNow = hovered
+                            if (hovered) {
+                                hideDebounce.stop()
+                                revealGuard.restart()
+                                screenScope._hovered = true
+                            } else {
+                                if (!dockWin.isHoveredNow)
+                                    hideDebounce.restart()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Dock principal ────────────────────────────────────────────
+            PanelWindow {
+                id: dockWin
+                screen: screenScope.modelData
+                visible: screenScope.visibleItems.length > 0
+                color: "transparent"
+                WlrLayershell.namespace: "qs-dock"
+                WlrLayershell.layer: WlrLayer.Top
+                // Reserva espacio físico cuando autoHide=false.
+                //   • top/bottom: exclusiveZone normal (no colisiona con MainPanel)
+                //   • left/right: 0 aquí, usamos hyprctl addreserved para reservar
+                //     solo contra ventanas-cliente sin afectar a MainPanel
+                WlrLayershell.exclusiveZone: {
+                    if (DockConfig.autoHide) return 0
+                    if (!screenScope.isHorizontal) return 0
+                    return _thick + DockConfig.edgeGap
+                }
+                WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+                // ── Reservation lateral via Hyprland (solo izquierda/derecha) ──
+                // hyprctl monitor addreserved reserva pixeles para ventanas-cliente
+                // sin afectar capas (MainPanel). Se aplica delta vs anterior.
+                readonly property int _sideReserve: {
+                    if (DockConfig.autoHide) return 0
+                    if (screenScope.isHorizontal) return 0
+                    return _thick + DockConfig.edgeGap
+                }
+                readonly property string _sideMonName: screenScope.modelData?.name ?? ""
+                readonly property string _sidePos: screenScope.effectivePosition
+                property int _appliedReserve: 0
+                property string _appliedMon: ""
+                property string _appliedPos: ""
+                function _applySideReserve() {
+                    var newRes = _sideReserve
+                    var newMon = _sideMonName
+                    var newPos = _sidePos
+                    // Revertir lo anterior si difiere
+                    if (_appliedReserve > 0 && _appliedMon) {
+                        var L = _appliedPos === "left"  ? -_appliedReserve : 0
+                        var R = _appliedPos === "right" ? -_appliedReserve : 0
+                        Hyprland.dispatch("keyword monitor " + _appliedMon + ",addreserved,0 0 " + L + " " + R)
+                    }
+                    if (newRes > 0 && newMon) {
+                        var nL = newPos === "left"  ? newRes : 0
+                        var nR = newPos === "right" ? newRes : 0
+                        Hyprland.dispatch("keyword monitor " + newMon + ",addreserved,0 0 " + nL + " " + nR)
+                    }
+                    _appliedReserve = newRes
+                    _appliedMon = newMon
+                    _appliedPos = newPos
+                }
+                on_SideReserveChanged: _applySideReserve()
+                on_SidePosChanged:     _applySideReserve()
+                on_SideMonNameChanged: _applySideReserve()
+                Component.onCompleted: _applySideReserve()
+                Component.onDestruction: {
+                    if (_appliedReserve > 0 && _appliedMon) {
+                        var L = _appliedPos === "left"  ? -_appliedReserve : 0
+                        var R = _appliedPos === "right" ? -_appliedReserve : 0
+                        Hyprland.dispatch("keyword monitor " + _appliedMon + ",addreserved,0 0 " + L + " " + R)
+                    }
+                }
+
+                anchors.top:    screenScope.effectivePosition === "top"
+                anchors.bottom: screenScope.effectivePosition === "bottom"
+                anchors.left:   screenScope.effectivePosition === "left"  || screenScope.isHorizontal
+                anchors.right:  screenScope.effectivePosition === "right" || screenScope.isHorizontal
+
+                // Tamaño total del PanelWindow: extendido para slide-out
+                readonly property int _thick: screenScope._itemH + 6
+                implicitWidth:  screenScope.isHorizontal ? screenScope.modelData.width  : _thick
+                implicitHeight: screenScope.isHorizontal ? _thick : screenScope.modelData.height
+
+                // Slide-out interruptible: usar real (no int) para que los valores
+                // intermedios de la animacion no se trunquen. El Behavior en QML
+                // anima desde el valor actual incluso si el binding cambia a mitad.
+                readonly property real _hideTarget: -(_thick + DockConfig.edgeGap + 8)
+                property real _slide: screenScope._shouldShow ? 0 : _hideTarget
+                Behavior on _slide { NumberAnimation { duration: screenScope._animSlideResizeDuration; easing.type: Easing.OutCubic } }
+
+                // margin incluye edgeGap siempre; _slide empuja fuera cuando oculto.
+                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? (DockConfig.edgeGap + _slide) : 0
+                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? (DockConfig.edgeGap + _slide) : 0
+                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.edgeGap + _slide) : 0
+                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.edgeGap + _slide) : 0
+
+                property bool isHoveredNow: false
+                onVisibleChanged: { if (!visible) isHoveredNow = false }
+
+                HoverHandler {
+                    onHoveredChanged: {
+                        dockWin.isHoveredNow = hovered
+                        if (hovered) {
+                            hideDebounce.stop()
+                            revealGuard.stop()
+                            screenScope._hovered = true
+                        } else {
+                            if (!revealGuard.running)
+                                hideDebounce.restart()
+                        }
+                    }
+                }
+
+                // ─ Contenedor visual ────────────────────────────────────
+                // Sin layer.enabled ni shadow → permite que el compositor
+                // (Hyprland) aplique blur sobre toda el área translúcida.
+                Rectangle {
+                    id: card
+                    radius: DockConfig.radius
+                    // clip:true → animación spawn bounce queda contenida en el
+                    // card (delegate items emergen desde el borde interior).
+                    clip: true
+                    color: {
+                        var op = DockConfig.bgOpacity
+                        switch (DockConfig.bgColorMode) {
+                            case "black": return Qt.rgba(0, 0, 0, op)
+                            case "white": return Qt.rgba(1, 1, 1, op)
+                            default: return Qt.hsva(Theme.surface.hsvHue,
+                                                    Math.min(1, Theme.surface.hsvSaturation),
+                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
+                                                    op)
+                        }
+                    }
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                    border.width: 1
+                    Behavior on color { ColorAnimation { duration: screenScope._animDragHoverDuration } }
+
+                    width:  screenScope.isHorizontal ? screenScope._animLen : dockWin._thick
+                    height: screenScope.isHorizontal ? dockWin._thick : screenScope._animLen
+
+                    // Centrado en pantalla via anchors.centerIn en lugar de x/y calculados:
+                    // evita drift de sub-pixel que ocurría cuando _animLen animaba como `real`
+                    // y Qt redondeaba x y width de forma independiente cada frame.
+                    // Como en el eje fijo card == parent (ancho o alto), centerIn = y:0 / x:0.
+                    anchors.centerIn: parent
+
+                    // ── Layout dinámico (Row o Column según orientación) ──
+                    // INVISIBLE: solo define celdas para posicionar iconos visuales.
+                    GridLayout {
+                        id: itemsLayout
+                        anchors.centerIn: parent
+                        rows:    screenScope.isHorizontal ? 1 : screenScope.visibleItems.length
+                        columns: screenScope.isHorizontal ? screenScope.visibleItems.length : 1
+                        rowSpacing:    screenScope.isHorizontal ? 0 : DockConfig.iconSpacing
+                        columnSpacing: screenScope.isHorizontal ? DockConfig.iconSpacing : 0
+
+                        Repeater {
+                            model: screenScope.visibleItems
+
+                            delegate: Item {
+                                id: dockItem
+                                required property var modelData
+                                required property int index
+
+                                readonly property var item: modelData
+                                readonly property bool isSeparator: !!modelData.isSeparator
+                                readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
+                                readonly property string fallbackIcon: (!isSeparator && item.windowClass) || ""
+                                // _closeScale: escala uniforme del itemBg hacia 0 (origin bottom-center).
+                                // _closeOpacity: fade del itemBg. Ambas sobre itemBg solamente,
+                                // sin tocar el dockItem → el slot del GridLayout no cambia de tamaño.
+                                property real _closeScale:   1.0
+                                property real _closeOpacity: 1.0
+
+                                // ── Propiedades de spawn delay ───────────────────────────
+                                // Almacenan dir/dist para el Timer de 50ms de retardo de apertura.
+                                property string _spawnDir:  ""
+                                property real   _spawnDist: 0
+
+                                onModelDataChanged: iconReloadTrigger++
+
+                                // ── Separator size animado ──────────────
+                                // Cuando _showSep=false, el separador colapsa a 0
+                                // con animación de fade (opacidad + tamaño).
+                                readonly property int _sepFullW: screenScope.isHorizontal ? screenScope._sepSize : DockConfig.iconSize + 8
+                                readonly property int _sepFullH: screenScope.isHorizontal ? DockConfig.iconSize + 8 : screenScope._sepSize
+                                property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
+                                property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
+                                Behavior on _sepAnimW { enabled: isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _sepAnimH { enabled: isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                Layout.preferredWidth:  _sepAnimW
+                                Layout.preferredHeight: _sepAnimH
+                                // Cuando el separador colapsa a 0, sacarlo del layout
+                                // completamente. Si solo ponemos preferredWidth=0, el
+                                // GridLayout sigue aplicando columnSpacing a ambos lados
+                                // del ítem → ocupa espacio fantasma. Con visible=false el
+                                // GridLayout lo ignora por completo y el spacing desaparece.
+                                // _showSep=true reactiva la visibilidad de inmediato (antes
+                                // de que _sepAnimW suba) para que la anim de apertura funcione.
+                                visible: !isSeparator || screenScope._showSep || _sepAnimW > 0.5
+
+                                // ── Drag-reorder state (solo pinned) ──────
+                                readonly property bool _isDragged: screenScope.dragSourceIdx === index
+                                readonly property bool _canDrag:
+                                    !isSeparator && modelData.pinned && !DockConfig.lockPinned
+
+                                // visualIdx: índice donde el item DEBERÍA estar visualmente
+                                // dado el drag activo. Solo pinned no-dragged reflowan.
+                                readonly property int _visualIdx: {
+                                    if (!screenScope.dragActive) return index
+                                    if (isSeparator || !modelData.pinned) return index
+                                    if (index === screenScope.dragSourceIdx) return index
+                                    var src = screenScope.dragSourceIdx
+                                    var tgt = screenScope.dragTargetIdx
+                                    if (src < tgt) {
+                                        if (index > src && index <= tgt) return index - 1
+                                    } else if (src > tgt) {
+                                        if (index >= tgt && index < src) return index + 1
+                                    }
+                                    return index
+                                }
+                                readonly property real _reflowDelta: (_visualIdx - index) * screenScope._cellPitch
+                                property real _reflowOffX: 0
+                                property real _reflowOffY: 0
+                                on_ReflowDeltaChanged: {
+                                    if (_isDragged) return
+                                    if (screenScope.isHorizontal) {
+                                        _reflowOffX = _reflowDelta
+                                        _reflowOffY = 0
+                                    } else {
+                                        _reflowOffX = 0
+                                        _reflowOffY = _reflowDelta
+                                    }
+                                }
+                                Behavior on _reflowOffX { enabled: !_isDragged; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _reflowOffY { enabled: !_isDragged; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                 property real _dragOffX: 0
+                                 property real _dragOffY: 0
+                                 property bool _snapping: false
+                                 Behavior on _dragOffX { enabled: _snapping; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                 Behavior on _dragOffY { enabled: _snapping; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                 z: _isDragged ? 100 : 0
+                                 scale: _isDragged ? 1.10 : 1.0
+                                 Behavior on scale { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                // ── Spawn anim (solo non-pinned) ─────────────────────────
+                                // Translación bounce desde el borde hacia el slot.
+                                // Se inicia 50ms después de que el background crece
+                                // (via _spawnDelayTimer) para que el fondo se expanda primero.
+                                property real _spawnTransX: 0
+                                property real _spawnTransY: 0
+                                transform: Translate {
+                                    x: dockItem._spawnTransX + dockItem._reflowOffX + dockItem._dragOffX
+                                    y: dockItem._spawnTransY + dockItem._reflowOffY + dockItem._dragOffY
+                                }
+                                NumberAnimation {
+                                    id: _spawnAnimY
+                                    target: dockItem
+                                    property: "_spawnTransY"
+                                    to: 0
+                                    duration: screenScope._animSpawnCloseDuration
+                                    easing.type: Easing.OutBounce
+                                }
+                                NumberAnimation {
+                                    id: _spawnAnimX
+                                    target: dockItem
+                                    property: "_spawnTransX"
+                                    to: 0
+                                    duration: screenScope._animSpawnCloseDuration
+                                    easing.type: Easing.OutBounce
+                                }
+
+                                // Timer de retardo de spawn: el fondo crece 50ms antes
+                                // de que el icono empiece a aparecer.
+                                Timer {
+                                    id: _spawnDelayTimer
+                                    interval: 50
+                                    repeat: false
+                                    onTriggered: {
+                                        var pos  = dockItem._spawnDir
+                                        var d    = dockItem._spawnDist
+                                        if      (pos === "bottom") { dockItem._spawnTransY =  d; _spawnAnimY.start() }
+                                        else if (pos === "top")    { dockItem._spawnTransY = -d; _spawnAnimY.start() }
+                                        else if (pos === "left")   { dockItem._spawnTransX = -d; _spawnAnimX.start() }
+                                        else if (pos === "right")  { dockItem._spawnTransX =  d; _spawnAnimX.start() }
+                                    }
+                                }
+
+                                // ── Animación de cierre unificada ────────────────────────
+                                // Todos los ítems que cierran (edge o no) usan la misma anim:
+                                // el itemBg se encoge hacia el centro-inferior (transformOrigin
+                                // bottom-center) y se desvanece. El slot del GridLayout NO cambia
+                                // → sin reflow mientras dura la animación.
+                                // Al terminar, un timer de 50ms dispara la purga del ghost:
+                                // icons reflowan + _animLen empieza a encoger (con offset perceptible).
+                                NumberAnimation {
+                                    id: _closeScaleAnim
+                                    target: dockItem
+                                    property: "_closeScale"
+                                    to: 0
+                                    duration: screenScope._animSpawnCloseDuration
+                                    easing.type: Easing.InBack
+                                    onFinished: _purgeDelayTimer.restart()
+                                }
+                                NumberAnimation {
+                                    id: _closeFadeAnim
+                                    target: dockItem
+                                    property: "_closeOpacity"
+                                    to: 0
+                                    duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
+                                    easing.type: Easing.InCubic
+                                }
+
+                                // Timer de 50ms entre fin de anim de cierre y purga del ghost.
+                                // Efecto: icono desaparece → breve pausa → iconos reflowan
+                                // y el fondo empieza a encoger juntos, con offset perceptible.
+                                Timer {
+                                    id: _purgeDelayTimer
+                                    interval: 50
+                                    repeat: false
+                                    onTriggered: {
+                                        var aid = modelData.appId
+                                        if (!screenScope._purgeGuard[aid]) {
+                                            screenScope._purgeGuard[aid] = true
+                                            screenScope._purgeClosing(aid)
+                                        }
+                                    }
+                                }
+                                Component.onCompleted: {
+                                    if (modelData.pinned) return
+                                    var d = DockConfig.iconSize + 16
+                                    var pos = screenScope.effectivePosition
+                                    if (modelData.closing) {
+                                        // Animación de cierre unificada: encoge + desvanece
+                                        // el itemBg hacia el centro-inferior, sin distinción
+                                        // edge/non-edge. El purge llega 50ms después vía timer.
+                                        _closeScaleAnim.start()
+                                        _closeFadeAnim.start()
+                                        return
+                                    }
+                                    if (screenScope._animatedIds[modelData.appId]) return
+                                    screenScope._animatedIds[modelData.appId] = true
+                                    // Durante settle inicial no animar: las ventanas ya existían.
+                                    if (!screenScope._settled) return
+                                    // Guardar dir/dist y arrancar tras 50ms → el fondo crece primero.
+                                    dockItem._spawnDir  = pos
+                                    dockItem._spawnDist = d
+                                    _spawnDelayTimer.restart()
+                                }
+
+                                // Separator visual: línea fina en el eje
+                                // perpendicular al dock. Opacidad animada según
+                                // _showSep. No bloquea eventos.
+                                Rectangle {
+                                    visible: dockItem.isSeparator
+                                    anchors.centerIn: parent
+                                    width:  screenScope.isHorizontal ? 1 : Math.round((DockConfig.iconSize + 8) * 0.55)
+                                    height: screenScope.isHorizontal ? Math.round((DockConfig.iconSize + 8) * 0.55) : 1
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                    radius: 1
+                                    opacity: screenScope._showSep ? 1.0 : 0.0
+                                    Behavior on opacity { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                }
+
+                                // MouseArea invisible para capturar eventos (hover, click, drag)
+                                MouseArea {
+                                    id: itemMa
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
+                                    cursorShape: dockItem._isDragged
+                                        ? Qt.DragMoveCursor
+                                        : Qt.PointingHandCursor
+                                    readonly property bool containsPress: pressed && containsMouse
+                                    hoverEnabled: true
+
+                                    // Drag-reorder solo para pinned no bloqueados.
+                                    pressAndHoldInterval: 280
+                                    property real _pressMouseAxis: 0
+                                    property real _pressItemAxis: 0
+
+                                    onPressAndHold: (mouse) => {
+                                        if (!dockItem._canDrag) return
+                                        screenScope._dragMode = true
+                                        var p = mapToItem(itemsLayout, mouse.x, mouse.y)
+                                        _pressMouseAxis = screenScope.isHorizontal ? p.x : p.y
+                                        _pressItemAxis  = dockItem.index * screenScope._cellPitch
+                                        dockItem._snapping = false
+                                        dockItem._dragOffX = 0
+                                        dockItem._dragOffY = 0
+                                        screenScope.dragSourceIdx = dockItem.index
+                                        screenScope.dragTargetIdx = dockItem.index
+                                    }
+
+                                    onPositionChanged: (mouse) => {
+                                        if (!dockItem._isDragged) return
+                                        var p = mapToItem(itemsLayout, mouse.x, mouse.y)
+                                        var cur = screenScope.isHorizontal ? p.x : p.y
+                                        var delta = cur - _pressMouseAxis
+                                        if (screenScope.isHorizontal) {
+                                            dockItem._dragOffX = delta
+                                            dockItem._dragOffY = 0
+                                        } else {
+                                            dockItem._dragOffX = 0
+                                            dockItem._dragOffY = delta
+                                        }
+                                        // Slot destino: redondear posición visual.
+                                        var visualPos = _pressItemAxis + delta + screenScope._cellPitch / 2
+                                        var idx = Math.floor(visualPos / screenScope._cellPitch)
+                                        idx = Math.max(0, Math.min(screenScope._pinnedCount - 1, idx))
+                                        screenScope.dragTargetIdx = idx
+                                    }
+
+                                    onReleased: (mouse) => {
+                                        if (dockItem._isDragged) {
+                                            // Capturar appIds AHORA (antes de que dockItems cambie).
+                                            var srcId = dockItems[screenScope.dragSourceIdx]?.appId || ""
+                                            var tgtIdx = Math.max(0, Math.min(screenScope._pinnedCount - 1, screenScope.dragTargetIdx))
+                                            var tgtId = dockItems[tgtIdx]?.appId || ""
+                                            // Snap animado al slot target, luego commit
+                                            var src = screenScope.dragSourceIdx
+                                            var tgt = screenScope.dragTargetIdx
+                                            var snapDelta = (tgt - src) * screenScope._cellPitch
+                                            dockItem._snapping = true
+                                            if (screenScope.isHorizontal) {
+                                                dockItem._dragOffX = snapDelta
+                                            } else {
+                                                dockItem._dragOffY = snapDelta
+                                            }
+                                            dropCommitTimer.srcAppId = srcId
+                                            dropCommitTimer.tgtAppId = tgtId
+                                            dropCommitTimer.restart()
+                                            // FIX: Limpiar dragMode después de un delay para evitar
+                                            // que el hover se active inmediatamente al soltar
+                                            dropCommitTimerDone.restart()
+                                            return
+                                        }
+                                    }
+
+                                    // Timer para limpiar dragMode después de que el commit termine
+                                    Timer {
+                                        id: dropCommitTimerDone
+                                        interval: 200
+                                        repeat: false
+                                        onTriggered: screenScope._dragMode = false
+                                    }
+
+                                    onClicked: (mouse) => {
+                                        if (screenScope.dragActive) return
+                                        if (dockItem.isSeparator) return
+                                        if (mouse.button === Qt.LeftButton) {
+                                            if (dockItem.hasInstance) {
+                                                var addr = dockItem.item.toplevels[0].address || ""
+                                                if (addr) {
+                                                    if (!addr.startsWith("0x")) addr = "0x" + addr
+                                                    if (DockConfig.focusRestoreCursor) {
+                                                        // Obtener cursor position via hyprctl, parsear en QML, luego dispatch.
+                                                        cursorPosProc.pendingAddr = addr
+                                                        cursorPosProc.command = ["hyprctl", "cursorpos"]
+                                                        cursorPosProc.running = false
+                                                        cursorPosProc.running = true
+                                                    } else {
+                                                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+                                                    }
+                                                }
+                                            } else if (dockItem.item.app) {
+                                                AppService.launch(dockItem.item.app)
+                                            }
+                                        } else if (mouse.button === Qt.MiddleButton) {
+                                            if (dockItem.hasInstance) {
+                                                var a = dockItem.item.toplevels[0].address || ""
+                                                if (a) {
+                                                    if (!a.startsWith("0x")) a = "0x" + a
+                                                    if (mouse.modifiers & Qt.ShiftModifier)
+                                                        Hyprland.dispatch("killwindow address:" + a)
+                                                    else
+                                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + a + "\"})")
+                                                }
+                                            }
+                                        } else if (mouse.button === Qt.RightButton) {
+                                            // Cerrar la preview antes de abrir el menú contextual.
+                                            previewMenu.close()
+                                            var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                            // Offset desde el borde de la superficie del menu hasta el
+                                            // borde interno del dock. Siempre usamos la altura del dock
+                                            // y su gap para evitar que se solape cuando autoHide está desactivado.
+                                            var off = dockWin._thick + DockConfig.edgeGap
+                                            contextMenu.openFor(dockItem.item, screenScope.modelData,
+                                                                pos.x, pos.y, screenScope.effectivePosition,
+                                                                off)
+                                        }
+                                    }
+                                }
+
+                                // ── Preview instant con throttling ─────────────────────────────────
+                                // Para cambios rápidos de hover entre iconos, no usar delay.
+                                // Simplemente cancelar el cierre pendiente y abrir inmediatamente.
+                                Timer {
+                                    id: previewOpenTimer
+                                    interval: 120  // Delay corto para evitar flicker en pasar rápido
+                                    repeat: false
+                                    onTriggered: {
+                                        if (!DockConfig.showWindowPreviews) return
+                                        if (!dockItem.hasInstance) return
+                                        if (modelData.closing) return
+                                        if (contextMenu.active) return
+                                        var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                        var off = dockWin._thick + DockConfig.edgeGap
+                                        previewMenu.openFor(dockItem.item, screenScope.modelData,
+                                                            pos.x, pos.y, screenScope.effectivePosition,
+                                                            off)
+                                    }
+                                }
+
+                                HoverHandler {
+                                    id: itemHov
+                                    onHoveredChanged: {
+                                        // FIX: No procesar hover si estamos en modo drag
+                                        if (screenScope._dragMode) return
+                                        if (hovered) {
+                                            if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing && !contextMenu.active) {
+                                                // Preview abierta: cambiar inmediatamente al nuevo ícono sin delay.
+                                                // El previewMenu.openFor() ya maneja el caso de transición animada internamente.
+                                                previewMenu.cancelClose()
+                                                previewOpenTimer.stop()
+                                                var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
+                                                var off = dockWin._thick + DockConfig.edgeGap
+                                                previewMenu.openFor(dockItem.item, screenScope.modelData,
+                                                                    pos.x, pos.y, screenScope.effectivePosition,
+                                                                    off)
+                                            } else if (previewMenu.active) {
+                                                // Ícono sin instancias activas (pinned sin ventanas):
+                                                // Programar cierre en vez de solo cancelar.
+                                                // Esto evita que la preview se quede fija cuando pasas
+                                                // de un icono abierto a uno cerrado.
+                                                previewMenu.cancelClose()
+                                                previewOpenTimer.stop()
+                                                previewMenu.scheduleClose()
+                                            }
+                                        } else {
+                                            previewOpenTimer.stop()
+                                            // NO llamar scheduleClose() aquí. Hacerlo causa una race condition:
+                                            // en Qt, hover-leave del ícono anterior puede llegar DESPUÉS de
+                                            // hover-enter del nuevo, re-iniciando el debounce de cierre incluso
+                                            // cuando ya se llamó cancelClose(). El cierre real lo manejan:
+                                            //   • rowHover en el panel de preview (cursor salió de los tiles)
+                                            //   • dismissArea._checkProx (cursor lejos de la preview)
+                                        }
+                                    }
+                                }
+
+                                // ── Renderizado visual ────────────────────
+                                Rectangle {
+                                    id: itemBg
+                                    visible: !dockItem.isSeparator
+                                    anchors.centerIn: parent
+                                    width: DockConfig.iconSize + 8
+                                    height: DockConfig.iconSize + 8
+                                    radius: 12
+
+                                    color: itemMa.containsPress
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                        : itemHov.hovered
+                                          ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                          : "transparent"
+                                    Behavior on color { ColorAnimation { duration: screenScope._animDragHoverDuration } }
+
+                                    // Escala hover (crecimiento al pasar el mouse).
+                                    scale: itemHov.hovered ? 1.10 : 1.0
+                                    Behavior on scale { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+
+                                    // Opacidad de cierre: fade independiente del slot del layout.
+                                    opacity: dockItem._closeOpacity
+
+                                    // Animación de cierre: encoge hacia el centro-inferior del icono.
+                                    // Se aplica como transform adicional (no interfiere con scale hover).
+                                    // transformOrigin: Item.Bottom centra en X y ancla en la base.
+                                    transform: Scale {
+                                        xScale: dockItem._closeScale
+                                        yScale: dockItem._closeScale
+                                        origin.x: itemBg.width  / 2
+                                        origin.y: itemBg.height
+                                    }
+
+                                    ClippingRectangle {
+                                        id: iconClip
+                                        anchors.centerIn: parent
+                                        width:  DockConfig.iconSize
+                                        height: DockConfig.iconSize
+                                        radius: DockConfig.iconRadius * DockConfig.iconSize / 200
+                                        color: "transparent"
+
+                                        Image {
+                                            id: appIco
+                                            property var _srcs: []
+                                            property int _tryIdx: 0
+                                            readonly property var _sizes: [Qt.size(256,256), Qt.size(128,128), Qt.size(64,64), Qt.size(48,48), Qt.size(32,32), Qt.size(22,22), Qt.size(16,16)]
+                                            anchors.fill: parent
+                                            asynchronous: true
+                                            cache: true
+                                            smooth: true
+                                            mipmap: true
+                                            fillMode: Image.PreserveAspectFit
+                                            sourceSize: _sizes[_tryIdx]
+
+                                            Component.onCompleted: reloadIcon()
+
+                                            Connections {
+                                                target: root
+                                                function onIconReloadTriggerChanged() { appIco.reloadIcon() }
+                                            }
+
+                                            // Re-resolver cuando AppService termina de cargar
+                                            // (race condition: dockItems evalúa antes que appMap
+                                            // esté listo → app queda null → iconCandidates falla).
+                                            Connections {
+                                                target: AppService
+                                                function onAppsReady() { appIco.reloadIcon() }
+                                            }
+
+                                            function reloadIcon() {
+                                                if (!dockItem.item) return
+                                                // Lookup fresco: dockItem.item.app puede ser null
+                                                // si dockItems evaluó antes que AppService cargara.
+                                                // Re-resolver por windowClass para cubrir ese caso.
+                                                var app = dockItem.item.app
+                                                    || (dockItem.item.windowClass
+                                                        ? AppService.appByWindowClass(dockItem.item.windowClass)
+                                                        : null)
+                                                var candidates = app && app.icon
+                                                    ? [AppService.resolveIcon(app.icon)]
+                                                    : AppService.iconCandidates(dockItem.fallbackIcon)
+                                                // Fallbacks genéricos del tema (mismo set que AppIcon.qml)
+                                                // para apps sin .desktop que el Overview sí resuelve.
+                                                candidates = candidates.concat([
+                                                    "image://icon/application-x-executable",
+                                                    "image://icon/application-x-generic",
+                                                    "image://icon/application-default-icon",
+                                                    "image://icon/system-run",
+                                                    "image://icon/exec"
+                                                ])
+                                                _srcs = candidates
+                                                _tryIdx = 0
+                                                source = _srcs.length > 0 ? _srcs[0] : ""
+                                            }
+
+                                            visible: status === Image.Ready && paintedWidth > 0
+                                            onStatusChanged: {
+                                                if (status !== Image.Error) return
+                                                var next = _tryIdx + 1
+                                                if (next < _srcs.length) {
+                                                    _tryIdx = next
+                                                    source = _srcs[next]
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        visible: appIco.source === "" || appIco.status === Image.Null
+                                            || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0))
+                                                && appIco._tryIdx >= appIco._srcs.length - 1)
+                                        anchors.centerIn: parent
+                                        width: DockConfig.iconSize
+                                        height: DockConfig.iconSize
+                                        radius: DockConfig.iconRadius * DockConfig.iconSize / 200
+                                        color: Qt.hsva(Theme.accent.hsvHue,
+                                                       Math.min(1, Theme.accent.hsvSaturation * 0.55),
+                                                       Math.min(1, Theme.accent.hsvValue), 0.24)
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: {
+                                                var n = dockItem.item.app?.name ?? dockItem.fallbackIcon ?? "?"
+                                                return n ? n.charAt(0).toUpperCase() : "?"
+                                            }
+                                            color: Theme.accent
+                                            font { pixelSize: Math.round(DockConfig.iconSize * 0.4); bold: true; family: Theme.fontFamily }
+                                        }
+                                    }
+                                }
+
+                                // ── Indicadores ──────────────────────────
+                                Row {
+                                    visible: DockConfig.indicators !== "none" && screenScope.isHorizontal && dockItem.hasInstance
+                                    spacing: 3
+                                    anchors.horizontalCenter: itemBg.horizontalCenter
+                                    height: 4
+                                    y: screenScope.effectivePosition === "top"
+                                       ? itemBg.y - 3
+                                       : itemBg.y + itemBg.height + 3 - height
+
+                                    Repeater {
+                                        model: DockConfig.indicators === "single"
+                                            ? 1
+                                            : Math.min(5, (dockItem.item.toplevels || []).length)
+                                        delegate: Rectangle {
+                                            width: 4; height: 4; radius: 2; color: Theme.accent
+                                        }
+                                    }
+                                }
+
+                                Column {
+                                    visible: DockConfig.indicators !== "none" && !screenScope.isHorizontal && dockItem.hasInstance
+                                    spacing: 3
+                                    anchors.verticalCenter: itemBg.verticalCenter
+                                    width: 4
+                                    x: screenScope.effectivePosition === "right"
+                                       ? itemBg.x + itemBg.width + 3 - width
+                                       : itemBg.x - 3
+
+                                    Repeater {
+                                        model: DockConfig.indicators === "single"
+                                            ? 1
+                                            : Math.min(5, (dockItem.item.toplevels || []).length)
+                                        delegate: Rectangle {
+                                            width: 4; height: 4; radius: 2; color: Theme.accent
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

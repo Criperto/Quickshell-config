@@ -1,0 +1,29 @@
+{
+  "header": {
+    "title": "Аниме"
+  },
+  "search": {
+    "placeholder": "Поиск тегов (через пробел)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "Открыть оригинал",
+    "no_source": "Нет источника",
+    "download": "Скачать",
+    "nsfw_badge": "NSFW"
+  },
+  "paginator": {
+    "page": "Страница"
+  },
+  "error": {
+    "no_response": "Нет ответа (нет сети?)",
+    "parse": "Ошибка разбора ответа"
+  },
+  "notify": {
+    "downloaded_title": "Изображение загружено",
+    "downloaded_body_prefix": "Сохранено",
+    "error_title": "Ошибка загрузки"
+  }
+}

@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "状态栏样式",
+    "comment": "状态栏的视觉样式 (pills | bar | bar-curved)",
+    "label_pills": "药丸型",
+    "label_bar":   "条型",
+    "label_curved":"弧形条"
+  },
+  "autohide": {
+    "title": "自动隐藏",
+    "comment": "当鼠标移过其边缘时，状态栏将显示或隐藏"
+  },
+  "position": {
+    "title": "状态栏位置",
+    "comment": "状态栏的垂直位置 (top | bottom)",
+    "label_top":    "顶部",
+    "label_bottom": "底部"
+  },
+  "header_appearance": "外观",
+  "bg_color_mode": "背景颜色",
+  "bg_color_mode_comment": "使用主题表面颜色、纯黑或纯白。",
+  "bg_mode_surface": "主题表面",
+  "bg_mode_black": "黑色",
+  "bg_mode_white": "白色",
+  "bg_mode_gray": "灰色",
+  "bg_opacity": "背景透明度",
+  "applet_opacity": "应用面板透明度",
+  "bar_height": "状态栏高度",
+  "bar_height_comment": "状态栏的高度（像素，5–50）。",
+  "privacy_dot": {
+    "title": "隐私指示点",
+    "comment": "当状态栏隐藏或被遮挡时显示隐私指示点"
+  },
+  "config_header": "状态栏 — 持久化配置"
+}

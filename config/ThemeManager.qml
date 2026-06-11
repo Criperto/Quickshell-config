@@ -1,0 +1,1264 @@
+import "."
+import ".."
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+import QtQuick.Dialogs
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+
+Item {
+    id: root
+
+    property var predefinedThemes: [
+        { id: "rojo", name: "Rojo" },
+        { id: "naranja", name: "Naranja" },
+        { id: "amarillo", name: "Amarillo" },
+        { id: "lima", name: "Lima" },
+        { id: "verde", name: "Verde" },
+        { id: "cian", name: "Cian" },
+        { id: "azul_claro", name: "Azul Claro" },
+        { id: "azul", name: "Azul" },
+        { id: "morado", name: "Morado" },
+        { id: "magenta", name: "Magenta" },
+        { id: "rosa", name: "Rosa" },
+        { id: "blanco", name: "Blanco" },
+        { id: "gris_claro", name: "Gris Claro" },
+        { id: "gris", name: "Gris" }
+    ]
+
+    property bool advancedOpen: false
+    property var customPresets: []
+    property var functionalBackends: ["matugen", "wal"]
+
+    Process {
+        id: listBackendsProc
+        command: ["python3", "-c", "import subprocess, pywal.colors; print('\\n'.join([b for b in pywal.colors.list_backends() if subprocess.run(['python3', '-c', f'import pywal.backends.{b}'], capture_output=True).returncode == 0]))"]
+        running: false
+        property var tempBackendsList: []
+        stdout: SplitParser {
+            onRead: line => {
+                var b = line.trim()
+                if (b !== "") {
+                    listBackendsProc.tempBackendsList.push(b)
+                }
+            }
+        }
+        onRunningChanged: {
+            if (!running && listBackendsProc.tempBackendsList.length > 0) {
+                root.functionalBackends = listBackendsProc.tempBackendsList
+                listBackendsProc.tempBackendsList = []
+            }
+        }
+    }
+
+    Process {
+        id: listPresetsProc
+        command: ["bash", "-c", "mkdir -p \"$HOME/.config/quickshell/theme_presets\" && find \"$HOME/.config/quickshell/theme_presets\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        running: false
+        
+        property var tempPresetsList: []
+        
+        stdout: SplitParser {
+            onRead: line => {
+                var p = line.trim()
+                if (p !== "") {
+                    listPresetsProc.tempPresetsList.push(p)
+                }
+            }
+        }
+        
+        onRunningChanged: {
+            if (!running) {
+                root.customPresets = listPresetsProc.tempPresetsList
+                listPresetsProc.tempPresetsList = []
+            }
+        }
+    }
+
+    Process {
+        id: deletePresetProc
+        property string presetToDelete: ""
+        command: ["rm", "-f", Quickshell.env("HOME") + "/.config/quickshell/theme_presets/" + presetToDelete + ".json"]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                if (ThemeConfig.activePreset === presetToDelete) {
+                    ThemeConfig.activePreset = "";
+                }
+                refreshPresets();
+            }
+        }
+    }
+
+    Timer {
+        id: refreshTimer
+        interval: 300
+        repeat: false
+        onTriggered: refreshPresets()
+    }
+
+    function refreshPresets() {
+        listPresetsProc.running = false
+        listPresetsProc.running = true
+        listBackendsProc.running = false
+        listBackendsProc.running = true
+    }
+
+    onAdvancedOpenChanged: {
+        if (advancedOpen) {
+            refreshPresets();
+        }
+    }
+
+    // Custom Color Picker Popup
+    Item {
+        id: colorPickerPopup
+        anchors.fill: parent
+        visible: false
+        z: 9999
+
+        property string activeColorKey: ""
+        property real currentHue: 0.0
+        property real currentSaturation: 0.0
+        property real currentValue: 0.0
+        property bool _syncing: false
+
+        function open(colorKey) {
+            activeColorKey = colorKey;
+            var hex = ThemeConfig[colorKey] || "#ffffff";
+            var c = Qt.color(hex);
+            _syncing = true;
+            currentHue = c.hsvHue !== -1 ? c.hsvHue : 0.0;
+            currentSaturation = c.hsvSaturation;
+            currentValue = c.hsvValue;
+            hexInputText.text = hex;
+            _syncing = false;
+            visible = true;
+        }
+
+        function close() {
+            visible = false;
+            activeColorKey = "";
+        }
+
+        function updateFromHSV() {
+            if (_syncing) return;
+            _syncing = true;
+            var c = Qt.hsva(currentHue, currentSaturation, currentValue, 1.0);
+            var hex = c.toString();
+            ThemeConfig[activeColorKey] = hex;
+            hexInputText.text = hex;
+            _syncing = false;
+        }
+
+        function updateFromHex(hex) {
+            if (_syncing) return;
+            var clean = hex.trim();
+            if (clean.match(/^#[0-9A-Fa-f]{6}$/) || clean.match(/^#[0-9A-Fa-f]{8}$/)) {
+                _syncing = true;
+                var c = Qt.color(clean);
+                currentHue = c.hsvHue !== -1 ? c.hsvHue : 0.0;
+                currentSaturation = c.hsvSaturation;
+                currentValue = c.hsvValue;
+                ThemeConfig[activeColorKey] = clean;
+                _syncing = false;
+            }
+        }
+
+        // Semi-transparent overlay backdrop
+        Rectangle {
+            anchors.fill: parent
+            color: "#E0000000" // Alpha 0.88 overlay backdrop
+
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                onClicked: colorPickerPopup.close()
+            }
+        }
+
+        // Centered Card Container
+        Rectangle {
+            id: pickerCard
+            anchors.centerIn: parent
+            width: 320
+            height: 380
+            radius: 16
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#80000000"
+                shadowBlur: 0.6
+                shadowVerticalOffset: 6
+            }
+
+            MouseArea {
+                anchors.fill: parent
+            }
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 18
+                spacing: 16
+
+                // Header
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: colorPickerPopup.activeColorKey !== ""
+                            ? I18n.t("config.theme.edit_color_label", "Editar Color %1").arg(colorPickerPopup.activeColorKey.replace("color", ""))
+                            : I18n.t("config.theme.edit_color", "Editar Color")
+                        color: Theme.text
+                        font { pixelSize: 14; bold: true; family: Theme.fontFamily }
+                        Layout.fillWidth: true
+                    }
+
+                    // Close Button (enlarged)
+                    Rectangle {
+                        width: 32; height: 32; radius: 16
+                        color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        HoverHandler { id: closeHover }
+
+                        Image {
+                            anchors.centerIn: parent
+                            source: Theme.iconsPath + "close.svg"
+                            sourceSize: Qt.size(16, 16)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.muted
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: colorPickerPopup.close()
+                        }
+                    }
+                }
+
+                // Color Preview Block
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 16
+
+                    Rectangle {
+                        width: 54; height: 54; radius: 27
+                        color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1.0)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                        border.width: 1
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: I18n.t("config.theme.hex_code", "Código Hex")
+                            color: Theme.muted
+                            font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 32
+                            radius: 6
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 1.0)
+                            border.color: hexInputHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                            border.width: 1
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+
+                            HoverHandler { id: hexInputHover }
+
+                            TextInput {
+                                id: hexInputText
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                color: Theme.text
+                                font { pixelSize: 12; family: "Monospace" }
+                                verticalAlignment: TextInput.AlignVCenter
+                                selectByMouse: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                selectedTextColor: Theme.text
+                                onTextChanged: colorPickerPopup.updateFromHex(text)
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 3; radius: 1.5
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Divider
+                Rectangle {
+                    Layout.fillWidth: true; height: 1
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                }
+
+                // Sliders Layout
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    // Hue Slider
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: I18n.t("config.theme.hue", "Tono (Hue)")
+                            color: Theme.muted
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                        }
+
+                        Item {
+                            id: hueSliderTrack
+                            height: 12
+                            Layout.fillWidth: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#FF0000" }
+                                    GradientStop { position: 0.17; color: "#FFFF00" }
+                                    GradientStop { position: 0.33; color: "#00FF00" }
+                                    GradientStop { position: 0.5; color: "#00FFFF" }
+                                    GradientStop { position: 0.67; color: "#0000FF" }
+                                    GradientStop { position: 0.83; color: "#FF00FF" }
+                                    GradientStop { position: 1.0; color: "#FF0000" }
+                                }
+                            }
+
+                            Rectangle {
+                                x: colorPickerPopup.currentHue * (parent.width - width)
+                                y: (parent.height - height) / 2
+                                width: 18; height: 18; radius: 9
+                                color: Qt.hsva(colorPickerPopup.currentHue, 1.0, 1.0, 1.0)
+                                border.color: "#FFFFFF"
+                                border.width: 2
+
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowColor: "#60000000"
+                                    shadowBlur: 0.3
+                                    shadowVerticalOffset: 1
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function updateValue(mouse) {
+                                    var val = Math.max(0, Math.min(1.0, mouse.x / width));
+                                    colorPickerPopup.currentHue = val;
+                                    colorPickerPopup.updateFromHSV();
+                                }
+                                onPressed: updateValue(mouse)
+                                onPositionChanged: if (pressed) updateValue(mouse)
+                            }
+                        }
+                    }
+
+                    // Saturation Slider
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: I18n.t("config.theme.saturation", "Saturación")
+                            color: Theme.muted
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                        }
+
+                        Item {
+                            id: satSliderTrack
+                            height: 12
+                            Layout.fillWidth: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#FFFFFF" }
+                                    GradientStop { position: 1.0; color: Qt.hsva(colorPickerPopup.currentHue, 1.0, 1.0, 1.0) }
+                                }
+                            }
+
+                            Rectangle {
+                                x: colorPickerPopup.currentSaturation * (parent.width - width)
+                                y: (parent.height - height) / 2
+                                width: 18; height: 18; radius: 9
+                                color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, 1.0, 1.0)
+                                border.color: "#FFFFFF"
+                                border.width: 2
+
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowColor: "#60000000"
+                                    shadowBlur: 0.3
+                                    shadowVerticalOffset: 1
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function updateValue(mouse) {
+                                    var val = Math.max(0, Math.min(1.0, mouse.x / width));
+                                    colorPickerPopup.currentSaturation = val;
+                                    colorPickerPopup.updateFromHSV();
+                                }
+                                onPressed: updateValue(mouse)
+                                onPositionChanged: if (pressed) updateValue(mouse)
+                            }
+                        }
+                    }
+
+                    // Value/Brightness Slider
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: I18n.t("config.theme.brightness", "Brillo")
+                            color: Theme.muted
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                        }
+
+                        Item {
+                            id: valSliderTrack
+                            height: 12
+                            Layout.fillWidth: true
+
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+                                gradient: Gradient {
+                                    orientation: Gradient.Horizontal
+                                    GradientStop { position: 0.0; color: "#000000" }
+                                    GradientStop { position: 1.0; color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, 1.0, 1.0) }
+                                }
+                            }
+
+                            Rectangle {
+                                x: colorPickerPopup.currentValue * (parent.width - width)
+                                y: (parent.height - height) / 2
+                                width: 18; height: 18; radius: 9
+                                color: Qt.hsva(colorPickerPopup.currentHue, colorPickerPopup.currentSaturation, colorPickerPopup.currentValue, 1.0)
+                                border.color: "#FFFFFF"
+                                border.width: 2
+
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: true
+                                    shadowColor: "#60000000"
+                                    shadowBlur: 0.3
+                                    shadowVerticalOffset: 1
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                function updateValue(mouse) {
+                                    var val = Math.max(0, Math.min(1.0, mouse.x / width));
+                                    colorPickerPopup.currentValue = val;
+                                    colorPickerPopup.updateFromHSV();
+                                }
+                                onPressed: updateValue(mouse)
+                                onPositionChanged: if (pressed) updateValue(mouse)
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true; height: 2 }
+
+                // Footer Button
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 34
+                    radius: 8
+                    color: acceptHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.05, 1.0) : Theme.accent
+                    Behavior on color { ColorAnimation { duration: 100 } }
+
+                    HoverHandler { id: acceptHover }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: I18n.t("config.theme.accept", "Aceptar")
+                        color: "#FFFFFF"
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: colorPickerPopup.close()
+                    }
+                }
+            }
+        }
+    }
+
+    // Local components matching the rest of the Config App
+    component SectionLabel: ColumnLayout {
+        id: secLbl
+        Layout.fillWidth: true
+        property string label: ""
+        spacing: 0
+
+        Item { Layout.fillWidth: true; height: 8 }
+
+        Text {
+            text: secLbl.label
+            color: Theme.accent
+            font { pixelSize: 11; bold: true; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 1.2 }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true; height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+
+        Item { Layout.fillWidth: true; height: 4 }
+    }
+
+    component FormRow: Rectangle {
+        id: row
+        property string title: ""
+        property string comment: ""
+        property bool active: true
+        Layout.fillWidth: true
+        implicitHeight: comment !== "" ? 54 : 44
+        radius: 8
+        color: "transparent"
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.width: 1
+        opacity: active ? 1.0 : 0.45
+
+        default property alias content: rowContent.data
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 12
+            anchors.rightMargin: 12
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
+                Text {
+                    text: row.title
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                }
+                Text {
+                    visible: row.comment !== ""
+                    text: row.comment
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+            }
+
+            RowLayout {
+                id: rowContent
+                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                spacing: 8
+            }
+        }
+    }
+
+    component FormSwitch: Rectangle {
+        id: sw
+        property bool checked: false
+        property bool enabled: true
+        signal toggled()
+
+        width: 38; height: 20; radius: 10
+        color: sw.checked
+            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
+            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+        Behavior on color { ColorAnimation { duration: 200 } }
+
+        Rectangle {
+            width: 14; height: 14; radius: 7; color: Theme.text
+            anchors.verticalCenter: parent.verticalCenter
+            x: sw.checked ? parent.width - width - 3 : 3
+            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            enabled: sw.enabled
+            onClicked: sw.toggled()
+        }
+    }
+
+    // Main scrollable container
+    Flickable {
+        anchors.fill: parent
+        contentHeight: mainCol.implicitHeight + 24
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            visible: size < 1.0
+            contentItem: Rectangle {
+                implicitWidth: 4; radius: 2
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+        }
+
+        ColumnLayout {
+            id: mainCol
+            width: parent.width - 12
+            spacing: 14
+
+            // ── Header ────────────────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 6
+                spacing: 12
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Text {
+                        text: I18n.t("config.theme.title")
+                        color: Theme.text
+                        font { pixelSize: 22; bold: true; family: Theme.fontFamilyDisplay }
+                    }
+                    Text {
+                        text: I18n.t("config.theme.subtitle")
+                        color: Theme.muted
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                // Loading feedback
+                RowLayout {
+                    visible: ThemeConfig.applying
+                    spacing: 6
+                    Layout.rightMargin: 8
+
+                    Image {
+                        source: Theme.iconsPath + "loading.svg"
+                        sourceSize: Qt.size(16, 16)
+                        NumberAnimation on rotation {
+                            from: 0; to: 360; duration: 1000; loops: Animation.Infinite
+                            running: ThemeConfig.applying
+                        }
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.theme.applying")
+                        color: Theme.accent
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                    }
+                }
+            }
+
+            // ── MAIN PALETTE SETTINGS ──────────────────────────────────────
+            SectionLabel { label: I18n.t("config.theme.header_palette") }
+
+            FormRow {
+                title: I18n.t("config.theme.use_wallpaper_color")
+                comment: I18n.t("config.theme.use_wallpaper_color_comment")
+                FormSwitch {
+                    checked: ThemeConfig.useWallpaperColor
+                    onToggled: ThemeConfig.useWallpaperColor = !ThemeConfig.useWallpaperColor
+                }
+            }
+
+            FormRow {
+                visible: !ThemeConfig.useWallpaperColor
+                title: I18n.t("config.theme.light_mode")
+                comment: I18n.t("config.theme.light_mode_comment")
+                FormSwitch {
+                    checked: ThemeConfig.lightMode
+                    onToggled: ThemeConfig.lightMode = !ThemeConfig.lightMode
+                }
+            }
+
+            ColumnLayout {
+                visible: ThemeConfig.useWallpaperColor
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: I18n.t("config.theme.pywal_backend")
+                    color: Theme.text
+                    font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                }
+                Text {
+                    text: I18n.t("config.theme.pywal_backend_comment")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+
+                Item { Layout.fillWidth: true; height: 4 }
+
+                Flow {
+                    id: backendsFlow
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Repeater {
+                        model: root.functionalBackends
+
+                        delegate: Rectangle {
+                            id: backendTag
+                            required property string modelData
+                            readonly property bool active: ThemeConfig.pywalBackend === modelData
+
+                            implicitWidth: tagText.implicitWidth + 28
+                            implicitHeight: 30
+                            radius: 8
+
+                            color: maBackendTag.pressed
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), active ? 0.65 : 0.35)
+                                : hovTag.hovered
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.42 : 0.20)
+                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.28 : 0.08)
+                            scale: maBackendTag.pressed ? 0.94 : 1.0
+                            Behavior on color { ColorAnimation { duration: 80 } }
+                            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                            HoverHandler { id: hovTag }
+
+                            Text {
+                                id: tagText
+                                anchors.centerIn: parent
+                                text: backendTag.modelData
+                                color: backendTag.active ? Theme.accent : Theme.muted
+                                font { pixelSize: 12; bold: backendTag.active; family: Theme.fontFamily }
+                            }
+
+                            MouseArea {
+                                id: maBackendTag
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    ThemeConfig.pywalBackend = backendTag.modelData;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── PREDEFINED THEMES ───────────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: I18n.t("config.theme.custom_theme")
+                    color: Theme.text
+                    font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                }
+                Text {
+                    text: I18n.t("config.theme.custom_theme_comment")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+
+                Item { Layout.fillWidth: true; height: 4 }
+
+                Flow {
+                    id: themesFlow
+                    Layout.fillWidth: true
+                    spacing: 12
+
+                    Repeater {
+                        model: root.predefinedThemes
+
+                        delegate: Rectangle {
+                            id: themeCircle
+                            required property var modelData
+                            readonly property bool isSelected: !ThemeConfig.useWallpaperColor && ThemeConfig.activePreset === "" && ThemeConfig.customThemeName === modelData.id
+                            width: 44; height: 44
+                            radius: 8
+                            color: isSelected
+                                ? Theme.accent
+                                : (hovCard.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
+                            border.color: isSelected
+                                ? Theme.accent
+                                : (hovCard.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15))
+                            border.width: isSelected ? 3 : 1
+                            scale: isSelected ? 1.08 : (maCard.pressed ? 0.92 : 1.0)
+                            opacity: ThemeConfig.useWallpaperColor ? 0.45 : 1.0
+
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                            layer.enabled: ThemeConfig.useWallpaperColor
+                            layer.effect: MultiEffect {
+                                saturation: -1.0
+                            }
+
+                            HoverHandler {
+                                id: hovCard
+                            }
+
+                            ClippingRectangle {
+                                anchors.fill: parent
+                                anchors.margins: isSelected ? 4 : 1
+                                radius: isSelected ? 5 : 7
+                                color: "transparent"
+
+                                Image {
+                                    anchors.fill: parent
+                                    source: "file://" + Quickshell.env("HOME") + "/Imágenes/colores/" + themeCircle.modelData.id + ".png"
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                }
+                            }
+
+                            MouseArea {
+                                id: maCard
+                                anchors.fill: parent
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                enabled: !ThemeConfig.useWallpaperColor
+                                onClicked: {
+                                    ThemeConfig.selectAndApplyTheme(themeCircle.modelData.id);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── ADVANCED SECTION (Dropdown Collapsible) ─────────────────────
+            Item { Layout.fillWidth: true; height: 8 }
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 40
+                radius: 8
+                color: hovAdv.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03) : "transparent"
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                HoverHandler { id: hovAdv }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+
+                    Text {
+                        text: I18n.t("config.theme.advanced")
+                        color: Theme.text
+                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Image {
+                        source: Theme.iconsPath + "chevron-down.svg"
+                        sourceSize: Qt.size(14, 14)
+                        rotation: root.advancedOpen ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.text
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.advancedOpen = !root.advancedOpen
+                }
+            }
+
+            // 16 Custom Colors Editor
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                visible: root.advancedOpen
+
+                Item { Layout.fillWidth: true; height: 4 }
+
+
+
+                GridLayout {
+                    Layout.fillWidth: true
+                    columns: 4
+                    rowSpacing: 10
+                    columnSpacing: 10
+
+                    Repeater {
+                        model: 16
+
+                        delegate: Rectangle {
+                            id: colorCell
+                            required property int index
+                            readonly property string colorKey: "color" + index
+                            Layout.fillWidth: true
+                            implicitHeight: 38
+                            radius: 6
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
+                                spacing: 6
+
+                                // Label
+                                Text {
+                                    text: "C" + colorCell.index
+                                    color: Theme.muted
+                                    font { pixelSize: 10; bold: true; family: "Monospace" }
+                                }
+
+                                // Interactive Color Block
+                                Rectangle {
+                                    width: 20; height: 20; radius: 4
+                                    color: ThemeConfig[colorCell.colorKey] || "#000000"
+                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                                    border.width: 1
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            colorPickerPopup.open(colorCell.colorKey);
+                                        }
+                                    }
+                                }
+
+                                // Hex Value Input
+                                TextInput {
+                                    id: hexInput
+                                    Layout.fillWidth: true
+                                    color: Theme.text
+                                    text: ThemeConfig[colorCell.colorKey] || ""
+                                    font { pixelSize: 11; family: "Monospace" }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    clip: true
+                                    selectByMouse: true
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                    selectedTextColor: Theme.text
+
+                                    onEditingFinished: {
+                                        var cleanText = text.trim();
+                                        // Simple hex check
+                                        if (/^#[0-9A-Fa-f]{6}$/.test(cleanText)) {
+                                            ThemeConfig[colorCell.colorKey] = cleanText;
+                                        } else {
+                                            text = ThemeConfig[colorCell.colorKey];
+                                        }
+                                    }
+
+                                    // Keep text in sync with external updates (like theme presets)
+                                    Connections {
+                                        target: ThemeConfig
+                                        function onColor0Changed() { if (colorCell.index === 0) hexInput.text = ThemeConfig.color0 }
+                                        function onColor1Changed() { if (colorCell.index === 1) hexInput.text = ThemeConfig.color1 }
+                                        function onColor2Changed() { if (colorCell.index === 2) hexInput.text = ThemeConfig.color2 }
+                                        function onColor3Changed() { if (colorCell.index === 3) hexInput.text = ThemeConfig.color3 }
+                                        function onColor4Changed() { if (colorCell.index === 4) hexInput.text = ThemeConfig.color4 }
+                                        function onColor5Changed() { if (colorCell.index === 5) hexInput.text = ThemeConfig.color5 }
+                                        function onColor6Changed() { if (colorCell.index === 6) hexInput.text = ThemeConfig.color6 }
+                                        function onColor7Changed() { if (colorCell.index === 7) hexInput.text = ThemeConfig.color7 }
+                                        function onColor8Changed() { if (colorCell.index === 8) hexInput.text = ThemeConfig.color8 }
+                                        function onColor9Changed() { if (colorCell.index === 9) hexInput.text = ThemeConfig.color9 }
+                                        function onColor10Changed() { if (colorCell.index === 10) hexInput.text = ThemeConfig.color10 }
+                                        function onColor11Changed() { if (colorCell.index === 11) hexInput.text = ThemeConfig.color11 }
+                                        function onColor12Changed() { if (colorCell.index === 12) hexInput.text = ThemeConfig.color12 }
+                                        function onColor13Changed() { if (colorCell.index === 13) hexInput.text = ThemeConfig.color13 }
+                                        function onColor14Changed() { if (colorCell.index === 14) hexInput.text = ThemeConfig.color14 }
+                                        function onColor15Changed() { if (colorCell.index === 15) hexInput.text = ThemeConfig.color15 }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Item { Layout.fillWidth: true; height: 10 }
+
+                // Presets Section
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 10
+                    opacity: ThemeConfig.useWallpaperColor ? 0.45 : 1.0
+                    enabled: !ThemeConfig.useWallpaperColor
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                    // Presets Section Header
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+                        
+                        Text {
+                            text: I18n.t("config.theme.custom_presets", "Presets Personalizados")
+                            color: Theme.text
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                        }
+                        
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 1
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        }
+                    }
+
+                    // Preset Save Input and Button
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 10
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 36
+                            radius: 6
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 8
+
+                                Image {
+                                    source: Theme.iconsPath + "edit.svg" || ""
+                                    sourceSize: Qt.size(14, 14)
+                                    visible: source !== ""
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.5)
+                                    }
+                                }
+
+                                TextInput {
+                                    id: presetNameInput
+                                    Layout.fillWidth: true
+                                    color: Theme.text
+                                    font { pixelSize: 12; family: Theme.fontFamily }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    clip: true
+                                    selectByMouse: true
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                    selectedTextColor: Theme.text
+
+                                    Text {
+                                        text: I18n.t("config.theme.new_preset_placeholder", "Nombre del nuevo preset...")
+                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
+                                        font: parent.font
+                                        visible: parent.text.length === 0
+                                        verticalAlignment: parent.verticalAlignment
+                                        anchors.fill: parent
+                                    }
+                                }
+                            }
+                        }
+
+                        // Save Button
+                        Rectangle {
+                            id: saveBtn
+                            implicitWidth: 80
+                            implicitHeight: 36
+                            radius: 6
+                            color: hovSave.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.05, 1) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1)
+                            Behavior on color { ColorAnimation { duration: 150 } }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: I18n.t("config.theme.save", "Guardar")
+                                color: Theme.accentText || "#ffffff"
+                                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                            }
+
+                            HoverHandler { id: hovSave }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                enabled: presetNameInput.text.trim() !== ""
+                                onClicked: {
+                                    var name = presetNameInput.text.trim();
+                                    if (name !== "") {
+                                        ThemeConfig.saveCustomPreset(name);
+                                        presetNameInput.text = "";
+                                        refreshTimer.restart();
+                                    }
+                                }
+                            }
+                        }
+
+                        // Delete Active Preset Button
+                        Rectangle {
+                            id: deleteBtn
+                            implicitWidth: (ThemeConfig.activePreset !== "") ? 80 : 0
+                            implicitHeight: 36
+                            radius: 6
+                            color: hovDelete.hovered ? "#d32f2f" : "#f44336"
+                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            clip: true
+                            visible: implicitWidth > 0.1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: I18n.t("config.theme.delete", "Eliminar")
+                                color: "#ffffff"
+                                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                opacity: deleteBtn.implicitWidth > 40 ? 1.0 : 0.0
+                                Behavior on opacity { NumberAnimation { duration: 100 } }
+                            }
+
+                            HoverHandler { id: hovDelete }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                enabled: deleteBtn.implicitWidth > 70
+                                onClicked: {
+                                    deletePresetProc.presetToDelete = ThemeConfig.activePreset;
+                                    deletePresetProc.running = false;
+                                    deletePresetProc.running = true;
+                                }
+                            }
+                        }
+                    }
+
+                    // Preset Tags list
+                    Flow {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Repeater {
+                            model: root.customPresets
+
+                            delegate: Rectangle {
+                                id: presetTag
+                                required property string modelData
+                                readonly property bool active: !ThemeConfig.useWallpaperColor && ThemeConfig.activePreset === modelData
+
+                                implicitWidth: tagText.implicitWidth + 42
+                                implicitHeight: 30
+                                radius: 8
+
+                                color: maTag.pressed
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), active ? 0.65 : 0.35)
+                                    : hovTag.hovered
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.42 : 0.20)
+                                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.28 : 0.08)
+                                scale: maTag.pressed ? 0.94 : 1.0
+                                Behavior on color { ColorAnimation { duration: 80 } }
+                                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                                HoverHandler { id: hovTag }
+
+                                Text {
+                                    id: tagText
+                                    anchors.centerIn: parent
+                                    text: modelData
+                                    color: presetTag.active ? Theme.accent : Theme.muted
+                                    font { pixelSize: 12; bold: presetTag.active; family: Theme.fontFamily }
+                                }
+
+                                // Delete (X) button
+                                Item {
+                                    id: deleteBtnContainer
+                                    width: 14
+                                    height: 14
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 8
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    opacity: hovTag.hovered ? 1.0 : 0.0
+                                    visible: opacity > 0.01
+                                    Behavior on opacity { NumberAnimation { duration: 100 } }
+
+                                    Image {
+                                        anchors.centerIn: parent
+                                        source: Theme.iconsPath + "x.svg" || ""
+                                        sourceSize: Qt.size(10, 10)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.red || "#ff3333"
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        enabled: hovTag.hovered
+                                        onClicked: {
+                                            deletePresetProc.presetToDelete = modelData;
+                                            deletePresetProc.running = false;
+                                            deletePresetProc.running = true;
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    id: maTag
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.LeftButton
+                                    cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    enabled: !ThemeConfig.useWallpaperColor
+                                    onClicked: {
+                                        ThemeConfig.useWallpaperColor = false;
+                                        ThemeConfig.loadCustomPreset(modelData);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        refreshPresets();
+    }
+}

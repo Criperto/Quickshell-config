@@ -1,0 +1,29 @@
+{
+  "header": {
+    "title": "Anime"
+  },
+  "search": {
+    "placeholder": "Search tags (separated by spaces)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "Open original",
+    "no_source": "No source",
+    "download": "Download",
+    "nsfw_badge": "NSFW"
+  },
+  "paginator": {
+    "page": "Page"
+  },
+  "error": {
+    "no_response": "No response (no network?)",
+    "parse": "Error parsing response"
+  },
+  "notify": {
+    "downloaded_title": "Image downloaded",
+    "downloaded_body_prefix": "Saved",
+    "error_title": "Download error"
+  }
+}

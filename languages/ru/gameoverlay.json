@@ -1,0 +1,70 @@
+{
+  "common": {
+    "adjust_hint": "↵ настройка с помощью ←→"
+  },
+  "audio": {
+    "title": "Аудио",
+    "speakers_label": "ДИНАМИКИ",
+    "mic_label": "МИКРОФОН",
+    "apps_label": "ПРИЛОЖЕНИЯ"
+  },
+  "multimedia": {
+    "title": "Мультимедиа",
+    "no_player": "Нет активного плеера"
+  },
+  "lyrics": {
+    "disabled": "Текст отключён",
+    "loading": "Поиск текста…",
+    "notfound": "Текст недоступен",
+    "header": "Текст песни"
+  },
+  "power": {
+    "menu_label": "Питание",
+    "title": "Режим энергопотребления",
+    "current": "Текущий: %1",
+    "powersave": "Экономия энергии",
+    "schedutil": "Стандартный",
+    "performance": "Производительность",
+    "charging": "Зарядка",
+    "charging_at": "Зарядка на %1 Вт",
+    "full": "Полный",
+    "discharging": "Разрядка",
+    "time_hm": "%1 ч %2 мин",
+    "time_h": "%1 ч",
+    "time_m": "%1 мин",
+    "charging_time": "%1 · %2 до полного",
+    "discharging_time": "%1 · %2 осталось",
+    "tdp_title": "Лимит мощности",
+    "tdp_status": "STAPM %1 Вт · Медленная %2 Вт · Быстрая %3 Вт",
+    "tdp_preset_eco": "Эко",
+    "tdp_preset_balanced": "Сбалансированный",
+    "tdp_preset_turbo": "Турбо",
+    "tdp_custom": "Пользовательский",
+    "tdp_slider_hint_active": "←→ ±1 Вт · ↵ применить",
+    "other_devices": "Другие устройства",
+    "no_bt_devices": "Нет подключённых устройств с батареей",
+    "battery_status": "Батарея: %1 %",
+    "disconnect": "Отключить"
+  },
+  "recording": {
+    "menu_label": "Запись",
+    "title": "Запись экрана",
+    "paused": "ПАУЗА",
+    "rec": "ЗАП",
+    "ready": "Готово",
+    "stop_prefix": "Стоп",
+    "start": "Начать запись",
+    "recent": "Недавние записи",
+    "none_in_prefix": "Нет записей в"
+  },
+  "stats": {
+    "menu_label": "Статистика",
+    "title": "Статистика использования",
+    "cpu": "Процессор",
+    "gpu": "Видеокарта",
+    "ram": "ОЗУ",
+    "zram": "ZRAM",
+    "swap": "Подкачка",
+    "net": "Сеть"
+  }
+}

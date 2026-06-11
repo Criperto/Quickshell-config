@@ -1,0 +1,128 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# Dependencias del proyecto ~/.config/quickshell
+# Generadas analizando cada QML/sh/py del repo (binarios invocados + módulos
+# Quickshell.* importados). Arch Linux — pacman + AUR (yay).
+# ─────────────────────────────────────────────────────────────────────────────
+
+# ── Núcleo ───────────────────────────────────────────────────────────────────
+# quickshell-git       → binario `qs` + módulos QML (Quickshell, .Io, .Wayland,
+#                        .Hyprland, .Widgets, .Services.Pipewire,
+#                        .Services.SystemTray, .Services.Mpris,
+#                        .Services.Notifications, .Services.Pam)  [AUR]
+# hyprland             → `hyprctl`, compositor, Quickshell.Hyprland
+#
+# ── Audio / PipeWire ─────────────────────────────────────────────────────────
+# pipewire             → `pw-dump` (PrivacyApplet, MainPanel: detección mic)
+# libpulse             → `pactl` (set-default-sink/source en VolumeApplet,
+#                        AudioMenu, mixer)
+#
+# ── Red / Bluetooth ──────────────────────────────────────────────────────────
+# networkmanager       → `nmcli` (WifiApplet, WifiMonitor)
+# bluez-utils          → `bluetoothctl` (BluetoothApplet, BluetoothState,
+#                        PowerMenu)
+#
+# ── Wayland / portapapeles / captura ────────────────────────────────────────
+# wl-clipboard         → `wl-copy` (launcher, emoji_picker)
+# grim                 → screenshot bloqueo pantalla (LockContext)
+# xdg-utils            → `xdg-open` (file-explorer, openVideoProc)
+# xdg-user-dirs        → `xdg-user-dir` (resuelve carpeta VIDEOS en
+#                        RecordingMenu)
+#
+# ── Notificaciones / tema ───────────────────────────────────────────────────
+# libnotify            → `notify-send` (NotificationStore avisos DND)
+# glib2                → `gsettings` (qs-regen-app-cache.sh, detecta icon-theme)
+#
+# ── Energía / CPU / batería ─────────────────────────────────────────────────
+# cpupower             → `cpupower frequency-set` (BatteryApplet, PowerMenu).
+#                        Requiere regla sudoers → ver scripts/cpupower-unsudo.sh
+# inotify-tools        → `inotifywait` (watcher DND, locks de launcher/mixer/
+#                        wallpaper_selector)
+# upower
+#
+# ── Grabación / estadísticas ────────────────────────────────────────────────
+# ffmpeg               → `ffmpeg` + `ffprobe` (RecordingMenu genera thumbs y
+#                        lee duración). El script de grabación en sí
+#                        (~/.config/hypr/scripts/record-screen.sh) queda fuera
+#                        del repo.
+#
+# ── Launcher ────────────────────────────────────────────────────────────────
+# libqalculate         → `qalc` (calculadora embebida en app-launcher)
+#
+# ── Wallpaper ───────────────────────────────────────────────────────────────
+# awww                 → `awww query` usado por lockscreen/LockContext.qml y
+#                        como daemon de fondo. [AUR]
+#
+# ── Terminal / utilidades ───────────────────────────────────────────────────
+# kitty                → terminal lanzada desde wlogout (`kitty --title btm`)
+# bottom               → `btm` (monitor de sistema abierto por wlogout)
+#
+# ── Gamepad overlay (opcional, game_overlay/gamepad/) ───────────────────────
+# python               → intérprete para gamepad_overlay.py y pw-dump pipeline
+# python-evdev         → lib evdev (lectura gamepad + UInput)
+#
+# ── Bloqueo de sesión ───────────────────────────────────────────────────────
+# pam                  → Quickshell.Services.Pam (suele estar ya instalado
+#                        como dependencia base del sistema)
+#
+# ── Opcional: GPU stats ─────────────────────────────────────────────────────
+# nvidia-utils         → `nvidia-smi` (StatsMenu: si no existe, se cae a
+#                        /sys/class/drm/card*/device/gpu_busy_percent)
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Comando de instalación (yay maneja pacman + AUR, --needed no reinstala)
+# ─────────────────────────────────────────────────────────────────────────────
+
+yay -S --needed \
+    quickshell-git \
+    hyprland \
+    pipewire \
+    libpulse \
+    networkmanager \
+    bluez-utils \
+    wl-clipboard \
+    grim \
+    xdg-utils \
+    xdg-user-dirs \
+    libnotify \
+    glib2 \
+    cpupower \
+    inotify-tools \
+    ffmpeg \
+    libqalculate \
+    awww \
+    kitty \
+    bottom \
+    python \
+    python-evdev \
+    pam \
+    mpvpaper
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Opcionales (instalar según hardware / gusto)
+# ─────────────────────────────────────────────────────────────────────────────
+
+# yay -S --needed nvidia-utils   # solo si tenés GPU NVIDIA y querés stats GPU
+
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Post-instalación (pasos manuales — no son paquetes)
+# ─────────────────────────────────────────────────────────────────────────────
+#
+# 1) Permitir cpupower sin contraseña:
+#      sudo bash ~/.config/quickshell/scripts/cpupower-unsudo.sh
+#
+# 2) Enlazar Theme.qml en cada subcarpeta:
+#      bash ~/.config/quickshell/theme_setup.sh
+#
+# 3) (Opcional) Gamepad overlay — permisos uinput:
+#      sudo usermod -aG input,uinput $USER
+#      echo 'KERNEL=="uinput", GROUP="uinput", MODE="0660"' |
+#          sudo tee /etc/udev/rules.d/99-uinput.rules
+#      sudo udevadm control --reload-rules && sudo udevadm trigger
+#      # reiniciar sesión
+#
+# 4) (Opcional) Script de grabación externo:
+#      ~/.config/hypr/scripts/record-screen.sh  (provisto aparte;
+#      usa ffmpeg / wf-recorder / wl-screenrec según tu elección)

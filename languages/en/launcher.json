@@ -1,0 +1,11 @@
+{
+  "search_placeholder": "Search application…",
+  "clip_placeholder":   "Select to copy…",
+  "apps":               "applications",
+  "dock": {
+    "pin":             "Pin to dock",
+    "unpin":           "Unpin from dock",
+    "actions_header":  "Actions",
+    "force_close":     "Force close"
+  }
+}

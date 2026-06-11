@@ -1,0 +1,35 @@
+{
+  "style": {
+    "title": "Style de la barre",
+    "comment": "Style visuel de la barre d'état (pills | bar | bar-curved)",
+    "label_pills": "Pilules",
+    "label_bar":   "Barre",
+    "label_curved":"Barre courbée"
+  },
+  "autohide": {
+    "title": "Masquage automatique",
+    "comment": "La barre se masque et réapparaît lorsque la souris survole son bord"
+  },
+  "position": {
+    "title": "Position de la barre",
+    "comment": "Position verticale de la barre d'état (top | bottom)",
+    "label_top":    "Haut",
+    "label_bottom": "Bas"
+  },
+  "header_appearance": "Apparence",
+  "bg_color_mode": "Couleur de fond",
+  "bg_color_mode_comment": "Utilisez la couleur de surface du thème, noir pur ou blanc pur.",
+  "bg_mode_surface": "Surface du thème",
+  "bg_mode_black": "Noir",
+  "bg_mode_white": "Blanc",
+  "bg_mode_gray": "Gris",
+  "bg_opacity": "Transparence du fond",
+  "applet_opacity": "Transparence des applets",
+  "bar_height": "Hauteur de la barre",
+  "bar_height_comment": "Hauteur de la barre d'état en pixels (5–50).",
+  "privacy_dot": {
+    "title": "Point de confidentialité",
+    "comment": "Afficher un point indicateur de confidentialité lorsque la barre d'état est masquée ou couverte"
+  },
+  "config_header": "Barre d'état — configuration persistante"
+}

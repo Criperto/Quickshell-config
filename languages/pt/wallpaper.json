@@ -1,0 +1,15 @@
+{
+  "title": "Wallpapers",
+  "files_count": "arquivos",
+  "loading": "Carregando wallpapers…",
+  "applying": "Aplicando wallpaper…",
+  "no_dir_warning": "⚠  Nenhuma pasta de wallpapers configurada.\nConfigure wallpaperDir em Config → Wallpaper, ou diretamente em wallpaper.conf",
+  "sort": {
+    "button": "Ordenar",
+    "name_asc":  "Nome  A → Z",
+    "name_desc": "Nome  Z → A",
+    "date_desc": "Mais recentes primeiro",
+    "date_asc":  "Mais antigos primeiro",
+    "random":    "Aleatório"
+  }
+}

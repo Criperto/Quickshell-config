@@ -1,0 +1,143 @@
+// AppIcon.qml — ícono de app con fallback robusto.
+// Fix: Cache habilitado + sin timestamps + timeout inteligente.
+
+import QtQuick
+import ".."
+
+Item {
+    id: root
+
+    property string appClass: ""
+    property color fallbackBg: Qt.rgba(0, 0, 0, 0.55)
+    property color fallbackFg: Theme.text
+
+    property var _srcs: []
+    property int _tryIdx: 0
+    property bool _allFailed: false
+    property bool _loading: false
+
+    onAppClassChanged: tryLoad()
+    Component.onCompleted: tryLoad()
+
+    function reloadIcon() { 
+        _allFailed = false
+        tryLoad() 
+    }
+
+    Connections {
+        target: AppService
+        function onAppsReady() { root.tryLoad() }
+    }
+
+    function tryLoad() {
+        _allFailed = false
+        _loading = false
+        _tryIdx = -1
+        
+        var candidates = AppService.iconCandidates(appClass)
+        
+        // Fallbacks genéricos del tema
+        candidates = candidates.concat([
+            "image://icon/application-x-executable",
+            "image://icon/application-x-generic", 
+            "image://icon/application-default-icon",
+            "image://icon/system-run",
+            "image://icon/exec"
+        ])
+        
+        _srcs = candidates
+        _advance()
+    }
+
+    function _advance() {
+        loaderTimer.stop()
+        
+        var next = _tryIdx + 1
+        if (next < _srcs.length) {
+            _tryIdx = next
+            _loading = true
+            
+            // FIX: Sin timestamps, permitir cache del provider
+            img.source = _srcs[next]
+            
+            // Timeout forzado de 200ms (un poco más para overview)
+            loaderTimer.start()
+        } else {
+            _allFailed = true
+            _loading = false
+        }
+    }
+
+    Image {
+        id: img
+        anchors.fill: parent
+        sourceSize: Qt.size(width, height)
+        fillMode: Image.PreserveAspectFit
+        smooth: true
+        mipmap: true
+        asynchronous: true
+        cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
+        visible: !root._allFailed
+
+        onStatusChanged: {
+            if (!_loading) return
+            if (status === Image.Loading) return
+            
+            loaderTimer.stop()
+            _loading = false
+            
+            var blank = (status === Image.Ready && (paintedWidth <= 1 || paintedHeight <= 1))
+            
+            if (status === Image.Error || status === Image.Null || blank) {
+                // Pequeño delay para evitar spam en overview
+                advanceTimer.restart()
+            }
+        }
+    }
+
+    // Delay entre intentos para evitar saturar en overview
+    Timer {
+        id: advanceTimer
+        interval: 30  // 30ms entre candidatos
+        running: false
+        repeat: false
+        onTriggered: {
+            root._advance()
+        }
+    }
+
+    // Timeout forzado para evitar "limbo" del theme provider
+    Timer {
+        id: loaderTimer
+        interval: 200  // 200ms timeout
+        running: false
+        repeat: false
+        onTriggered: {
+            if (_loading) {
+                _loading = false
+                root._advance()
+            }
+        }
+    }
+
+    // Fallback visual
+    Rectangle {
+        visible: root._allFailed
+        anchors.fill: parent
+        radius: Math.min(width, height) * 0.18
+        color: root.fallbackBg
+        border.color: Qt.lighter(root.fallbackBg, 1.2)
+        border.width: 1
+        
+        Text {
+            anchors.centerIn: parent
+            text: root.appClass ? root.appClass.charAt(0).toUpperCase() : "?"
+            color: root.fallbackFg
+            font {
+                pixelSize: Math.min(parent.width, parent.height) * 0.5
+                bold: true
+                family: Theme.fontFamily
+            }
+        }
+    }
+}

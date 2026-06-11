@@ -1,0 +1,530 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// DockItemPreview.qml — Popup de vistas previas de ventanas (hover dock item).
+// Muestra un tile por toplevel con título + botón cerrar + preview live
+// (ScreencopyView de la wayland-handle). Mismo dismiss-por-proximidad que
+// DockItemMenu. Mientras esté abierto, el dock no se auto-oculta.
+//
+// Arquitectura de eventos:
+//   El PanelWindow usa anclaje de 3 lados (excluye el borde del dock), así
+//   la franja del dock nunca queda cubierta por el Overlay. El dock
+//   (WlrLayer.Top) recibe eventos directamente en esa franja: clicks derechos
+//   llegan al itemMa de Dock.qml, que llama previewMenu.close() y luego
+//   contextMenu.openFor(). El cambio de ícono con la preview abierta funciona
+//   vía el itemHov.onHoveredChanged del propio dock.
+// ─────────────────────────────────────────────────────────────────────────────
+
+import ".."
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Hyprland
+import Quickshell.Wayland
+import Quickshell.Widgets
+
+Scope {
+    id: root
+
+    property bool active: false
+    property var currentItem: null
+    property ShellScreen currentScreen: null
+    property real anchorX: 0
+    property real anchorY: 0
+    property string dockPos: "bottom"
+    property int dockOffset: 0
+    property bool animateTransition: false
+
+    // Mapa address→client (hyprctl clients -j) pasado desde Dock.
+    // Usado para leer size[] real de cada ventana y calcular aspect ratio.
+    property var clientsMap: ({})
+
+    // Duración fija de transición de contenido (fade-out + fade-in).
+    // Reducida para respuesta más rápida al cambiar entre iconos.
+    readonly property int _transitionDuration: 25
+
+    readonly property var windows: {
+        var _trigger = Hyprland.toplevels?.count ?? 0
+        if (!currentItem || !currentItem.toplevels) return []
+
+        var live = ({})
+        var activeTls = Hyprland.toplevels?.values ?? []
+        for (var j = 0; j < activeTls.length; j++) {
+            var a = activeTls[j].address || ""
+            if (a && !a.startsWith("0x")) a = "0x" + a
+            if (a) live[a] = true
+        }
+
+        var arr = []
+        for (var i = 0; i < currentItem.toplevels.length; i++) {
+            var tl = currentItem.toplevels[i]
+            if (!tl) continue
+            var addr = tl.address || ""
+            if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+            if (!addr || !live[addr]) continue
+            var title = tl.title || currentItem.app?.name || currentItem.windowClass || "?"
+            arr.push({ title: title, address: addr, tl: tl })
+        }
+        return arr
+    }
+
+    onWindowsChanged: {
+        if (active && windows.length === 0)
+            close()
+    }
+
+    Timer {
+        id: safetyTimer
+        interval: 300
+        running: false
+        repeat: false
+    }
+
+    // Cierre suave para el caso "cursor sobre ícono sin ventanas".
+    Timer {
+        id: quickCloseTimer
+        interval: 80
+        repeat: false
+        onTriggered: root.close()
+    }
+
+    // Hover-leave debounce.
+    // Reducido significativamente para respuesta más rápida al cambiar entre iconos.
+    Timer {
+        id: closeDebounce
+        interval: 120
+        repeat: false
+        onTriggered: root.close()
+    }
+
+    function openFor(item, screen, ax, ay, dpos, offset) {
+        closeDebounce.stop()
+        quickCloseTimer.stop()
+        safetyTimer.restart()
+
+        if (active) {
+            animateTransition = true
+            currentItem   = item
+            currentScreen = screen
+            anchorX       = ax
+            anchorY       = ay
+            dockPos       = dpos
+            dockOffset    = offset || 0
+        } else {
+            animateTransition = false
+            currentItem   = item
+            currentScreen = screen
+            anchorX       = ax
+            anchorY       = ay
+            dockPos       = dpos
+            dockOffset    = offset || 0
+            active        = true
+        }
+    }
+
+    function close() {
+        quickCloseTimer.stop()
+        animateTransition = false
+        active = false
+        currentItem = null
+    }
+
+    function cancelClose()  { closeDebounce.stop(); quickCloseTimer.stop() }
+    function scheduleClose() { closeDebounce.restart() }
+    function quickClose()   { quickCloseTimer.restart() }
+
+    PanelWindow {
+        id: win
+        screen: root.currentScreen
+        visible: root.active
+        color: "transparent"
+        WlrLayershell.namespace: "qs-dock-preview"
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+        WlrLayershell.exclusiveZone: 0  // Sin reserva de espacio — overlay puro
+
+        // Anclar a los 4 lados para cubrir toda la pantalla útil
+        anchors {
+            top:    true
+            bottom: true
+            left:   true
+            right:  true
+        }
+
+        // Aplicar márgenes del Layer Shell para evitar solapar el dock y respetar paneles/barras
+        WlrLayershell.margins.bottom: root.dockPos === "bottom" ? root.dockOffset : 0
+        WlrLayershell.margins.top:    root.dockPos === "top"    ? root.dockOffset : 0
+        WlrLayershell.margins.left:   root.dockPos === "left"   ? root.dockOffset : 0
+        WlrLayershell.margins.right:  root.dockPos === "right"  ? root.dockOffset : 0
+
+        // ── Row/Column de tiles ─────────────────────────────────────────────
+        Item {
+            id: previewRow
+            z: 1
+            clip: true
+
+            Behavior on x { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+
+            readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
+            readonly property int tileH: Math.round(tileW * 180 / 280)
+            readonly property int titleH: 28
+            readonly property int gap: 10
+            readonly property bool isHorizontal: root.dockPos === "bottom" || root.dockPos === "top"
+
+            // Piso de ancho: evita tiles ridículamente angostos.
+            readonly property int minTileW: Math.max(120, Math.round(tileW * 0.45))
+
+            // Calcula el ancho efectivo de una ventana por su address,
+            // usando el aspect ratio real de clientsMap (si disponible).
+            // Fallback a tileW (ancho máximo) si no hay datos.
+            function _tileWidthForAddr(addr) {
+                var c = root.clientsMap ? root.clientsMap[addr] : null
+                if (!c || !c.size || c.size.length < 2) return tileW
+                var w = c.size[0], h = c.size[1]
+                if (w <= 0 || h <= 0) return tileW
+                var fromAspect = Math.round(tileH * (w / h))
+                return Math.max(minTileW, Math.min(tileW, fromAspect))
+            }
+
+            // targetWidth es la suma de anchos individuales de cada tile +
+            // gaps + padding. Cada ventana puede tener ancho distinto.
+            readonly property real targetWidth: {
+                if (root.windows.length === 0) return tileW + 16
+                if (isHorizontal) {
+                    var total = 0
+                    for (var i = 0; i < root.windows.length; i++)
+                        total += _tileWidthForAddr(root.windows[i].address)
+                    return total + Math.max(0, root.windows.length - 1) * gap + 16
+                } else {
+                    // Vertical: usar el ancho del único tile visible (el más ancho si hay varios)
+                    var maxW = minTileW
+                    for (var j = 0; j < root.windows.length; j++) {
+                        var w2 = _tileWidthForAddr(root.windows[j].address)
+                        if (w2 > maxW) maxW = w2
+                    }
+                    return maxW + 16
+                }
+            }
+            readonly property real targetHeight: isHorizontal
+                ? (tileH + titleH + 16)
+                : (root.windows.length * (tileH + titleH) + Math.max(0, root.windows.length - 1) * gap + 16)
+
+            // ── Posicionamiento usando dimensiones de ventana o screen en fallback ──
+            readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
+            readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
+
+            readonly property real targetX: {
+                if (root.dockPos === "bottom" || root.dockPos === "top") {
+                    var px = root.anchorX - targetWidth / 2
+                    return Math.max(8, Math.min(_winW - targetWidth - 8, px))
+                } else if (root.dockPos === "left") {
+                    return 8
+                } else { // right
+                    return _winW - targetWidth - 8
+                }
+            }
+
+            readonly property real targetY: {
+                if (root.dockPos === "bottom") {
+                    return _winH - targetHeight - 8
+                } else if (root.dockPos === "top") {
+                    return -8
+                } else { // left | right
+                    var py = root.anchorY - targetHeight / 2
+                    return Math.max(8, Math.min(_winH - targetHeight - 8, py))
+                }
+            }
+
+            width: targetWidth
+            height: targetHeight
+            x: targetX
+            y: targetY
+
+            HoverHandler {
+                id: rowHover
+                onHoveredChanged: {
+                    if (hovered) root.cancelClose()
+                    else         root.scheduleClose()
+                }
+            }
+
+            Rectangle {
+                id: rowBg
+                anchors.fill: parent
+                radius: 12
+                color: {
+                    var op = DockConfig.bgOpacity
+                    switch (DockConfig.bgColorMode) {
+                        case "black": return Qt.rgba(0, 0, 0, op)
+                        case "white": return Qt.rgba(1, 1, 1, op)
+                        default: return Qt.hsva(Theme.surface.hsvHue,
+                                                Math.min(1, Theme.surface.hsvSaturation),
+                                                Math.min(1, Theme.surface.hsvValue + 0.1),
+                                                op)
+                    }
+                }
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                border.width: 1
+            }
+
+            GridLayout {
+                anchors.fill: parent
+                anchors.margins: 8
+                rows:    previewRow.isHorizontal ? 1 : root.windows.length
+                columns: previewRow.isHorizontal ? root.windows.length : 1
+                rowSpacing:    previewRow.isHorizontal ? 0 : previewRow.gap
+                columnSpacing: previewRow.isHorizontal ? previewRow.gap : 0
+
+                Repeater {
+                    model: root.windows
+
+                    delegate: ClippingRectangle {
+                        id: tileClip
+                        required property var modelData
+                        required property int index
+
+                        // Ancho individual calculado desde el aspect ratio real de la ventana.
+                        readonly property int _effectiveTileW: previewRow._tileWidthForAddr(modelData.address)
+
+                        Layout.preferredWidth:  _effectiveTileW
+                        Layout.preferredHeight: previewRow.tileH + previewRow.titleH
+                        radius: 8
+                        color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
+
+                        // ── Title bar ──────────────────────────────────────
+                        Rectangle {
+                            id: titleBar
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            height: previewRow.titleH
+                            color: Qt.rgba(0, 0, 0, 0.25)
+                            z: 2
+
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: closeBtn.width + 16
+                                verticalAlignment: Text.AlignVCenter
+                                elide: Text.ElideRight
+                                text: tileClip.modelData.title
+                                color: Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily }
+                            }
+
+                            MouseArea {
+                                id: closeBtn
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.rightMargin: 4
+                                width: 24; height: 24
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: "×"
+                                    color: closeBtn.containsMouse
+                                        ? Qt.rgba(0.9, 0.3, 0.3, 1.0)
+                                        : Theme.text
+                                    font { pixelSize: 18; bold: true; family: Theme.fontFamily }
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                }
+                                onClicked: {
+                                    var addr = tileClip.modelData.address
+                                    if (addr) {
+                                        if (!addr.startsWith("0x")) addr = "0x" + addr
+                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Preview live (ScreencopyView) ──────────────────
+                        Rectangle {
+                            id: previewBox
+                            anchors.top: titleBar.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            anchors.bottom: parent.bottom
+                            color: "transparent"
+                            clip: true
+
+                            readonly property bool _validForCapture:
+                                width >= 4 && height >= 4 && tileClip.modelData.tl?.wayland != null
+
+                            ScreencopyView {
+                                id: capture
+                                anchors.fill: parent
+                                captureSource: previewBox._validForCapture
+                                    ? (tileClip.modelData.tl?.wayland ?? null)
+                                    : null
+                                live: root.active && captureSource !== null
+                                paintCursor: false
+                                smooth: true
+
+                                opacity: 0
+                                Behavior on opacity {
+                                    NumberAnimation {
+                                        duration: Math.max(120, root._transitionDuration * 2.5)
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+
+                                layer.enabled: true
+                                layer.smooth: true
+                                layer.effect: MultiEffect {
+                                    blurEnabled: true
+                                    blurMax: 64
+                                    blur: DockConfig.previewUseOverviewBlur ? (OverviewState?.blurStrength ?? 0) : 0
+                                    blurMultiplier: 1.2
+                                }
+
+                                onCaptureSourceChanged: {
+                                    // FIX: Limpiar opacity residual antes de iniciar nueva captura
+                                    _cleanupTimer.restart()
+                                    _renderDelayTimer.stop()
+                                    capture.opacity = 0
+                                    if (captureSource !== null) {
+                                        _renderDelayTimer.restart()
+                                    }
+                                }
+                            }
+
+                            // ── Renderizado con timer de delay para evitar parpadeo ──────
+                            // Reducido para respuesta más rápida.
+                            Timer {
+                                id: _renderDelayTimer
+                                interval: Math.max(20, root._transitionDuration)
+                                repeat: false
+                                onTriggered: {
+                                    // Verificar que aún es válido antes de mostrar
+                                    if (capture.visible && capture.opacity < 0.5) {
+                                        capture.opacity = 1
+                                    }
+                                }
+                            }
+
+                            // FIX: Timer para limpieza de opacity residual
+                            // Si el captureSource cambia mientras está animando, limpiar opacity
+                            // Reducido para respuesta más rápida.
+                            Timer {
+                                id: _cleanupTimer
+                                interval: 15
+                                repeat: false
+                                onTriggered: capture.opacity = 0
+                            }
+                        }
+
+                        // Click sobre tile → focus a esa ventana
+                        MouseArea {
+                            anchors.fill: parent
+                            anchors.topMargin: titleBar.height
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                            onClicked: (mouse) => {
+                                var addr = tileClip.modelData.address
+                                if (!addr) { root.close(); return }
+                                if (!addr.startsWith("0x")) addr = "0x" + addr
+                                if (mouse.button === Qt.MiddleButton) {
+                                    if (mouse.modifiers & Qt.ShiftModifier)
+                                        Hyprland.dispatch("killwindow address:" + addr)
+                                    else
+                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+                                } else {
+                                    Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+                                    root.close()
+                                }
+                            }
+                        }
+
+                        // Tinte hover suave
+                        Rectangle {
+                            anchors.fill: parent
+                            anchors.topMargin: titleBar.height
+                            color: tileHov.hovered
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                : "transparent"
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            z: 1
+                            HoverHandler { id: tileHov }
+                        }
+                    }
+                }
+            }
+        }
+
+        MouseArea {
+            id: dismissArea
+            z: 0
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+
+            anchors.fill: parent
+
+            // Margen de proximidad: radio alrededor del previewRow
+            readonly property real _marg: Math.max(100, Math.min(win.width, win.height) * 0.08)
+
+            // Zona excluida de clicks: donde están los iconos del dock
+            // Para dock en bottom: excludeZoneY = 0, excludeZoneH = dockOffset
+            // Esto deja libre la zona donde están los iconos del dock
+            readonly property real excludeZoneY: {
+                if (root.dockPos === "bottom") return 0
+                else if (root.dockPos === "top") return parent.height - root.dockOffset
+                else if (root.dockPos === "left") return 0
+                else return 0
+            }
+            readonly property real excludeZoneH: root.dockOffset
+
+            // Verificar si el punto está en la zona excluida (zona del dock)
+            function _isInExcludeZone(mx, my) {
+                return mx >= 0 && mx <= parent.width
+                    && my >= excludeZoneY && my <= excludeZoneY + excludeZoneH
+            }
+
+            function _checkProx(mx, my) {
+                if (!root.active) return
+                if (win.width <= 0 || win.height <= 0) return
+                if (safetyTimer.running) return
+
+                var rowX = previewRow.x
+                var rowY = previewRow.y
+                var rowW = previewRow.width
+                var rowH = previewRow.height
+
+                var minX = rowX - _marg
+                var maxX = rowX + rowW + _marg
+                var minY = rowY - _marg
+                var maxY = rowY + rowH + _marg
+
+                var screenH = root.currentScreen?.height ?? win.height
+                var screenW = root.currentScreen?.width  ?? win.width
+                // Para dock en bottom, extiende maxY hasta el borde del dock para permitir
+                // que el cursor viaje desde el dock a la preview sin cerrar
+                if (root.dockPos === "bottom") {
+                    maxY = screenH - root.dockOffset
+                } else if (root.dockPos === "top") {
+                    minY = root.dockOffset
+                } else if (root.dockPos === "left") {
+                    minX = root.dockOffset
+                } else if (root.dockPos === "right") {
+                    maxX = screenW - root.dockOffset
+                }
+
+                var inZone = mx >= minX && mx <= maxX
+                          && my >= minY && my <= maxY
+                if (!inZone) root.close()
+            }
+
+            // Rechazar clicks en la zona del dock
+            onClicked: (mouse) => {
+                if (!_isInExcludeZone(mouse.x, mouse.y)) {
+                    root.close()
+                }
+            }
+            onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
+        }
+    }
+}

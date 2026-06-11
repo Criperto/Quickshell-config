@@ -1,0 +1,29 @@
+{
+  "header": {
+    "title": "动漫"
+  },
+  "search": {
+    "placeholder": "搜索标签 (用空格分隔)…"
+  },
+  "toggle": {
+    "nsfw": "NSFW"
+  },
+  "card": {
+    "open_original": "打开原图",
+    "no_source": "无来源",
+    "download": "下载",
+    "nsfw_badge": "NSFW"
+  },
+  "paginator": {
+    "page": "页"
+  },
+  "error": {
+    "no_response": "无响应 (检查网络连接？)",
+    "parse": "解析响应出错"
+  },
+  "notify": {
+    "downloaded_title": "图片已下载",
+    "downloaded_body_prefix": "已保存至",
+    "error_title": "下载出错"
+  }
+}

@@ -1,0 +1,143 @@
+import QtQuick
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Services.Pipewire
+import Quickshell.Widgets
+import Quickshell.Wayland
+import Qt5Compat.GraphicalEffects
+import ".."
+
+Scope {
+    id: root
+
+    property real __lastVolume: -1
+    property bool __lastMuted: false
+
+    PwObjectTracker {
+        objects: [ Pipewire.defaultAudioSink ]
+    }
+
+    Connections {
+        target: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
+
+        function onVolumeChanged() {
+            var vol = Pipewire.defaultAudioSink?.audio.volume ?? -1
+            if (vol !== root.__lastVolume) {
+                root.__lastVolume = vol
+                OsdManager.show("volume")
+            }
+        }
+
+        function onMutedChanged() {
+            var muted = Pipewire.defaultAudioSink?.audio.muted ?? false
+            if (muted !== root.__lastMuted) {
+                root.__lastMuted = muted
+                OsdManager.show("volume")
+            }
+        }
+    }
+
+    // ── Ícono según estado de volumen ─────────────────────────────────────────
+    function volumeIconSource() {
+        var sink = Pipewire.defaultAudioSink
+        if (!sink || !sink.audio) return Theme.iconsPath + "audio-volume-high.svg"
+        if (sink.audio.muted)     return Theme.iconsPath + "audio-volume-muted.svg"
+        var v = sink.audio.volume
+        if (v <= 0.0)  return Theme.iconsPath + "audio-volume-muted.svg"
+        if (v <= 0.33) return Theme.iconsPath + "audio-volume-low.svg"
+        if (v <= 0.66) return Theme.iconsPath + "audio-volume-medium.svg"
+        return Theme.iconsPath + "audio-volume-high.svg"
+    }
+
+    LazyLoader {
+        active: OsdManager.active === "volume"
+
+        PanelWindow {
+            WlrLayershell.namespace: "volume_osd"
+            WlrLayershell.layer:     WlrLayer.Overlay
+
+            anchors.bottom: true
+            margins.bottom: screen.height / 40
+            exclusiveZone:  0
+
+            implicitWidth:  400
+            implicitHeight: 50
+            color: "transparent"
+
+            mask: Region {}
+
+            Rectangle {
+                anchors.fill: parent
+                radius: height / 2
+                color: Qt.hsva(
+                    Theme.surface.hsvHue,
+                    Math.min(1.0, Theme.surface.hsvSaturation),
+                    Math.min(1.0, Theme.surface.hsvValue + 0.1),
+                    0.75
+                )
+
+                RowLayout {
+                    anchors {
+                        fill:        parent
+                        leftMargin:  14
+                        rightMargin: 14
+                    }
+
+                    IconImage {
+                        implicitSize: 30
+
+                        Image {
+                            id: volumeIcon
+                            anchors.fill: parent
+                            source:       volumeIconSource()
+                            sourceSize:   Qt.size(30, 30)
+                            visible:      false
+                        }
+
+                        ColorOverlay {
+                            anchors.fill: volumeIcon
+                            source:       volumeIcon
+                            color:        Theme.accent
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        implicitHeight:   10
+                        radius:           20
+                        color: Qt.hsva(
+                            Theme.accent.hsvHue,
+                            Theme.accent.hsvSaturation,
+                            Theme.accent.hsvValue,
+                            0.5
+                        )
+
+                        Rectangle {
+                            anchors {
+                                left:   parent.left
+                                top:    parent.top
+                                bottom: parent.bottom
+                            }
+                            implicitWidth: parent.width * (Pipewire.defaultAudioSink?.audio.volume ?? 0)
+                            radius: parent.radius
+                            color: Qt.hsva(
+                                Theme.accent.hsvHue,
+                                Theme.accent.hsvSaturation,
+                                Theme.accent.hsvValue,
+                                1.0
+                            )
+                        }
+                    }
+
+                    Text {
+                        text:  Math.round((Pipewire.defaultAudioSink?.audio.volume ?? 0) * 100) + "   "
+                        color: Theme.color1
+                        font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                        Layout.preferredWidth: 38
+                        horizontalAlignment:   Text.AlignRight
+                    }
+                }
+            }
+        }
+    }
+}
