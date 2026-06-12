@@ -12,6 +12,7 @@
     "open_original": "Ouvrir l'original",
     "no_source": "Aucune source",
     "download": "Télécharger",
+    "set_wallpaper": "Définir comme fond d'écran",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "Image téléchargée",
     "downloaded_body_prefix": "Enregistré",
+    "wallpaper_title": "Fond d'écran appliqué",
+    "wallpaper_progress": "Téléchargement et application du fond d'écran...",
     "error_title": "Erreur de téléchargement"
   }
 }

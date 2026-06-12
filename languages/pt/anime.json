@@ -12,6 +12,7 @@
     "open_original": "Abrir original",
     "no_source": "Sem fonte",
     "download": "Baixar",
+    "set_wallpaper": "Definir como plano de fundo",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "Imagem baixada",
     "downloaded_body_prefix": "Salvo",
+    "wallpaper_title": "Plano de fundo aplicado",
+    "wallpaper_progress": "Baixando e aplicando plano de fundo...",
     "error_title": "Erro ao baixar"
   }
 }

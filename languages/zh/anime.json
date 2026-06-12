@@ -12,6 +12,7 @@
     "open_original": "打开原图",
     "no_source": "无来源",
     "download": "下载",
+    "set_wallpaper": "设为壁纸",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "图片已下载",
     "downloaded_body_prefix": "已保存至",
+    "wallpaper_title": "壁纸已应用",
+    "wallpaper_progress": "正在下载并应用壁纸...",
     "error_title": "下载出错"
   }
 }
