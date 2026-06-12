@@ -28,6 +28,27 @@ Scope {
     property var menuItem: null
     property var navStack: []
     property bool tooltipActive: false
+    property var hoveredItem: null
+
+    onHoveredItemChanged: {
+        if (hoveredItem !== null) {
+            if (tooltipActive) {
+                // already active
+            } else {
+                tooltipDelayTimer.restart()
+            }
+        } else {
+            tooltipDelayTimer.stop()
+            tooltipActive = false
+        }
+    }
+
+    Timer {
+        id: tooltipDelayTimer
+        interval: 600
+        repeat: false
+        onTriggered: tooltipActive = true
+    }
 
     function pushSubmenu(entry) {
         var s = navStack.slice();
@@ -70,19 +91,19 @@ Scope {
                 id: globalTooltip
 
                 visible: opacity > 0.01
-                opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && iconsGrid.hoveredItem !== null) ? 1 : 0
+                opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && trayWindow.hoveredItem !== null) ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 z: 100
 
                 // Position it above the hovered item
                 x: {
-                    if (!iconsGrid.hoveredItem) return 0
-                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
-                    return p.x + (iconsGrid.hoveredItem.width - width) / 2
+                    if (!trayWindow.hoveredItem) return 0
+                    const p = trayWindow.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                    return p.x + (trayWindow.hoveredItem.width - width) / 2
                 }
                 y: {
-                    if (!iconsGrid.hoveredItem) return 0
-                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                    if (!trayWindow.hoveredItem) return 0
+                    const p = trayWindow.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
                     return p.y - height - 8
                 }
 
@@ -104,8 +125,8 @@ Scope {
                     id: tipText
                     anchors.centerIn: parent
                     text: {
-                        if (!iconsGrid.hoveredItem) return ""
-                        var item = iconsGrid.hoveredItem.modelData
+                        if (!trayWindow.hoveredItem) return ""
+                        var item = trayWindow.hoveredItem.modelData
                         return item.tooltipTitle !== "" ? item.tooltipTitle : item.title
                     }
                     color: Theme.text
@@ -255,21 +276,6 @@ Scope {
                     Grid {
                         id: iconsGrid
 
-                        property var hoveredItem: null
-
-                        onHoveredItemChanged: {
-                            if (hoveredItem !== null) {
-                                if (trayWindow.tooltipActive) {
-                                    // already active, keep it active
-                                } else {
-                                    tooltipDelayTimer.restart()
-                                }
-                            } else {
-                                tooltipDelayTimer.stop()
-                                trayWindow.tooltipActive = false
-                            }
-                        }
-
                         visible: trayWindow.menuItem === null
                         columns: Math.max(1, Math.floor((trayCard.width - 20) / 42))
                         spacing: 4
@@ -299,9 +305,9 @@ Scope {
                                     id: itemHov
                                     onHoveredChanged: {
                                         if (hovered) {
-                                            iconsGrid.hoveredItem = itemRect
-                                        } else if (iconsGrid.hoveredItem === itemRect) {
-                                            iconsGrid.hoveredItem = null
+                                            trayWindow.hoveredItem = itemRect
+                                        } else if (trayWindow.hoveredItem === itemRect) {
+                                            trayWindow.hoveredItem = null
                                         }
                                     }
                                 }
@@ -585,12 +591,6 @@ Scope {
 
                 }
 
-            Timer {
-                id: tooltipDelayTimer
-                interval: 600
-                repeat: false
-                onTriggered: trayWindow.tooltipActive = true
-            }
         }
     }
 }
