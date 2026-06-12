@@ -12,6 +12,7 @@
     "open_original": "オリジナルを開く",
     "no_source": "ソースなし",
     "download": "ダウンロード",
+    "set_wallpaper": "壁紙に設定",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "画像をダウンロードしました",
     "downloaded_body_prefix": "保存先",
+    "wallpaper_title": "壁紙を適用しました",
+    "wallpaper_progress": "壁紙をダウンロードして適用しています...",
     "error_title": "ダウンロードエラー"
   }
 }

@@ -12,6 +12,7 @@
     "open_original": "Open original",
     "no_source": "No source",
     "download": "Download",
+    "set_wallpaper": "Set as wallpaper",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "Image downloaded",
     "downloaded_body_prefix": "Saved",
+    "wallpaper_title": "Wallpaper applied",
+    "wallpaper_progress": "Downloading and applying wallpaper...",
     "error_title": "Download error"
   }
 }

@@ -1,1 +1,9 @@
-{}
+{
+  "card": {
+    "set_wallpaper": ""
+  },
+  "notify": {
+    "wallpaper_title": "",
+    "wallpaper_progress": ""
+  }
+}

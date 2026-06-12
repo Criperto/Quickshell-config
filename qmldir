@@ -1,4 +1,7 @@
+module quickshell
+
 # qmldir — registro de módulos QML
+
 
 # Singletons globales
 singleton Theme              1.0 Theme.qml
