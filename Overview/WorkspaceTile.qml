@@ -3,6 +3,7 @@
 // Solo: fondo + número + DropArea (set draggingTargetWs en el grid root).
 
 import QtQuick
+import quickshell 1.0
 import Quickshell
 import Quickshell.Hyprland
 import "."

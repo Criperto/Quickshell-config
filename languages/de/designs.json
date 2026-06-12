@@ -38,7 +38,7 @@
     "sample_heading": "Abschnittskategorie-Header",
     "sample_body":    "Standard-Schnittstellenfließtext für Benutzerbeschreibungen.",
     "sample_caption": "Hilfsuntertiteltext mit gedämpftem Kontrast.",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

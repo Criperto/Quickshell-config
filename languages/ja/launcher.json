@@ -7,5 +7,9 @@
     "unpin":           "ドックから削除",
     "actions_header":  "アクション",
     "force_close":     "強制終了"
+  },
+  "file_explorer": {
+    "open_folder": " フォルダを開く",
+    "navigation_hint": "Enter: 開く  ·  ..: 戻る"
   }
 }

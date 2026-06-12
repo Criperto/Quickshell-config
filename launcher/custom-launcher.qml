@@ -68,7 +68,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import "."
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

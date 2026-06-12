@@ -364,8 +364,8 @@ for base_dir in dirs:
         function add(p) {
             var url = "file://" + p
             if (!seen[p]) {
-                if (typeof IconResolver !== "undefined" && IconResolver.ready) {
-                    if (!IconResolver.existingIcons[url]) {
+                if (typeof IconResolver !== "undefined") {
+                    if (!IconResolver.ready || !IconResolver.existingIcons[url]) {
                         return
                     }
                 }

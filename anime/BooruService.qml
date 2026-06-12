@@ -13,6 +13,7 @@
 
 pragma Singleton
 import QtQuick
+import quickshell 1.0
 import Quickshell
 import Quickshell.Io
 

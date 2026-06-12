@@ -30,6 +30,7 @@ LINKS=(
     "Theme.qml|icons/Theme.qml"
     "Theme.qml|Overview/Theme.qml"
     "Theme.qml|Designs/Theme.qml"
+    "Theme.qml|game_overlay/Theme.qml"
     # ── I18n.qml ───────────────────────────────────────────────────────────────
     "Singletons/I18n.qml|anime/I18n.qml"
     "Singletons/I18n.qml|Designs/I18n.qml"
@@ -39,10 +40,15 @@ LINKS=(
     "Singletons/I18n.qml|lockscreen/I18n.qml"
     "Singletons/I18n.qml|wallpaper_selector/I18n.qml"
     "Singletons/I18n.qml|wlogout/I18n.qml"
+    "Singletons/I18n.qml|Overview/I18n.qml"
     # ── Lockscreen extras ──────────────────────────────────────────────────────
     "Singletons/MediaPrefs.qml|lockscreen/MediaPrefs.qml"
     "Singletons/MediaColors.qml|lockscreen/MediaColors.qml"
     "Services/WaveProgressBar.qml|lockscreen/WaveProgressBar.qml"
+    # ── Game Overlay extras ────────────────────────────────────────────────────
+    "Singletons/MediaPrefs.qml|game_overlay/MediaPrefs.qml"
+    "Singletons/MediaColors.qml|game_overlay/MediaColors.qml"
+    "Services/WaveProgressBar.qml|game_overlay/WaveProgressBar.qml"
 )
 
 echo ""

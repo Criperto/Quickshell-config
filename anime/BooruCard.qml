@@ -6,6 +6,7 @@
 //   3. Descargar el archivo original a Pictures/anime/{SFW|NSFW}.
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

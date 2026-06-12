@@ -2,15 +2,17 @@
 EXPLORE_PATH="${1:-$HOME}"
 EXPLORE_PATH="$(cd "$EXPLORE_PATH" 2>/dev/null && pwd || echo "$HOME")"
 SCRIPT="$(realpath "$0")"
+source "$(dirname "$SCRIPT")/i18n.sh"
 XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 
-QS_LAUNCHER="$(dirname "$SCRIPT")/launcher/custom-launcher.qml"
+QS_LAUNCHER="$(dirname "$(dirname "$SCRIPT")")/launcher/custom-launcher.qml"
+OPEN_FOLDER_LABEL="$(qs_t "launcher.file_explorer.open_folder")"
 
 TMPLIST=$(mktemp /tmp/qs-list-XXXXXX.sh)
 cat > "$TMPLIST" << ENDSCRIPT
 #!/bin/sh
-[ $(printf %q "$EXPLORE_PATH") != / ] && printf ' Abrir Carpeta\n'
+[ $(printf %q "$EXPLORE_PATH") != / ] && printf '%s\n' $(printf %q "$OPEN_FOLDER_LABEL")
 ls -1ap $(printf %q "$EXPLORE_PATH") | tail -n +2 2>/dev/null
 ENDSCRIPT
 chmod +x "$TMPLIST"
@@ -26,7 +28,7 @@ case "\$sel" in
         rm -f $(printf %q "$LOCKFILE")
         nohup setsid bash $(printf %q "$SCRIPT") $(printf %q "$(dirname "$EXPLORE_PATH")") &>/dev/null &
         ;;
-    ' Abrir Carpeta')
+    $(printf %q "$OPEN_FOLDER_LABEL"))
         rm -f $(printf %q "$LOCKFILE")
         xdg-open $(printf %q "$EXPLORE_PATH") 2>/dev/null &
         ;;
@@ -46,7 +48,7 @@ export CUSTOM_PLACEHOLDER="  $EXPLORE_PATH"
 export CUSTOM_LIST_CMD="$TMPLIST"
 export CUSTOM_LINES=12
 export CUSTOM_TOKENIZE=1
-export CUSTOM_MESG="Enter: abrir  ·  ..: volver"
+export CUSTOM_MESG="$(qs_t "launcher.file_explorer.navigation_hint")"
 
 # Para navegar usamos nohup + setsid + & para desanclar el nuevo qs
 # del árbol de procesos del viejo qs antes de que este muera:

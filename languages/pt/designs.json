@@ -38,7 +38,7 @@
     "sample_heading": "Cabeçalho de Categoria de Seção",
     "sample_body":    "Texto de corpo de interface padrão para descrições de usuário.",
     "sample_caption": "Texto de legenda auxiliar com contraste suavizado.",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

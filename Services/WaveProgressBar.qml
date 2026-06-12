@@ -4,6 +4,7 @@
 // pegarse limpio con la tapa redondeada y con el thumb.
 
 import QtQuick
+import quickshell 1.0
 import QtQuick.Shapes
 
 Item {

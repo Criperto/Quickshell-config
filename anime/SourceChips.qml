@@ -4,6 +4,7 @@
 // activo / outline 45% si inactivo). Toggle switch idem.
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 

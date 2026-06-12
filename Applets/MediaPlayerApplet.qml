@@ -18,6 +18,8 @@ import ".."
 Scope {
     id: root
 
+    property real mprisChipW: 26
+
     // ── MPRIS OVERRIDES (config file) ────────────────────────────────────────
     // Lee ~/.config/quickshell/config/mpris-overrides.conf
     // Formato: player_name = app_id
@@ -187,109 +189,16 @@ Scope {
 
 
     // ─────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        active: AppletManager.current === "mediaplayer" || AppletManager.previous === "mediaplayer"
+    AppletPopup {
+        id: popup
+        appletName: "mediaplayer"
+        morphBgColor: root.hasCover ? "transparent" : BarStyleConfig.appletBgColor
 
-        PanelWindow {
-            id: mpWindow
-
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-
-            WlrLayershell.namespace:     "mediaplayer_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color:          "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
-            }
-
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "mediaplayer"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "mediaplayer") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
-
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // ── FONDO MORFABLE ────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (mpWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (mpWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = mediaCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(mpWindow.effectiveAnchorX, w, screenW, mpWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-
-                color: root.hasCover
-                    ? "transparent"
-                    : BarStyleConfig.appletBgColor
+        contentComponent: Component {
+            Item {
+                id: mediaCardContainer
+                width: mediaCard.width
+                height: mediaCard.height
 
                 // ── Portada como fondo ────────────────────────────────────────
                 Image {
@@ -356,581 +265,543 @@ Scope {
                     }
                 }
 
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width  = Qt.binding(function() { return mediaCard.width  })
-                        height = Qt.binding(function() { return mediaCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX  })
-                    } else {
-                        width  = Qt.binding(function() { return mediaCard.width  })
-                        height = Qt.binding(function() { return mediaCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX  })
-                        skipAnim = false
+                ClippingRectangle {
+                    id: mediaCard
+                    width:  360
+                    height: 170
+                    radius: 16
+                    color:  "transparent"
+
+                    Component.onCompleted: {
+                        AppletManager.cardWidth  = width
+                        AppletManager.cardHeight = height
                     }
-                }
+                    onWidthChanged:  AppletManager.cardWidth  = width
+                    onHeightChanged: AppletManager.cardHeight = height
 
-                Component.onCompleted: {
-                    width  = AppletManager.prevCardWidth  > 0 ? AppletManager.prevCardWidth  : mediaCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : mediaCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, mpWindow._sideMargin)
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8)
-                    }
-                    rebindWhenReady()
-                }
+                    // ── Color adaptivo: WCAG luminance (ver MediaColors.qml) ──────
+                    readonly property color adaptiveText: root.hasCover
+                        ? MediaColors.adaptiveOnAccent
+                        : MediaColors.textOn(Theme.surface)
 
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
-
-            // ── Tarjeta principal (hijo de morphBg, clippeada por él) ──────
-            ClippingRectangle {
-                id: mediaCard
+                    MouseArea { anchors.fill: parent; onClicked: {} }
 
 
-                width:  360
-                height: 170
-                radius: 16
-                color:  "transparent"
+                    // ── LAYOUT VERTICAL ───────────────────────────────────────────
+                    ColumnLayout {
+                        anchors.fill:    parent
+                        anchors.margins: 10
+                        spacing:         4
 
-                Component.onCompleted: {
-                    AppletManager.cardWidth  = width
-                    AppletManager.cardHeight = height
-                }
-                onWidthChanged:  AppletManager.cardWidth  = width
-                onHeightChanged: AppletManager.cardHeight = height
-
-                // ── Color adaptivo: WCAG luminance (ver MediaColors.qml) ──────
-                readonly property color adaptiveText: root.hasCover
-                    ? MediaColors.adaptiveOnAccent
-                    : MediaColors.textOn(Theme.surface)
-
-                MouseArea { anchors.fill: parent; onClicked: {} }
-
-
-                // ── LAYOUT VERTICAL ───────────────────────────────────────────
-                ColumnLayout {
-                    anchors.fill:    parent
-                    anchors.margins: 10
-                    spacing:         4
-
-                    // ── Header: icono app + nombre app ────────────────────────
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        // Icono de la app — usa AppIcon (resuelve via cache TSV
-                        // del launcher + cadena GTK theme como fallback).
-                        AppIcon {
-                            width: 42; height: 42
-                            // Acceder explícitamente a las 3 props para que QML
-                            // las trackee y recalcule si cambian durante la sesión.
-                            appClass: {
-                                if (!root.hasPlayer) return ""
-                                var _ = root.player.desktopEntry
-                                var __ = root.player.dbusName
-                                var ___ = root.player.identity
-                                return root._mprisAppClass(root.player)
-                            }
-                        }
-
-                        Item { Layout.fillWidth: true }
-
-                        // Placeholder: reserva espacio en layout; el chip visual
-                        // vive en chipOverlay (nivel mpWindow) para escapar el clipping.
-                        Item {
-                            id: appNameChipAnchor
-                            height: 26
-                            implicitWidth: chipOverlay._chipWAnim
-                        }
-                    }
-
-                    // ── Fila: título + play/pause ─────────────────────────────
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        // Título con marquee
-                        Item {
-                            id: popupTitleClip
+                        // ── Header: icono app + nombre app ────────────────────────
+                        RowLayout {
                             Layout.fillWidth: true
-                            height: popupTitleA.implicitHeight
-                            clip:   true
+                            spacing: 8
 
-                            readonly property bool overflows: popupTitleA.implicitWidth > popupTitleClip.width
-                            readonly property real gap:    48
-                            readonly property real stride: popupTitleA.implicitWidth + gap
-                            property real offset: 0
-
-                            SequentialAnimation on offset {
-                                running: popupTitleClip.overflows && AppletManager.isOpen("mediaplayer")
-                                loops:   Animation.Infinite
-                                PauseAnimation { duration: 1500 }
-                                NumberAnimation {
-                                    from: 0; to: -popupTitleClip.stride
-                                    duration: popupTitleClip.stride * 12
-                                    easing.type: Easing.Linear
+                            // Icono de la app — usa AppIcon (resuelve via cache TSV
+                            // del launcher + cadena GTK theme como fallback).
+                            AppIcon {
+                                width: 42; height: 42
+                                // Acceder explícitamente a las 3 props para que QML
+                                // las trackee y recalcule si cambian durante la sesión.
+                                appClass: {
+                                    if (!root.hasPlayer) return ""
+                                    var _ = root.player.desktopEntry
+                                    var __ = root.player.dbusName
+                                    var ___ = root.player.identity
+                                    return root._mprisAppClass(root.player)
                                 }
                             }
 
-                            Text {
-                                id: popupTitleA
-                                x:    popupTitleClip.overflows ? popupTitleClip.offset : 0
-                                text: root.hasPlayer ? (root.player.trackTitle || I18n.t("common.states.untitled")) : ""
-                                color: Theme.text
-                                font  { pixelSize: 14; bold: true; family: Theme.fontFamilyRounded }
-                                onTextChanged: popupTitleClip.offset = 0
-                            }
-                            Text {
-                                x:       popupTitleClip.overflows
-                                         ? popupTitleClip.offset + popupTitleClip.stride
-                                         : 0
-                                visible: popupTitleClip.overflows
-                                text:    popupTitleA.text
-                                color:   popupTitleA.color
-                                font:    popupTitleA.font
-                            }
-                        }
+                            Item { Layout.fillWidth: true }
 
-                        // ── PLAY / PAUSE — cuadrado radius 7 ─────────────────
-                        ClippingRectangle {
-                            id: playPauseBtn
-                            width: 38; height: 38; radius: 7
-                            Layout.alignment: Qt.AlignVCenter
-                            color: root.hasCover
-                                   ? MediaColors.accentColor
-                                   : Qt.hsva(Theme.accent.hsvHue,
-                                             Theme.accent.hsvSaturation,
-                                             Theme.accent.hsvValue, 0.85)
-                            Behavior on color { ColorAnimation { duration: 300 } }
-
-                            readonly property color iconColor: MediaColors.textOn(color)
-
-                            Image {
-                                anchors.centerIn: parent
-                                source: (root.player &&
-                                         root.player.playbackState === MprisPlaybackState.Playing)
-                                        ? Theme.iconsPath + "pause.svg"
-                                        : Theme.iconsPath + "play.svg"
-                                width:      18; height: 18
-                                sourceSize: Qt.size(36, 36)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1
-                                    colorizationColor: playPauseBtn.iconColor
-                                    Behavior on colorizationColor { ColorAnimation { duration: 200 } }
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill:    parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape:     Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: if (root.player && root.player.canTogglePlaying)
-                                              root.player.togglePlaying()
-                            }
-                        }
-                    }
-
-                    // ── ARTISTA ───────────────────────────────────────────────
-                    Text {
-                        Layout.fillWidth: true
-                        Layout.topMargin: -6
-                        text:    root.hasPlayer ? (root.player.trackArtist || "") : ""
-                        color:   Theme.text
-                        opacity: 0.60
-                        font     { pixelSize: 12; family: Theme.fontFamilyRounded }
-                        elide:   Text.ElideRight
-                    }
-
-                    Item { Layout.fillHeight: true }
-
-                    // ── BARRA + BOTONES ───────────────────────────────────────
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6
-
-                        // ── ANTERIOR ──────────────────────────────────────────
-                        Item {
-                            width: 28; height: 28
-                            Layout.alignment: Qt.AlignVCenter
-                            Image {
-                                anchors.centerIn: parent
-                                source:     Theme.iconsPath + "skip-back.svg"
-                                width:      16; height: 16
-                                sourceSize: Qt.size(32, 32)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1
-                                    colorizationColor: Theme.text
-                                }
-                            }
-                            MouseArea {
-                                anchors.fill:    parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape:     Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: if (root.player && root.player.canGoPrevious) {
-                                    root.player.previous()
-                                    popupProgressBar.livePosition = 0
-                                    popupProgressBar.progress     = 0
-                                }
-                            }
-                        }
-
-                        // ── BARRA DE PROGRESO ─────────────────────────────────
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 4
-
+                            // Placeholder: reserva espacio en layout; el chip visual
+                            // vive en chipOverlay (nivel mpWindow) para escapar el clipping.
                             Item {
-                                id: popupProgressBar
+                                id: appNameChipAnchor
+                                height: 26
+                                implicitWidth: root.mprisChipW
+                            }
+                        }
+
+                        // ── Fila: título + play/pause ─────────────────────────────
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 8
+
+                            // Título con marquee
+                            Item {
+                                id: popupTitleClip
                                 Layout.fillWidth: true
-                                height: 6
+                                height: popupTitleA.implicitHeight
+                                clip:   true
 
-                                property real dragProgress: 0
-                                property real _posSnapshot:  0
-                                property real _timeSnapshot: 0
-                                property real livePosition:  0
-                                property real progress:      0
+                                readonly property bool overflows: popupTitleA.implicitWidth > popupTitleClip.width
+                                readonly property real gap:    48
+                                readonly property real stride: popupTitleA.implicitWidth + gap
+                                property real offset: 0
 
-                                function takeSnapshot() {
-                                    if (!root.player || root.player.length <= 0) {
-                                        _posSnapshot = 0; _timeSnapshot = 0; return
+                                SequentialAnimation on offset {
+                                    running: popupTitleClip.overflows && AppletManager.isOpen("mediaplayer")
+                                    loops:   Animation.Infinite
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        from: 0; to: -popupTitleClip.stride
+                                        duration: popupTitleClip.stride * 12
+                                        easing.type: Easing.Linear
                                     }
-                                    if (root._gTimeSnapshot > 0) {
-                                        _posSnapshot  = root._gPosSnapshot
-                                        _timeSnapshot = root._gTimeSnapshot
-                                    } else {
-                                        _posSnapshot  = root.player.position
+                                }
+
+                                Text {
+                                    id: popupTitleA
+                                    x:    popupTitleClip.overflows ? popupTitleClip.offset : 0
+                                    text: root.hasPlayer ? (root.player.trackTitle || I18n.t("common.states.untitled")) : ""
+                                    color: Theme.text
+                                    font  { pixelSize: 14; bold: true; family: Theme.fontFamilyRounded }
+                                    onTextChanged: popupTitleClip.offset = 0
+                                }
+                                Text {
+                                    x:       popupTitleClip.overflows
+                                             ? popupTitleClip.offset + popupTitleClip.stride
+                                             : 0
+                                    visible: popupTitleClip.overflows
+                                    text:    popupTitleA.text
+                                    color:   popupTitleA.color
+                                    font:    popupTitleA.font
+                                }
+                            }
+
+                            // ── PLAY / PAUSE — cuadrado radius 7 ─────────────────
+                            ClippingRectangle {
+                                id: playPauseBtn
+                                width: 38; height: 38; radius: 7
+                                Layout.alignment: Qt.AlignVCenter
+                                color: root.hasCover
+                                       ? MediaColors.accentColor
+                                       : Qt.hsva(Theme.accent.hsvHue,
+                                                 Theme.accent.hsvSaturation,
+                                                 Theme.accent.hsvValue, 0.85)
+                                Behavior on color { ColorAnimation { duration: 300 } }
+
+                                readonly property color iconColor: MediaColors.textOn(color)
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    source: (root.player &&
+                                             root.player.playbackState === MprisPlaybackState.Playing)
+                                            ? Theme.iconsPath + "pause.svg"
+                                            : Theme.iconsPath + "play.svg"
+                                    width:      18; height: 18
+                                    sourceSize: Qt.size(36, 36)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1
+                                        colorizationColor: playPauseBtn.iconColor
+                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill:    parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape:     Qt.PointingHandCursor
+                                }
+                                TapHandler {
+                                    onTapped: if (root.player && root.player.canTogglePlaying)
+                                                  root.player.togglePlaying()
+                                }
+                            }
+                        }
+
+                        // ── ARTISTA ───────────────────────────────────────────────
+                        Text {
+                            Layout.fillWidth: true
+                            Layout.topMargin: -6
+                            text:    root.hasPlayer ? (root.player.trackArtist || "") : ""
+                            color:   Theme.text
+                            opacity: 0.60
+                            font     { pixelSize: 12; family: Theme.fontFamilyRounded }
+                            elide:   Text.ElideRight
+                        }
+
+                        Item { Layout.fillHeight: true }
+
+                        // ── BARRA + BOTONES ───────────────────────────────────────
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            // ── ANTERIOR ──────────────────────────────────────────
+                            Item {
+                                width: 28; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+                                Image {
+                                    anchors.centerIn: parent
+                                    source:     Theme.iconsPath + "skip-back.svg"
+                                    width:      16; height: 16
+                                    sourceSize: Qt.size(32, 32)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1
+                                        colorizationColor: Theme.text
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill:    parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape:     Qt.PointingHandCursor
+                                }
+                                TapHandler {
+                                    onTapped: if (root.player && root.player.canGoPrevious) {
+                                        root.player.previous()
+                                        popupProgressBar.livePosition = 0
+                                        popupProgressBar.progress     = 0
+                                    }
+                                }
+                            }
+
+                            // ── BARRA DE PROGRESO ─────────────────────────────────
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+
+                                Item {
+                                    id: popupProgressBar
+                                    Layout.fillWidth: true
+                                    height: 6
+
+                                    property real dragProgress: 0
+                                    property real _posSnapshot:  0
+                                    property real _timeSnapshot: 0
+                                    property real livePosition:  0
+                                    property real progress:      0
+
+                                    function takeSnapshot() {
+                                        if (!root.player || root.player.length <= 0) {
+                                            _posSnapshot = 0; _timeSnapshot = 0; return
+                                        }
+                                        if (root._gTimeSnapshot > 0) {
+                                            _posSnapshot  = root._gPosSnapshot
+                                            _timeSnapshot = root._gTimeSnapshot
+                                        } else {
+                                            _posSnapshot  = root.player.position
+                                            _timeSnapshot = Date.now() / 1000.0
+                                        }
+                                    }
+
+                                    function hardReset() {
+                                        livePosition  = 0
+                                        progress      = 0
+                                        _posSnapshot  = 0
                                         _timeSnapshot = Date.now() / 1000.0
                                     }
-                                }
 
-                                function hardReset() {
-                                    livePosition  = 0
-                                    progress      = 0
-                                    _posSnapshot  = 0
-                                    _timeSnapshot = Date.now() / 1000.0
-                                }
-
-                                function tick() {
-                                    if (!root.player || root.player.length <= 0) {
-                                        livePosition = 0; progress = 0; return
+                                    function tick() {
+                                        if (!root.player || root.player.length <= 0) {
+                                            livePosition = 0; progress = 0; return
+                                        }
+                                        var pos
+                                        if (root.player.playbackState === MprisPlaybackState.Playing) {
+                                            var elapsed = (Date.now() / 1000.0) - _timeSnapshot
+                                            pos = Math.max(0, Math.min(root.player.length,
+                                                           _posSnapshot + elapsed))
+                                        } else {
+                                            pos = _posSnapshot
+                                        }
+                                        livePosition = pos
+                                        progress     = pos / root.player.length
                                     }
-                                    var pos
-                                    if (root.player.playbackState === MprisPlaybackState.Playing) {
-                                        var elapsed = (Date.now() / 1000.0) - _timeSnapshot
-                                        pos = Math.max(0, Math.min(root.player.length,
-                                                       _posSnapshot + elapsed))
-                                    } else {
-                                        pos = _posSnapshot
-                                    }
-                                    livePosition = pos
-                                    progress     = pos / root.player.length
-                                }
 
-                                Timer {
-                                    id: progressTimer
-                                    running:  root.hasPlayer && AppletManager.isOpen("mediaplayer")
-                                    interval: 500
-                                    repeat:   true
-                                    onTriggered: popupProgressBar.tick()
-                                    onRunningChanged: if (running) Qt.callLater(function() {
-                                        popupProgressBar.takeSnapshot()
-                                        popupProgressBar.tick()
-                                    })
-                                }
-
-                                Connections {
-                                    target:  root.player
-                                    enabled: root.hasPlayer
-                                    function onPositionChanged()      { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
-                                    function onPlaybackStateChanged() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
-                                    function onLengthChanged()        { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
-                                    function onTrackTitleChanged()    { popupProgressBar.hardReset() }
-                                    function onTrackArtUrlChanged()   { popupProgressBar.hardReset() }
-                                }
-
-                                Connections {
-                                    target:  root
-                                    function onStableArtUrlChanged() { popupProgressBar.hardReset() }
-                                    function onPlayerChanged() {
-                                        Qt.callLater(function() {
+                                    Timer {
+                                        id: progressTimer
+                                        running:  root.hasPlayer && AppletManager.isOpen("mediaplayer")
+                                        interval: 500
+                                        repeat:   true
+                                        onTriggered: popupProgressBar.tick()
+                                        onRunningChanged: if (running) Qt.callLater(function() {
                                             popupProgressBar.takeSnapshot()
                                             popupProgressBar.tick()
                                         })
                                     }
-                                }
 
-                                Component.onCompleted: { Qt.callLater(function() { takeSnapshot(); tick() }) }
-                                onVisibleChanged: if (visible) { Qt.callLater(function() { takeSnapshot(); tick() }) }
-                                Connections {
-                                    target:  AppletManager
-                                    function onCurrentChanged() {
-                                        if (AppletManager.isOpen("mediaplayer"))
-                                            Qt.callLater(function() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() })
+                                    Connections {
+                                        target:  root.player
+                                        enabled: root.hasPlayer
+                                        function onPositionChanged()      { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
+                                        function onPlaybackStateChanged() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
+                                        function onLengthChanged()        { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
+                                        function onTrackTitleChanged()    { popupProgressBar.hardReset() }
+                                        function onTrackArtUrlChanged()   { popupProgressBar.hardReset() }
                                     }
-                                }
 
-                                // Pista de fondo — solo desde el final de la onda al thumb
-                                ClippingRectangle {
-                                    readonly property real _prog:
-                                        popupScrubDrag.active
-                                            ? popupProgressBar.dragProgress
-                                            : popupProgressBar.progress
-                                    x: _prog * popupProgressBar.width
-                                    width: Math.max(0, popupProgressBar.width - x)
-                                    height: parent.height
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    radius: 3
-                                    color: Qt.hsva(
-                                        Theme.text.hsvHue,
-                                        Theme.text.hsvSaturation,
-                                        Theme.text.hsvValue, 0.15
-                                    )
-                                }
-
-                                // Porción reproducida — onda animada cuando hay play
-                                WaveProgressBar {
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    height: 14
-                                    width:  Math.max(0,
-                                        (popupScrubDrag.active
-                                            ? popupProgressBar.dragProgress
-                                            : popupProgressBar.progress
-                                        ) * popupProgressBar.width - 4)
-                                    color: root.hasCover
-                                           ? MediaColors.accentColor
-                                           : Theme.accent
-                                    playing: root.player
-                                        && root.player.playbackState === MprisPlaybackState.Playing
-                                    dragging: popupScrubDrag.active
-                                    strokeWidth: 6
-                                    amplitudeMax: 2
-                                    Behavior on color { ColorAnimation { duration: 300 } }
-                                }
-
-                                // Pildora vertical (scrubber)
-                                ClippingRectangle {
-                                    id: popupScrubDot
-                                    width: 4; height: 14; radius: 2
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    x: popupScrubDrag.active
-                                       ? (popupProgressBar.dragProgress * popupProgressBar.width - 2)
-                                       : (popupProgressBar.progress    * popupProgressBar.width - 2)
-                                    color: root.hasCover
-                                           ? MediaColors.accentColor
-                                           : Theme.accent
-                                    visible: popupProgressBar.progress > 0
-                                    scale: popupScrubDrag.active ? 1.3 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: 120 } }
-                                    Behavior on color { ColorAnimation { duration: 300 } }
-
-                                    DragHandler {
-                                        id: popupScrubDrag
-                                        target:        null
-                                        xAxis.enabled: true
-                                        yAxis.enabled: false
-                                        onActiveChanged: {
-                                            if (active) {
-                                                popupProgressBar.dragProgress = popupProgressBar.progress
-                                            } else if (root.player && root.player.lengthSupported) {
-                                                root.player.position =
-                                                    popupProgressBar.dragProgress * root.player.length
-                                            }
-                                        }
-                                        onCentroidChanged: {
-                                            if (active) {
-                                                var nx = Math.max(0, Math.min(popupProgressBar.width,
-                                                    centroid.position.x + popupScrubDot.x + 2))
-                                                popupProgressBar.dragProgress = nx / popupProgressBar.width
-                                            }
+                                    Connections {
+                                        target:  root
+                                        function onStableArtUrlChanged() { popupProgressBar.hardReset() }
+                                        function onPlayerChanged() {
+                                            Qt.callLater(function() {
+                                                popupProgressBar.takeSnapshot()
+                                                popupProgressBar.tick()
+                                            })
                                         }
                                     }
+
+                                    Component.onCompleted: { Qt.callLater(function() { takeSnapshot(); tick() }) }
+                                    onVisibleChanged: if (visible) { Qt.callLater(function() { takeSnapshot(); tick() }) }
+                                    Connections {
+                                        target:  AppletManager
+                                        function onCurrentChanged() {
+                                            if (AppletManager.isOpen("mediaplayer"))
+                                                Qt.callLater(function() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() })
+                                        }
+                                    }
+
+                                    // Pista de fondo — solo desde el final de la onda al thumb
+                                    ClippingRectangle {
+                                        readonly property real _prog:
+                                            popupScrubDrag.active
+                                                ? popupProgressBar.dragProgress
+                                                : popupProgressBar.progress
+                                        x: _prog * popupProgressBar.width
+                                        width: Math.max(0, popupProgressBar.width - x)
+                                        height: parent.height
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        radius: 3
+                                        color: Qt.hsva(
+                                            Theme.text.hsvHue,
+                                            Theme.text.hsvSaturation,
+                                            Theme.text.hsvValue, 0.15
+                                        )
+                                    }
+
+                                    // Porción reproducida — onda animada cuando hay play
+                                    WaveProgressBar {
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        height: 14
+                                        width:  Math.max(0,
+                                            (popupScrubDrag.active
+                                                ? popupProgressBar.dragProgress
+                                                : popupProgressBar.progress
+                                            ) * popupProgressBar.width - 4)
+                                        color: root.hasCover
+                                               ? MediaColors.accentColor
+                                               : Theme.accent
+                                        playing: root.player
+                                            && root.player.playbackState === MprisPlaybackState.Playing
+                                        dragging: popupScrubDrag.active
+                                        strokeWidth: 6
+                                        amplitudeMax: 2
+                                        Behavior on color { ColorAnimation { duration: 300 } }
+                                    }
+
+                                    // Pildora vertical (scrubber)
+                                    ClippingRectangle {
+                                        id: popupScrubDot
+                                        width: 4; height: 14; radius: 2
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: popupScrubDrag.active
+                                           ? (popupProgressBar.dragProgress * popupProgressBar.width - 2)
+                                           : (popupProgressBar.progress    * popupProgressBar.width - 2)
+                                        color: root.hasCover
+                                               ? MediaColors.accentColor
+                                               : Theme.accent
+                                        visible: popupProgressBar.progress > 0
+                                        scale: popupScrubDrag.active ? 1.3 : 1.0
+                                        Behavior on scale { NumberAnimation { duration: 120 } }
+                                        Behavior on color { ColorAnimation { duration: 300 } }
+
+                                        DragHandler {
+                                            id: popupScrubDrag
+                                            target:        null
+                                            xAxis.enabled: true
+                                            yAxis.enabled: false
+                                            onActiveChanged: {
+                                                if (active) {
+                                                    popupProgressBar.dragProgress = popupProgressBar.progress
+                                                } else if (root.player && root.player.lengthSupported) {
+                                                    root.player.position =
+                                                        popupProgressBar.dragProgress * root.player.length
+                                                }
+                                            }
+                                            onCentroidChanged: {
+                                                if (active) {
+                                                    var nx = Math.max(0, Math.min(popupProgressBar.width,
+                                                        centroid.position.x + popupScrubDot.x + 2))
+                                                    popupProgressBar.dragProgress = nx / popupProgressBar.width
+                                                }
+                                            }
+                                        }
+                                        MouseArea {
+                                            anchors.fill:    parent
+                                            acceptedButtons: Qt.NoButton
+                                            cursorShape:     Qt.SizeHorCursor
+                                        }
+                                    }
+
+                                    // Click en la barra para hacer seek
                                     MouseArea {
-                                        anchors.fill:    parent
-                                        acceptedButtons: Qt.NoButton
-                                        cursorShape:     Qt.SizeHorCursor
-                                    }
-                                }
-
-                                // Click en la barra para hacer seek
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: (mouse) => {
-                                        if (root.player && root.player.lengthSupported) {
-                                            root.player.position =
-                                                (mouse.x / popupProgressBar.width) * root.player.length
+                                        anchors.fill: parent
+                                        onClicked: (mouse) => {
+                                            if (root.player && root.player.lengthSupported) {
+                                                root.player.position =
+                                                    (mouse.x / popupProgressBar.width) * root.player.length
+                                            }
                                         }
                                     }
                                 }
-                            }
 
-                            // ── TIEMPOS ────────────────────────────────────────
-                            RowLayout {
-                                Layout.fillWidth: true
+                                // ── TIEMPOS ────────────────────────────────────────
+                                RowLayout {
+                                    Layout.fillWidth: true
 
-                                Text {
-                                    text: {
-                                        var s = Math.floor(popupProgressBar.livePosition)
-                                        return Math.floor(s / 60) + ":"
-                                             + (s % 60).toString().padStart(2, "0")
+                                    Text {
+                                        text: {
+                                            var s = Math.floor(popupProgressBar.livePosition)
+                                            return Math.floor(s / 60) + ":"
+                                                 + (s % 60).toString().padStart(2, "0")
+                                        }
+                                        color:   Theme.text; opacity: 0.605
+                                        font     { pixelSize: 10; family: Theme.fontFamilyRounded }
                                     }
-                                    color:   Theme.text; opacity: 0.605
-                                    font     { pixelSize: 10; family: Theme.fontFamilyRounded }
-                                }
-                                Item { Layout.fillWidth: true }
-                                Text {
-                                    text: {
-                                        if (!root.player || root.player.length <= 0) return ""
-                                        var s = Math.floor(root.player.length)
-                                        return Math.floor(s / 60) + ":"
-                                             + (s % 60).toString().padStart(2, "0")
+                                    Item { Layout.fillWidth: true }
+                                    Text {
+                                        text: {
+                                            if (!root.player || root.player.length <= 0) return ""
+                                            var s = Math.floor(root.player.length)
+                                            return Math.floor(s / 60) + ":"
+                                                 + (s % 60).toString().padStart(2, "0")
+                                        }
+                                        color:   Theme.text; opacity: 0.605
+                                        font     { pixelSize: 10; family: Theme.fontFamilyRounded }
                                     }
-                                    color:   Theme.text; opacity: 0.605
-                                    font     { pixelSize: 10; family: Theme.fontFamilyRounded }
                                 }
                             }
-                        }
 
-                        // ── SIGUIENTE ─────────────────────────────────────────
-                        Item {
-                            width: 28; height: 28
-                            Layout.alignment: Qt.AlignVCenter
-                            Image {
-                                anchors.centerIn: parent
-                                source:     Theme.iconsPath + "skip-forward.svg"
-                                width:      16; height: 16
-                                sourceSize: Qt.size(32, 32)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1
-                                    colorizationColor: Theme.text
+                            // ── SIGUIENTE ─────────────────────────────────────────
+                            Item {
+                                width: 28; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+                                Image {
+                                    anchors.centerIn: parent
+                                    source:     Theme.iconsPath + "skip-forward.svg"
+                                    width:      16; height: 16
+                                    sourceSize: Qt.size(32, 32)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1
+                                        colorizationColor: Theme.text
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill:    parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape:     Qt.PointingHandCursor
+                                }
+                                TapHandler {
+                                    onTapped: if (root.player && root.player.canGoNext) {
+                                        root.player.next()
+                                        popupProgressBar.livePosition = 0
+                                        popupProgressBar.progress     = 0
+                                    }
                                 }
                             }
-                            MouseArea {
-                                anchors.fill:    parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape:     Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: if (root.player && root.player.canGoNext) {
-                                    root.player.next()
-                                    popupProgressBar.livePosition = 0
-                                    popupProgressBar.progress     = 0
+
+                            // ── SHUFFLE ───────────────────────────────────────────
+                            Item {
+                                id: shuffleBtn
+                                width: 24; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+                                visible: root.hasPlayer && root.player.shuffleSupported
+
+                                readonly property bool active: root.hasPlayer && root.player.shuffle
+                                readonly property color activeColor: root.hasCover
+                                    ? MediaColors.accentColor : Theme.accent
+                                readonly property color mutedColor: Qt.hsva(
+                                    Theme.text.hsvHue, Theme.text.hsvSaturation,
+                                    Theme.text.hsvValue, 0.60)
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    source:     Theme.iconsPath + "shuffle.svg"
+                                    width:      16; height: 16
+                                    sourceSize: Qt.size(32, 32)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1
+                                        colorizationColor: shuffleBtn.active
+                                            ? shuffleBtn.activeColor : shuffleBtn.mutedColor
+                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                    }
+                                }
+                                MouseArea {
+                                    anchors.fill:    parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape:     Qt.PointingHandCursor
+                                }
+                                TapHandler {
+                                    onTapped: if (root.player && root.player.shuffleSupported)
+                                                  root.player.shuffle = !root.player.shuffle
                                 }
                             }
-                        }
 
-                        // ── SHUFFLE ───────────────────────────────────────────
-                        Item {
-                            id: shuffleBtn
-                            width: 24; height: 28
-                            Layout.alignment: Qt.AlignVCenter
-                            visible: root.hasPlayer && root.player.shuffleSupported
+                            // ── REPEAT ────────────────────────────────────────────
+                            Item {
+                                id: repeatBtn
+                                width: 24; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+                                visible: root.hasPlayer && root.player.loopSupported
 
-                            readonly property bool active: root.hasPlayer && root.player.shuffle
-                            readonly property color activeColor: root.hasCover
-                                ? MediaColors.accentColor : Theme.accent
-                            readonly property color mutedColor: Qt.hsva(
-                                Theme.text.hsvHue, Theme.text.hsvSaturation,
-                                Theme.text.hsvValue, 0.60)
+                                readonly property bool active: root.hasPlayer &&
+                                    root.player.loopState !== MprisLoopState.None
+                                readonly property bool isTrack: root.hasPlayer &&
+                                    root.player.loopState === MprisLoopState.Track
+                                readonly property color activeColor: root.hasCover
+                                    ? MediaColors.accentColor : Theme.accent
+                                readonly property color mutedColor: Qt.hsva(
+                                    Theme.text.hsvHue, Theme.text.hsvSaturation,
+                                    Theme.text.hsvValue, 0.60)
 
-                            Image {
-                                anchors.centerIn: parent
-                                source:     Theme.iconsPath + "shuffle.svg"
-                                width:      16; height: 16
-                                sourceSize: Qt.size(32, 32)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1
-                                    colorizationColor: shuffleBtn.active
-                                        ? shuffleBtn.activeColor : shuffleBtn.mutedColor
-                                    Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                Image {
+                                    anchors.centerIn: parent
+                                    source: repeatBtn.isTrack
+                                            ? Theme.iconsPath + "repeat-one.svg"
+                                            : Theme.iconsPath + "repeat.svg"
+                                    width:      16; height: 16
+                                    sourceSize: Qt.size(32, 32)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1
+                                        colorizationColor: repeatBtn.active
+                                            ? repeatBtn.activeColor : repeatBtn.mutedColor
+                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                    }
                                 }
-                            }
-                            MouseArea {
-                                anchors.fill:    parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape:     Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: if (root.player && root.player.shuffleSupported)
-                                              root.player.shuffle = !root.player.shuffle
-                            }
-                        }
-
-                        // ── REPEAT ────────────────────────────────────────────
-                        Item {
-                            id: repeatBtn
-                            width: 24; height: 28
-                            Layout.alignment: Qt.AlignVCenter
-                            visible: root.hasPlayer && root.player.loopSupported
-
-                            readonly property bool active: root.hasPlayer &&
-                                root.player.loopState !== MprisLoopState.None
-                            readonly property bool isTrack: root.hasPlayer &&
-                                root.player.loopState === MprisLoopState.Track
-                            readonly property color activeColor: root.hasCover
-                                ? MediaColors.accentColor : Theme.accent
-                            readonly property color mutedColor: Qt.hsva(
-                                Theme.text.hsvHue, Theme.text.hsvSaturation,
-                                Theme.text.hsvValue, 0.60)
-
-                            Image {
-                                anchors.centerIn: parent
-                                source: repeatBtn.isTrack
-                                        ? Theme.iconsPath + "repeat-one.svg"
-                                        : Theme.iconsPath + "repeat.svg"
-                                width:      16; height: 16
-                                sourceSize: Qt.size(32, 32)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1
-                                    colorizationColor: repeatBtn.active
-                                        ? repeatBtn.activeColor : repeatBtn.mutedColor
-                                    Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                MouseArea {
+                                    anchors.fill:    parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape:     Qt.PointingHandCursor
                                 }
-                            }
-                            MouseArea {
-                                anchors.fill:    parent
-                                acceptedButtons: Qt.NoButton
-                                cursorShape:     Qt.PointingHandCursor
-                            }
-                            TapHandler {
-                                onTapped: {
-                                    if (!root.player || !root.player.loopSupported) return
-                                    if (root.player.loopState === MprisLoopState.None)
-                                        root.player.loopState = MprisLoopState.Playlist
-                                    else if (root.player.loopState === MprisLoopState.Playlist)
-                                        root.player.loopState = MprisLoopState.Track
-                                    else
-                                        root.player.loopState = MprisLoopState.None
+                                TapHandler {
+                                    onTapped: {
+                                        if (!root.player || !root.player.loopSupported) return
+                                        if (root.player.loopState === MprisLoopState.None)
+                                            root.player.loopState = MprisLoopState.Playlist
+                                        else if (root.player.loopState === MprisLoopState.Playlist)
+                                            root.player.loopState = MprisLoopState.Track
+                                        else
+                                            root.player.loopState = MprisLoopState.None
+                                    }
                                 }
                             }
                         }
                     }
                 }
-
             }
+        } // contentComponent Component
 
-            } // morphBg
-
-            // ── Chip overlay: el fondo del nombre de app se expande hacia abajo ──
-            // Vive al nivel de mpWindow para escapar el ClippingRectangle de morphBg/mediaCard.
+    overlayComponent: Component {
+        Item {
+            id: chipOverlayContainer
+            width: chipOverlay.width
+            height: chipOverlay.height
             Item {
                 id: chipOverlay
                 z: 10
@@ -966,7 +837,7 @@ Scope {
                 }
 
                 // Max disponible: card(360) - margins(20) - appIcon(42) - spacing(8) = 290
-                readonly property int chipWMax: mediaCard.width - 70
+                readonly property int chipWMax: (popup.cardItem ? popup.cardItem.width : 360) - 70
                 readonly property int chipWClosed: Math.min(
                     chipText.implicitWidth + 20 + (showChevron ? 18 : 0), chipWMax)
                 readonly property int chipWOpen: Math.min(
@@ -974,14 +845,15 @@ Scope {
                 readonly property int chipW: root.selectorOpen ? chipWOpen : chipWClosed
 
                 // _chipWAnim anima chipW de forma que x y width se mueven juntos
-                // → borde derecho queda fijo en morphBg.x + 350 durante toda la animación.
-                property real _chipWAnim: chipWClosed
-                onChipWChanged: _chipWAnim = chipW
-                Behavior on _chipWAnim { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
+                // → borde derecho queda fijo en popup.morphX + 350 durante toda la animación.
+                property real chipWAnim: chipWClosed
+                onChipWChanged: chipWAnim = chipW
+                Behavior on chipWAnim { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
+                onChipWAnimChanged: root.mprisChipW = chipWAnim
 
-                x: morphBg.x + (mediaCard.width - 10) - _chipWAnim
-                y: morphBg.y + 18
-                width:  _chipWAnim
+                x: popup.morphX + ((popup.cardItem ? popup.cardItem.width : 360) - 10) - chipWAnim
+                y: popup.morphY + 18
+                width:  chipWAnim
                 height: chipH + (root.selectorOpen ? listH : 0)
                 clip:   true
                 Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
@@ -1098,7 +970,7 @@ Scope {
                     }
                 }
             }
-
         }
     }
-}
+} // AppletPopup
+} // Scope

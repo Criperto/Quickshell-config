@@ -38,7 +38,7 @@
     "sample_heading": "Section Category Header",
     "sample_body":    "Standard interface body copy for user descriptions.",
     "sample_caption": "Helper caption text with muted contrast.",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

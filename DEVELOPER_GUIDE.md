@@ -1,0 +1,91 @@
+# Quickshell — Guía de Desarrollo de Componentes Modulares
+
+Este documento explica cómo estructurar e importar componentes en este repositorio, especialmente aquellos que se ejecutan como procesos independientes de Quickshell (`qs -p <ruta>.qml`), como el selector de fondos de pantalla, el selector de emojis o menús personalizados.
+
+---
+
+## 1. Arquitectura de Importación (Sin Enlaces Simbólicos)
+
+Para evitar la fragilidad de los enlaces simbólicos (`ln -sf`), este proyecto utiliza una arquitectura de **Módulo Nominal de QML** llamado `quickshell`.
+
+### 1.1 Configuración del Entorno (`QML_IMPORT_PATH`)
+El motor de QML de Qt busca los módulos en las rutas especificadas por la variable de entorno `QML_IMPORT_PATH`. 
+En este sistema, esta variable está configurada globalmente dentro del archivo de entorno de Hyprland (`~/.config/hypr/env.lua`):
+
+```lua
+hl.env("QML_IMPORT_PATH", os.getenv("HOME") .. "/.config")
+```
+
+Esto hace que la carpeta `~/.config/quickshell/` sea visible en QML como el módulo `quickshell`.
+
+### 1.2 El Archivo `qmldir` Raíz
+El archivo [qmldir](file:///home/tomas/.config/quickshell/qmldir) principal en la raíz registra todos los singletons y recursos globales bajo el módulo `quickshell`:
+
+```qml
+module quickshell
+singleton Theme              1.0 Theme.qml
+singleton I18n               1.0 Singletons/I18n.qml
+singleton MediaColors        1.0 Singletons/MediaColors.qml
+singleton MediaPrefs         1.0 Singletons/MediaPrefs.qml
+WaveProgressBar             1.0 Services/WaveProgressBar.qml
+...
+```
+
+---
+
+## 2. Reglas para Nuevos Componentes e IA
+
+Cuando vayas a crear un nuevo archivo `.qml` dentro de una subcarpeta (por ejemplo, `mi_nuevo_applet/`):
+
+### ❌ REGLA 1: NO usar enlaces simbólicos (`ln -sf`)
+Está prohibido crear enlaces simbólicos para `Theme.qml`, `I18n.qml` u otros archivos en las subcarpetas. El script de inicialización `setup.sh` no los generará y Git no debe trackearlos.
+
+### ❌ REGLA 2: NO importar directorios padres relacionales (`import ".."`)
+No utilices `import ".."` ni `import "../.."` para intentar acceder a los singletons. El motor de QML no resolverá los singletons registrados con versión (como `Theme` e `I18n`) si importas la carpeta como directorio plano.
+
+###   REGLA 3: Usar la importación nominal (`import quickshell 1.0`)
+Si tu nuevo componente necesita acceder a propiedades de estilo (`Theme`), traducciones (`I18n`), controles multimedia (`MediaPrefs`, `MediaColors`) o componentes globales (`WaveProgressBar`), **debes importar nominalmente el módulo raíz**:
+
+```qml
+import QtQuick
+import Quickshell
+import quickshell 1.0  // <--- IMPORTANTE: Hace visibles Theme, I18n, etc.
+
+Item {
+    width: 200
+    height: 100
+
+    Rectangle {
+        anchors.fill: parent
+        color: Theme.surface // Uso correcto de Theme
+        
+        Text {
+            text: I18n.t("mi_modulo.saludo") // Uso correcto de I18n
+            color: Theme.text
+        }
+    }
+}
+```
+
+---
+
+## 3. Estructuración de Subcarpetas Modulares
+
+Si estás creando un nuevo módulo completo que requiera múltiples componentes internos:
+
+1. **Crear la subcarpeta**: ej. `~/.config/quickshell/mi_modulo/`.
+2. **Crear un `qmldir` local** (opcional): Solo si necesitás registrar componentes propios de esa subcarpeta para que sean visibles entre sí o exportables al shell principal.
+3. **NO registrar duplicados en el `qmldir` local**: Nunca declares `singleton Theme 1.0 Theme.qml` ni similares en el `qmldir` de tu subcarpeta.
+4. **Agregar imports**: En cada archivo `.qml` de tu carpeta que acceda a los singletons del sistema, recordá incluir `import quickshell 1.0` en la cabecera.
+
+---
+
+## 4. Comprobación y Testeo de Componentes Sueltos
+
+Para testear un componente standalone de manera segura durante el desarrollo, ejecutalo indicando la ruta de importación en la terminal:
+
+```bash
+# Testear el componente en modo verbose
+QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/mi_modulo/mi-script.qml
+```
+Si el componente arranca sin advertencias de `ReferenceError: Theme is not defined` o `I18n is not defined`, la estructura es 100% correcta.
