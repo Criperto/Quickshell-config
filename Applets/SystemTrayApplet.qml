@@ -23,196 +23,102 @@ import Quickshell.Widgets
 Scope {
     id: root
 
-    LazyLoader {
-        active: AppletManager.current === "tray" || AppletManager.previous === "tray"
+    // ── LÓGICA DE MENÚ Y NAVEGACIÓN (Vivas en Scope) ───────────────────────
+    readonly property var trayWindow: root
+    property var menuItem: null
+    property var navStack: []
+    property bool tooltipActive: false
 
-        PanelWindow {
-            // morphBg
+    function pushSubmenu(entry) {
+        var s = navStack.slice();
+        s.push(entry);
+        navStack = s;
+    }
 
-            id: trayWindow
+    function popSubmenu() {
+        if (navStack.length > 0) {
+            var s = navStack.slice(0, navStack.length - 1);
+            navStack = s;
+        } else {
+            menuItem = null;
+        }
+    }
 
-            readonly property real _sideMargin: 8
-            readonly property real effectiveAnchorX: AppletManager.current === "tray" ? AppletManager.anchorX : AppletManager.prevAnchorX
-            // null = vista de íconos  |  objeto = vista de menú de esa app
-            property var menuItem: null
-            // Pila de navegación: [] = L1, [entry] = L2, [entry, entry] = L3 …
-            property var navStack: []
+    function closeMenu() {
+        menuItem = null;
+        navStack = [];
+        AppletManager.close();
+    }
 
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin, Math.min(width - w - _sideMargin, rawX));
+    Connections {
+        target: AppletManager
+        function onCurrentChanged() {
+            if (!AppletManager.isOpen("tray")) {
+                root.menuItem = null
+                root.navStack = []
             }
+        }
+    }
 
-            function pushSubmenu(entry) {
-                var s = navStack.slice();
-                s.push(entry);
-                navStack = s;
-            }
+    AppletPopup {
+        id: popup
+        appletName: "tray"
+        proximityXOnly: true
 
-            function popSubmenu() {
-                if (navStack.length > 0) {
-                    var s = navStack.slice(0, navStack.length - 1);
-                    navStack = s;
-                } else {
-                    menuItem = null;
+        overlayComponent: Component {
+            Item {
+                id: globalTooltip
+
+                visible: opacity > 0.01
+                opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && iconsGrid.hoveredItem !== null) ? 1 : 0
+                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                z: 100
+
+                // Position it above the hovered item
+                x: {
+                    if (!iconsGrid.hoveredItem) return 0
+                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                    return p.x + (iconsGrid.hoveredItem.width - width) / 2
                 }
-            }
-
-            function closeMenu() {
-                menuItem = null;
-                navStack = [];
-                AppletManager.close();
-            }
-
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-            WlrLayershell.namespace: "tray_applet"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            exclusiveZone: 0
-            color: "transparent"
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "tray") _proximityGuard.restart()
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                // Margen horizontal = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    // Solo verificamos la distancia horizontal (X).
-                    // La distancia vertical se ignora para que el usuario pueda
-                    // mover el mouse hacia arriba/abajo e interactuar con ventanas
-                    // externas abiertas por iconos del tray (ej: config de DPI del ratón)
-                    // sin que el applet se cierre.
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width + _marg
-
-                    var inZone = mx >= minX && mx <= maxX
-                    if (!inZone) trayWindow.closeMenu()
+                y: {
+                    if (!iconsGrid.hoveredItem) return 0
+                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                    return p.y - height - 8
                 }
 
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
+                width: tipText.implicitWidth + 24
+                height: tipText.implicitHeight + 12
 
-                onClicked: function(mouse) {
-                    if (trayWindow.menuItem !== null) {
-                        if (mouse.button === Qt.LeftButton) {
-                            var localPos = menuList.mapFromItem(parent, mouse.x, mouse.y);
-                            var child = menuList.childAt(localPos.x, localPos.y);
-                            if (child && child.modelData && !child.modelData.isSeparator && child.modelData.enabled) {
-                                if (child.modelData.hasChildren) {
-                                    trayWindow.pushSubmenu(child.modelData);
-                                } else {
-                                    child.modelData.triggered();
-                                    trayWindow.closeMenu();
-                                }
-                                return ;
-                            }
-                            // Click fuera de los ítems → cerrar todo
-                            if (menuList.childAt(localPos.x, localPos.y) === null)
-                                trayWindow.closeMenu();
+                Rectangle {
+                    anchors.fill: parent
+                    radius: 8
+                    color: Qt.hsva(Theme.surface.hsvHue,
+                                   Theme.surface.hsvSaturation,
+                                   Theme.surface.hsvValue + 0.1,
+                                   1.0)
+                    border.width: 1
+                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                }
 
-                        }
-                    } else {
-                        AppletManager.close();
+                Text {
+                    id: tipText
+                    anchors.centerIn: parent
+                    text: {
+                        if (!iconsGrid.hoveredItem) return ""
+                        var item = iconsGrid.hoveredItem.modelData
+                        return item.tooltipTitle !== "" ? item.tooltipTitle : item.title
                     }
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 13 }
                 }
             }
+        }
 
-            // ── Fondo morfable ────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                property bool skipAnim: true
-                property bool _rebound: false
-                readonly property real targetX: {
-                    var w = trayCard.width;
-                    var raw = trayWindow.effectiveAnchorX - w / 2;
-                    if (parent.width <= 0)
-                        return raw;
-
-                    return trayWindow.clampX(raw, w);
-                }
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0)
-                        return ;
-
-                    _rebound = true;
-                    var hasPrev = AppletManager.prevAnchorX > 0 && AppletManager.prevAnchorScreen === AppletManager.anchorScreen;
-                    if (hasPrev) {
-                        skipAnim = false;
-                        width = Qt.binding(function() {
-                            return trayCard.width;
-                        });
-                        height = Qt.binding(function() {
-                            return trayCard.height;
-                        });
-                        x = Qt.binding(function() {
-                            return morphBg.targetX;
-                        });
-                    } else {
-                        width = Qt.binding(function() {
-                            return trayCard.width;
-                        });
-                        height = Qt.binding(function() {
-                            return trayCard.height;
-                        });
-                        x = Qt.binding(function() {
-                            return morphBg.targetX;
-                        });
-                        skipAnim = false;
-                    }
-                }
-
-                z: 1
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (trayWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (trayWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-                x: targetX
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-                Component.onCompleted: {
-                    width = AppletManager.prevCardWidth > 0 ? AppletManager.prevCardWidth : trayCard.width;
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : trayCard.height;
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen;
-                    if (AppletManager.prevAnchorX > 0 && sameScreen)
-                        x = AppletManager.prevAnchorX - width / 2;
-                    else
-                        x = parent.width > 0 ? targetX : (AppletManager.anchorX - width / 2);
-                    rebindWhenReady();
-                }
-
-                Connections {
-                    function onWidthChanged() {
-                        morphBg.rebindWhenReady();
-                    }
-
-                    target: morphBg.parent
-                }
+        contentComponent: Component {
+            Item {
+                id: trayCardContainer
+                width: trayCard.width
+                height: trayCard.height
 
                 // ── Tarjeta principal (hijo de morphBg, clippeada por él) ──────
                 Rectangle {
@@ -353,14 +259,14 @@ Scope {
 
                         onHoveredItemChanged: {
                             if (hoveredItem !== null) {
-                                if (globalTooltip.opacity > 0) {
-                                    globalTooltip.showRequested = true
+                                if (trayWindow.tooltipActive) {
+                                    // already active, keep it active
                                 } else {
                                     tooltipDelayTimer.restart()
                                 }
                             } else {
                                 tooltipDelayTimer.stop()
-                                globalTooltip.showRequested = false
+                                trayWindow.tooltipActive = false
                             }
                         }
 
@@ -580,11 +486,23 @@ Scope {
                                     radius: 5
                                     color: mHov.hovered && modelData.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
 
-                                    // cursorShape centralizado aquí — el click lo maneja el MouseArea global
                                     HoverHandler {
                                         id: mHov
 
                                         cursorShape: modelData.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        enabled: modelData.enabled
+                                        onClicked: {
+                                            if (modelData.hasChildren) {
+                                                trayWindow.pushSubmenu(modelData);
+                                            } else {
+                                                modelData.triggered();
+                                                trayWindow.closeMenu();
+                                            }
+                                        }
                                     }
 
                                     RowLayout {
@@ -667,100 +585,13 @@ Scope {
 
                 }
 
-                Behavior on x {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-                Behavior on width {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-                Behavior on height {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-            }
-
             Timer {
                 id: tooltipDelayTimer
                 interval: 600
                 repeat: false
-                onTriggered: globalTooltip.showRequested = true
+                onTriggered: trayWindow.tooltipActive = true
             }
-
-            Item {
-                id: globalTooltip
-                property bool showRequested: false
-
-                visible: opacity > 0.01
-                opacity: (trayWindow.menuItem === null && showRequested && iconsGrid.hoveredItem !== null) ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                z: 100
-
-                // Position it above the hovered item
-                x: {
-                    if (!iconsGrid.hoveredItem) return 0
-                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
-                    return p.x + (iconsGrid.hoveredItem.width - width) / 2
-                }
-                y: {
-                    if (!iconsGrid.hoveredItem) return 0
-                    const p = iconsGrid.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
-                    return p.y - height - 8
-                }
-
-                width: tipText.implicitWidth + 24
-                height: tipText.implicitHeight + 12
-
-                // Opaque surface backdrop — el tooltip comparte capa con el applet
-                // (mismo layer Overlay). Dentro del rect del applet no hay wallpaper
-                // detrás para que Hyprland haga blur, así que se vería "transparente"
-                // sobre el contenido del applet. Alpha 1 lo hace consistente con la
-                // parte que sobresale (que sí recibe blur del wallpaper).
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 8
-                    color: Qt.hsva(Theme.surface.hsvHue,
-                                   Theme.surface.hsvSaturation,
-                                   Theme.surface.hsvValue + 0.1,
-                                   1.0)
-                    border.width: 1
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                }
-
-                Text {
-                    id: tipText
-                    anchors.centerIn: parent
-                    text: {
-                        if (!iconsGrid.hoveredItem) return ""
-                        var item = iconsGrid.hoveredItem.modelData
-                        return item.tooltipTitle !== "" ? item.tooltipTitle : item.title
-                    }
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: 13 }
-                }
-            }
-
         }
-
     }
-
+}
 }
