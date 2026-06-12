@@ -32,6 +32,7 @@ Scope {
 
     onHoveredItemChanged: {
         if (hoveredItem !== null) {
+            tooltipHideTimer.stop()
             if (tooltipActive) {
                 // already active, keep it active
             } else {
