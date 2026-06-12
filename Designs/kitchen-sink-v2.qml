@@ -795,7 +795,7 @@ ShellRoot {
                                                 width: 8; height: 18; radius: 4
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 x: sliderTrack.vol * sliderTrack.width - 4
-                                                color: Theme.text
+                                                color: Theme.color2
                                                 scale: thumbDrag.active ? 1.3 : (hThumb.hovered ? 1.15 : 1.0)
                                                 Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
@@ -909,7 +909,7 @@ ShellRoot {
                                         Text {
                                             anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
                                             verticalAlignment: Text.AlignVCenter
-                                            text: I18n.t("designs.typography.sample_code", "qs ipc call shell reload")
+                                            text: I18n.t("designs.typography.sample_code", "qs-reload")
                                             color: Theme.accent
                                             font { pixelSize: 11; family: "Monospace" }
                                         }

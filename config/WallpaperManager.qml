@@ -207,7 +207,7 @@ Item {
                 width: 6; height: 20; radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 x: track.frac * track.width - 3
-                color: Theme.text
+                color: Theme.color2
                 scale: kDrag.active ? 1.25 : 1
                 Behavior on scale { NumberAnimation { duration: 100 } }
 
