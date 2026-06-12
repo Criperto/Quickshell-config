@@ -70,148 +70,19 @@ Scope {
         onTriggered: AppletManager.close()
     }
 
-    LazyLoader {
-        active: AppletManager.current === "battery" || AppletManager.previous === "battery"
+    AppletPopup {
+        id: popup
+        appletName: "battery"
 
+        contentComponent: Component {
+            Item {
+                id: batteryCardContainer
+                width: batteryCard.width
+                height: batteryCard.height
 
-        PanelWindow {
-            id: batteryWindow
+                Rectangle {
+                    id: batteryCard
 
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-
-            WlrLayershell.namespace:     "battery_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color:          "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
-            }
-
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "battery"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "battery") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
-
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // ── FONDO MORFABLE ────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (batteryWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (batteryWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = batteryCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(batteryWindow.effectiveAnchorX, w, screenW, batteryWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width  = Qt.binding(function() { return batteryCard.width  })
-                        height = Qt.binding(function() { return batteryCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX   })
-                    } else {
-                        width  = Qt.binding(function() { return batteryCard.width  })
-                        height = Qt.binding(function() { return batteryCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX   })
-                        skipAnim = false
-                    }
-                }
-
-                Component.onCompleted: {
-                    width  = AppletManager.prevCardWidth  > 0 ? AppletManager.prevCardWidth  : batteryCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : batteryCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, batteryWindow._sideMargin)
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8)
-                    }
-                    rebindWhenReady()
-                }
-
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
-
-            // ── Tarjeta principal (hijo de morphBg, clippeada por él) ──────
-            Rectangle {
-                id: batteryCard
 
 
                 width:  200
@@ -625,8 +496,9 @@ Scope {
                 }
             }
 
-            } // morphBg
-
-        }
+            }
     }
 }
+}
+
+

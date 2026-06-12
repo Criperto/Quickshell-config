@@ -25,7 +25,7 @@ ShellRoot {
     // (necesita render context — un hijo directo de ShellRoot no pinta Canvas).
 
     // ── IPC: reload manual sin tocar archivos ──────────────────────────
-    // Uso: qs ipc call shell reload  |  qs ipc call shell hardReload
+    // Uso: qs-reload  |  qs-reload --hard
     IpcHandler {
         function reload() {
             Quickshell.reload(false);

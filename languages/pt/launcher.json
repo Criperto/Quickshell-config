@@ -7,5 +7,9 @@
     "unpin":           "Desafixar do dock",
     "actions_header":  "Ações",
     "force_close":     "Forçar fechamento"
+  },
+  "file_explorer": {
+    "open_folder": " Abrir Pasta",
+    "navigation_hint": "Enter: abrir  ·  ..: voltar"
   }
 }

@@ -17,179 +17,53 @@ import ".."
 Scope {
     id: root
 
-    LazyLoader {
-        active: AppletManager.current === "recording" || AppletManager.previous === "recording"
+    // ── LÓGICA DE FONDO Y PROPIEDADES (Siempre vivas) ──────────────────────
+    readonly property var recWindow: root
 
-        PanelWindow {
-            id: recWindow
+    readonly property bool   recording:        RecordingState.recording
+    readonly property bool   paused:           RecordingState.paused
+    readonly property string elapsedFormatted: RecordingState.elapsedFormatted
 
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
+    // ── Toggles locales ──────────────────────────────────────────────────────
+    property bool noAudio:     RecordingState.recording ? RecordingState.noAudio     : RecordingConfig.noAudio
+    property bool useMic:      RecordingState.recording ? RecordingState.useMic      : RecordingConfig.useMic
+    property bool highQuality: RecordingState.recording ? RecordingState.highQuality : RecordingConfig.highQuality
 
-            WlrLayershell.namespace:     "recording_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    // ── Render settled ───────────────────────────────────────────────────────
+    property bool settled: false
+    Timer {
+        id: settledTimer
+        interval: 180
+        repeat:   false
+        running:  true
+        onTriggered: root.settled = true
+    }
 
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color:          "transparent"
+    AppletPopup {
+        id: popup
+        appletName: "recording"
 
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
-            }
+        contentComponent: Component {
+            Item {
+                id: recCardContainer
+                width: recCard.width
+                height: recCard.height
 
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "recording"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
+                Rectangle {
+                    id: recCard
+                    width:  280
+                    height: cardCol.implicitHeight + 24
+                    radius: 16
+                    color:  "transparent"
 
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "recording") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
-
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // ── Estado: leído del singleton RecordingState ─────────────────────
-            readonly property bool   recording:        RecordingState.recording
-            readonly property bool   paused:           RecordingState.paused
-            readonly property string elapsedFormatted: RecordingState.elapsedFormatted
-
-            // ── Toggles locales (la UI los muta antes de iniciar; durante la
-            // grabación los singletons mandan; al iniciar se pasan a start()) ──
-            property bool noAudio:     RecordingState.recording ? RecordingState.noAudio     : RecordingConfig.noAudio
-            property bool useMic:      RecordingState.recording ? RecordingState.useMic      : RecordingConfig.useMic
-            property bool highQuality: RecordingState.recording ? RecordingState.highQuality : RecordingConfig.highQuality
-
-            // ── Render settled: evita animar el recBtn en el primer detect ────
-            property bool settled: false
-            Timer {
-                interval: 180
-                repeat:   false
-                running:  true
-                onTriggered: recWindow.settled = true
-            }
-
-            // ── FONDO MORFABLE ────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (recWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (recWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = recCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(recWindow.effectiveAnchorX, w, screenW, recWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width  = Qt.binding(function() { return recCard.width  })
-                        height = Qt.binding(function() { return recCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX })
-                    } else {
-                        width  = Qt.binding(function() { return recCard.width  })
-                        height = Qt.binding(function() { return recCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX })
-                        skipAnim = false
+                    Component.onCompleted: {
+                        AppletManager.cardWidth  = width
+                        AppletManager.cardHeight = height
                     }
-                }
+                    onWidthChanged:  AppletManager.cardWidth  = width
+                    onHeightChanged: AppletManager.cardHeight = height
 
-                Component.onCompleted: {
-                    width  = AppletManager.prevCardWidth  > 0 ? AppletManager.prevCardWidth  : recCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : recCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, recWindow._sideMargin)
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8)
-                    }
-                    rebindWhenReady()
-                }
-
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
-
-            // ── Tarjeta principal (hijo de morphBg, clippeada por él) ──────
-            Rectangle {
-                id: recCard
-
-
-                width:  280
-                height: cardCol.implicitHeight + 24
-                radius: 16
-                color:  "transparent"
-
-
-                Component.onCompleted: {
-                    AppletManager.cardWidth  = width
-                    AppletManager.cardHeight = height
-                }
+                    MouseArea { anchors.fill: parent; onClicked: {} }
 
                 Column {
                     id: cardCol
@@ -536,9 +410,7 @@ Scope {
                     }
                 }
             }
-
-            } // morphBg
-
         }
     }
+}
 }

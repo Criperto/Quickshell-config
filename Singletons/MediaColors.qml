@@ -5,6 +5,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 pragma Singleton
 import QtQuick
+import quickshell 1.0
 
 QtObject {
     id: root

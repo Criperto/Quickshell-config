@@ -7,5 +7,9 @@
     "unpin":           "",
     "actions_header":  "",
     "force_close":     ""
+  },
+  "file_explorer": {
+    "open_folder": "",
+    "navigation_hint": ""
   }
 }
