@@ -928,7 +928,7 @@ Item {
                             x:      tdpSliderTrack.prog * tdpSliderTrack.width - 3
                             color:  tdpSliderRow.kbFocused
                                 ? (powerMenu.tdpSliderActive ? Theme.color2 : Theme.accent)
-                                : Theme.foreground
+                                : Theme.color2
                             scale:  powerMenu.tdpSliderActive ? 1.25 : 1
                             Behavior on x     { NumberAnimation { duration: 80 } }
                             Behavior on scale { NumberAnimation { duration: 100 } }
