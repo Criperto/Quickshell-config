@@ -41,177 +41,42 @@ Scope {
         onTriggered: AppletManager.close()
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        active: AppletManager.current === "bluetooth" || AppletManager.previous === "bluetooth"
+    AppletPopup {
+        id: popup
+        appletName: "bluetooth"
 
-        PanelWindow {
-            id: btWindow
+        contentComponent: Component {
+            Item {
+                id: btCardContainer
+                width: btCard.width
+                height: btCard.height
 
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
+                property bool loading:     false
+                property bool firstLoad:   false
+                property bool isReady:     false
 
-            WlrLayershell.namespace:     "bluetooth_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color: "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
-            }
-
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "bluetooth"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "bluetooth") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
-
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            property bool loading:     false
-            property bool firstLoad:   false
-            property bool isReady:     false
-
-            Timer {
-                id: readyTimer
-                interval: 50
-                onTriggered: {
-                    btWindow.isReady = true
-                    if (AppletManager.prevCardWidth > 0) {
-                        morphBg.height = Qt.binding(function() { return btCard.height })
-                    } else {
-                        morphBg.skipAnim = false
-                    }
-                }
-            }
-
-            Component.onCompleted: readyTimer.start()
-
-            // ── FONDO MORFABLE ───────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (btWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (btWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                opacity: (AppletManager.prevCardWidth === 0 && !btWindow.isReady) ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = btCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(btWindow.effectiveAnchorX, w, screenW, btWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width = Qt.binding(function() { return btCard.width })
-                        if (AppletManager.prevCardWidth === 0)
-                            height = Qt.binding(function() { return btCard.height })
-                        x = Qt.binding(function() { return morphBg.targetX })
-                    } else {
-                        width = Qt.binding(function() { return btCard.width })
-                        if (AppletManager.prevCardWidth === 0)
-                            height = Qt.binding(function() { return btCard.height })
-                        x = Qt.binding(function() { return morphBg.targetX })
-                        if (btWindow.isReady) skipAnim = false
+                Timer {
+                    id: readyTimer
+                    interval: 50
+                    onTriggered: {
+                        btCardContainer.isReady = true
                     }
                 }
 
-                Component.onCompleted: {
-                    width  = AppletManager.prevCardWidth  > 0 ? AppletManager.prevCardWidth  : btCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : btCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, btWindow._sideMargin)
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8)
-                    }
-                    rebindWhenReady()
-                }
+                Component.onCompleted: readyTimer.start()
 
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
+                // ── Tarjeta ───────────────────────────────────────────────────
+                Rectangle {
+                    id: btCard
 
-            // ── Tarjeta ───────────────────────────────────────────────────
-            Rectangle {
-                id: btCard
 
-                opacity: (AppletManager.prevCardWidth === 0 && !btWindow.isReady) ? 0.0 : 1.0
+                opacity: (AppletManager.prevCardWidth === 0 && !btCardContainer.isReady) ? 0.0 : 1.0
                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
                 width:  280
                 height: contentCol.implicitHeight + 24
-                Behavior on height { enabled: btWindow.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: btCardContainer.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+
 
                 radius: 16
                 color:  "transparent"
@@ -466,7 +331,7 @@ Scope {
                         }
 
                         Text {
-                            visible:             !btWindow.loading && deviceRepeater.count === 0
+                            visible:             !btCardContainer.loading && deviceRepeater.count === 0
                             Layout.fillWidth:    true
                             text:                I18n.t("applets.bluetooth.no_saved_devices")
                             color:               Theme.muted
@@ -556,8 +421,8 @@ Scope {
                 }
             }
 
-            } // morphBg
-
+            }
         }
     }
 }
+

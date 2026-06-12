@@ -1,1 +1,0 @@
-../Singletons/I18n.qml

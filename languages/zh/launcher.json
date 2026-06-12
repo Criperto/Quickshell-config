@@ -7,5 +7,9 @@
     "unpin":           "从 Dock 取消固定",
     "actions_header":  "操作",
     "force_close":     "强制关闭"
+  },
+  "file_explorer": {
+    "open_folder": " 打开文件夹",
+    "navigation_hint": "Enter: 打开  ·  ..: 返回"
   }
 }

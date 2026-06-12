@@ -7,5 +7,9 @@
     "unpin":           "Vom Dock lösen",
     "actions_header":  "Aktionen",
     "force_close":     "Schließen erzwingen"
+  },
+  "file_explorer": {
+    "open_folder": " Ordner öffnen",
+    "navigation_hint": "Enter: öffnen  ·  ..: zurück"
   }
 }

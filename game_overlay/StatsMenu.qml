@@ -1,7 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell.Io
-import ".."
+import quickshell 1.0
 
 Item {
     id: statsMenu

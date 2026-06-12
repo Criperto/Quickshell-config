@@ -52,209 +52,36 @@ Scope {
         return -1
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // LAZY LOADER
-    //
-    // active: true cuando el popup está abierto (current) O cerrándose (previous).
-    // Mantener active durante el previous evita que el componente se destruya
-    // antes de que termine la animación de fade/morph de salida.
-    // ─────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        active: AppletManager.current === "notifications" || AppletManager.previous === "notifications"
+    // ── Timer para arrastre y markAllRead ──────────────────
+    Timer {
+        id: _postDragGuard
+        interval: 700
+        running: false
+        repeat: false
+    }
 
-        // ─────────────────────────────────────────────────────────────────────
-        // VENTANA FULLSCREEN TRANSPARENTE
-        //
-        // Cubre toda la pantalla para capturar clics fuera del card y cerrar.
-        // WlrLayer.Overlay: encima de ventanas normales, debajo del OSD.
-        // WlrKeyboardFocus.None: no roba el foco del teclado.
-        // exclusiveZone: 0 → no reserva espacio en el área del panel.
-        // ─────────────────────────────────────────────────────────────────────
-        PanelWindow {
-            id: notifPopupWindow
-
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-
-            WlrLayershell.namespace:     "notif_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color:          "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
+    Connections {
+        target: root
+        function onDraggingNidChanged() {
+            if (root.draggingNid === -1) {
+                _postDragGuard.restart()
             }
+        }
+    }
 
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "notifications"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
+    AppletPopup {
+        id: popup
+        appletName: "notifications"
+        blockDismiss: root.draggingNid !== -1 || _postDragGuard.running
 
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "notifications") _proximityGuard.restart()
-                }
-            }
+        contentComponent: Component {
+            Item {
+                id: notifCardContainer
+                width: notifCard.width
+                height: notifCard.height
 
-            // ── Safety timer: evita cierre inmediato tras arrastrar ──────────────────
-            Timer {
-                id: _postDragGuard
-                interval: 700
-                running: false
-                repeat: false
-                onTriggered: {
-                    // Al terminar, verificar proximidad con la posición actual del mouse
-                    notifProxMouseArea._checkProx(notifProxMouseArea.mouseX, notifProxMouseArea.mouseY)
-                }
-            }
+                Component.onCompleted: NotificationStore.markAllRead()
 
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                id: notifProxMouseArea
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (root.draggingNid !== -1) return
-                    if (_proximityGuard.running) return
-                    if (_postDragGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
-
-                Connections {
-                    target: root
-                    function onDraggingNidChanged() {
-                        if (root.draggingNid === -1) {
-                            _postDragGuard.restart()
-                        }
-                    }
-                }
-
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // Al aparecer el popup marcamos todas las notificaciones como leídas,
-            // reseteando el badge del ícono en MainPanel.
-            // (MainPanel también llama markAllRead() al hacer toggle, pero este
-            // cubre la reapertura sin destrucción del LazyLoader.)
-            Component.onCompleted: NotificationStore.markAllRead()
-
-            // ─────────────────────────────────────────────────────────────────
-            // FONDO MORFABLE (morphBg)
-            //
-            // Rectangle separado que anima desde las dimensiones del popup ANTERIOR
-            // hasta las del popup ACTUAL, creando el efecto "morph" entre popups
-            // (ej: volumen → notificaciones).
-            //
-            // Patrón de animación:
-            //   1. Component.onCompleted: skipAnim=true → snap a prevCardWidth/Height
-            //      (dimensiones del popup anterior guardadas en AppletManager).
-            //   2. skipAnim=false → bindear a notifCard.width/height.
-            //      El Behavior anima desde las dimensiones anteriores a las actuales.
-            //   Si no hubo popup anterior (prevCardWidth==0) → snap directo al tamaño final.
-            // ─────────────────────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (notifPopupWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (notifPopupWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = notifCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(notifPopupWindow.effectiveAnchorX, w, screenW, notifPopupWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width  = Qt.binding(function() { return notifCard.width  })
-                        height = Qt.binding(function() { return notifCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX  })
-                    } else {
-                        width  = Qt.binding(function() { return notifCard.width  })
-                        height = Qt.binding(function() { return notifCard.height })
-                        x      = Qt.binding(function() { return morphBg.targetX  })
-                        skipAnim = false
-                    }
-                }
-
-                Component.onCompleted: {
-                    // Notif card width=320 ≠ otros applets (280). Si bindeamos width
-                    // a prev (280), crece a notifCard.width (320) desde el right edge
-                    // mientras x se mueve → asimétrico, "crece a la derecha".
-                    // Solución: snap width directo a notifCard.width, solo x anima.
-                    width  = notifCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : notifCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        // Warm: x bajo icono prev pero usando width FINAL (notifCard.width)
-                        var rawX = AppletManager.prevAnchorX - notifCard.width/2
-                        x = parent.width > 0 ? notifPopupWindow.clampX(rawX, notifCard.width) : rawX
-                    } else {
-                        x = parent.width > 0 ? targetX : (AppletManager.anchorX - notifCard.width/2)
-                    }
-                    rebindWhenReady()
-                }
-
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
-
-                // ─────────────────────────────────────────────────────────────────
-                // TARJETA PRINCIPAL (notifCard)
-                // ─────────────────────────────────────────────────────────────────
                 Rectangle {
                     id: notifCard
 
@@ -950,8 +777,6 @@ Scope {
                     // ── fin Rectangle notifCard ─────────────────────────────────────────────
                 }
             }
-            // ── fin PanelWindow ─────────────────────────────────────────────────────────
         }
-        // ── fin LazyLoader ───────────────────────────────────────────────────────────────
     }
 }

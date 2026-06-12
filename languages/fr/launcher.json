@@ -7,5 +7,9 @@
     "unpin":           "Désépingler du dock",
     "actions_header":  "Actions",
     "force_close":     "Forcer la fermeture"
+  },
+  "file_explorer": {
+    "open_folder": " Ouvrir le dossier",
+    "navigation_hint": "Entrée: ouvrir  ·  ..: retour"
   }
 }

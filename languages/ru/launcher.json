@@ -7,5 +7,9 @@
     "unpin":           "Открепить от дока",
     "actions_header":  "Действия",
     "force_close":     "Принудительно закрыть"
+  },
+  "file_explorer": {
+    "open_folder": " Открыть папку",
+    "navigation_hint": "Enter: открыть  ·  ..: назад"
   }
 }

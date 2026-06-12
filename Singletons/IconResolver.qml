@@ -141,7 +141,7 @@ Singleton {
         }
 
         if (!root.ready) {
-            return srcs
+            return []
         }
 
         var filtered = []

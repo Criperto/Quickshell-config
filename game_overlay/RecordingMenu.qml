@@ -2,7 +2,7 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import ".."
+import quickshell 1.0
 
 Item {
     id: recordMenu

@@ -4,6 +4,7 @@
 // squareSide: "" | "left" | "right"  — aplana las esquinas del lado de pantalla.
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

@@ -20,7 +20,7 @@ Scope {
         command: ["/bin/sh", "-c", "echo"]
         running: false
         onRunningChanged: {
-            if (!running) Qt.callLater(() => { if (loader.item) loader.item.refreshList() })
+            if (!running) Qt.callLater(() => { root.refreshList() })
         }
     }
 
@@ -37,328 +37,193 @@ Scope {
         onTriggered: AppletManager.close()
     }
 
-    LazyLoader {
-        id: loader
-        active: AppletManager.current === "wifi" || AppletManager.previous === "wifi"
+    readonly property var wifiWindow: root
 
-        PanelWindow {
-            id: wifiWindow
+    // ── Estado local ──────────────────────────────────────────────────
+    property bool   listing:          false
+    property bool   firstLoad:        true
+    property bool   isReady:          false
+    property bool   rescanning:       false
 
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
+    function refreshList() { listProc.running = true }
 
-            WlrLayershell.namespace:     "wifi_applet"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+    Timer {
+        id: readyTimer
+        interval: 50
+        onTriggered: {
+            root.isReady = true
+        }
+    }
 
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone:  0
-            color: "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
+    Connections {
+        target: root
+        function onFirstLoadChanged() {
+            if (!root.firstLoad) {
+                readyTimer.start()
             }
+        }
+    }
 
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "wifi"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
+    property bool   scanning:         listing || rescanning
+    property var    listBuffer:       []
+    property var    savedConnections: ({})
 
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
+    ListModel { id: wifiModel }
+
+    // ── Proceso: listar WiFi ─────────────────────────────────────────
+    Process {
+        id: listProc
+        command: ["/bin/sh", "-c",
+            "LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.trim() !== "")
+                    root.listBuffer.push(line)
             }
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "wifi") _proximityGuard.restart()
+        }
+        onRunningChanged: {
+            if (running) {
+                root.listBuffer = []
+                wifiModel.clear()
+                root.listing = true
+            } else {
+                root.parseList()
+                root.listing = false
+                if (root.firstLoad) root.firstLoad = false
+            }
+        }
+    }
+
+    // ── Proceso: rescan de hardware ───────────────────────────────────
+    Process {
+        id: rescanProc
+        command: ["/bin/sh", "-c", "LC_ALL=C nmcli dev wifi rescan 2>/dev/null"]
+        running: false
+        onRunningChanged: {
+            if (running)
+                root.rescanning = true
+            else
+                rescanDelayTimer.restart()
+        }
+    }
+
+    Timer {
+        id: rescanDelayTimer
+        interval: 2000
+        repeat:   false
+        onTriggered: {
+            root.rescanning = false
+            listProc.running = true
+        }
+    }
+
+    // ── Proceso: perfiles guardados ─────────────────────────────────
+    Process {
+        id: savedProc
+        command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -f NAME connection show 2>/dev/null"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var n = line.trim()
+                if (n !== "") {
+                    var o = root.savedConnections
+                    o[n] = true
+                    root.savedConnections = o
                 }
             }
+        }
+        onRunningChanged: {
+            if (!running) listProc.running = true
+        }
+    }
 
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+    Component.onCompleted: {
+        savedProc.running = true
+        rescanProc.running = true
+    }
 
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
+    // ── Funciones utilitarias ─────────────────────────────────────────
 
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
+    function parseList() {
+        var seen = {}
+        for (var i = 0; i < listBuffer.length; i++) {
+            var line  = listBuffer[i]
+            var parts = line.split(":")
+            if (parts.length < 4) continue
+            var inUse    = (parts[0] === "*")
+            var security = parts[parts.length - 1].trim()
+            var signal   = parseInt(parts[parts.length - 2])
+            var ssid     = parts.slice(1, parts.length - 2).join(":")
+            if (ssid === "" || isNaN(signal)) continue
+            if (seen[ssid]) continue
+            seen[ssid] = true
+            wifiModel.append({ ssid: ssid, signal: signal, security: security, inUse: inUse })
+        }
+    }
 
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
+    function isOpen(security) {
+        var s = security.toLowerCase()
+        return s === "--" || s === "" || s === "none"
+    }
 
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
+    function isSaved(ssid) {
+        return savedConnections[ssid] === true
+    }
 
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
-                }
+    function wifiHeaderIcon() {
+        if (!WifiState.isConnected)      return Theme.iconsPath + "wifi-off.svg"
+        if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
+        if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
+        return Theme.iconsPath + "wifi-3.svg"
+    }
 
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
+    function tryConnectOrDelegate(ssid, security) {
+        if (root.isOpen(security) || root.isSaved(ssid)) {
+            directConnectProc.environment = { WSSID: String(ssid) }
+            directConnectProc.command = ["/bin/sh", "-c",
+                'if LC_ALL=C nmcli -t -f NAME connection show | grep -Fxq "$WSSID"; then ' +
+                '  LC_ALL=C nmcli connection up "$WSSID" 2>&1; ' +
+                'else LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1; fi']
+            directConnectProc.running = true
+        } else {
+            openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call",
+                "configApp", "selectWifi", ssid, "true"]
+            openConfigWifiProc.running = true
+            wifiMgrCloseTimer.start()
+        }
+    }
 
-            // ── Estado local ──────────────────────────────────────────────────
-            property bool   listing:          false
-            property bool   firstLoad:        true
-            property bool   isReady:          false
-            property bool   rescanning:       false
+    AppletPopup {
+        id: popup
+        appletName: "wifi"
 
-            function refreshList() { listProc.running = true }
+        contentComponent: Component {
+            Item {
+                id: wifiCardContainer
+                width: wifiCard.width
+                height: wifiCard.height
 
-            Timer {
-                id: readyTimer
-                interval: 50
-                onTriggered: {
-                    wifiWindow.isReady = true
-                    if (AppletManager.prevCardWidth > 0) {
-                        morphBg.height = Qt.binding(function() { return wifiCard.height })
-                    } else {
-                        morphBg.skipAnim = false
+                ClippingRectangle {
+                    id: wifiCard
+
+                    opacity: (AppletManager.prevCardWidth === 0 && !root.isReady) ? 0.0 : 1.0
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                    width:  280
+                    height: contentCol.implicitHeight + 24
+                    Behavior on height { enabled: root.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    radius: 16
+                    color:  "transparent"
+
+                    Component.onCompleted: {
+                        AppletManager.cardWidth  = width
+                        AppletManager.cardHeight = height
                     }
-                }
-            }
+                    onWidthChanged:  AppletManager.cardWidth  = width
+                    onHeightChanged: AppletManager.cardHeight = height
 
-            Connections {
-                target: wifiWindow
-                function onFirstLoadChanged() {
-                    if (!wifiWindow.firstLoad) {
-                        readyTimer.start()
-                    }
-                }
-            }
-
-            property bool   scanning:         listing || rescanning
-            property var    listBuffer:       []
-            property var    savedConnections: ({})
-
-            ListModel { id: wifiModel }
-
-            // ── Proceso: listar WiFi ─────────────────────────────────────────
-            Process {
-                id: listProc
-                command: ["/bin/sh", "-c",
-                    "LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null"]
-                running: false
-                stdout: SplitParser {
-                    onRead: line => {
-                        if (line.trim() !== "")
-                            wifiWindow.listBuffer.push(line)
-                    }
-                }
-                onRunningChanged: {
-                    if (running) {
-                        wifiWindow.listBuffer = []
-                        wifiModel.clear()
-                        wifiWindow.listing = true
-                    } else {
-                        wifiWindow.parseList()
-                        wifiWindow.listing = false
-                        if (wifiWindow.firstLoad) wifiWindow.firstLoad = false
-                    }
-                }
-            }
-
-            // ── Proceso: rescan de hardware ───────────────────────────────────
-            Process {
-                id: rescanProc
-                command: ["/bin/sh", "-c", "LC_ALL=C nmcli dev wifi rescan 2>/dev/null"]
-                running: false
-                onRunningChanged: {
-                    if (running)
-                        wifiWindow.rescanning = true
-                    else
-                        rescanDelayTimer.restart()
-                }
-            }
-
-            Timer {
-                id: rescanDelayTimer
-                interval: 2000
-                repeat:   false
-                onTriggered: {
-                    wifiWindow.rescanning = false
-                    listProc.running = true
-                }
-            }
-
-            // ── Proceso: perfiles guardados ─────────────────────────────────
-            Process {
-                id: savedProc
-                command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -f NAME connection show 2>/dev/null"]
-                running: false
-                stdout: SplitParser {
-                    onRead: line => {
-                        var n = line.trim()
-                        if (n !== "") {
-                            var o = wifiWindow.savedConnections
-                            o[n] = true
-                            wifiWindow.savedConnections = o
-                        }
-                    }
-                }
-                onRunningChanged: {
-                    if (!running) listProc.running = true
-                }
-            }
-
-            Component.onCompleted: {
-                savedProc.running = true
-                rescanProc.running = true
-            }
-
-            // ── Funciones utilitarias ─────────────────────────────────────────
-
-            function parseList() {
-                var seen = {}
-                for (var i = 0; i < listBuffer.length; i++) {
-                    var line  = listBuffer[i]
-                    var parts = line.split(":")
-                    if (parts.length < 4) continue
-                    var inUse    = (parts[0] === "*")
-                    var security = parts[parts.length - 1].trim()
-                    var signal   = parseInt(parts[parts.length - 2])
-                    var ssid     = parts.slice(1, parts.length - 2).join(":")
-                    if (ssid === "" || isNaN(signal)) continue
-                    if (seen[ssid]) continue
-                    seen[ssid] = true
-                    wifiModel.append({ ssid: ssid, signal: signal, security: security, inUse: inUse })
-                }
-            }
-
-            function isOpen(security) {
-                var s = security.toLowerCase()
-                return s === "--" || s === "" || s === "none"
-            }
-
-            function isSaved(ssid) {
-                return savedConnections[ssid] === true
-            }
-
-            function wifiHeaderIcon() {
-                if (!WifiState.isConnected)      return Theme.iconsPath + "wifi-off.svg"
-                if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
-                if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
-                return Theme.iconsPath + "wifi-3.svg"
-            }
-
-            function tryConnectOrDelegate(ssid, security) {
-                if (wifiWindow.isOpen(security) || wifiWindow.isSaved(ssid)) {
-                    directConnectProc.environment = { WSSID: String(ssid) }
-                    directConnectProc.command = ["/bin/sh", "-c",
-                        'if LC_ALL=C nmcli -t -f NAME connection show | grep -Fxq "$WSSID"; then ' +
-                        '  LC_ALL=C nmcli connection up "$WSSID" 2>&1; ' +
-                        'else LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1; fi']
-                    directConnectProc.running = true
-                } else {
-                    openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call",
-                        "configApp", "selectWifi", ssid, "true"]
-                    openConfigWifiProc.running = true
-                    wifiMgrCloseTimer.start()
-                }
-            }
-
-            // ─────────────────────────────────────────────────────────────────
-            // FONDO MORFABLE
-            // ─────────────────────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (wifiWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (wifiWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                opacity: (AppletManager.prevCardWidth === 0 && !wifiWindow.isReady) ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                property bool skipAnim: true
-                property bool _rebound: false
-
-                readonly property real targetX: {
-                    var w = wifiCard.width
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(wifiWindow.effectiveAnchorX, w, screenW, wifiWindow._sideMargin)
-                }
-                x: targetX
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0) return
-                    _rebound = true
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        skipAnim = false
-                        width = Qt.binding(function() { return wifiCard.width })
-                        if (AppletManager.prevCardWidth === 0)
-                            height = Qt.binding(function() { return wifiCard.height })
-                        x = Qt.binding(function() { return morphBg.targetX })
-                    } else {
-                        width = Qt.binding(function() { return wifiCard.width })
-                        if (AppletManager.prevCardWidth === 0)
-                            height = Qt.binding(function() { return wifiCard.height })
-                        x = Qt.binding(function() { return morphBg.targetX })
-                        if (wifiWindow.isReady) skipAnim = false
-                    }
-                }
-
-                Component.onCompleted: {
-                    width  = AppletManager.prevCardWidth  > 0 ? AppletManager.prevCardWidth  : wifiCard.width
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : wifiCard.height
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, wifiWindow._sideMargin)
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8)
-                    }
-                    rebindWhenReady()
-                }
-
-                Connections {
-                    target: morphBg.parent
-                    function onWidthChanged() { morphBg.rebindWhenReady() }
-                }
-
-            // ── Tarjeta principal ──────────────────────────────────────────
-            Rectangle {
-                id: wifiCard
-
-                opacity: (AppletManager.prevCardWidth === 0 && !wifiWindow.isReady) ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                width:  280
-                height: contentCol.implicitHeight + 24
-                Behavior on height { enabled: wifiWindow.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-                radius: 16
-                color:  "transparent"
-
-                Component.onCompleted: {
-                    AppletManager.cardWidth  = width
-                    AppletManager.cardHeight = height
-                }
-                onWidthChanged:  AppletManager.cardWidth  = width
-                onHeightChanged: AppletManager.cardHeight = height
-
-                MouseArea { anchors.fill: parent; onClicked: {} }
+                    MouseArea { anchors.fill: parent; onClicked: {} }
 
                 ColumnLayout {
                     id: contentCol
@@ -789,13 +654,9 @@ Scope {
                             }
                         }
                     }
-
-                    Item { implicitHeight: 2 }
-                }
-            }
-
-            } // morphBg
-
-        }
-    }
-}
+                } // contentCol
+            } // wifiCard
+        } // wifiCardContainer
+    } // contentComponent
+} // AppletPopup
+} // Scope

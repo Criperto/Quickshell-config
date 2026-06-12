@@ -38,7 +38,7 @@
     "sample_heading": "En-tête de catégorie de section",
     "sample_body":    "Texte de corps d'interface standard pour les descriptions utilisateur.",
     "sample_caption": "Texte d'aide avec contraste atténué.",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

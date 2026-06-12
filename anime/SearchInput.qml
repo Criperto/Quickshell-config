@@ -5,6 +5,7 @@
 // Tab acepta la primera sugerencia; click en chip reemplaza la última palabra.
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

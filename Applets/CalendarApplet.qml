@@ -10,286 +10,172 @@ import ".."
 Scope {
     id: root
 
-    LazyLoader {
-        active: AppletManager.current === "calendar" || AppletManager.previous === "calendar"
+    AppletPopup {
+        id: popup
+        appletName: "calendar"
 
-        PanelWindow {
-            id: calendarWindow
+        contentComponent: Component {
+            Item {
+                id: calendarCardContainer
+                width: calendarContent.width
+                height: calendarContent.height
 
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
+                property var  today:        new Date()
+                property int  displayYear:  today.getFullYear()
+                property int  displayMonth: today.getMonth()
 
-            WlrLayershell.namespace: "calendar_applet"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                property int pendingMonth: 0
+                property int pendingYear:  0
+                property int slideDir:     1
 
-            anchors.top:    true
-            anchors.bottom: true
-            anchors.left:   true
-            anchors.right:  true
-            exclusiveZone: 0
-
-            color: "transparent"
-
-            readonly property real _sideMargin: 8
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin,
-                       Math.min(width - w - _sideMargin, rawX))
-            }
-
-            readonly property real effectiveAnchorX:
-                AppletManager.current === "calendar"
-                    ? AppletManager.anchorX
-                    : AppletManager.prevAnchorX
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "calendar") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
+                property string clockHHMM: Qt.formatTime(today, "HH:mm")
+                property string clockSS:   Qt.formatTime(today, "ss")
+                property string todayFullLabel: {
+                    var days   = I18n.tArr("common.calendar.days_long")
+                    var months = I18n.tArr("common.calendar.months_long")
+                    var of     = I18n.t("common.calendar.of", "de")
+                    var dayStr   = days[today.getDay()]     || today.toLocaleDateString(Qt.locale(), "dddd")
+                    var monthStr = months[today.getMonth()] || today.toLocaleDateString(Qt.locale(), "MMMM")
+                    return dayStr + " " + today.getDate() + " " + of + " " + monthStr
                 }
 
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // ── Estado ────────────────────────────────────────────────────
-            property var  today:        new Date()
-            property int  displayYear:  today.getFullYear()
-            property int  displayMonth: today.getMonth()
-
-            property int pendingMonth: 0
-            property int pendingYear:  0
-            property int slideDir:     1
-
-            property string clockHHMM: Qt.formatTime(today, "HH:mm")
-            property string clockSS:   Qt.formatTime(today, "ss")
-            property string todayFullLabel: {
-                var days   = I18n.tArr("common.calendar.days_long")
-                var months = I18n.tArr("common.calendar.months_long")
-                var of     = I18n.t("common.calendar.of", "de")
-                var dayStr   = days[today.getDay()]     || today.toLocaleDateString(Qt.locale(), "dddd")
-                var monthStr = months[today.getMonth()] || today.toLocaleDateString(Qt.locale(), "MMMM")
-                return dayStr + " " + today.getDate() + " " + of + " " + monthStr
-            }
-
-            Timer {
-                interval: 1000
-                running: AppletManager.current === "calendar"
-                repeat: true
-                onTriggered: calendarWindow.today = new Date()
-            }
-
-            property var monthNames: {
-                var arr = I18n.tArr("common.calendar.months_title")
-                return arr.length > 0 ? arr : [
-                    "Enero","Febrero","Marzo","Abril","Mayo","Junio",
-                    "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
-                ]
-            }
-            property var dayNames: {
-                var arr = I18n.tArr("common.calendar.days_short_mon_first")
-                return arr.length > 0 ? arr : ["LU","MA","MI","JU","VI","SA","DO"]
-            }
-
-            readonly property int cardW: 340
-            property int innerWidth: cardW - 32
-
-            function firstWeekday(year, month) {
-                var d = new Date(year, month, 1).getDay()
-                return (d + 6) % 7
-            }
-            function daysInMonth(year, month) {
-                return new Date(year, month + 1, 0).getDate()
-            }
-            function daysInPrevMonth(year, month) {
-                return new Date(year, month, 0).getDate()
-            }
-
-            // ── Navegación ────────────────────────────────────────────────
-            function resetTooltip() {
-                cellTipTimer.stop()
-                calendarContent._tipVisible = false
-                gridHoverArea.lastRow = -1
-                gridHoverArea.lastCol = -1
-            }
-            function goNext() {
-                if (slideOutAnim.running) return
-                resetTooltip()
-                slideDir     = 1
-                pendingYear  = (displayMonth === 11) ? displayYear + 1 : displayYear
-                pendingMonth = (displayMonth === 11) ? 0 : displayMonth + 1
-                slideOutAnim.start()
-            }
-            function goPrev() {
-                if (slideOutAnim.running) return
-                resetTooltip()
-                slideDir     = -1
-                pendingYear  = (displayMonth === 0) ? displayYear - 1 : displayYear
-                pendingMonth = (displayMonth === 0) ? 11 : displayMonth - 1
-                slideOutAnim.start()
-            }
-            function goToday() {
-                if (slideOutAnim.running) return
-                resetTooltip()
-                var t = new Date()
-                var nm = t.getMonth(), ny = t.getFullYear()
-                if (nm === displayMonth && ny === displayYear) return
-                today        = t
-                slideDir     = (ny > displayYear || (ny === displayYear && nm > displayMonth)) ? 1 : -1
-                pendingMonth = nm
-                pendingYear  = ny
-                slideOutAnim.start()
-            }
-
-            // ── Clipboard + notify ────────────────────────────────────────
-            Process {
-                id: wlCopyProc
-                running: false
-                onExited: running = false
-            }
-            Process {
-                id: notifyProc
-                running: false
-                onExited: running = false
-            }
-            function copyText(t, summary) {
-                var startCopy = function() {
-                    wlCopyProc.command = ["wl-copy", "--", t]
-                    wlCopyProc.running = true
-                }
-                if (wlCopyProc.running) {
-                    wlCopyProc.running = false
-                    Qt.callLater(startCopy)
-                } else {
-                    startCopy()
+                Timer {
+                    interval: 1000
+                    running: AppletManager.current === "calendar"
+                    repeat: true
+                    onTriggered: calendarCardContainer.today = new Date()
                 }
 
-                var startNotify = function() {
-                    notifyProc.command = ["notify-send", "-u", "low", "-a", I18n.t("common.system", "Sistema"), summary || I18n.t("common.actions.copied", "Copiado"), t]
-                    notifyProc.running = true
+                property var monthNames: {
+                    var arr = I18n.tArr("common.calendar.months_title")
+                    return arr.length > 0 ? arr : [
+                        "Enero","Febrero","Marzo","Abril","Mayo","Junio",
+                        "Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"
+                    ]
                 }
-                if (notifyProc.running) {
-                    notifyProc.running = false
-                    Qt.callLater(startNotify)
-                } else {
-                    startNotify()
+                property var dayNames: {
+                    var arr = I18n.tArr("common.calendar.days_short_mon_first")
+                    return arr.length > 0 ? arr : ["LU","MA","MI","JU","VI","SA","DO"]
                 }
-            }
 
-            // ── Animación de slide ────────────────────────────────────────
-            SequentialAnimation {
-                id: slideOutAnim
+                readonly property int cardW: 340
+                property int innerWidth: cardW - 32
 
-                NumberAnimation {
-                    target:   slideContent
-                    property: "x"
-                    to:       -calendarWindow.slideDir * calendarWindow.innerWidth
-                    duration: 120
-                    easing.type: Easing.InCubic
+                function firstWeekday(year, month) {
+                    var d = new Date(year, month, 1).getDay()
+                    return (d + 6) % 7
                 }
-                ScriptAction {
-                    script: {
-                        calendarWindow.displayMonth = calendarWindow.pendingMonth
-                        calendarWindow.displayYear  = calendarWindow.pendingYear
-                        slideContent.x = calendarWindow.slideDir * calendarWindow.innerWidth
+                function daysInMonth(year, month) {
+                    return new Date(year, month + 1, 0).getDate()
+                }
+                function daysInPrevMonth(year, month) {
+                    return new Date(year, month, 0).getDate()
+                }
+
+                // ── Navegación ────────────────────────────────────────────────
+                function resetTooltip() {
+                    cellTipTimer.stop()
+                    calendarContent._tipVisible = false
+                    gridHoverArea.lastRow = -1
+                    gridHoverArea.lastCol = -1
+                }
+                function goNext() {
+                    if (slideOutAnim.running) return
+                    resetTooltip()
+                    slideDir     = 1
+                    pendingYear  = (displayMonth === 11) ? displayYear + 1 : displayYear
+                    pendingMonth = (displayMonth === 11) ? 0 : displayMonth + 1
+                    slideOutAnim.start()
+                }
+                function goPrev() {
+                    if (slideOutAnim.running) return
+                    resetTooltip()
+                    slideDir     = -1
+                    pendingYear  = (displayMonth === 0) ? displayYear - 1 : displayYear
+                    pendingMonth = (displayMonth === 0) ? 11 : displayMonth - 1
+                    slideOutAnim.start()
+                }
+                function goToday() {
+                    if (slideOutAnim.running) return
+                    resetTooltip()
+                    var t = new Date()
+                    var nm = t.getMonth(), ny = t.getFullYear()
+                    if (nm === displayMonth && ny === displayYear) return
+                    today        = t
+                    slideDir     = (ny > displayYear || (ny === displayYear && nm > displayMonth)) ? 1 : -1
+                    pendingMonth = nm
+                    pendingYear  = ny
+                    slideOutAnim.start()
+                }
+
+                // ── Clipboard + notify ────────────────────────────────────────
+                Process {
+                    id: wlCopyProc
+                    running: false
+                    onExited: running = false
+                }
+                Process {
+                    id: notifyProc
+                    running: false
+                    onExited: running = false
+                }
+                function copyText(t, summary) {
+                    var startCopy = function() {
+                        wlCopyProc.command = ["wl-copy", "--", t]
+                        wlCopyProc.running = true
                     }
-                }
-                NumberAnimation {
-                    target:   slideContent
-                    property: "x"
-                    to:       0
-                    duration: 120
-                    easing.type: Easing.OutCubic
-                }
-            }
-
-            // ── Fondo morfable ────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (calendarWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (calendarWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-
-                property bool skipAnim: true
-
-                readonly property real targetX: {
-                    var w = calendarWindow.cardW
-                    var screenW = AppletManager.anchorScreen
-                                  ? AppletManager.anchorScreen.width : 1920
-                    return AppletManager.calcX(calendarWindow.effectiveAnchorX, w, screenW, calendarWindow._sideMargin)
-                }
-
-                x:      targetX
-                width:  calendarWindow.cardW
-                height: calendarContent.implicitHeight
-
-                Behavior on x      { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on width  { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-                Behavior on height { enabled: !morphBg.skipAnim; NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
-
-                radius: 20
-                color: BarStyleConfig.appletBgColor
-
-                Component.onCompleted: {
-                    var hasPrev = AppletManager.prevAnchorX > 0
-                                && AppletManager.prevAnchorScreen === AppletManager.anchorScreen
-                    if (hasPrev) {
-                        width  = AppletManager.prevCardWidth
-                        height = AppletManager.prevCardHeight
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, calendarWindow._sideMargin)
-                        skipAnim = false
-                        width  = Qt.binding(function() { return calendarWindow.cardW })
-                        height = Qt.binding(function() { return calendarContent.implicitHeight })
-                        x      = Qt.binding(function() { return morphBg.targetX })
+                    if (wlCopyProc.running) {
+                        wlCopyProc.running = false
+                        Qt.callLater(startCopy)
                     } else {
-                        skipAnim = false
+                        startCopy()
+                    }
+
+                    var startNotify = function() {
+                        notifyProc.command = ["notify-send", "-u", "low", "-a", I18n.t("common.system", "Sistema"), summary || I18n.t("common.actions.copied", "Copiado"), t]
+                        notifyProc.running = true
+                    }
+                    if (notifyProc.running) {
+                        notifyProc.running = false
+                        Qt.callLater(startNotify)
+                    } else {
+                        startNotify()
                     }
                 }
 
-                // ── Contenido ─────────────────────────────────────────────
+                // ── Animación de slide ────────────────────────────────────────
+                SequentialAnimation {
+                    id: slideOutAnim
+
+                    NumberAnimation {
+                        target:   slideContent
+                        property: "x"
+                        to:       -calendarCardContainer.slideDir * calendarCardContainer.innerWidth
+                        duration: 120
+                        easing.type: Easing.InCubic
+                    }
+                    ScriptAction {
+                        script: {
+                            calendarCardContainer.displayMonth = calendarCardContainer.pendingMonth
+                            calendarCardContainer.displayYear  = calendarCardContainer.pendingYear
+                            slideContent.x = calendarCardContainer.slideDir * calendarCardContainer.innerWidth
+                        }
+                    }
+                    NumberAnimation {
+                        target:   slideContent
+                        property: "x"
+                        to:       0
+                        duration: 120
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
                 Rectangle {
                     id: calendarContent
 
-                    width:         calendarWindow.cardW
-                    implicitWidth: calendarWindow.cardW
+
+                    width:         calendarCardContainer.cardW
+                    implicitWidth: calendarCardContainer.cardW
                     implicitHeight: contentColumn.implicitHeight + 32
                     radius: 20
                     color:  "transparent"
@@ -321,8 +207,8 @@ Scope {
                             var dx = wheel.angleDelta.x
                             var dy = wheel.angleDelta.y
                             var delta = Math.abs(dx) >= Math.abs(dy) ? -dx : dy
-                            if (delta > 0)      calendarWindow.goNext()
-                            else if (delta < 0) calendarWindow.goPrev()
+                            if (delta > 0)      calendarCardContainer.goNext()
+                            else if (delta < 0) calendarCardContainer.goPrev()
                         }
                     }
 
@@ -338,17 +224,17 @@ Scope {
                             spacing: 0
 
                             Text {
-                                text: calendarWindow.today.getDate() + "/" + (calendarWindow.today.getMonth() + 1)
+                                text: calendarCardContainer.today.getDate() + "/" + (calendarCardContainer.today.getMonth() + 1)
                                 color: Theme.color15
                                 font { family: Theme.fontFamilyDisplay; pixelSize: 64; weight: Font.Bold }
                                 Layout.alignment: Qt.AlignVCenter
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: calendarWindow.copyText(
-                                        calendarWindow.today.getDate() + "/" +
-                                        (calendarWindow.today.getMonth() + 1) + "/" +
-                                        calendarWindow.today.getFullYear(),
+                                    onClicked: calendarCardContainer.copyText(
+                                        calendarCardContainer.today.getDate() + "/" +
+                                        (calendarCardContainer.today.getMonth() + 1) + "/" +
+                                        calendarCardContainer.today.getFullYear(),
                                         I18n.t("common.calendar.date_copied", "Fecha copiada"))
                                 }
                             }
@@ -360,18 +246,18 @@ Scope {
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Text {
-                                    text: calendarWindow.clockHHMM
+                                    text: calendarCardContainer.clockHHMM
                                     color: Theme.color15
                                     font { family: Theme.fontFamily; pixelSize: 40; bold: true }
                                     Layout.alignment: Qt.AlignVCenter
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: calendarWindow.copyText(calendarWindow.clockHHMM, I18n.t("common.calendar.time_copied", "Hora copiada"))
+                                        onClicked: calendarCardContainer.copyText(calendarCardContainer.clockHHMM, I18n.t("common.calendar.time_copied", "Hora copiada"))
                                     }
                                 }
                                 Text {
-                                    text: ":" + calendarWindow.clockSS
+                                    text: ":" + calendarCardContainer.clockSS
                                     color: Theme.muted
                                     font { family: Theme.fontFamily; pixelSize: 22 }
                                     Layout.alignment: Qt.AlignVCenter
@@ -379,7 +265,7 @@ Scope {
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: calendarWindow.copyText(calendarWindow.clockHHMM + ":" + calendarWindow.clockSS, I18n.t("common.calendar.time_copied", "Hora copiada"))
+                                        onClicked: calendarCardContainer.copyText(calendarCardContainer.clockHHMM + ":" + calendarCardContainer.clockSS, I18n.t("common.calendar.time_copied", "Hora copiada"))
                                     }
                                 }
                             }
@@ -387,14 +273,14 @@ Scope {
 
                         // ── "HOY:" label ──────────────────────────────────
                         Text {
-                            text: I18n.t("common.calendar.today", "HOY") + ":  " + calendarWindow.todayFullLabel
+                            text: I18n.t("common.calendar.today", "HOY") + ":  " + calendarCardContainer.todayFullLabel
                             color: Theme.muted
                             font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                             Layout.bottomMargin: 14
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: calendarWindow.copyText(calendarWindow.todayFullLabel, I18n.t("common.calendar.date_copied", "Fecha copiada"))
+                                onClicked: calendarCardContainer.copyText(calendarCardContainer.todayFullLabel, I18n.t("common.calendar.date_copied", "Fecha copiada"))
                             }
                         }
 
@@ -428,21 +314,21 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: calendarWindow.goPrev()
+                                    onClicked: calendarCardContainer.goPrev()
                                 }
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 horizontalAlignment: Text.AlignHCenter
-                                text: calendarWindow.monthNames[calendarWindow.displayMonth]
-                                      + "  " + calendarWindow.displayYear
+                                text: calendarCardContainer.monthNames[calendarCardContainer.displayMonth]
+                                      + "  " + calendarCardContainer.displayYear
                                 color: Theme.color15
                                 font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: calendarWindow.goToday()
+                                    onClicked: calendarCardContainer.goToday()
                                 }
                             }
 
@@ -463,7 +349,7 @@ Scope {
                                 MouseArea {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: calendarWindow.goNext()
+                                    onClicked: calendarCardContainer.goNext()
                                 }
                             }
                         }
@@ -484,9 +370,9 @@ Scope {
                                 Row {
                                     spacing: 0
                                     Repeater {
-                                        model: calendarWindow.dayNames
+                                        model: calendarCardContainer.dayNames
                                         Text {
-                                            width: calendarWindow.innerWidth / 7
+                                            width: calendarCardContainer.innerWidth / 7
                                             horizontalAlignment: Text.AlignHCenter
                                             text: modelData
                                             color: Theme.color3
@@ -501,15 +387,15 @@ Scope {
                                     columns: 7
                                     spacing: 0
 
-                                    property int offset:   calendarWindow.firstWeekday(calendarWindow.displayYear, calendarWindow.displayMonth)
-                                    property int numDays:  calendarWindow.daysInMonth(calendarWindow.displayYear, calendarWindow.displayMonth)
-                                    property int prevDays: calendarWindow.daysInPrevMonth(calendarWindow.displayYear, calendarWindow.displayMonth)
+                                    property int offset:   calendarCardContainer.firstWeekday(calendarCardContainer.displayYear, calendarCardContainer.displayMonth)
+                                    property int numDays:  calendarCardContainer.daysInMonth(calendarCardContainer.displayYear, calendarCardContainer.displayMonth)
+                                    property int prevDays: calendarCardContainer.daysInPrevMonth(calendarCardContainer.displayYear, calendarCardContainer.displayMonth)
 
                                     Repeater {
                                         model: 42
 
                                         Item {
-                                            width:  calendarWindow.innerWidth / 7
+                                            width:  calendarCardContainer.innerWidth / 7
                                             height: 34
 
                                             property bool isPrev: index < dayGrid.offset
@@ -523,9 +409,9 @@ Scope {
                                             }
 
                                             property bool isToday: isCurrent
-                                                && dayNum === calendarWindow.today.getDate()
-                                                && calendarWindow.displayMonth === calendarWindow.today.getMonth()
-                                                && calendarWindow.displayYear  === calendarWindow.today.getFullYear()
+                                                && dayNum === calendarCardContainer.today.getDate()
+                                                && calendarCardContainer.displayMonth === calendarCardContainer.today.getMonth()
+                                                && calendarCardContainer.displayYear  === calendarCardContainer.today.getFullYear()
 
                                             Rectangle {
                                                 anchors.centerIn: parent
@@ -559,7 +445,7 @@ Scope {
                                 z: 2
                                 onWheel: (wheel) => { wheel.accepted = false }
 
-                                property real cellW: calendarWindow.innerWidth / 7
+                                property real cellW: calendarCardContainer.innerWidth / 7
                                 property int hovRow: containsMouse ? Math.floor(mouseY / 34) : -1
                                 property int hovCol: containsMouse ? Math.floor(mouseX / cellW) : -1
                                 property int lastRow: -1
@@ -581,8 +467,8 @@ Scope {
                                     var off   = dayGrid.offset
                                     var nDays = dayGrid.numDays
                                     var pDays = dayGrid.prevDays
-                                    var dm    = calendarWindow.displayMonth
-                                    var dy    = calendarWindow.displayYear
+                                    var dm    = calendarCardContainer.displayMonth
+                                    var dy    = calendarCardContainer.displayYear
                                     var dayNum, m, y
                                     if (idx < off) {
                                         dayNum = pDays - off + 1 + idx
@@ -643,9 +529,7 @@ Scope {
                         }
                     }
                 }
-
-            } // morphBg
-
+            }
         }
     }
 }

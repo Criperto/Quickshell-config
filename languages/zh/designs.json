@@ -38,7 +38,7 @@
     "sample_heading": "分节类别标题",
     "sample_body":    "用于用户描述的标准界面正文。",
     "sample_caption": "带有柔和对比度的辅助标题文本。",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

@@ -7,5 +7,9 @@
     "unpin":           "Desfijar del dock",
     "actions_header":  "Acciones",
     "force_close":     "Forzar cierre"
+  },
+  "file_explorer": {
+    "open_folder": " Abrir Carpeta",
+    "navigation_hint": "Enter: abrir  ·  ..: volver"
   }
 }

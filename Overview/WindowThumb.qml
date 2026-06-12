@@ -12,7 +12,7 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
 import "."
-import ".."
+import quickshell 1.0
 
 Item {
     id: root

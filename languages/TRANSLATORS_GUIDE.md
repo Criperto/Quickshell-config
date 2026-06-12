@@ -6,7 +6,7 @@ subcarpeta `<código>/` es un idioma identificado por su código ISO 639-1
 
 > English: this is the translations directory. Copy `_template/`, rename it
 > to the ISO 639-1 code of the target language, translate string values only,
-> add an entry in `meta.json`, reload the shell (`qs ipc call shell reload`).
+> add an entry in `meta.json`, reload the shell (`qs-reload`).
 
 ---
 
@@ -24,7 +24,7 @@ subcarpeta `<código>/` es un idioma identificado por su código ISO 639-1
    ```
 4. Recargá el shell:
    ```sh
-   qs ipc call shell reload
+   qs-reload
    ```
 5. Abrí Config → Sistema → Idioma, elegí el nuevo idioma y aplicá.
 
@@ -197,3 +197,20 @@ la UI cuando el idioma activo es inglés u otro), reportá:
 
 El parche típico es reemplazar `text: "Foo"` por `text: I18n.t("area.foo")` y
 agregar `"foo": "Foo"` al `.json` correspondiente de cada idioma.
+
+---
+
+## 11. Uso desde Scripts de Shell (Bash)
+
+También es posible utilizar el sistema de traducción desde scripts externos (como scripts de atajos o notificaciones). Para ello, disponemos del helper `i18n.sh`.
+
+**Ejemplo de uso:**
+
+```bash
+# Cargar el helper de traducción
+source ~/.config/quickshell/scripts/i18n.sh
+
+# Obtener una traducción pasándole la clave correspondiente
+TITULO="$(qs_t "applets.screenshot.saved_title")"
+echo "$TITULO"
+```

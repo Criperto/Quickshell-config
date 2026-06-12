@@ -7,5 +7,9 @@
     "unpin":           "Unpin from dock",
     "actions_header":  "Actions",
     "force_close":     "Force close"
+  },
+  "file_explorer": {
+    "open_folder": " Open Folder",
+    "navigation_hint": "Enter: open  ·  ..: back"
   }
 }

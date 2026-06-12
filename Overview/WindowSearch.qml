@@ -8,7 +8,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Hyprland
 import "."
-import ".."
+import quickshell 1.0
 
 Rectangle {
     id: root

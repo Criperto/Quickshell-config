@@ -1,1 +1,0 @@
-../Singletons/MediaColors.qml

@@ -13,7 +13,7 @@
 //   vía el itemHov.onHoveredChanged del propio dock.
 // ─────────────────────────────────────────────────────────────────────────────
 
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

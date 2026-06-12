@@ -5,6 +5,7 @@
 // + botón send. Enter o click en send navega a esa página.
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

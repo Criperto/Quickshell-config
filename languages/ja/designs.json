@@ -38,7 +38,7 @@
     "sample_heading": "セクションカテゴリーヘッダー",
     "sample_body":    "ユーザー説明用の標準インターフェース本文テキスト。",
     "sample_caption": "コントラストを抑えたヘルパーキャプションテキスト。",
-    "sample_code":    "qs ipc call shell reload"
+    "sample_code":    "qs-reload"
   },
 
   "buttons": {

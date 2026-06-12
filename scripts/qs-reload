@@ -1,0 +1,187 @@
+#!/usr/bin/env bash
+# ─────────────────────────────────────────────────────────────────────────────
+# qs-reload  —  Reload quickshell y mostrar los logs resultantes
+# ─────────────────────────────────────────────────────────────────────────────
+# Uso:
+#   qs-reload          # soft reload  (Quickshell.reload(false))
+#   qs-reload --hard   # hard reload  (Quickshell.reload(true))
+#
+# Qué hace:
+#   1. Verifica que haya una instancia corriendo.
+#   2. Cuenta las líneas de log actuales (pre-reload).
+#   3. Envía el IPC reload.
+#   4. Espera a que aparezcan logs nuevos (hasta un timeout).
+#   5. Imprime SÓLO los logs nuevos (post-reload).
+#   6. Sale con exit 0 si "Configuration Loaded" aparece,
+#      o con exit 1 si "Failed to load" aparece o no hubo respuesta.
+# ─────────────────────────────────────────────────────────────────────────────
+
+set -euo pipefail
+
+# ── Argumentos ────────────────────────────────────────────────────────────────
+RELOAD_FN="reload"
+if [[ "${1:-}" == "--hard" ]]; then
+    RELOAD_FN="hardReload"
+    shift
+fi
+
+# ── Colores ───────────────────────────────────────────────────────────────────
+if [[ -t 1 ]]; then
+    RED='\033[0;31m'
+    GREEN='\033[0;32m'
+    YELLOW='\033[0;33m'
+    CYAN='\033[0;36m'
+    BOLD='\033[1m'
+    DIM='\033[2m'
+    RESET='\033[0m'
+else
+    RED='' GREEN='' YELLOW='' CYAN='' BOLD='' DIM='' RESET=''
+fi
+
+# ── Verificar que hay una instancia corriendo ─────────────────────────────────
+if ! qs list 2>/dev/null | grep -q "instance"; then
+    # Intentar de otra forma: si qs ipc show falla, no hay instancia
+    if ! qs ipc show 2>/dev/null | grep -q "shell"; then
+        echo -e "${RED}${BOLD}✗ No hay ninguna instancia de Quickshell corriendo.${RESET}"
+        echo -e "${DIM}  Iniciá una con: qs${RESET}"
+        exit 1
+    fi
+fi
+
+# ── Obtener el archivo de log actual ──────────────────────────────────────────
+# qs log -n muestra los logs de la instancia más reciente.
+# Capturamos las líneas antes del reload para saber cuántas saltar después.
+PRE_LOG=$(qs log -n --no-color 2>/dev/null || true)
+PRE_LINES=$(echo "$PRE_LOG" | wc -l)
+
+# ── Enviar el IPC reload ─────────────────────────────────────────────────────
+echo -e "${CYAN}${BOLD}⟳ Enviando ${RELOAD_FN}...${RESET}"
+IPC_OUTPUT=$(qs ipc call shell "$RELOAD_FN" 2>&1 || true)
+
+# El IPC a veces devuelve un error de socket porque quickshell cierra la
+# conexión al hacer reload — eso es normal.
+if echo "$IPC_OUTPUT" | grep -qi "no running instances\|could not find\|no instance"; then
+    echo -e "${RED}${BOLD}✗ No se encontró instancia de Quickshell para reload.${RESET}"
+    echo "$IPC_OUTPUT"
+    exit 1
+fi
+
+# ── Esperar a que aparezcan logs nuevos ───────────────────────────────────────
+# Quickshell necesita un momento para recargar y escribir los nuevos logs.
+# Esperamos hasta 8 segundos, chequeando cada 0.3s.
+echo -e "${DIM}  Esperando que Quickshell recargue...${RESET}"
+
+MAX_WAIT=80  # 80 × 0.1s = 8 segundos
+WAITED=0
+NEW_LINES=""
+FOUND=false
+
+while (( WAITED < MAX_WAIT )); do
+    sleep 0.1
+    WAITED=$((WAITED + 1))
+
+    # Leer logs actuales
+    CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+    CURRENT_COUNT=$(echo "$CURRENT_LOG" | wc -l)
+
+    # Si hay líneas nuevas Y (se cargó o falló), ya podemos mostrar
+    if (( CURRENT_COUNT > PRE_LINES )); then
+        NEW_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))")
+
+        if echo "$NEW_LINES" | grep -q "Configuration Loaded"; then
+            FOUND=true
+            # Esperar un poco más para capturar warns post-carga
+            sleep 0.5
+            CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+            NEW_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))")
+            break
+        fi
+
+        if echo "$NEW_LINES" | grep -q "Failed to load"; then
+            FOUND=true
+            sleep 0.3
+            CURRENT_LOG=$(qs log -n --no-color 2>/dev/null || true)
+            NEW_LINES=$(echo "$CURRENT_LOG" | tail -n +"$((PRE_LINES + 1))")
+            break
+        fi
+    fi
+done
+
+# ── Mostrar resultados ───────────────────────────────────────────────────────
+echo ""
+
+if [[ -z "$NEW_LINES" ]]; then
+    echo -e "${YELLOW}${BOLD}⚠ No se detectaron logs nuevos después del reload (timeout 8s).${RESET}"
+    echo -e "${DIM}  Puede que la instancia haya muerto. Verificá con: qs list${RESET}"
+    echo ""
+    echo -e "${DIM}  Últimos logs conocidos:${RESET}"
+    qs log -n --no-color 2>/dev/null | tail -10
+    exit 1
+fi
+
+# Contar errores y warnings en las líneas nuevas
+ERROR_COUNT=$(echo "$NEW_LINES" | grep -c "^ *ERROR" || true)
+WARN_COUNT=$(echo "$NEW_LINES" | grep -c "^ *WARN" || true)
+
+# Determinar éxito o fallo
+if echo "$NEW_LINES" | grep -q "Failed to load"; then
+    echo -e "${RED}${BOLD}✗ Reload FALLÓ — la configuración tiene errores:${RESET}"
+    echo ""
+    # Mostrar todas las líneas, resaltando errores
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*ERROR ]]; then
+            echo -e "  ${RED}${BOLD}${line}${RESET}"
+        elif [[ "$line" =~ ^[[:space:]]*WARN ]]; then
+            echo -e "  ${YELLOW}${line}${RESET}"
+        else
+            echo -e "  ${DIM}${line}${RESET}"
+        fi
+    done <<< "$NEW_LINES"
+    echo ""
+    echo -e "${RED}${BOLD}  Errores: ${ERROR_COUNT}  ${YELLOW}Warnings: ${WARN_COUNT}${RESET}"
+    exit 1
+
+elif echo "$NEW_LINES" | grep -q "Configuration Loaded"; then
+    echo -e "${GREEN}${BOLD}✓ Reload exitoso — configuración cargada correctamente.${RESET}"
+    echo ""
+
+    # Mostrar las líneas, resaltando warnings/errores si los hay
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*ERROR ]]; then
+            echo -e "  ${RED}${BOLD}${line}${RESET}"
+        elif [[ "$line" =~ ^[[:space:]]*WARN ]]; then
+            echo -e "  ${YELLOW}${line}${RESET}"
+        elif [[ "$line" =~ ^[[:space:]]*INFO ]]; then
+            echo -e "  ${GREEN}${line}${RESET}"
+        elif [[ "$line" =~ ^[[:space:]]*DEBUG ]]; then
+            echo -e "  ${DIM}${line}${RESET}"
+        else
+            echo -e "  ${line}"
+        fi
+    done <<< "$NEW_LINES"
+    echo ""
+
+    if (( ERROR_COUNT > 0 || WARN_COUNT > 0 )); then
+        echo -e "  ${GREEN}Cargado OK${RESET}  ${RED}Errores: ${ERROR_COUNT}${RESET}  ${YELLOW}Warnings: ${WARN_COUNT}${RESET}"
+    else
+        echo -e "  ${GREEN}Cargado OK — sin errores ni warnings.${RESET}"
+    fi
+    exit 0
+
+else
+    # Logs nuevos pero sin "Loaded" ni "Failed" — estado ambiguo
+    echo -e "${YELLOW}${BOLD}⚠ Reload enviado pero estado incierto:${RESET}"
+    echo ""
+    while IFS= read -r line; do
+        if [[ "$line" =~ ^[[:space:]]*ERROR ]]; then
+            echo -e "  ${RED}${BOLD}${line}${RESET}"
+        elif [[ "$line" =~ ^[[:space:]]*WARN ]]; then
+            echo -e "  ${YELLOW}${line}${RESET}"
+        else
+            echo -e "  ${DIM}${line}${RESET}"
+        fi
+    done <<< "$NEW_LINES"
+    echo ""
+    echo -e "${DIM}  Errores: ${ERROR_COUNT}  Warnings: ${WARN_COUNT}${RESET}"
+    exit 1
+fi

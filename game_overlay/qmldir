@@ -1,5 +1,4 @@
-singleton I18n     1.0  I18n.qml
-GameOverlayApplet  1.0  GameOverlayApplet.qml
+GameOverlayApplet     1.0  GameOverlayApplet.qml
 GameOverlay        1.0  GameOverlay.qml
 AudioMenu          1.0  AudioMenu.qml
 MultimediaMenu     1.0  MultimediaMenu.qml

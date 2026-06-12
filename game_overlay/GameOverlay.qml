@@ -4,7 +4,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Mpris
-import ".."
+import quickshell 1.0
 
 PanelWindow {
     id: w
