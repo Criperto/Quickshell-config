@@ -283,7 +283,7 @@ Item {
 
             RowLayout {
                 anchors.centerIn: parent
-                spacing: 10
+                spacing: 8
 
                 FrostedAction {
                     backdrop: thumb
@@ -305,6 +305,13 @@ Item {
                     tooltip:  I18n.t("anime.card.download", "Descargar")
                     iconSource: Theme.iconsPath + "download.svg"
                     onTriggered: BooruService.downloadImage(root.post)
+                }
+
+                FrostedAction {
+                    backdrop: thumb
+                    tooltip:  I18n.t("anime.card.set_wallpaper", "Establecer como fondo")
+                    iconSource: Theme.iconsPath + "wallpaper.svg"
+                    onTriggered: BooruService.downloadAndSetWallpaper(root.post)
                 }
             }
         }

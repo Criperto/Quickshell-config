@@ -250,6 +250,154 @@ Singleton {
         Quickshell.execDetached(["bash", "-c", cmd])
     }
 
+    // ── Procesos para descargar y aplicar Wallpaper con progreso ──────────────
+    Process {
+        id: notifInitProc
+        property string notifId: ""
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                notifInitProc.notifId = line.trim()
+            }
+        }
+        onRunningChanged: {
+            if (!running) {
+                root._startDownload()
+            }
+        }
+    }
+
+    Process {
+        id: curlProc
+        property string url: ""
+        property string dest: ""
+        property string filename: ""
+        property string titleProgress: ""
+        property string titleSuccess: ""
+        property string bodySuccessPrefix: ""
+        property string titleError: ""
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                const m = line.match(/([0-9]+(?:\.[0-9]+)?)%/)
+                if (m) {
+                    const pct = Math.round(parseFloat(m[1]))
+                    root._updateProgress(pct)
+                }
+            }
+        }
+        onRunningChanged: {
+            if (!running) {
+                if (exitCode === 0) {
+                    root._applyWallpaper()
+                } else {
+                    root._showError()
+                }
+            }
+        }
+    }
+
+    Process {
+        id: wallpaperApplyProc
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                if (exitCode === 0) {
+                    root._showSuccess()
+                } else {
+                    root._showError()
+                }
+            }
+        }
+    }
+
+    function _startDownload() {
+        const escapedDest = curlProc.dest.replace(/'/g, "'\\''")
+        const escapedUrl = curlProc.url.replace(/'/g, "'\\''")
+        const dirPath = escapedDest.substring(0, escapedDest.lastIndexOf("/"))
+        
+        curlProc.command = [
+            "bash", "-c",
+            "mkdir -p '" + dirPath + "' && curl -L -A quickshell-anime --progress-bar -o '" + escapedDest + "' '" + escapedUrl + "' 2>&1 | tr '\\r' '\\n'"
+        ]
+        curlProc.running = true
+    }
+
+    function _updateProgress(pct) {
+        if (notifInitProc.notifId !== "") {
+            Quickshell.execDetached([
+                "notify-send", "-a", "anime",
+                "--replace-id=" + notifInitProc.notifId,
+                "--urgency=normal",
+                "-h", "int:value:" + pct,
+                curlProc.titleProgress, pct + "%"
+            ])
+        }
+    }
+
+    function _applyWallpaper() {
+        root._updateProgress(100)
+        const wallpaperScript = Quickshell.env("HOME") + "/wallpaper.sh"
+        wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
+        wallpaperApplyProc.running = true
+    }
+
+    function _showSuccess() {
+        if (notifInitProc.notifId !== "") {
+            Quickshell.execDetached([
+                "notify-send", "-a", "anime",
+                "--replace-id=" + notifInitProc.notifId,
+                "--urgency=normal", "--expire-time=3000",
+                "-h", "int:value:100",
+                curlProc.titleSuccess,
+                curlProc.bodySuccessPrefix + ": " + curlProc.filename
+            ])
+        }
+    }
+
+    function _showError() {
+        if (notifInitProc.notifId !== "") {
+            Quickshell.execDetached([
+                "notify-send", "-a", "anime",
+                "--replace-id=" + notifInitProc.notifId,
+                "-u", "critical",
+                curlProc.titleError, curlProc.filename
+            ])
+        } else {
+            Quickshell.execDetached([
+                "notify-send", "-a", "anime",
+                "-u", "critical",
+                curlProc.titleError, curlProc.filename
+            ])
+        }
+    }
+
+    function downloadAndSetWallpaper(post) {
+        if (!post || !post.file_url || picturesDir === "") return
+        if (curlProc.running || notifInitProc.running || wallpaperApplyProc.running) return
+        
+        const baseDir = post.is_nsfw ? nsfwPath : sfwPath
+        let fname = post.file_url.split("/").pop()
+        try { fname = decodeURIComponent(fname) } catch (e) { /* keep raw */ }
+        fname = fname.replace(/'/g, "_").replace(/\//g, "_")
+        const fullPath = baseDir + "/" + fname
+
+        curlProc.url = post.file_url
+        curlProc.dest = fullPath
+        curlProc.filename = fname
+        curlProc.titleProgress = I18n.t("anime.notify.wallpaper_progress", "Descargando y aplicando fondo de pantalla...")
+        curlProc.titleSuccess = I18n.t("anime.notify.wallpaper_title", "Fondo de pantalla aplicado")
+        curlProc.bodySuccessPrefix = I18n.t("anime.notify.downloaded_body_prefix", "Guardado")
+        curlProc.titleError = I18n.t("anime.notify.error_title", "Error al descargar")
+
+        notifInitProc.notifId = ""
+        notifInitProc.command = [
+            "notify-send", "-a", "anime", "--print-id", "--urgency=normal",
+            "-h", "int:value:0", curlProc.titleProgress, "0%"
+        ]
+        notifInitProc.running = true
+    }
+
     // ── Lanzar primera carga al iniciar ───────────────────────────────────────
     Component.onCompleted: {
         // Carga vacía inicial: tags = "" trae lo más reciente.

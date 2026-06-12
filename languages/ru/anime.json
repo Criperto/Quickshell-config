@@ -12,6 +12,7 @@
     "open_original": "Открыть оригинал",
     "no_source": "Нет источника",
     "download": "Скачать",
+    "set_wallpaper": "Установить как обои",
     "nsfw_badge": "NSFW"
   },
   "paginator": {
@@ -24,6 +25,8 @@
   "notify": {
     "downloaded_title": "Изображение загружено",
     "downloaded_body_prefix": "Сохранено",
+    "wallpaper_title": "Обои применены",
+    "wallpaper_progress": "Загрузка и применение обоев...",
     "error_title": "Ошибка загрузки"
   }
 }
