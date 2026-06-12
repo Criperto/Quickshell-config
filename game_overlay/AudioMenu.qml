@@ -702,7 +702,7 @@ Item {
                             x: sinkSliderTrack.vol * sinkSliderTrack.width - 3
                             color: sinkVolumeRow.kbFocused
                                 ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                : Theme.foreground
+                                : Theme.color2
                             scale: sinkDrag.active ? 1.25 : 1
                             Behavior on scale { NumberAnimation { duration: 100 } }
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1068,7 +1068,7 @@ Item {
                             x: micSliderTrack.vol * micSliderTrack.width - 3
                             color: micVolumeRow.kbFocused
                                 ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                : Theme.foreground
+                                : Theme.color2
                             scale: micDrag.active ? 1.25 : 1
                             Behavior on scale { NumberAnimation { duration: 100 } }
                             Behavior on color { ColorAnimation { duration: 120 } }
@@ -1413,7 +1413,7 @@ Item {
                                     x: (appVol / audioMenu.maxAppBoost) * appSliderTrack.width - 3
                                     color: kbFocused
                                         ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
-                                        : Theme.foreground
+                                        : Theme.color2
                                     scale: appDrag.active ? 1.25 : 1
                                     Behavior on scale { NumberAnimation { duration: 100 } }
                                     Behavior on color { ColorAnimation { duration: 120 } }

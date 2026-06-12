@@ -651,11 +651,11 @@ Item {
                                             return Theme.color2
                                         if (multimediaMenu.hasCover)
                                             return MediaColors.accentColor
-                                        return mpSliderTrack.kbFocused ? Theme.accent : Theme.foreground
+                                        return mpSliderTrack.kbFocused ? Theme.accent : Theme.color2
                                     }
                                     scale: mpScrubDrag.active ? 1.25 : 1
                                     Behavior on scale { NumberAnimation { duration: 100 } }
-                                    Behavior on color { ColorAnimation  { duration: 120 } }
+                                    Behavior on color { ColorAnimation { duration: 120 } }
 
                                     DragHandler {
                                         id: mpScrubDrag
