@@ -781,7 +781,7 @@ Item {
                 width: 8; height: 18; radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 x: track.frac * track.width - width/2
-                color: sl.active ? Theme.text : Theme.muted
+                color: sl.active ? Theme.color2 : Theme.muted
                 scale: kDrag.active ? 1.25 : 1
                 Behavior on scale { NumberAnimation { duration: 100 } }
 

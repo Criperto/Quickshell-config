@@ -205,7 +205,7 @@ Item {
                 width: 6; height: 20; radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 x: psTrack.frac * psTrack.width - 3
-                color: Theme.text
+                color: Theme.color2
                 scale: psDrag.active ? 1.25 : 1
                 Behavior on scale { NumberAnimation { duration: 100 } }
 
@@ -574,7 +574,7 @@ Item {
                         width: 6; height: 20; radius: 3
                         anchors.verticalCenter: parent.verticalCenter
                         x: sinkSliderTrack.vol * sinkSliderTrack.width - 3
-                        color: Theme.text
+                        color: Theme.color2
                         scale: sinkDrag.active ? 1.25 : 1
                         Behavior on scale { NumberAnimation { duration: 100 } }
 
@@ -815,7 +815,7 @@ Item {
                         width: 6; height: 20; radius: 3
                         anchors.verticalCenter: parent.verticalCenter
                         x: micSliderTrack.vol * micSliderTrack.width - 3
-                        color: Theme.text
+                        color: Theme.color2
                         scale: micDrag.active ? 1.25 : 1
                         Behavior on scale { NumberAnimation { duration: 100 } }
 
@@ -1009,7 +1009,7 @@ Item {
                                 width: 6; height: 20; radius: 3
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: appSliderTrack.displayRatio * appSliderTrack.width - 3
-                                color: Theme.text
+                                color: Theme.color2
                                 scale: appDragH.active ? 1.25 : 1
                                 Behavior on scale { NumberAnimation { duration: 100 } }
 
