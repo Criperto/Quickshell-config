@@ -30,14 +30,10 @@ Scope {
     property bool tooltipActive: false
     property var hoveredItem: null
 
-    property string tooltipText: ""
-    property real tooltipX: 0
-    property real tooltipY: 0
-
     onHoveredItemChanged: {
         if (hoveredItem !== null) {
             if (tooltipActive) {
-                updateTooltipPosAndText()
+                // already active, keep it active
             } else {
                 tooltipDelayTimer.restart()
             }
@@ -45,18 +41,6 @@ Scope {
             tooltipDelayTimer.stop()
             hideTooltip()
         }
-    }
-
-    function updateTooltipPosAndText() {
-        if (!hoveredItem) return
-        var item = hoveredItem.modelData
-        var text = item.tooltipTitle !== "" ? item.tooltipTitle : item.title
-        var p = hoveredItem.mapToItem(popup, 0, 0)
-        tooltipX = p.x + hoveredItem.width / 2
-        tooltipY = p.y
-        tooltipText = text
-        tooltipActive = true
-        tooltipHideTimer.stop()
     }
 
     function hideTooltip() {
@@ -67,7 +51,7 @@ Scope {
         id: tooltipDelayTimer
         interval: 600
         repeat: false
-        onTriggered: updateTooltipPosAndText()
+        onTriggered: tooltipActive = true
     }
 
     Timer {
@@ -76,7 +60,6 @@ Scope {
         repeat: false
         onTriggered: {
             tooltipActive = false
-            tooltipText = ""
         }
     }
 
@@ -121,13 +104,25 @@ Scope {
                 id: globalTooltip
 
                 visible: opacity > 0.01
-                opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && trayWindow.tooltipText !== "") ? 1 : 0
+                opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && trayWindow.hoveredItem !== null) ? 1 : 0
                 Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 z: 100
 
-                // Position it above the hovered item
-                x: trayWindow.tooltipX - width / 2
-                y: trayWindow.tooltipY - height - 8
+                // Position it above the hovered item, keeping last position during fade-out
+                x: {
+                    if (trayWindow.hoveredItem) {
+                        const p = trayWindow.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                        return p.x + (trayWindow.hoveredItem.width - width) / 2
+                    }
+                    return x
+                }
+                y: {
+                    if (trayWindow.hoveredItem) {
+                        const p = trayWindow.hoveredItem.mapToItem(globalTooltip.parent, 0, 0)
+                        return p.y - height - 8
+                    }
+                    return y
+                }
 
                 width: tipText.implicitWidth + 24
                 height: tipText.implicitHeight + 12
@@ -146,7 +141,13 @@ Scope {
                 Text {
                     id: tipText
                     anchors.centerIn: parent
-                    text: trayWindow.tooltipText
+                    text: {
+                        if (trayWindow.hoveredItem) {
+                            var item = trayWindow.hoveredItem.modelData
+                            return item.tooltipTitle !== "" ? item.tooltipTitle : item.title
+                        }
+                        return text
+                    }
                     color: Theme.text
                     font { family: Theme.fontFamily; pixelSize: 13 }
                 }
