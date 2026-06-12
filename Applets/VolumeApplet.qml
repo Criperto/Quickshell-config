@@ -30,168 +30,34 @@ Scope {
         onTriggered: AppletManager.close()
     }
 
-    LazyLoader {
-        active: AppletManager.current === "volume" || AppletManager.previous === "volume"
+    AppletPopup {
+        id: popup
+        appletName: "volume"
 
-        PanelWindow {
-            // morphBg
 
-            id: volumeWindow
+        contentComponent: Component {
+            Item {
+                id: volumeCardContainer
+                width: volumeCard.width
+                height: volumeCard.height
 
-            readonly property real _sideMargin: 8
-            readonly property real effectiveAnchorX: AppletManager.current === "volume" ? AppletManager.anchorX : AppletManager.prevAnchorX
-
-            function clampX(rawX, w) {
-                return Math.max(_sideMargin, Math.min(width - w - _sideMargin, rawX));
-            }
-
-            screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-            WlrLayershell.namespace: "volume_applet"
-            WlrLayershell.layer: WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            anchors.top: true
-            anchors.bottom: true
-            anchors.left: true
-            anchors.right: true
-            exclusiveZone: 0
-            color: "transparent"
-
-            // Trackers viven dentro del LazyLoader: solo cuentan refs PW
-            // mientras el popup esté abierto (o cerrándose con linger).
-            PwObjectTracker {
-                objects: [Pipewire.defaultAudioSink]
-            }
-
-            PwObjectTracker {
-                objects: Pipewire.nodes.values
-            }
-
-            PwNodeLinkTracker {
-                id: appLinkTracker
-                node: Pipewire.defaultAudioSink
-            }
-
-            // ── Safety timer: evita cierre inmediato al abrir ──────────────────────────
-            Timer {
-                id: _proximityGuard
-                interval: 300
-                running: false
-                repeat: false
-            }
-            // Reiniciar el guard cada vez que el applet se abre
-            Connections {
-                target: AppletManager
-                function onCurrentChanged() {
-                    if (AppletManager.current === "volume") _proximityGuard.restart()
-                }
-            }
-
-            // ── Dismiss por proximidad ─────────────────────────────────────────────────
-            MouseArea {
-                anchors.fill: parent
-                z: 0
-                hoverEnabled: true
-                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-                // Margen = 10% de la dimensión menor de la pantalla, mínimo 80px
-                readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-                function _checkProx(mx, my) {
-                    if (_proximityGuard.running) return
-                    if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-                    var minX = morphBg.x - _marg
-                    var maxX = morphBg.x + morphBg.width  + _marg
-                    var minY = morphBg.y - _marg
-                    var maxY = morphBg.y + morphBg.height + _marg
-
-                    // Corredor seguro hacia el MainPanel (barra superior o inferior)
-                    if (AppletManager.barAtBottom) maxY = parent.height
-                    else                           minY = 0
-
-                    var inZone = mx >= minX && mx <= maxX && my >= minY && my <= maxY
-                    if (!inZone) AppletManager.close()
+                PwObjectTracker {
+                    objects: [Pipewire.defaultAudioSink]
                 }
 
-                onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-                onClicked: AppletManager.close()
-            }
-
-            // ── FONDO MORFABLE ────────────────────────────────────────────────
-            ClippingRectangle {
-                id: morphBg
-
-                property bool skipAnim: true
-                property bool _rebound: false
-                readonly property real targetX: {
-                    var w = volumeCard.width;
-                    var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920;
-                    return AppletManager.calcX(volumeWindow.effectiveAnchorX, w, screenW, volumeWindow._sideMargin);
+                PwObjectTracker {
+                    objects: Pipewire.nodes.values
                 }
 
-                function rebindWhenReady() {
-                    if (_rebound || parent.width <= 0)
-                        return ;
-
-                    _rebound = true;
-                    var hasPrev = AppletManager.prevAnchorX > 0 && AppletManager.prevAnchorScreen === AppletManager.anchorScreen;
-                    if (hasPrev) {
-                        skipAnim = false;
-                        width = Qt.binding(function() {
-                            return volumeCard.width;
-                        });
-                        height = Qt.binding(function() {
-                            return volumeCard.height;
-                        });
-                        x = Qt.binding(function() {
-                            return morphBg.targetX;
-                        });
-                    } else {
-                        width = Qt.binding(function() {
-                            return volumeCard.width;
-                        });
-                        height = Qt.binding(function() {
-                            return volumeCard.height;
-                        });
-                        x = Qt.binding(function() {
-                            return morphBg.targetX;
-                        });
-                        skipAnim = false;
-                    }
-                }
-
-                anchors.top:          AppletManager.barAtBottom ? undefined : parent.top
-                anchors.bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                anchors.topMargin:    AppletManager.barAtBottom ? 0 : (volumeWindow.margins.top + AppletManager.barTopOffset + 5)
-                anchors.bottomMargin: AppletManager.barAtBottom ? (volumeWindow.margins.bottom + AppletManager.barBottomOffset + 5) : 0
-                x: targetX
-                radius: 16
-                color: BarStyleConfig.appletBgColor
-                Component.onCompleted: {
-                    width = AppletManager.prevCardWidth > 0 ? AppletManager.prevCardWidth : volumeCard.width;
-                    height = AppletManager.prevCardHeight > 0 ? AppletManager.prevCardHeight : volumeCard.height;
-                    var sameScreen = AppletManager.prevAnchorScreen === AppletManager.anchorScreen;
-                    if (AppletManager.prevAnchorX > 0 && sameScreen) {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920;
-                        x = AppletManager.calcX(AppletManager.prevAnchorX, width, screenW, volumeWindow._sideMargin);
-                    } else {
-                        var screenW = AppletManager.anchorScreen ? AppletManager.anchorScreen.width : 1920;
-                        x = parent.width > 0 ? targetX : AppletManager.calcX(AppletManager.anchorX, width, screenW, 8);
-                    }
-                    rebindWhenReady();
-                }
-
-                Connections {
-                    function onWidthChanged() {
-                        morphBg.rebindWhenReady();
-                    }
-
-                    target: morphBg.parent
+                PwNodeLinkTracker {
+                    id: appLinkTracker
+                    node: Pipewire.defaultAudioSink
                 }
 
                 // ── Tarjeta principal (hijo de morphBg, clippeada por él) ──────
                 ClippingRectangle {
                     id: volumeCard
+
 
                     property bool sinkMenuOpen: false
                     property bool sinkMenuVisible: false // se activa DESPUÉS de que el fondo expandió
@@ -381,7 +247,7 @@ Scope {
                                                 radius: 3
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 x: sliderTrack.vol * sliderTrack.width - 3
-                                                color: Theme.text
+                                                color: Theme.color2
                                                 scale: dragHandler.active ? 1.25 : 1
 
                                                 DragHandler {
@@ -873,42 +739,8 @@ Scope {
 
                     }
 
-                }
-
-                Behavior on x {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-                Behavior on width {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
-                Behavior on height {
-                    enabled: !morphBg.skipAnim
-
-                    NumberAnimation {
-                        duration: 260
-                        easing.type: Easing.OutCubic
-                    }
-
-                }
-
             }
-
         }
-
     }
-
+}
 }
