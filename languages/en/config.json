@@ -231,6 +231,8 @@
     "preview_width_comment": "Width of each preview tile. Height scales proportionally.",
     "lock_pinned": "Lock pinned apps order",
     "lock_pinned_comment": "If enabled, pinned apps cannot be reordered by dragging them in the dock.",
+    "invert_order": "Invert order of pinned apps",
+    "invert_order_comment": "Places pinned apps on the right (or bottom in vertical positions) and open apps on the left (or top).",
     "pinned_apps": "Pinned apps (.desktop IDs)",
     "pinned_apps_comment": "Managed via right-click on each icon. You can edit manually separating with ';'. Also reorderable by dragging icons in the dock.",
     "config_header": "Dock — Persistent configuration"

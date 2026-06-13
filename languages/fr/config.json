@@ -231,6 +231,8 @@
     "preview_width_comment": "Largeur de chaque tuile d'aperçu. La hauteur s'ajuste proportionnellement.",
     "lock_pinned": "Verrouiller l'ordre des apps épinglées",
     "lock_pinned_comment": "Si activé, les apps épinglées ne peuvent pas être réorganisées par glisser-déposer dans le dock.",
+    "invert_order": "Inverser l'ordre des applications épinglées",
+    "invert_order_comment": "Place les applications épinglées à droite (ou en bas pour les positions latérales) et les applications ouvertes à gauche (ou en haut).",
     "pinned_apps": "Apps épinglées (IDs .desktop)",
     "pinned_apps_comment": "Géré via un clic droit sur chaque icône. Vous pouvez modifier manuellement en séparant avec ';'. Réorganisables aussi par glisser-déposer dans le dock.",
     "config_header": "Dock — Configuration persistante"

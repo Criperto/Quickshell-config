@@ -514,20 +514,21 @@ Scope {
 
                 // 1. Pinned (orden estable según DockConfig.pinnedApps)
                 var pinned = DockConfig.pinnedApps || []
+                var pinnedItems = []
                 for (var i = 0; i < pinned.length; i++) {
                     var id = pinned[i]
                     if (!id || seen[id]) continue
                     var app = AppService.appById(id)
                     if (!app) continue
                     seen[id] = true
-                    items.push({
+                    pinnedItems.push({
                         appId: id,
                         app: app,
                         toplevels: _toplevelsForApp(id, _map),
                         pinned: true
                     })
                 }
-                var pinnedCount = items.length
+                var pinnedCount = pinnedItems.length
 
                 // 2. Running no fijadas
                 // Si cls aún no resuelto (ventana recién abierta antes que
@@ -567,21 +568,37 @@ Scope {
                 // Al no leer _closingItems aquí, dockItems deja de formar
                 // un ciclo con _closingItems → podemos actualizar _closingItems
                 // sincrónicamente en onDockItemsChanged sin riesgo de binding loop.
-                if (pinnedCount > 0) {
-                    items.push({ appId: "__sep__", isSeparator: true, pinned: false })
+                var sepItem = (pinnedCount > 0) ? { appId: "__sep__", isSeparator: true, pinned: false } : null
+
+                if (DockConfig.invertOrder) {
+                    for (var k = 0; k < running.length; k++) items.push(running[k])
+                    if (sepItem) items.push(sepItem)
+                    for (var i = 0; i < pinnedItems.length; i++) items.push(pinnedItems[i])
+                } else {
+                    for (var i = 0; i < pinnedItems.length; i++) items.push(pinnedItems[i])
+                    if (sepItem) items.push(sepItem)
+                    for (var k = 0; k < running.length; k++) items.push(running[k])
                 }
-                for (var k = 0; k < running.length; k++) items.push(running[k])
                 return items
             }
 
-            // Cantidad de items pinned al inicio de dockItems (para drag bounds).
+            // Cantidad total de items pinned
             readonly property int _pinnedCount: {
                 var n = 0
                 for (var i = 0; i < dockItems.length; i++) {
                     if (dockItems[i].pinned && !dockItems[i].isSeparator) n++
-                    else break
                 }
                 return n
+            }
+
+            readonly property int _pinnedIndexStart: {
+                if (!DockConfig.invertOrder) return 0
+                return dockItems.length - _pinnedCount
+            }
+
+            readonly property int _pinnedIndexEnd: {
+                if (!DockConfig.invertOrder) return _pinnedCount - 1
+                return dockItems.length - 1
             }
 
             // Retorna {cls, title} donde cls es el mejor identificador
@@ -1235,7 +1252,7 @@ Scope {
                                         // Slot destino: redondear posición visual.
                                         var visualPos = _pressItemAxis + delta + screenScope._cellPitch / 2
                                         var idx = Math.floor(visualPos / screenScope._cellPitch)
-                                        idx = Math.max(0, Math.min(screenScope._pinnedCount - 1, idx))
+                                        idx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, idx))
                                         screenScope.dragTargetIdx = idx
                                     }
 
@@ -1243,7 +1260,7 @@ Scope {
                                         if (dockItem._isDragged) {
                                             // Capturar appIds AHORA (antes de que dockItems cambie).
                                             var srcId = dockItems[screenScope.dragSourceIdx]?.appId || ""
-                                            var tgtIdx = Math.max(0, Math.min(screenScope._pinnedCount - 1, screenScope.dragTargetIdx))
+                                            var tgtIdx = Math.max(screenScope._pinnedIndexStart, Math.min(screenScope._pinnedIndexEnd, screenScope.dragTargetIdx))
                                             var tgtId = dockItems[tgtIdx]?.appId || ""
                                             // Snap animado al slot target, luego commit
                                             var src = screenScope.dragSourceIdx

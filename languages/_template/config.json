@@ -72,6 +72,8 @@
     "preview_width_comment": "",
     "lock_pinned": "",
     "lock_pinned_comment": "",
+    "invert_order": "",
+    "invert_order_comment": "",
     "pinned_apps": "",
     "pinned_apps_comment": "",
     "config_header": ""
