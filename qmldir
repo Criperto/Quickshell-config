@@ -24,7 +24,7 @@ singleton BarStyleConfig          1.0 Singletons/BarStyleConfig.qml
 singleton AnimeConfig             1.0 Singletons/AnimeConfig.qml
 singleton LyricsService          1.0 Singletons/LyricsService.qml
 singleton TabCycle               1.0 Singletons/TabCycle.qml
-singleton OverviewState          1.0 Overview/OverviewState.qml
+singleton OverviewState          1.0 Singletons/OverviewState.qml
 singleton ConfigAppState         1.0 config/Singletons/ConfigAppState.qml
 singleton ConfigIO               1.0 config/Singletons/ConfigIO.qml
 singleton ConfigRegistry         1.0 config/Singletons/ConfigRegistry.qml

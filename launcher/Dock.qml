@@ -281,7 +281,7 @@ Scope {
             // Esto extiende el período de gracia en sistemas lentos.
             Connections {
                 target: root
-                function onClientsMapLoadedChanged() {
+                function on_ClientsMapLoadedChanged() {
                     if (root._clientsMapLoaded && !screenScope._settled) {
                         _settleTimer.restart()
                     }

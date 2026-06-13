@@ -53,37 +53,6 @@ mkdir -p ~/.cache/qs-wallpaper/thumbs
 # ── Symlinks ─────────────────────────────────────────────────────────────────
 # Formato: "destino_relativo_a_QSDIR|link_relativo_a_QSDIR"
 LINKS=(
-    # ── Theme.qml ──────────────────────────────────────────────────────────────
-    "Theme.qml|TEST/Theme.qml"
-    "Theme.qml|anime/Theme.qml"
-    "Theme.qml|scripts/Theme.qml"
-    "Theme.qml|launcher/Theme.qml"
-    "Theme.qml|lockscreen/Theme.qml"
-    "Theme.qml|emoji_picker/Theme.qml"
-    "Theme.qml|wlogout/Theme.qml"
-    "Theme.qml|wallpaper_selector/Theme.qml"
-    "Theme.qml|icons/Theme.qml"
-    "Theme.qml|Overview/Theme.qml"
-    "Theme.qml|Designs/Theme.qml"
-    "Theme.qml|game_overlay/Theme.qml"
-    # ── I18n.qml ───────────────────────────────────────────────────────────────
-    "Singletons/I18n.qml|anime/I18n.qml"
-    "Singletons/I18n.qml|Designs/I18n.qml"
-    "Singletons/I18n.qml|emoji_picker/I18n.qml"
-    "Singletons/I18n.qml|game_overlay/I18n.qml"
-    "Singletons/I18n.qml|launcher/I18n.qml"
-    "Singletons/I18n.qml|lockscreen/I18n.qml"
-    "Singletons/I18n.qml|wallpaper_selector/I18n.qml"
-    "Singletons/I18n.qml|wlogout/I18n.qml"
-    "Singletons/I18n.qml|Overview/I18n.qml"
-    # ── Lockscreen extras ──────────────────────────────────────────────────────
-    "Singletons/MediaPrefs.qml|lockscreen/MediaPrefs.qml"
-    "Singletons/MediaColors.qml|lockscreen/MediaColors.qml"
-    "Services/WaveProgressBar.qml|lockscreen/WaveProgressBar.qml"
-    # ── Game Overlay extras ────────────────────────────────────────────────────
-    "Singletons/MediaPrefs.qml|game_overlay/MediaPrefs.qml"
-    "Singletons/MediaColors.qml|game_overlay/MediaColors.qml"
-    "Services/WaveProgressBar.qml|game_overlay/WaveProgressBar.qml"
 )
 
 echo ""
