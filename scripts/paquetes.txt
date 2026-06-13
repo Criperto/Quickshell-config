@@ -15,6 +15,7 @@
 # pipewire             → `pw-dump` (PrivacyApplet, MainPanel: detección mic)
 # libpulse             → `pactl` (set-default-sink/source en VolumeApplet,
 #                        AudioMenu, mixer)
+# playerctl            → control de reproductores multimedia MPRIS (AudioMenu)
 #
 # ── Red / Bluetooth ──────────────────────────────────────────────────────────
 # networkmanager       → `nmcli` (WifiApplet, WifiMonitor)
@@ -24,6 +25,9 @@
 # ── Wayland / portapapeles / captura ────────────────────────────────────────
 # wl-clipboard         → `wl-copy` (launcher, emoji_picker)
 # grim                 → screenshot bloqueo pantalla (LockContext)
+# slurp                → selector de regiones para capturas de pantalla
+# wayfreeze-git        → congela la pantalla para capturas de área [AUR]
+# cliphist             → gestor de historial del portapapeles
 # xdg-utils            → `xdg-open` (file-explorer, openVideoProc)
 # xdg-user-dirs        → `xdg-user-dir` (resuelve carpeta VIDEOS en
 #                        RecordingMenu)
@@ -44,6 +48,7 @@
 #                        lee duración). El script de grabación en sí
 #                        (~/.config/hypr/scripts/record-screen.sh) queda fuera
 #                        del repo.
+# gpu-screen-recorder  → grabador de pantalla por hardware ultrarrápido
 #
 # ── Launcher ────────────────────────────────────────────────────────────────
 # libqalculate         → `qalc` (calculadora embebida en app-launcher)
@@ -55,6 +60,7 @@
 # ── Terminal / utilidades ───────────────────────────────────────────────────
 # kitty                → terminal lanzada desde wlogout (`kitty --title btm`)
 # bottom               → `btm` (monitor de sistema abierto por wlogout)
+# jq                   → procesador JSON en línea de comandos (usado por hyprctl)
 #
 # ── Gamepad overlay (opcional, game_overlay/gamepad/) ───────────────────────
 # python               → intérprete para gamepad_overlay.py y pw-dump pipeline
@@ -63,6 +69,7 @@
 # ── Bloqueo de sesión ───────────────────────────────────────────────────────
 # pam                  → Quickshell.Services.Pam (suele estar ya instalado
 #                        como dependencia base del sistema)
+# hypridle             → daemon de inactividad / bloqueo de Hyprland
 #
 # ── Opcional: GPU stats ─────────────────────────────────────────────────────
 # nvidia-utils         → `nvidia-smi` (StatsMenu: si no existe, se cae a
@@ -78,10 +85,14 @@ yay -S --needed \
     hyprland \
     pipewire \
     libpulse \
+    playerctl \
     networkmanager \
     bluez-utils \
     wl-clipboard \
     grim \
+    slurp \
+    wayfreeze-git \
+    cliphist \
     xdg-utils \
     xdg-user-dirs \
     libnotify \
@@ -89,13 +100,16 @@ yay -S --needed \
     cpupower \
     inotify-tools \
     ffmpeg \
+    gpu-screen-recorder \
     libqalculate \
     awww \
     kitty \
     bottom \
+    jq \
     python \
     python-evdev \
     pam \
+    hypridle \
     mpvpaper
 
 

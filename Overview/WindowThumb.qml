@@ -64,7 +64,12 @@ Item {
     Behavior on height { enabled: !dragArea.drag.active && !root.isResizing; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
     readonly property var ipc: toplevel?.lastIpcObject ?? ({})
-    readonly property var freshInfo: gridRef ? gridRef.freshClient(address) : null
+    readonly property var freshInfo: {
+        var addr = root.address
+        if (!addr) return null
+        var a = addr.startsWith("0x") ? addr : "0x" + addr
+        return OverviewState.clientsByAddr[a] ?? null
+    }
     readonly property string windowClass: (freshInfo?.class ?? ipc.class ?? "").toString()
 
     readonly property string lowerTitle: (toplevel?.title ?? "").toLowerCase()
@@ -437,6 +442,8 @@ Item {
             && (root.freshInfo?.size?.[1] ?? 0) > 0
             && width >= 4 && height >= 4
 
+        readonly property bool validForCapture: _validForCapture
+
         // Preview live con blur smooth (estilo end-4)
         ScreencopyView {
             id: capture
@@ -445,6 +452,7 @@ Item {
             live: OverviewState.visible && captureSource !== null
             paintCursor: false
             smooth: true
+
 
             layer.enabled: true
             layer.smooth: true

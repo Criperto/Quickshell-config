@@ -260,10 +260,8 @@ Singleton {
                 notifInitProc.notifId = line.trim()
             }
         }
-        onRunningChanged: {
-            if (!running) {
-                root._startDownload()
-            }
+        onExited: (exitCode, exitStatus) => {
+            root._startDownload()
         }
     }
 
@@ -286,13 +284,11 @@ Singleton {
                 }
             }
         }
-        onRunningChanged: {
-            if (!running) {
-                if (exitCode === 0) {
-                    root._applyWallpaper()
-                } else {
-                    root._showError()
-                }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0) {
+                root._applyWallpaper()
+            } else {
+                root._showError()
             }
         }
     }
@@ -300,13 +296,11 @@ Singleton {
     Process {
         id: wallpaperApplyProc
         running: false
-        onRunningChanged: {
-            if (!running) {
-                if (exitCode === 0) {
-                    root._showSuccess()
-                } else {
-                    root._showError()
-                }
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0) {
+                root._showSuccess()
+            } else {
+                root._showError()
             }
         }
     }
@@ -337,7 +331,7 @@ Singleton {
 
     function _applyWallpaper() {
         root._updateProgress(100)
-        const wallpaperScript = Quickshell.env("HOME") + "/wallpaper.sh"
+        const wallpaperScript = Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh"
         wallpaperApplyProc.command = [wallpaperScript, curlProc.dest]
         wallpaperApplyProc.running = true
     }

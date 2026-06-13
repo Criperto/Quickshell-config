@@ -15,6 +15,8 @@ Item {
     implicitHeight: 40
     Layout.fillWidth: true
 
+    readonly property TextInput inputField: tagsInput
+
     signal submitted(string text)
 
     function _lastWord(s) {
@@ -239,10 +241,10 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            tagsInput.text = root._replaceLastWord(tagsInput.text, modelData.name)
-                            tagsInput.cursorPosition = tagsInput.text.length
+                            root.inputField.text = root._replaceLastWord(root.inputField.text, modelData.name)
+                            root.inputField.cursorPosition = root.inputField.text.length
                             BooruService.tagSuggestions = []
-                            tagsInput.forceActiveFocus()
+                            root.inputField.forceActiveFocus()
                         }
                     }
                 }

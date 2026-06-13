@@ -43,6 +43,7 @@ Item {
 
     implicitWidth: 200
     implicitHeight: width / ratio
+    z: hoverArea.hovered ? 10 : 0
 
     // ── Componente reutilizable: botón con backdrop blur + tooltip ────────────
     component FrostedAction: Item {
@@ -116,74 +117,24 @@ Item {
             Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
         }
 
-        HoverHandler { id: btnHov }
+        HoverHandler {
+            id: btnHov
+            onHoveredChanged: {
+                if (hovered && fb.tooltip !== "") {
+                    cardTooltip.text = fb.tooltip
+                    cardTooltip.targetItem = fb
+                    cardTooltip.active = true
+                } else if (!hovered && cardTooltip.targetItem === fb) {
+                    cardTooltip.active = false
+                }
+            }
+        }
         MouseArea {
             id: btnMa
             anchors.fill: parent
             cursorShape: fb.enabledBtn ? Qt.PointingHandCursor : Qt.ArrowCursor
             enabled: fb.enabledBtn
             onClicked: fb.triggered()
-        }
-
-        // ── Tooltip ───────────────────────────────────────────────────────────
-        Item {
-            id: tipWrap
-            z: 200
-            anchors.bottom: parent.top
-            anchors.bottomMargin: 8
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: tip.width
-            height: tip.height + 6
-            opacity: btnHov.hovered && fb.tooltip !== "" ? 1 : 0
-            visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-
-            // Backdrop blur del tooltip (live sólo cuando visible).
-            ShaderEffectSource {
-                id: tipBg
-                anchors.fill: tip
-                sourceItem: fb.backdrop
-                sourceRect: {
-                    if (!fb.backdrop) return Qt.rect(0, 0, 0, 0)
-                    const p = tip.mapToItem(fb.backdrop, 0, 0)
-                    return Qt.rect(p.x, p.y, tip.width, tip.height)
-                }
-                live: tipWrap.visible
-                hideSource: false
-                layer.enabled: true
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: true
-                    blur: 1.0
-                    blurMax: 32
-                    saturation: 0.2
-                }
-            }
-
-            Rectangle {
-                id: tip
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
-                radius: 6
-                implicitWidth:  tipText.implicitWidth + 14
-                implicitHeight: tipText.implicitHeight + 8
-                color: "#90000000"
-                border.color: "#55FFFFFF"
-                border.width: 1
-
-                Text {
-                    id: tipText
-                    anchors.centerIn: parent
-                    text: fb.tooltip
-                    color: "#FFFFFF"
-                    elide: Text.ElideRight
-                    font {
-                        pixelSize: 11
-                        bold: true
-                        family: Theme.fontFamily
-                    }
-                }
-            }
         }
     }
 
@@ -317,5 +268,57 @@ Item {
         }
 
         HoverHandler { id: hoverArea }
+    }
+
+    // ── Tooltip a nivel de tarjeta (fuera de cardClip para evitar clipping) ────
+    Item {
+        id: cardTooltip
+        z: 9999
+        property string text: ""
+        property Item targetItem: null
+        property bool active: false
+
+        opacity: active && text !== "" ? 1 : 0
+        visible: opacity > 0.01
+        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+        width: tipRec.width
+        height: tipRec.height + 6
+
+        // Posicionado 8px arriba del botón que lo dispara
+        y: {
+            if (!targetItem) return 0
+            const p = root.mapFromItem(targetItem, 0, 0)
+            return p.y - height - 8
+        }
+
+        // Centrado horizontalmente con respecto al botón que lo dispara
+        x: {
+            if (!targetItem) return 0
+            const p = root.mapFromItem(targetItem, targetItem.width / 2, 0)
+            return p.x - width / 2
+        }
+
+        Rectangle {
+            id: tipRec
+            radius: 6
+            implicitWidth: tipText.implicitWidth + 14
+            implicitHeight: tipText.implicitHeight + 8
+            color: "#CC181818"
+            border.color: "#33FFFFFF"
+            border.width: 1
+
+            Text {
+                id: tipText
+                anchors.centerIn: parent
+                text: cardTooltip.text
+                color: "#FFFFFF"
+                font {
+                    pixelSize: 11
+                    bold: true
+                    family: Theme.fontFamily
+                }
+            }
+        }
     }
 }
