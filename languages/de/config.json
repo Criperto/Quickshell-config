@@ -231,6 +231,8 @@
     "preview_width_comment": "Breite jeder Vorschaukachel. Die Höhe skaliert proportional.",
     "lock_pinned": "Reihenfolge angehefteter Apps sperren",
     "lock_pinned_comment": "Wenn aktiviert, können angeheftete Apps nicht durch Ziehen im Dock umsortiert werden.",
+    "invert_order": "Reihenfolge der angehefteten Apps umkehren",
+    "invert_order_comment": "Platziert angeheftete Apps rechts (oder unten in seitlichen Positionen) und offene Apps links (oder oben).",
     "pinned_apps": "Angeheftete Apps (.desktop-IDs)",
     "pinned_apps_comment": "Wird über Rechtsklick auf jedes Symbol verwaltet. Du kannst manuell bearbeiten, getrennt mit ';'. Außerdem per Drag-and-Drop im Dock neu anordnen.",
     "config_header": "Dock — dauerhafte Konfiguration"

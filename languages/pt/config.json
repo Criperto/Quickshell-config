@@ -231,6 +231,8 @@
     "preview_width_comment": "Largura de cada tile de pré-visualização. A altura escala proporcionalmente.",
     "lock_pinned": "Bloquear ordem dos apps fixados",
     "lock_pinned_comment": "Se ativado, os apps fixados não podem ser reordenados arrastando no dock.",
+    "invert_order": "Inverter ordem dos apps fixados",
+    "invert_order_comment": "Coloca os apps fixados à direita (ou abaixo em posições laterais) e os apps abertos à esquerda (ou acima).",
     "pinned_apps": "Apps fixados (IDs .desktop)",
     "pinned_apps_comment": "Gerenciado pelo clique direito em cada ícone. Você pode editar manualmente separando com ';'. Também reordenáveis arrastando os ícones no dock.",
     "config_header": "Dock — Configuração persistente"
