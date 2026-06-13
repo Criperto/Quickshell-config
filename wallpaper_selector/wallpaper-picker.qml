@@ -45,6 +45,7 @@ ShellRoot {
     readonly property string _configPath: homeDir + "/.config/quickshell/config/wallpaper.conf"
     property string _loadedWallpaperDir: "~/wallpapers"
     property string _loadedSortOrder:    "name_asc"
+    property string _loadedTransitionType: "fade"
     property var    _loadedRecents:      []
 
     // Boot único: arranca el listado solo una vez (después de cargar el .conf).
@@ -70,6 +71,7 @@ ShellRoot {
             }
             root._loadedWallpaperDir = parsed.wallpaperDir || "~/wallpapers"
             root._loadedSortOrder    = parsed.sortOrder    || "date_desc"
+            root._loadedTransitionType = parsed.transitionType || "fade"
             var rs = String(parsed.recents || "")
             root._loadedRecents = rs
                 ? rs.split("|").map(function(s) { return s.trim() })
@@ -109,13 +111,16 @@ ShellRoot {
     // currentSort binding sobre _loadedSortOrder (sigue cambios del .conf).
     property string currentSort:      _loadedSortOrder
     property bool   sortMenuOpen:     false
-    // Diferir thumbnails de recientes: la UI aparece sin esperar carga de disco.
-    property bool   _showRecentThumbs: false
+    // currentTransition binding sobre _loadedTransitionType.
+    property string currentTransition: _loadedTransitionType
+    property bool   transitionMenuOpen: false
+    // Diferir thumbnails para que la UI cargue y anime de una sin lectura de disco.
+    property bool   _showThumbs: false
 
     Timer {
-        interval: 200
+        interval: 650
         running: true
-        onTriggered: _showRecentThumbs = true
+        onTriggered: _showThumbs = true
     }
 
     // ── Opciones de orden ─────────────────────────────────────────────────────
@@ -126,6 +131,19 @@ ShellRoot {
         { id: "date_desc", labelKey: "wallpaper.sort.date_desc" },
         { id: "date_asc",  labelKey: "wallpaper.sort.date_asc"  },
         { id: "random",    labelKey: "wallpaper.sort.random"    },
+    ]
+
+    readonly property var transitionOptions: [
+        { id: "simple",      labelKey: "config.wallpaper.transition_simple"      },
+        { id: "fade",        labelKey: "config.wallpaper.transition_fade"        },
+        { id: "slide_left",  labelKey: "config.wallpaper.transition_slide_left"  },
+        { id: "slide_right", labelKey: "config.wallpaper.transition_slide_right" },
+        { id: "slide_up",    labelKey: "config.wallpaper.transition_slide_up"    },
+        { id: "slide_down",  labelKey: "config.wallpaper.transition_slide_down"  },
+        { id: "wipe_left",   labelKey: "config.wallpaper.transition_wipe_left"   },
+        { id: "wipe_right",  labelKey: "config.wallpaper.transition_wipe_right"  },
+        { id: "wipe_up",     labelKey: "config.wallpaper.transition_wipe_up"     },
+        { id: "wipe_down",   labelKey: "config.wallpaper.transition_wipe_down"   },
     ]
 
     // ── Helpers ───────────────────────────────────────────────────────────────
@@ -194,6 +212,12 @@ ShellRoot {
         return I18n.t("wallpaper.sort.button")
     }
 
+    function transitionLabel() {
+        for (var i = 0; i < transitionOptions.length; i++)
+            if (transitionOptions[i].id === currentTransition) return I18n.t(transitionOptions[i].labelKey)
+        return I18n.t("config.wallpaper.transition_type")
+    }
+
     // Construye el comando find+pipe según el criterio activo.
     // Se escapa la ruta con comillas simples + replace de ' por '\''.
     function buildCmd() {
@@ -224,6 +248,15 @@ ShellRoot {
         if (typeof pickerCard !== "undefined") pickerCard.globalIndex = recentWallpapers.length
         listProc.running      = false
         reloadTimer.restart()
+    }
+
+    // Cambia la transición: persiste en wallpaper.conf (currentTransition es binding → se actualiza solo).
+    function changeTransition(newTransition) {
+        transitionMenuOpen = false
+        if (_loadedTransitionType !== newTransition) {
+            _loadedTransitionType = newTransition
+            _persistKey("transitionType", newTransition)
+        }
     }
 
     // ── Validar que los recientes aún existen ────────────────────────────────
@@ -275,15 +308,22 @@ ShellRoot {
     Process {
         id: listProc
         property string cmd: ""
+        property var _tempFiles: []
         command: ["/bin/sh", "-c", cmd]
         running: false
         stdout: SplitParser {
             onRead: line => {
                 var p = line.trim()
                 if (p !== "") {
-                    wallpaperFiles.push(p)
-                    wallpaperFilesChanged()
+                    listProc._tempFiles.push(p)
                 }
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                _tempFiles = []
+            } else {
+                root.wallpaperFiles = _tempFiles
             }
         }
     }
@@ -293,7 +333,7 @@ ShellRoot {
         id: wallpaperProc
         property string targetPath: ""
         property bool   wasStarted: false
-        command: [homeDir + "/wallpaper.sh", targetPath]
+        command: [homeDir + "/.config/hypr/scripts/wallpaper.sh", targetPath]
         running: false
         onRunningChanged: {
             if (!running && wasStarted)
@@ -394,11 +434,19 @@ ShellRoot {
 
             focus: true
 
-            // Absorbe clics dentro para que no lleguen al MouseArea de cierre
-            MouseArea { anchors.fill: parent; z: -1 }
+            // Cierra los menús desplegables al hacer clic en un área vacía de la tarjeta
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                onClicked: {
+                    sortMenuOpen = false
+                    transitionMenuOpen = false
+                }
+            }
 
             Keys.onEscapePressed: {
                 if (sortMenuOpen) sortMenuOpen = false
+                else if (transitionMenuOpen) transitionMenuOpen = false
                 else closePicker()
             }
 
@@ -502,7 +550,55 @@ ShellRoot {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape:  Qt.PointingHandCursor
-                            onClicked:    sortMenuOpen = !sortMenuOpen
+                            onClicked: {
+                                transitionMenuOpen = false
+                                sortMenuOpen = !sortMenuOpen
+                            }
+                        }
+                    }
+
+                    // ── Botón de transición ───────────────────────────────────────
+                    Rectangle {
+                        id: transitionBtn
+                        implicitHeight: 26
+                        implicitWidth:  transitionBtnRow.implicitWidth + 16
+                        radius: 6
+                        color: transitionMenuOpen
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : transitionBtnHov.containsMouse
+                              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09)
+                              : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        HoverHandler { id: transitionBtnHov }
+
+                        RowLayout {
+                            id: transitionBtnRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                text:  transitionLabel()
+                                color: transitionMenuOpen ? Theme.accent : Theme.text
+                                font { pixelSize: 11; family: Theme.fontFamily }
+                                Behavior on color { ColorAnimation { duration: 100 } }
+                            }
+                            Text {
+                                text:    transitionMenuOpen ? "▲" : "▼"
+                                color:   transitionMenuOpen ? Theme.accent : Theme.text
+                                opacity: 0.55
+                                font { family: Theme.fontFamily; pixelSize: 8 }
+                                Behavior on color { ColorAnimation { duration: 100 } }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape:  Qt.PointingHandCursor
+                            onClicked: {
+                                sortMenuOpen = false
+                                transitionMenuOpen = !transitionMenuOpen
+                            }
                         }
                     }
                 }
@@ -640,7 +736,7 @@ ShellRoot {
                                                 Image {
                                                     id: rThumb
                                                     anchors.fill: parent
-                                                    source: root._showRecentThumbs ? "file://" + modelData : ""
+                                                    source: root._showThumbs ? "file://" + modelData : ""
                                                     fillMode: Image.PreserveAspectCrop
                                                     asynchronous: true
                                                     smooth: true
@@ -656,12 +752,12 @@ ShellRoot {
 
                                                 Item {
                                                     anchors.fill: parent
-                                                    visible: !root._showRecentThumbs || rThumb.status !== Image.Ready
+                                                    visible: !root._showThumbs || rThumb.status !== Image.Ready
                                                     Image {
                                                         anchors.centerIn: parent
                                                         sourceSize.width: 18; sourceSize.height: 18
                                                         opacity: 0.5
-                                                        source: !root._showRecentThumbs ? Theme.iconsPath + "image.svg"
+                                                        source: !root._showThumbs ? Theme.iconsPath + "image.svg"
                                                               : rThumb.status === Image.Loading ? Theme.iconsPath + "loading.svg"
                                                               : Theme.iconsPath + "error.svg"
                                                         layer.enabled: true
@@ -757,7 +853,7 @@ ShellRoot {
                                         Image {
                                             id:           thumb
                                             anchors.fill: parent
-                                            source:       "file://" + modelData
+                                            source:       root._showThumbs ? "file://" + modelData : ""
                                             fillMode:     Image.PreserveAspectCrop
                                             asynchronous: true
                                             smooth:       true
@@ -855,7 +951,7 @@ ShellRoot {
                     top:         parent.top
                     topMargin:   54
                     right:       parent.right
-                    rightMargin: 16
+                    rightMargin: 16 + transitionBtn.width + 8
                 }
                 width:  220
                 height: sortOptCol.implicitHeight + 16
@@ -919,6 +1015,85 @@ ShellRoot {
                                 anchors.fill: parent
                                 cursorShape:  Qt.PointingHandCursor
                                 onClicked:    changeSort(modelData.id)
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Menú desplegable de transiciones ──────────────────────────────────
+            Rectangle {
+                id: transitionDropdown
+                visible: transitionMenuOpen
+                z: 20
+                anchors {
+                    top:         parent.top
+                    topMargin:   54
+                    right:       parent.right
+                    rightMargin: 16
+                }
+                width:  220
+                height: transitionOptCol.implicitHeight + 16
+                radius: 10
+                color: Qt.hsva(
+                    Theme.surface.hsvHue,
+                    Math.min(1, Theme.surface.hsvSaturation),
+                    Math.min(1, Theme.surface.hsvValue + 0.13),
+                    0.98)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                border.width: 1
+
+                ColumnLayout {
+                    id: transitionOptCol
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 8 }
+                    spacing: 2
+
+                    Repeater {
+                        model: transitionOptions
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isSelected: modelData.id === currentTransition
+
+                            Layout.fillWidth: true
+                            implicitHeight:   30
+                            radius: 6
+                            color: isSelected
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                : optHov.containsMouse
+                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                  : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            HoverHandler { id: optHov }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 6; height: 6; radius: 3
+                                    color:        isSelected ? Theme.accent : "transparent"
+                                    border.color: isSelected ? "transparent"
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                                    border.width: 1
+                                }
+
+                                Text {
+                                    text:  I18n.t(modelData.labelKey)
+                                    color: isSelected ? Theme.accent : Theme.text
+                                    font { pixelSize: 12; family: Theme.fontFamily; bold: isSelected }
+                                    Layout.fillWidth: true
+                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape:  Qt.PointingHandCursor
+                                onClicked:    changeTransition(modelData.id)
                             }
                         }
                     }

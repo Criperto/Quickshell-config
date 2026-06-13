@@ -6,6 +6,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import quickshell 1.0
 import "."
 
 Item {
@@ -101,11 +102,10 @@ Item {
                             required property var modelData
                             toplevel: modelData
 
-                            readonly property var clientsMap: OverviewState.clientsByAddr
                             readonly property string addrKey: (modelData?.address ?? "").startsWith("0x") 
                                 ? (modelData?.address ?? "") 
                                 : "0x" + (modelData?.address ?? "")
-                            readonly property var fresh: clientsMap[addrKey] ?? null
+                            readonly property var fresh: OverviewState.clientsByAddr[addrKey] ?? null
 
                             readonly property int thumbWsId: fresh?.workspace?.id
                                                           ?? (modelData?.workspace?.id ?? -1)
@@ -120,6 +120,7 @@ Item {
                             readonly property real rawH: Math.max(15, szArr[1] * wsTileRoot.scale)
 
                             visible: inThisTile && fresh && szArr[0] > 0 && szArr[1] > 0
+
                             // Z-order: Dragging/Resizing = topmost
                             // Floating windows = siempre encima de las tiled (+1000 base)
                             // isFocused = +500 extra para asegurar que la ventana activa le gane a focusHistoryID

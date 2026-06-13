@@ -309,6 +309,7 @@ Scope {
                     // ════════════════════════════════════════════════════════
                     RowLayout {
                         Layout.fillWidth: true
+                        spacing: 8
 
                         Image {
                             width:         18
@@ -327,6 +328,7 @@ Scope {
                             text:  I18n.t("applets.wifi.title")
                             color: Theme.text
                             font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            Layout.alignment: Qt.AlignVCenter
                         }
 
                         Text {
@@ -336,15 +338,20 @@ Scope {
                             font { family: Theme.fontFamily; pixelSize: 11 }
                             elide:            Text.ElideRight
                             Layout.fillWidth: true
+                            Layout.alignment: Qt.AlignVCenter
                         }
 
-                        Item { Layout.fillWidth: true }
+                        Item {
+                            visible:          !WifiState.isConnected
+                            Layout.fillWidth: !WifiState.isConnected
+                        }
 
                         // ── Botón rescan ──────────────────────────────────────
                         Rectangle {
-                            width:  26
-                            height: 26
-                            radius: 5
+                            width:  22
+                            height: 18
+                            radius: 4
+                            Layout.alignment: Qt.AlignVCenter
                             color: rescanHov.containsMouse && root.wifiEnabled && !wifiWindow.scanning
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.22)
                                 : "transparent"
@@ -352,11 +359,11 @@ Scope {
 
                             Image {
                                 id:          rescanIcon
-                                width:       15
-                                height:      15
+                                width:       13
+                                height:      13
                                 anchors.centerIn: parent
                                 source:      Theme.iconsPath + "refresh.svg"
-                                sourceSize:  Qt.size(15, 15)
+                                sourceSize:  Qt.size(13, 13)
                                 opacity:     (wifiWindow.scanning || !root.wifiEnabled) ? 0.35 : 0.85
                                 Behavior on opacity { NumberAnimation { duration: 200 } }
                                 layer.enabled: true
@@ -398,6 +405,7 @@ Scope {
                             height:         18
                             radius:         9
                             opacity:        1.0
+                            Layout.alignment: Qt.AlignVCenter
 
                             color: root.wifiEnabled
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
@@ -522,8 +530,7 @@ Scope {
                                 model: wifiModel
 
                                 Rectangle {
-                                    width:  netCol.width - (wifiFlickable._sbVis ? 12 : 4)
-                                    Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    width:  netCol.width
                                     height: 40
                                     radius: 6
                                     color:  model.inUse

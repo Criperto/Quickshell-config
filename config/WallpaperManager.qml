@@ -18,7 +18,7 @@ Item {
     Process {
         id: applyProcess
         property string targetPath: ""
-        command: [Quickshell.env("HOME") + "/wallpaper.sh", targetPath]
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh", targetPath]
         running: false
     }
 

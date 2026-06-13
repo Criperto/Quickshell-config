@@ -66,6 +66,16 @@ Singleton {
         { key: "tabCycleRestoreCursor", type: "bool", default: false,
           label: I18n.t("overview.restore_cursor"),
           comment: I18n.t("overview.restore_cursor_comment") },
+        { header: I18n.t("overview.header_appearance"),
+          key: "bgColorMode", type: "enum",
+          values: ["surface","black","white"], default: "surface",
+          labels: [I18n.t("overview.bg_mode_surface"),
+                   I18n.t("overview.bg_mode_black"),
+                   I18n.t("overview.bg_mode_white")],
+          label: I18n.t("overview.bg_color_mode"),
+          comment: I18n.t("overview.bg_color_mode_comment") },
+        { key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.78,
+          label: I18n.t("overview.bg_opacity") },
     ]
 
     // ── Properties tunables (consumers bindean acá) ──────────────────────
@@ -77,6 +87,8 @@ Singleton {
     property bool tabCycleReverse: false
     property bool searchAutoFocusInTabCycle: false
     property bool tabCycleRestoreCursor: false
+    property string bgColorMode: "surface"
+    property real bgOpacity: 0.78
 
     // ── Cache hyprctl (runtime) ──────────────────────────────────────────
     property var clientsByAddr: ({})
