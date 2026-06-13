@@ -35,6 +35,15 @@ Scope {
     // OverviewState.visible, el binding se re-evalúa antes que el handler
     // ejecute lingerTimer.restart() → destruye el stage antes de animar.
     property bool keepActive: false
+    property bool preloadActive: false
+
+    Timer {
+        id: preloadTimer
+        interval: 1500 // 1.5s delay to preload in the background after startup
+        running: true
+        repeat: false
+        onTriggered: root.preloadActive = true
+    }
 
     Timer {
         id: lingerTimer
@@ -57,10 +66,11 @@ Scope {
 
     LazyLoader {
         id: loader
-        active: root.keepActive
+        active: root.preloadActive || root.keepActive
 
         PanelWindow {
             id: overviewWindow
+            visible: OverviewState.visible
 
             screen: Hyprland.focusedMonitor
                 ? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
