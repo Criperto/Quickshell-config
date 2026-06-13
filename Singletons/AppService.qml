@@ -702,7 +702,7 @@ for base_dir in dirs:
     Process {
         id: shellFallbackProc
         property string appCmd: ""
-        command: ["/bin/sh", "-c", "setsid -f " + appCmd + " </dev/null >/dev/null 2>&1"]
+        command: ["setsid", "-f", "/bin/sh", "-c", appCmd]
         running: false
     }
 

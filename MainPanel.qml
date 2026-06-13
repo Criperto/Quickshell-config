@@ -1006,8 +1006,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        rightClickIpcProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "select", "notifosd"]
-                        rightClickIpcProc.running = true
+                        ConfigAppState.select("notifosd")
                     }
                 }
                 onClicked: (mouse) => {
@@ -1053,8 +1052,11 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        rightClickIpcProc.command = ["/usr/bin/qs", "ipc", "call", "mixer", "open"]
-                        rightClickIpcProc.running = true
+                        if (!AudioConfig.useConfigAppForMixer) {
+                            AppletManager.triggerByName("volume")
+                        } else {
+                            ConfigAppState.select("audio")
+                        }
                     }
                 }
                 onClicked: (mouse) => {
@@ -1106,8 +1108,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        rightClickIpcProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "select", "bluetooth"]
-                        rightClickIpcProc.running = true
+                        ConfigAppState.select("bluetooth")
                     }
                 }
                 onClicked: (mouse) => {
@@ -1150,8 +1151,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        rightClickIpcProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "select", "wifi"]
-                        rightClickIpcProc.running = true
+                        ConfigAppState.select("wifi")
                     }
                 }
                 onClicked: (mouse) => {
@@ -1286,8 +1286,7 @@ PanelWindow {
                 acceptedButtons: Qt.LeftButton | Qt.RightButton
                 onPressed: (mouse) => {
                     if (mouse.button === Qt.RightButton) {
-                        rightClickIpcProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "select", "datetime"]
-                        rightClickIpcProc.running = true
+                        ConfigAppState.select("datetime")
                     }
                 }
                 onClicked: (mouse) => {
@@ -1542,6 +1541,12 @@ PanelWindow {
             }
         }
 
+        Process {
+            id: overviewToggleProc
+            command: ["qs", "ipc", "call", "overview", "toggle"]
+            running: false
+        }
+
         // ── Click medio sobre la zona de pills → toggle Overview ──
         MouseArea {
             id: pillsMiddleClickArea
@@ -1549,7 +1554,10 @@ PanelWindow {
             acceptedButtons: Qt.MiddleButton
             propagateComposedEvents: true
             z: -1                           // detrás de los pills (left clicks pasan)
-            onClicked: OverviewState.toggle()
+            onClicked: {
+                overviewToggleProc.running = false
+                overviewToggleProc.running = true
+            }
         }
     }
 }

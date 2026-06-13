@@ -45,7 +45,29 @@ Scope {
     property bool   isReady:          false
     property bool   rescanning:       false
 
-    function refreshList() { listProc.running = true }
+    function refreshList() {
+        savedProc.running = false
+        savedProc.running = true
+    }
+
+    function tryConnectOrDelegate(ssid, security) {
+        if (root.isOpen(security) || root.isSaved(ssid)) {
+            directConnectProc.command = [
+                "env",
+                "WSSID=" + String(ssid),
+                "/bin/sh", "-c",
+                'if LC_ALL=C nmcli -t -f NAME connection show | grep -Fxq "$WSSID"; then ' +
+                '  LC_ALL=C nmcli connection up "$WSSID" 2>&1; ' +
+                'else LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1; fi'
+            ]
+            directConnectProc.running = true
+        } else {
+            openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call",
+                "configApp", "selectWifi", ssid, "true"]
+            openConfigWifiProc.running = true
+            wifiMgrCloseTimer.start()
+        }
+    }
 
     Timer {
         id: readyTimer
@@ -178,21 +200,7 @@ Scope {
         return Theme.iconsPath + "wifi-3.svg"
     }
 
-    function tryConnectOrDelegate(ssid, security) {
-        if (root.isOpen(security) || root.isSaved(ssid)) {
-            directConnectProc.environment = { WSSID: String(ssid) }
-            directConnectProc.command = ["/bin/sh", "-c",
-                'if LC_ALL=C nmcli -t -f NAME connection show | grep -Fxq "$WSSID"; then ' +
-                '  LC_ALL=C nmcli connection up "$WSSID" 2>&1; ' +
-                'else LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1; fi']
-            directConnectProc.running = true
-        } else {
-            openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call",
-                "configApp", "selectWifi", ssid, "true"]
-            openConfigWifiProc.running = true
-            wifiMgrCloseTimer.start()
-        }
-    }
+
 
     AppletPopup {
         id: popup

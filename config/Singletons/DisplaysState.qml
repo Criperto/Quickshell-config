@@ -169,8 +169,8 @@ Singleton {
             var endIdx = blk.indexOf("})")
             if (endIdx < 0) continue
             var body = blk.substring(0, endIdx)
-            var outMatch = body.match(/output\s*=\s*"([^"]+)"/)
-            var mirMatch = body.match(/mirror\s*=\s*"([^"]+)"/)
+            var outMatch = body.match(/output\s*=\s*["']([^"']+)["']/)
+            var mirMatch = body.match(/mirror\s*=\s*["']([^"']+)["']/)
             if (!outMatch) continue
             var name = outMatch[1]
             if (mirMatch && byName[name]) {
@@ -193,11 +193,11 @@ Singleton {
                 var endIdx = blk.indexOf("})")
                 if (endIdx < 0) continue
                 var body = blk.substring(0, endIdx)
-                var monMatch = body.match(/monitor\s*=\s*"([^"]+)"/)
+                var monMatch = body.match(/monitor\s*=\s*["']([^"']+)["']/)
                 var defMatch = body.match(/default\s*=\s*(true|\(i\s*==\s*1\)|i\s*==\s*1)/)
 
                 // Workspace number explícito: workspace = "N"
-                var wsMatch = body.match(/workspace\s*=\s*"([0-9]+)"/)
+                var wsMatch = body.match(/workspace\s*=\s*["']([0-9]+)["']/)
                 if (wsMatch) {
                     var wsId = parseInt(wsMatch[1], 10)
                     if (isNaN(wsId) || wsId < 1 || wsId > 10) continue
@@ -224,7 +224,7 @@ Singleton {
 
                 // tostring(var) — for-loop con variable: expandir el rango del for
                 if (body.match(/workspace\s*=\s*tostring\s*\(/)) {
-                    var forMatch = luaText.match(/for\s+\w+\s*=\s*(\d+)\s*,\s*(\d+)\s*do/)
+                    var forMatch = blocks[b - 1].match(/for\s+\w+\s*=\s*(\d+)\s*,\s*(\d+)\s*do/)
                     if (!forMatch) continue
                     var from = parseInt(forMatch[1]), to = parseInt(forMatch[2])
                     for (var k = from; k <= to; k++) {

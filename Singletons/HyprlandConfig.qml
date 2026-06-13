@@ -122,8 +122,11 @@ Singleton {
         preload: true
         onLoaded: {
             root._loading = true
-            root.parseTheme(text())
-            root._loading = false
+            try {
+                root.parseTheme(text())
+            } finally {
+                root._loading = false
+            }
         }
         onFileChanged: reload()
     }
@@ -135,8 +138,11 @@ Singleton {
         preload: true
         onLoaded: {
             root._loading = true
-            root.parseInput(text())
-            root._loading = false
+            try {
+                root.parseInput(text())
+            } finally {
+                root._loading = false
+            }
         }
         onFileChanged: reload()
     }
@@ -148,8 +154,11 @@ Singleton {
         preload: true
         onLoaded: {
             root._loading = true
-            root.parseWindows(text())
-            root._loading = false
+            try {
+                root.parseWindows(text())
+            } finally {
+                root._loading = false
+            }
         }
         onFileChanged: reload()
     }
