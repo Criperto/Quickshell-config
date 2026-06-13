@@ -70,7 +70,7 @@ Scope {
 
         PanelWindow {
             id: overviewWindow
-            visible: OverviewState.visible
+            visible: root.keepActive
 
             screen: Hyprland.focusedMonitor
                 ? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
