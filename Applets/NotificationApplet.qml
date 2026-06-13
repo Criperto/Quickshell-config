@@ -126,18 +126,18 @@ Scope {
                         // [ícono campana] ["Notificaciones"] [DND] [Limpiar]
                         RowLayout {
                             Layout.fillWidth: true
-                            spacing: 6
+                            spacing: 8
 
                             // Ícono de campana — cambia entre notifications.svg y
                             // notifications-off.svg según el estado DND.
                             // MultiEffect coloriza el SVG (muted en DND, text normal).
                             Image {
-                                width:  14;  height: 14
+                                width:  18;  height: 18
                                 Layout.alignment: Qt.AlignVCenter
                                 source: Theme.iconsPath + (NotificationStore.doNotDisturb
                                     ? "notifications-off.svg"
                                     : "notifications.svg")
-                                sourceSize: Qt.size(14, 14)
+                                sourceSize: Qt.size(18, 18)
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization:      1.0
@@ -149,7 +149,7 @@ Scope {
                             Text {
                                 text: I18n.t("applets.notifications.title")
                                 color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                                 Layout.fillWidth: true
                             }
 
@@ -160,16 +160,16 @@ Scope {
 
                                 Text {
                                     text: I18n.t("applets.notifications.dnd")
-                                    color: NotificationStore.doNotDisturb ? Theme.accent : Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                    color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                     Behavior on color { ColorAnimation { duration: 200 } }
                                 }
 
                                 Rectangle {
                                     width: 34; height: 18; radius: 9
                                     color: NotificationStore.doNotDisturb
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75)
-                                        : Qt.hsva(Theme.muted.hsvHue,  Theme.muted.hsvSaturation,  Theme.muted.hsvValue,  0.40)
+                                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
+                                        : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
                                     Behavior on color { ColorAnimation { duration: 200 } }
 
                                     Rectangle {
@@ -402,7 +402,6 @@ Scope {
                                         //   ↑ -1 = sin barra de progreso
 
                                         width:  ListView.view.width - (ListView.view._sbVis ? 12 : 4)
-                                        Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                         height: notifItemCol.implicitHeight + 16  // +8px top, +8px bottom
 
                                         radius: 10

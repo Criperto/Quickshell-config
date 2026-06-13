@@ -109,12 +109,24 @@ Singleton {
     Process {
         id: wallpaperProcess
         running: false
+        stdout: SplitParser {
+            onRead: line => console.log("[ThemeConfig - wallpaperProcess stdout]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[ThemeConfig - wallpaperProcess stderr]", line)
+        }
     }
 
     // Process to run wal -f
     Process {
         id: walProcess
         running: false
+        stdout: SplitParser {
+            onRead: line => console.log("[ThemeConfig - walProcess stdout]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[ThemeConfig - walProcess stderr]", line)
+        }
         onRunningChanged: {
             if (!running) {
                 postrunProcess.running = false;
@@ -128,6 +140,12 @@ Singleton {
         id: postrunProcess
         command: ["bash", "-c", "if [ -d \"$HOME/.config/wal/postrun\" ]; then for s in \"$HOME/.config/wal/postrun\"/*; do [ -x \"$s\" ] && \"$s\"; done; fi; hyprctl reload"]
         running: false
+        stdout: SplitParser {
+            onRead: line => console.log("[ThemeConfig - postrunProcess stdout]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[ThemeConfig - postrunProcess stderr]", line)
+        }
     }
 
     // FileView to read selected theme JSON file
@@ -262,7 +280,9 @@ Singleton {
         var path = currentWallpaperFile.currentPath;
         if (path) {
             wallpaperProcess.command = [
-                Quickshell.env("HOME") + "/wallpaper.sh",
+                "env",
+                "FORCE_WALLPAPER_COLOR=true",
+                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
                 "-b", pywalBackend,
                 path
             ];
