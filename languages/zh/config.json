@@ -231,6 +231,8 @@
     "preview_width_comment": "每个预览块的宽度。高度按比例自动调整。",
     "lock_pinned": "锁定已固定应用顺序",
     "lock_pinned_comment": "若启用，将无法通过拖动重新排列 dock 中的已固定应用。",
+    "invert_order": "反转固定应用顺序",
+    "invert_order_comment": "将固定应用放置在右侧（或侧边栏时的底部），打开的应用放置在左侧（或顶部）。",
     "pinned_apps": "已固定应用 (.desktop ID)",
     "pinned_apps_comment": "通过右键点击每个图标进行管理。你可以手动编辑，用「;」分隔。也可以在 dock 中拖动图标重新排列。",
     "config_header": "Dock — 持久化配置"

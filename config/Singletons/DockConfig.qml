@@ -114,6 +114,9 @@ Singleton {
           key: "lockPinned", type: "bool", default: false,
           label: I18n.t("config.dock.lock_pinned"),
           comment: I18n.t("config.dock.lock_pinned_comment") },
+        { key: "invertOrder", type: "bool", default: false,
+          label: I18n.t("config.dock.invert_order"),
+          comment: I18n.t("config.dock.invert_order_comment") },
         { key: "pinnedApps", type: "list", separator: ";", default: [],
           label: I18n.t("config.dock.pinned_apps"),
           comment: I18n.t("config.dock.pinned_apps_comment") },
@@ -141,6 +144,7 @@ Singleton {
     property bool previewUseOverviewBlur: false
     property int previewWidth: 280
     property bool lockPinned: false
+    property bool invertOrder: false
     property var pinnedApps: []
 
     readonly property var disabledPositions: [BarStyleConfig.barPosition]
