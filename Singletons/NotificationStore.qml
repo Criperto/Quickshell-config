@@ -78,7 +78,12 @@ Singleton {
     property var _persistedDismissed: []   // [ int ]
     property bool tsLoaded: false
 
-    readonly property string dndFilePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/tmp") + "/quickshell-dnd"
+    readonly property string dndFilePath: {
+        var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
+        if (runtimeDir) return runtimeDir + "/quickshell-dnd";
+        var user = Quickshell.env("USER") || "user";
+        return "/dev/shm/quickshell-dnd-" + user;
+    }
 
     // Guardar el estado en XDG_RUNTIME_DIR si está disponible (tmpfs seguro en RAM),
     // o fallback a un archivo con prefijo de usuario en /dev/shm para evitar colisiones y fugas.
@@ -337,6 +342,15 @@ Singleton {
     // no instalado), dndWatcherRestartTimer lo reinicia tras 5 segundos para
     // no generar un loop de CPU.
     // ─────────────────────────────────────────────────────────────────────────
+    property int _watcherFailures: 0
+
+    Timer {
+        id: resetFailuresTimer
+        interval: 10000
+        repeat: false
+        onTriggered: root._watcherFailures = 0
+    }
+
     Process {
         id: dndFileWatcher
         command: ["sh", "-c", "touch " + dndFilePath + " && exec inotifywait -m -q -e close_write --format '%e' " + dndFilePath]
@@ -347,7 +361,21 @@ Singleton {
                 dndReadProcess.running = true
             }
         }
-        onExited: dndWatcherRestartTimer.start()
+        onRunningChanged: {
+            if (running) {
+                resetFailuresTimer.start()
+            } else {
+                resetFailuresTimer.stop()
+            }
+        }
+        onExited: {
+            root._watcherFailures++
+            if (root._watcherFailures <= 3) {
+                dndWatcherRestartTimer.start()
+            } else {
+                console.warn("[NotificationStore] dndFileWatcher failed too many times (likely inotifywait is not installed). Disabling DND file watcher.")
+            }
+        }
     }
 
     Process {

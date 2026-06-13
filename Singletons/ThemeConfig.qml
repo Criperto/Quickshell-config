@@ -159,23 +159,26 @@ Singleton {
                 var data = JSON.parse(text());
                 if (data && data.colors) {
                     binder._loading = true; // disable auto-saving during updates
-                    root.color0 = data.colors.color0 || root.color0;
-                    root.color1 = data.colors.color1 || root.color1;
-                    root.color2 = data.colors.color2 || root.color2;
-                    root.color3 = data.colors.color3 || root.color3;
-                    root.color4 = data.colors.color4 || root.color4;
-                    root.color5 = data.colors.color5 || root.color5;
-                    root.color6 = data.colors.color6 || root.color6;
-                    root.color7 = data.colors.color7 || root.color7;
-                    root.color8 = data.colors.color8 || root.color8;
-                    root.color9 = data.colors.color9 || root.color9;
-                    root.color10 = data.colors.color10 || root.color10;
-                    root.color11 = data.colors.color11 || root.color11;
-                    root.color12 = data.colors.color12 || root.color12;
-                    root.color13 = data.colors.color13 || root.color13;
-                    root.color14 = data.colors.color14 || root.color14;
-                    root.color15 = data.colors.color15 || root.color15;
-                    binder._loading = false;
+                    try {
+                        root.color0 = data.colors.color0 || root.color0;
+                        root.color1 = data.colors.color1 || root.color1;
+                        root.color2 = data.colors.color2 || root.color2;
+                        root.color3 = data.colors.color3 || root.color3;
+                        root.color4 = data.colors.color4 || root.color4;
+                        root.color5 = data.colors.color5 || root.color5;
+                        root.color6 = data.colors.color6 || root.color6;
+                        root.color7 = data.colors.color7 || root.color7;
+                        root.color8 = data.colors.color8 || root.color8;
+                        root.color9 = data.colors.color9 || root.color9;
+                        root.color10 = data.colors.color10 || root.color10;
+                        root.color11 = data.colors.color11 || root.color11;
+                        root.color12 = data.colors.color12 || root.color12;
+                        root.color13 = data.colors.color13 || root.color13;
+                        root.color14 = data.colors.color14 || root.color14;
+                        root.color15 = data.colors.color15 || root.color15;
+                    } finally {
+                        binder._loading = false;
+                    }
                     binder.saveConfig();
 
                     // Apply the JSON to pywal
@@ -184,6 +187,9 @@ Singleton {
             } catch(e) {
                 console.warn("[ThemeConfig] Failed to parse theme JSON: " + e);
             }
+        }
+        onLoadFailed: function(error) {
+            console.warn("[ThemeConfig] Failed to load theme file: " + path);
         }
     }
 

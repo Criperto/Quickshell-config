@@ -64,22 +64,28 @@ def main():
     existing_urls = {}
     existing_names = {}
     
-    # 1. Scan themes
+    # 1. Scan themes (only 'apps' subdirectories to avoid huge CPU and memory usage)
     for t in themes:
         for base in bases:
             theme_dir = os.path.join(base, t)
             if not os.path.isdir(theme_dir):
                 continue
-            for root_dir, dirs, files in os.walk(theme_dir):
-                for f in files:
-                    ext = os.path.splitext(f)[1].lower()
-                    if ext in (".png", ".svg", ".xpm", ".svgz"):
-                        full_path = os.path.join(root_dir, f)
-                        url = "file://" + full_path
-                        existing_urls[url] = True
-                        
-                        name = os.path.splitext(f)[0].lower()
-                        existing_names[name] = True
+            try:
+                for size_dir in os.listdir(theme_dir):
+                    apps_dir = os.path.join(theme_dir, size_dir, "apps")
+                    if os.path.isdir(apps_dir):
+                        for root_dir, dirs, files in os.walk(apps_dir):
+                            for f in files:
+                                ext = os.path.splitext(f)[1].lower()
+                                if ext in (".png", ".svg", ".xpm", ".svgz"):
+                                    full_path = os.path.join(root_dir, f)
+                                    url = "file://" + full_path
+                                    existing_urls[url] = True
+                                    
+                                    name = os.path.splitext(f)[0].lower()
+                                    existing_names[name] = True
+            except Exception:
+                pass
                         
     # 2. Scan pixmaps
     pixmaps_dir = "/usr/share/pixmaps"
