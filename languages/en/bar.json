@@ -6,6 +6,13 @@
     "label_bar":   "Bar",
     "label_curved":"Curved bar"
   },
+  "workspace_label": {
+    "title": "Workspace style",
+    "comment": "Representation of numbers in workspace pills (Arabic | Roman | Japanese)",
+    "label_numbers": "Numbers",
+    "label_roman": "Roman",
+    "label_japanese": "Japanese"
+  },
   "autohide": {
     "title": "Auto-hide",
     "comment": "The bar hides and reappears when the mouse moves over its edge"

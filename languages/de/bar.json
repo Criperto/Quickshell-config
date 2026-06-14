@@ -6,6 +6,13 @@
     "label_bar":   "Leiste",
     "label_curved":"Abgerundete Leiste"
   },
+  "workspace_label": {
+    "title": "Arbeitsbereichs-Stil",
+    "comment": "Zahlendarstellung in Arbeitsbereichs-Pills (Arabisch | Römisch | Japanisch)",
+    "label_numbers": "Zahlen",
+    "label_roman": "Römisch",
+    "label_japanese": "Japanisch"
+  },
   "autohide": {
     "title": "Automatisch ausblenden",
     "comment": "Die Leiste wird ausgeblendet und erscheint wieder, wenn sich die Maus über ihren Rand bewegt"

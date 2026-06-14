@@ -14,6 +14,12 @@ Singleton {
           labels: [I18n.t("bar.style.label_pills"), I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved")],
           label: I18n.t("bar.style.title"),
           comment: I18n.t("bar.style.comment") },
+        { key: "workspaceLabelStyle", type: "enum",
+          default: "numbers",
+          values: ["numbers", "roman", "japanese"],
+          labels: [I18n.t("bar.workspace_label.label_numbers"), I18n.t("bar.workspace_label.label_roman"), I18n.t("bar.workspace_label.label_japanese")],
+          label: I18n.t("bar.workspace_label.title"),
+          comment: I18n.t("bar.workspace_label.comment") },
         { key: "autoHide", type: "bool",
           default: false,
           label: I18n.t("bar.autohide.title"),
@@ -44,6 +50,7 @@ Singleton {
     ]
 
     property string barStyle: "bar"
+    property string workspaceLabelStyle: "numbers"
     property bool autoHide: false
     property string barPosition: "top"
     property string bgColorMode: "surface"

@@ -6,6 +6,13 @@
     "label_bar":   "Barre",
     "label_curved":"Barre courbée"
   },
+  "workspace_label": {
+    "title": "Style des espaces",
+    "comment": "Représentation des nombres dans les pilules d'espaces de travail (arabes | romains | japonais)",
+    "label_numbers": "Nombres",
+    "label_roman": "Romain",
+    "label_japanese": "Japonais"
+  },
   "autohide": {
     "title": "Masquage automatique",
     "comment": "La barre se masque et réapparaît lorsque la souris survole son bord"
