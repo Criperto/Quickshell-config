@@ -357,7 +357,7 @@ Scope {
                             ScreencopyView {
                                 id: capture
                                 anchors.fill: parent
-                                captureSource: previewBox._validForCapture
+                                captureSource: root.active && previewBox._validForCapture
                                     ? (tileClip.modelData.tl?.wayland ?? null)
                                     : null
                                 live: root.active && captureSource !== null
