@@ -6,6 +6,13 @@
     "label_bar":   "条型",
     "label_curved":"弧形条"
   },
+  "workspace_label": {
+    "title": "工作区样式",
+    "comment": "工作区指示器中的数字表示方式 (阿拉伯数字 | 罗马数字 | 汉字数字)",
+    "label_numbers": "数字",
+    "label_roman": "罗马数字",
+    "label_japanese": "汉字数字"
+  },
   "autohide": {
     "title": "自动隐藏",
     "comment": "当鼠标移过其边缘时，状态栏将显示或隐藏"

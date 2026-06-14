@@ -6,6 +6,13 @@
     "label_bar":   "Barra",
     "label_curved":"Barra con curvas"
   },
+  "workspace_label": {
+    "title": "Estilo de workspaces",
+    "comment": "Representación de números en las píldoras de workspaces (arábigos | romanos | japoneses)",
+    "label_numbers": "Números",
+    "label_roman": "Romanos",
+    "label_japanese": "Japonés"
+  },
   "autohide": {
     "title": "Ocultar automáticamente",
     "comment": "La barra se oculta y reaparece al pasar el mouse por encima"

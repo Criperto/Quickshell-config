@@ -6,6 +6,13 @@
     "label_bar":   "フルバー",
     "label_curved":"カーブバー"
   },
+  "workspace_label": {
+    "title": "ワークスペースの表示スタイル",
+    "comment": "ワークスペースのピルでの数字の表現方式 (算用数字 | ローマ数字 | 漢数字)",
+    "label_numbers": "数字",
+    "label_roman": "ローマ数字",
+    "label_japanese": "漢数字"
+  },
   "autohide": {
     "title": "自動非表示",
     "comment": "マウスを画面端に移動したときにバーを表示/非表示にします"

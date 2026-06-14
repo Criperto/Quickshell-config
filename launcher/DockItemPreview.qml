@@ -230,7 +230,7 @@ Scope {
                 if (root.dockPos === "bottom") {
                     return _winH - targetHeight - 8
                 } else if (root.dockPos === "top") {
-                    return -8
+                    return 8
                 } else { // left | right
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
@@ -499,18 +499,17 @@ Scope {
                 var minY = rowY - _marg
                 var maxY = rowY + rowH + _marg
 
-                var screenH = root.currentScreen?.height ?? win.height
-                var screenW = root.currentScreen?.width  ?? win.width
-                // Para dock en bottom, extiende maxY hasta el borde del dock para permitir
-                // que el cursor viaje desde el dock a la preview sin cerrar
+                // Para dock en la posición correspondiente, extiende la zona de seguridad
+                // hasta el borde del dock para permitir que el cursor viaje desde el dock
+                // a la preview sin cerrar.
                 if (root.dockPos === "bottom") {
-                    maxY = screenH - root.dockOffset
+                    maxY = win.height
                 } else if (root.dockPos === "top") {
-                    minY = root.dockOffset
+                    minY = 0
                 } else if (root.dockPos === "left") {
-                    minX = root.dockOffset
+                    minX = 0
                 } else if (root.dockPos === "right") {
-                    maxX = screenW - root.dockOffset
+                    maxX = win.width
                 }
 
                 var inZone = mx >= minX && mx <= maxX
