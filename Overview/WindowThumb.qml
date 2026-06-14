@@ -460,7 +460,7 @@ Item {
         ScreencopyView {
             id: capture
             anchors.fill: parent
-            captureSource: thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
+            captureSource: OverviewState.visible && thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
             live: OverviewState.visible && matchesQuery && captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
             paintCursor: false
             smooth: true
