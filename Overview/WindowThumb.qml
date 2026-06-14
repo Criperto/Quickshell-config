@@ -28,6 +28,14 @@ Item {
     property real initH: 80
 
     property bool isResizing: false
+    readonly property bool dragActive: dragArea.drag.active
+    onDragActiveChanged: {
+        if (dragActive) {
+            OverviewState.interactingAddress = root.address
+        } else if (!isResizing && OverviewState.interactingAddress === root.address) {
+            OverviewState.interactingAddress = ""
+        }
+    }
 
     readonly property bool resizeAllowed: {
         if (!OverviewState.resizeEnabled) return false
@@ -88,6 +96,7 @@ Item {
     function _startResize(edge, gx, gy) {
         _resizeEdge = edge
         isResizing = true
+        OverviewState.interactingAddress = root.address
         _startGX = gx
         _startGY = gy
         _startX = x
@@ -162,6 +171,9 @@ Item {
         // garantiza que _resizeEdge no quede colgado para el próximo press.
         isResizing = false
         _resizeEdge = ""
+        if (OverviewState.interactingAddress === root.address) {
+            OverviewState.interactingAddress = ""
+        }
         if (!wasResizing) return
         var changed = Math.abs(width - _startW) > 1
                    || Math.abs(height - _startH) > 1
@@ -449,7 +461,7 @@ Item {
             id: capture
             anchors.fill: parent
             captureSource: thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
-            live: OverviewState.visible && captureSource !== null
+            live: OverviewState.visible && matchesQuery && captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
             paintCursor: false
             smooth: true
 
@@ -559,6 +571,9 @@ Item {
             // Si el grab se pierde (ej. ventana destruida, focus change), resetear.
             root.isResizing = false
             root._resizeEdge = ""
+            if (OverviewState.interactingAddress === root.address) {
+                OverviewState.interactingAddress = ""
+            }
         }
     }
 
