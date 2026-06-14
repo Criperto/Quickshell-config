@@ -17,6 +17,8 @@ Singleton {
     property bool visible: false
     property bool exclusiveFocus: true
     property string searchQuery: ""
+    property string interactingAddress: ""
+    readonly property bool anyWindowInteracting: interactingAddress !== ""
 
     // Tooltip global (renderizado en PanelWindow, fuera del Flickable)
     property string tooltipText: ""

@@ -46,6 +46,14 @@ Scope {
     }
 
     Timer {
+        id: unloadTimer
+        interval: 300000 // 5 minutes inactivity timeout to free up memory
+        running: !OverviewState.visible && root.preloadActive
+        repeat: false
+        onTriggered: root.preloadActive = false
+    }
+
+    Timer {
         id: lingerTimer
         interval: 320
         repeat: false
@@ -58,6 +66,7 @@ Scope {
             if (OverviewState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
+                root.preloadActive = true
             } else {
                 lingerTimer.restart()
             }
