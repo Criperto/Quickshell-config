@@ -196,7 +196,7 @@ Item {
                                 case "bool":   return boolField
                                 case "int":
                                 case "real":   return (fieldDelegateWrapper.modelData.widget === "spinbox" || fieldDelegateWrapper.modelData.widget === "input") ? numSpinBoxField : numField
-                                case "enum":   return enumField
+                                case "enum":   return (fieldDelegateWrapper.modelData.widget === "combobox" || fieldDelegateWrapper.modelData.widget === "dropdown") ? comboboxField : enumField
                                 case "string": return stringField
                                 case "list":   return listField
                                 case "color":  return colorPickerField
@@ -1126,6 +1126,176 @@ Item {
             Text {
                 visible: text !== ""
                 text: ef.entry ? (ef.entry.help || "") : ""
+                color: Theme.muted
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                font { pixelSize: 11; family: Theme.fontFamily }
+            }
+        }
+    }
+
+    // ── COMBOBOX: menú desplegable para enums grandes ──────────────────
+    Component {
+        id: comboboxField
+        ColumnLayout {
+            id: cbf
+            property var entry
+            property string moduleId
+            property bool menuOpen: false
+
+            width: parent ? parent.width : implicitWidth
+            spacing: 4
+
+            readonly property string val: {
+                if (!cbf.entry) return ""
+                var v = ConfigRegistry.getValue(cbf.moduleId, cbf.entry.key)
+                return v === undefined ? (cbf.entry.default ?? "") : v
+            }
+
+            readonly property var values: cbf.entry ? (cbf.entry.values || []) : []
+            readonly property var labels: cbf.entry ? (cbf.entry.labels || []) : []
+
+            function getActiveLabel() {
+                var idx = values.indexOf(val)
+                if (idx !== -1 && idx < labels.length) {
+                    return labels[idx]
+                }
+                return val
+            }
+
+            Text {
+                text: cbf.entry ? root.formatFieldLabel(cbf.entry) : ""
+                color: Theme.muted
+                font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
+            }
+
+            Rectangle {
+                id: mainBtn
+                Layout.fillWidth: true
+                implicitHeight: 38
+                radius: 8
+                color: hov.hovered
+                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 100 } }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    
+                    Text {
+                        Layout.fillWidth: true
+                        text: cbf.getActiveLabel()
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13 }
+                        elide: Text.ElideRight
+                    }
+
+                    Image {
+                        width: 14; height: 14
+                        sourceSize: Qt.size(14, 14)
+                        source: Theme.iconsPath + "chevron-down.svg"
+                        rotation: cbf.menuOpen ? 180 : 0
+                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
+                        layer.enabled: true
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                    }
+                }
+
+                HoverHandler { id: hov }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: cbf.menuOpen = !cbf.menuOpen
+                }
+            }
+
+            Rectangle {
+                Layout.fillWidth: true
+                clip: true
+                Layout.preferredHeight: cbf.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
+                Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                border.width: cbf.menuOpen ? 1 : 0
+                z: 10
+
+                Flickable {
+                    anchors.fill: parent
+                    clip: true
+                    contentHeight: listContent.implicitHeight
+                    boundsBehavior: Flickable.StopAtBounds
+
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AlwaysOn
+                        visible: size < 1.0
+                        contentItem: Rectangle {
+                            implicitWidth: 6; radius: 3
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                        }
+                    }
+
+                    ColumnLayout {
+                        id: listContent
+                        width: parent.width - 12
+                        spacing: 0
+
+                        Repeater {
+                            model: cbf.values
+                            delegate: Rectangle {
+                                Layout.preferredHeight: 34
+                                Layout.fillWidth: true
+                                color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    : "transparent"
+
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 12
+                                    verticalAlignment: Text.AlignVCenter
+                                    text: {
+                                        var idx = index
+                                        if (idx < cbf.labels.length) return cbf.labels[idx]
+                                        return modelData
+                                    }
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 13 }
+                                    elide: Text.ElideRight
+                                }
+
+                                Rectangle {
+                                    anchors.right: parent.right
+                                    anchors.rightMargin: 12
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    width: 8; height: 8
+                                    radius: 4
+                                    color: Theme.accent
+                                    visible: cbf.val === modelData
+                                }
+
+                                MouseArea {
+                                    id: itemMA
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        ConfigRegistry.setValue(cbf.moduleId, cbf.entry.key, modelData)
+                                        cbf.menuOpen = false
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                visible: text !== ""
+                text: cbf.entry ? (cbf.entry.help || cbf.entry.comment || "") : ""
                 color: Theme.muted
                 Layout.fillWidth: true
                 wrapMode: Text.WordWrap
