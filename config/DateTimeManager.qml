@@ -140,7 +140,7 @@ Item {
     // ───────────────────────────────────────────────────────────────────
     ColumnLayout {
         anchors.fill: parent
-        anchors.margins: 4
+        anchors.margins: 0
         spacing: 10
 
         // ── Título ────────────────────────────────────────────────────
@@ -159,6 +159,8 @@ Item {
                 text: I18n.t("config.datetime.subtitle")
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily }
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
             }
         }
 
