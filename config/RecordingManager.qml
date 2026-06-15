@@ -344,7 +344,7 @@ Item {
         }
     }
 
-    component SegmentedPicker: Flow {
+    component SegmentedPicker: Rectangle {
         id: picker
         property var options: []
         property string currentValue: ""
@@ -352,63 +352,125 @@ Item {
         property var supportedList: []
         signal selected(string value)
 
-        spacing: 4
         Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 10
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1.0)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.width: 1
 
-        Repeater {
-            model: picker.options
-            delegate: Rectangle {
-                id: enumBtn
-                required property var modelData
-                required property int index
+        property var segmentRefs: []
 
-                readonly property bool isSelected: modelData.value === picker.currentValue
-                readonly property bool isSupported: picker.supportedList.length === 0 || picker.supportedList.indexOf(modelData.value) !== -1
+        readonly property int activeIndex: {
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].value === currentValue) return i
+            }
+            return -1
+        }
 
-                implicitWidth: Math.max(76, lbl.implicitWidth + 20)
-                implicitHeight: 30
-                radius: 8
+        property bool isLoaded: false
+        property bool enableAnimation: false
 
-                color: isSelected
-                    ? (enumMA.pressed && picker.active && isSupported
-                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.35)
-                       : hov.containsMouse && picker.active && isSupported
-                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28))
-                    : (hov.containsMouse && picker.active && isSupported
-                       ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                       : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04))
+        onActiveIndexChanged: {
+            if (isLoaded) {
+                enableAnimation = true
+                animTimer.restart()
+            }
+        }
 
-                border.color: !isSupported
-                    ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.25)
-                    : "transparent"
-                border.width: !isSupported ? 1 : 0
+        Timer {
+            id: animTimer
+            interval: 350
+            repeat: false
+            onTriggered: picker.enableAnimation = false
+        }
 
-                opacity: !isSupported
-                    ? 0.3
-                    : (picker.active ? 1.0 : (isSelected ? 1.0 : 0.18))
-                scale: (picker.active && enumMA.pressed && isSupported) ? 0.94 : 1.0
+        Component.onCompleted: {
+            Qt.callLater(function() {
+                picker.isLoaded = true
+            })
+        }
 
-                Behavior on color { ColorAnimation { duration: 120 } }
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+        Rectangle {
+            id: activeIndicator
+            z: 1
+            height: parent.height - 4
+            radius: 8
+            anchors.verticalCenter: parent.verticalCenter
+            color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
+            border.color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
 
-                HoverHandler { id: hov; enabled: picker.active && isSupported }
+            readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
+            x: activeRef ? activeRef.x + enumRow.x : 2
+            width: activeRef ? activeRef.width : 0
 
-                Text {
-                    id: lbl
-                    anchors.centerIn: parent
-                    text: modelData.label
-                    color: !isSupported ? Theme.muted : (isSelected ? Theme.accent : Theme.text)
-                    font { pixelSize: 11; bold: isSelected; family: Theme.fontFamily }
-                    opacity: picker.active ? 1.0 : (isSelected ? 1.0 : 0.4)
-                }
+            Behavior on x {
+                enabled: picker.enableAnimation
+                NumberAnimation { duration: 240; easing.type: Easing.OutBack }
+            }
+            Behavior on width {
+                enabled: picker.enableAnimation
+                NumberAnimation { duration: 180; easing.type: Easing.OutBack }
+            }
+        }
 
-                MouseArea {
-                    id: enumMA
-                    anchors.fill: parent
-                    cursorShape: (picker.active && isSupported) ? Qt.PointingHandCursor : Qt.ArrowCursor
-                    enabled: picker.active && isSupported
-                    onClicked: picker.selected(modelData.value)
+        RowLayout {
+            id: enumRow
+            anchors.fill: parent
+            anchors.margins: 2
+            spacing: 4
+
+            Repeater {
+                model: picker.options
+                delegate: Rectangle {
+                    id: segmentBtn
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "transparent"
+
+                    readonly property bool selected: modelData.value === picker.currentValue
+                    readonly property bool isSupported: picker.supportedList.length === 0 || picker.supportedList.indexOf(modelData.value) !== -1
+
+                    Component.onCompleted: {
+                        var refs = picker.segmentRefs.slice()
+                        refs[index] = segmentBtn
+                        picker.segmentRefs = refs
+                    }
+
+                    // Borde rojo sutil si no está soportado
+                    border.color: !isSupported
+                        ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.25)
+                        : "transparent"
+                    border.width: !isSupported ? 1 : 0
+                    radius: 6
+
+                    opacity: !isSupported ? 0.35 : 1.0
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: modelData.label
+                        color: segmentBtn.selected
+                            ? Theme.accent
+                            : Theme.muted
+                        font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
+                        Behavior on color { ColorAnimation { duration: 120 } }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: (picker.active && isSupported) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        enabled: picker.active && isSupported
+                        onClicked: {
+                            picker.selected(modelData.value)
+                        }
+                    }
                 }
             }
         }
