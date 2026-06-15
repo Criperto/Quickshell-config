@@ -229,21 +229,21 @@ Item {
 
         RowLayout {
             Layout.fillWidth: true
-            height: 34
+            height: 38
             spacing: 6
 
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: 10
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                 border.color: input.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 TextInput {
                     id: input
@@ -253,7 +253,7 @@ Item {
                     text: pi.value
                     font { pixelSize: 12; family: Theme.fontFamily }
                     clip: true
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                     selectedTextColor: Theme.text
                     onTextEdited: pi.valChanged(text)
                     onEditingFinished: pi.valChanged(text)
@@ -276,8 +276,8 @@ Item {
 
                     cursorDelegate: Component {
                         Rectangle {
-                            width: 3; radius: 1.5
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            width: 2.5; radius: 1.25
+                            color: Theme.accent
                         }
                     }
                 }
@@ -662,15 +662,15 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 8
+                radius: 10
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                 border.color: input.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 RowLayout {
                     anchors.fill: parent
@@ -689,7 +689,7 @@ Item {
                         font { pixelSize: 12; family: "Monospace" }
                         clip: true
                         readOnly: !sb.active
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         selectedTextColor: Theme.text
 
                         onEditingFinished: {
@@ -706,8 +706,8 @@ Item {
 
                         cursorDelegate: Component {
                             Rectangle {
-                                width: 3; radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                width: 2.5; radius: 1.25
+                                color: Theme.accent
                             }
                         }
                     }
@@ -865,7 +865,7 @@ Item {
                 anchors.verticalCenter: parent.verticalCenter
                 height: 6
                 radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
             }
 
             Rectangle {
@@ -912,13 +912,14 @@ Item {
             Rectangle {
                 id: knob
                 z: 2
-                width: 8; height: 18; radius: 3
+                width: 8; height: 18; radius: 4
                 anchors.verticalCenter: parent.verticalCenter
                 x: track.frac * track.width - width/2
                 color: sl.active ? Theme.color2 : Theme.muted
-                scale: kDrag.active ? 1.25 : 1
-                Behavior on scale { NumberAnimation { duration: 100 } }
+                scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                HoverHandler { id: hKnob }
                 DragHandler {
                     id: kDrag
                     target: null

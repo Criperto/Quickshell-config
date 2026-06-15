@@ -906,7 +906,7 @@ Item {
 
                     Rectangle {
                         anchors.fill: parent; radius: 3
-                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                     }
                     Rectangle {
                         width: Math.max(height, scaleTrack.scaleNorm * scaleTrack.width)
@@ -916,23 +916,24 @@ Item {
                     Rectangle {
                         id: scaleThumb
                         z: 1
-                        width: 6; height: 20; radius: 3
+                        width: 8; height: 18; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        x: scaleTrack.scaleNorm * scaleTrack.width - 3
+                        x: scaleTrack.scaleNorm * scaleTrack.width - 4
                         color: Theme.color2
-                        scale: scaleDrag.active ? 1.25 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        scale: scaleDrag.active ? 1.3 : (hScale.hovered ? 1.15 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                        HoverHandler { id: hScale }
                         DragHandler {
                             id: scaleDrag
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
                             onCentroidChanged: {
                                 if (!active) return
-                                var nx = Math.max(0, Math.min(scaleTrack.width, centroid.position.x + scaleThumb.x + 3))
+                                var nx = Math.max(0, Math.min(scaleTrack.width, centroid.position.x + scaleThumb.x + 4))
                                 var raw = scaleTrack.scaleMin + (nx / scaleTrack.width) * (scaleTrack.scaleMax - scaleTrack.scaleMin)
                                 if (sel) _set("scale", Math.round(raw * 20) / 20)
-                            }
+                             }
                         }
                         MouseArea {
                             anchors.fill: parent
