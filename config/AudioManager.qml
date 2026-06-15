@@ -371,6 +371,141 @@ Item {
         }
     }
 
+    component AudioDeviceSelector: ColumnLayout {
+        id: selector
+        property var currentDevice: null
+        property var devicesList: []
+        property bool menuOpen: false
+        signal selected(string deviceName)
+
+        spacing: 4
+        Layout.fillWidth: true
+
+        // Botón principal
+        Rectangle {
+            id: mainBtn
+            Layout.fillWidth: true
+            implicitHeight: 38
+            radius: 8
+            color: hov.hovered
+                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 100 } }
+            HoverHandler { id: hov }
+
+            RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 6
+                Text {
+                    Layout.fillWidth: true
+                    text: root.nodeLabel(selector.currentDevice)
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                    elide: Text.ElideRight
+                }
+                Image {
+                    width: 14; height: 14
+                    sourceSize: Qt.size(14, 14)
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    rotation: selector.menuOpen ? 180 : 0
+                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: selector.menuOpen = !selector.menuOpen
+            }
+        }
+
+        // Contenedor de la lista desplegable
+        Rectangle {
+            Layout.fillWidth: true
+            clip: true
+            Layout.preferredHeight: selector.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: selector.menuOpen ? 1 : 0
+            z: 10
+
+            Flickable {
+                anchors.fill: parent
+                clip: true
+                contentHeight: listContent.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AlwaysOn
+                    visible: size < 1.0
+                    contentItem: Rectangle {
+                        implicitWidth: 6; radius: 3
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                    }
+                }
+
+                ColumnLayout {
+                    id: listContent
+                    width: parent.width - 12
+                    spacing: 0
+
+                    Repeater {
+                        model: selector.devicesList
+                        delegate: Rectangle {
+                            Layout.preferredHeight: 34
+                            Layout.fillWidth: true
+                            color: itemMA.containsMouse
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                : "transparent"
+
+                            readonly property bool isCurrent:
+                                selector.currentDevice !== null &&
+                                modelData.name === selector.currentDevice.name
+
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                verticalAlignment: Text.AlignVCenter
+                                text: root.nodeLabel(modelData)
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8; height: 8
+                                radius: 4
+                                color: Theme.accent
+                                visible: isCurrent
+                            }
+
+                            MouseArea {
+                                id: itemMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!isCurrent) {
+                                        selector.selected(modelData.name)
+                                    }
+                                    selector.menuOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── UI raíz ──────────────────────────────────────────────────────────
     Flickable {
         anchors.fill: parent
@@ -416,126 +551,14 @@ Item {
 
             SectionLabel { text: I18n.t("config.audio.speakers", "ALTAVOCES"); icon: "audio-volume-high.svg" }
 
-            // Selector sink
-            Rectangle {
-                Layout.fillWidth: true
-                height: 38; radius: 8
-                color: sinkSelHov.hovered
-                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 100 } }
-                HoverHandler { id: sinkSelHov }
-
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                    spacing: 6
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.nodeLabel(Pipewire.defaultAudioSink)
-                        color: Theme.text
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                        elide: Text.ElideRight
-                    }
-                    Image {
-                        width: 14; height: 14
-                        sourceSize: Qt.size(14, 14)
-                        source: Theme.iconsPath + "chevron-down.svg"
-                        rotation: root.sinkMenuOpen ? 180 : 0
-                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sinkMenuOpen = !root.sinkMenuOpen
-                }
-            }
-
-            // Dropdown sinks
-            Rectangle {
-                Layout.fillWidth: true
-                clip: true
-                Layout.preferredHeight: root.sinkMenuOpen ? Math.min(180, sinkDropInner.implicitHeight) : 0
-                Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                z: 10
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                border.width: root.sinkMenuOpen ? 1 : 0
-                radius: 8
-
-                Flickable {
-                    anchors.fill: parent
-                    clip: true
-                    contentHeight: sinkDropInner.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AlwaysOn
-                        visible: size < 1.0
-                        contentItem: Rectangle {
-                            implicitWidth: 6; radius: 3
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                        }
-                    }
-
-                    ColumnLayout {
-                        id: sinkDropInner
-                        width: parent.width - 12
-                        spacing: 0
-
-                        Repeater {
-                            model: root.sinkList
-                            delegate: Rectangle {
-                                Layout.preferredHeight: 34
-                                Layout.fillWidth: true
-                                color: sinkItemMA.containsMouse
-                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                    : "transparent"
-
-                                readonly property bool isCurrent:
-                                    Pipewire.defaultAudioSink !== null &&
-                                    modelData.name === Pipewire.defaultAudioSink.name
-
-                                Text {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 12
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: root.nodeLabel(modelData)
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13 }
-                                    elide: Text.ElideRight
-                                }
-
-                                Rectangle {
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 8; height: 8
-                                    radius: 4
-                                    color: Theme.accent
-                                    visible: isCurrent
-                                }
-
-                                MouseArea {
-                                    id: sinkItemMA
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (!isCurrent) {
-                                            setDefaultSinkProc.sinkName = modelData.name
-                                            setDefaultSinkProc.running = true
-                                        }
-                                        root.sinkMenuOpen = false
-                                    }
-                                }
-                            }
-                        }
-                    }
+            AudioDeviceSelector {
+                currentDevice: Pipewire.defaultAudioSink
+                devicesList: root.sinkList
+                menuOpen: root.sinkMenuOpen
+                onMenuOpenChanged: root.sinkMenuOpen = menuOpen
+                onSelected: val => {
+                    setDefaultSinkProc.sinkName = val
+                    setDefaultSinkProc.running = true
                 }
             }
 
@@ -665,126 +688,14 @@ Item {
 
             SectionLabel { text: I18n.t("config.audio.microphone", "MICRÓFONO"); icon: "microphone.svg" }
 
-            // Selector source
-            Rectangle {
-                Layout.fillWidth: true
-                height: 38; radius: 8
-                color: micSelHov.hovered
-                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                border.width: 1
-                Behavior on color { ColorAnimation { duration: 100 } }
-                HoverHandler { id: micSelHov }
-
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                    spacing: 6
-                    Text {
-                        Layout.fillWidth: true
-                        text: root.nodeLabel(Pipewire.defaultAudioSource)
-                        color: Theme.text
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                        elide: Text.ElideRight
-                    }
-                    Image {
-                        width: 14; height: 14
-                        sourceSize: Qt.size(14, 14)
-                        source: Theme.iconsPath + "chevron-down.svg"
-                        rotation: root.micMenuOpen ? 180 : 0
-                        Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                    }
-                }
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.micMenuOpen = !root.micMenuOpen
-                }
-            }
-
-            // Dropdown sources
-            Rectangle {
-                Layout.fillWidth: true
-                clip: true
-                Layout.preferredHeight: root.micMenuOpen ? Math.min(180, micDropInner.implicitHeight) : 0
-                Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
-                z: 10
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                border.width: root.micMenuOpen ? 1 : 0
-                radius: 8
-
-                Flickable {
-                    anchors.fill: parent
-                    clip: true
-                    contentHeight: micDropInner.implicitHeight
-                    boundsBehavior: Flickable.StopAtBounds
-
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AlwaysOn
-                        visible: size < 1.0
-                        contentItem: Rectangle {
-                            implicitWidth: 6; radius: 3
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                        }
-                    }
-
-                    ColumnLayout {
-                        id: micDropInner
-                        width: parent.width - 12
-                        spacing: 0
-
-                        Repeater {
-                            model: root.micList
-                            delegate: Rectangle {
-                                Layout.preferredHeight: 34
-                                Layout.fillWidth: true
-                                color: micItemMA.containsMouse
-                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                    : "transparent"
-
-                                readonly property bool isCurrent:
-                                    Pipewire.defaultAudioSource !== null &&
-                                    modelData.name === Pipewire.defaultAudioSource.name
-
-                                Text {
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 12
-                                    verticalAlignment: Text.AlignVCenter
-                                    text: root.nodeLabel(modelData)
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13 }
-                                    elide: Text.ElideRight
-                                }
-
-                                Rectangle {
-                                    anchors.right: parent.right
-                                    anchors.rightMargin: 12
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    width: 8; height: 8
-                                    radius: 4
-                                    color: Theme.accent
-                                    visible: isCurrent
-                                }
-
-                                MouseArea {
-                                    id: micItemMA
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (!isCurrent) {
-                                            setDefaultSourceProc.sourceName = modelData.name
-                                            setDefaultSourceProc.running = true
-                                        }
-                                        root.micMenuOpen = false
-                                    }
-                                }
-                            }
-                        }
-                    }
+            AudioDeviceSelector {
+                currentDevice: Pipewire.defaultAudioSource
+                devicesList: root.micList
+                menuOpen: root.micMenuOpen
+                onMenuOpenChanged: root.micMenuOpen = menuOpen
+                onSelected: val => {
+                    setDefaultSourceProc.sourceName = val
+                    setDefaultSourceProc.running = true
                 }
             }
 
