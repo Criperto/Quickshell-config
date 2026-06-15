@@ -354,14 +354,55 @@ Item {
                         picker.segmentRefs = refs
                     }
 
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        color: segmentBtn.selected
-                            ? Theme.accent
-                            : Theme.muted
-                        font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                    Item {
+                        id: segmentTextClip
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            leftMargin: 6
+                            rightMargin: 6
+                        }
+                        height: parent.height
+                        clip: true
+
+                        readonly property bool overflows: segmentLbl.implicitWidth > width
+                        readonly property real gap: 24
+                        readonly property real stride: segmentLbl.implicitWidth + gap
+                        property real offset: 0
+
+                        SequentialAnimation on offset {
+                            running: segmentTextClip.overflows
+                            loops: Animation.Infinite
+                            PauseAnimation { duration: 1500 }
+                            NumberAnimation {
+                                from: 0; to: -segmentTextClip.stride
+                                duration: segmentTextClip.stride * 16
+                                easing.type: Easing.Linear
+                            }
+                        }
+
+                        Text {
+                            id: segmentLbl
+                            x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: segmentBtn.selected
+                                ? Theme.accent
+                                : Theme.muted
+                            font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            onTextChanged: segmentTextClip.offset = 0
+                        }
+
+                        Text {
+                            x: segmentTextClip.offset + segmentTextClip.stride
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: segmentTextClip.overflows
+                            text: segmentLbl.text
+                            color: segmentLbl.color
+                            font: segmentLbl.font
+                        }
                     }
 
                     MouseArea {
