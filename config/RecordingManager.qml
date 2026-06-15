@@ -361,9 +361,22 @@ Item {
 
         property var segmentRefs: []
 
-        readonly property int activeIndex: {
+        readonly property var filteredOptions: {
+            if (!options) return []
+            if (supportedList.length === 0) return options
+            var list = []
             for (var i = 0; i < options.length; i++) {
-                if (options[i].value === currentValue) return i
+                var opt = options[i]
+                if (supportedList.indexOf(opt.value) !== -1) {
+                    list.push(opt)
+                }
+            }
+            return list
+        }
+
+        readonly property int activeIndex: {
+            for (var i = 0; i < filteredOptions.length; i++) {
+                if (filteredOptions[i].value === currentValue) return i
             }
             return -1
         }
@@ -426,7 +439,7 @@ Item {
             spacing: 4
 
             Repeater {
-                model: picker.options
+                model: picker.filteredOptions
                 delegate: Rectangle {
                     id: segmentBtn
                     required property var modelData
