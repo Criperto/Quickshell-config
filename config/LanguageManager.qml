@@ -306,56 +306,51 @@ Item {
     }
 
     // ── Layout Visual ──────────────────────────────────────────────────
-    ColumnLayout {
+    Flickable {
+        id: scroll
         anchors.fill: parent
-        anchors.margins: 16
-        spacing: 12
+        contentHeight: mainCol.implicitHeight + 24
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
 
-        // Cabecera Principal
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            visible: size < 1.0
+            contentItem: Rectangle {
+                implicitWidth: 4; radius: 2
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+        }
+
         ColumnLayout {
-            Layout.fillWidth: true
-            spacing: 4
-            Text {
-                text: I18n.t("config.language.title")
-                color: Theme.text
-                font { pixelSize: 22; bold: true; family: Theme.fontFamilyDisplay }
-            }
-            Text {
-                text: I18n.t("config.language.subtitle")
-                color: Theme.muted
-                font { pixelSize: 11; family: Theme.fontFamily }
+            id: mainCol
+            width: scroll.width - 12
+            spacing: 14
+
+            // Cabecera Principal
+            ColumnLayout {
                 Layout.fillWidth: true
-                wrapMode: Text.WordWrap
-            }
-        }
-
-        Rectangle {
-            Layout.fillWidth: true; Layout.preferredHeight: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-        }
-
-        // Scroll principal con los controles agrupados
-        Flickable {
-            id: mainScroll
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            clip: true
-            contentHeight: mainCol.implicitHeight + 24
-            boundsBehavior: Flickable.StopAtBounds
-
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AlwaysOn
-                visible: size < 1.0
-                contentItem: Rectangle {
-                    implicitWidth: 6; radius: 3
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                Layout.topMargin: 2
+                Layout.bottomMargin: 6
+                spacing: 4
+                Text {
+                    text: I18n.t("config.language.title")
+                    color: Theme.text
+                    font { pixelSize: 22; bold: true; family: Theme.fontFamilyDisplay }
+                }
+                Text {
+                    text: I18n.t("config.language.subtitle")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
                 }
             }
 
-            ColumnLayout {
-                id: mainCol
-                width: mainScroll.width - 12
-                spacing: 16
+            Rectangle {
+                Layout.fillWidth: true; Layout.preferredHeight: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            }
 
                 // CARD 1: Idioma de la interfaz (Quickshell)
                 Rectangle {
@@ -1070,8 +1065,6 @@ Item {
                         }
                     }
                 }
-            }
-        }
 
         // ── Footer / Status / Acciones ─────────────────────────────────────
         ColumnLayout {
@@ -1170,4 +1163,5 @@ Item {
             }
         }
     }
+}
 }
