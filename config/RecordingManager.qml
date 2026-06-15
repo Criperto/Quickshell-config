@@ -148,56 +148,190 @@ Item {
         width: parent ? parent.width : implicitWidth
         spacing: 4
 
+        // ── XDG User Dirs Parser ─────────────────────────────────────────────
+        FileView {
+            id: xdgDirsFile
+            path: (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+        }
+
+        readonly property var xdgDirs: {
+            var dirs = {}
+            var home = Quickshell.env("HOME") || ""
+            if (xdgDirsFile.text() !== "") {
+                var lines = xdgDirsFile.text().split("\n")
+                for (var i = 0; i < lines.length; i++) {
+                    var line = lines[i].trim()
+                    var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
+                    if (match) {
+                        var val = match[2].replace("$HOME", home).replace("${HOME}", home)
+                        dirs[match[1]] = val
+                    }
+                }
+            }
+            return dirs
+        }
+
+        function resolvePath(path) {
+            if (!path) return ""
+            var p = path.trim()
+            var home = Quickshell.env("HOME") || ""
+            
+            if (p === "~") return home
+            if (p.startsWith("~/")) {
+                p = home + p.substring(1)
+            }
+            p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
+            
+            for (var key in pi.xdgDirs) {
+                var val = pi.xdgDirs[key]
+                var regex = new RegExp("\\$XDG_" + key + "_DIR", "g")
+                var regexCurly = new RegExp("\\$\\{XDG_" + key + "_DIR\\}", "g")
+                p = p.replace(regex, val).replace(regexCurly, val)
+            }
+            return p
+        }
+
+        readonly property string resolvedVal: pi.resolvePath(pi.value)
+        readonly property bool hasVariables: pi.value.indexOf("~") >= 0 || pi.value.indexOf("$") >= 0
+
+        Process {
+            id: pickerProc
+            property bool isDirectoryMode: true
+
+            command: {
+                var cmd = ["python3", "/home/tomas/.config/quickshell/scripts/portal-filepicker.py"]
+                if (isDirectoryMode) {
+                    cmd.push("--directory")
+                }
+                return cmd
+            }
+
+            stdout: StdioCollector {
+                onStreamFinished: {
+                    var rawPath = text.trim()
+                    if (rawPath === "") return
+                    
+                    var home = Quickshell.env("HOME") || ""
+                    var savedPath = rawPath
+                    if (rawPath.startsWith(home)) {
+                        savedPath = "~" + rawPath.substring(home.length)
+                    }
+                    pi.valChanged(savedPath)
+                }
+            }
+        }
+
         Text {
             text: pi.title
             color: Theme.text
             font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
         }
 
-        Rectangle {
-            Layout.fillWidth: true; implicitHeight: 34; radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue,
-                           Math.min(1, Theme.surface.hsvSaturation),
-                           Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-            border.color: input.activeFocus
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-            border.width: 1
-            Behavior on border.color { ColorAnimation { duration: 120 } }
+        RowLayout {
+            Layout.fillWidth: true
+            height: 34
+            spacing: 6
 
-            TextInput {
-                id: input
-                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                verticalAlignment: TextInput.AlignVCenter
-                color: Theme.text
-                font { pixelSize: 12; family: Theme.fontFamily }
-                clip: true
-                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                selectedTextColor: Theme.text
-                onEditingFinished: pi.valChanged(text)
+            Rectangle {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                border.color: input.activeFocus
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Behavior on border.color { ColorAnimation { duration: 120 } }
 
-                Binding {
-                    target: input
-                    property: "text"
-                    value: pi.value
-                }
+                TextInput {
+                    id: input
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    verticalAlignment: TextInput.AlignVCenter
+                    color: Theme.text
+                    text: pi.value
+                    font { pixelSize: 12; family: Theme.fontFamily }
+                    clip: true
+                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                    selectedTextColor: Theme.text
+                    onTextEdited: pi.valChanged(text)
+                    onEditingFinished: pi.valChanged(text)
 
-                Text {
-                    text: pi.placeholder
-                    color: Theme.muted
-                    visible: !input.text && !input.activeFocus
-                    font: input.font
-                    anchors.fill: parent
-                    verticalAlignment: Text.AlignVCenter
-                }
+                    Connections {
+                        target: pi
+                        function onValueChanged() {
+                            input.text = pi.value
+                        }
+                    }
 
-                cursorDelegate: Component {
-                    Rectangle {
-                        width: 3; radius: 1.5
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    Text {
+                        text: pi.placeholder
+                        color: Theme.muted
+                        visible: !input.text && !input.activeFocus
+                        font: input.font
+                        anchors.fill: parent
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    cursorDelegate: Component {
+                        Rectangle {
+                            width: 3; radius: 1.5
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                        }
                     }
                 }
             }
+
+            // Botón abrir selector
+            Rectangle {
+                Layout.preferredWidth: 34
+                Layout.fillHeight: true
+                radius: 8
+                color: folderMa.pressed
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                    : (folderHov.hovered
+                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                       : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 1))
+                border.color: folderHov.hovered
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on border.color { ColorAnimation { duration: 100 } }
+
+                HoverHandler { id: folderHov }
+
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "folder.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: folderHov.hovered ? Theme.accent : Theme.muted
+                    }
+                }
+
+                MouseArea {
+                    id: folderMa
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        pickerProc.running = false
+                        pickerProc.running = true
+                    }
+                }
+            }
+        }
+
+        // Sub-etiqueta con la ruta absoluta resuelta si tiene variables
+        Text {
+            text: "→ " + pi.resolvedVal
+            color: Theme.muted
+            font { pixelSize: 11; family: Theme.fontFamily; italic: true }
+            visible: pi.hasVariables && pi.resolvedVal !== ""
+            Layout.leftMargin: 4
         }
 
         Text {

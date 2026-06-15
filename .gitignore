@@ -4,3 +4,7 @@ config/*.conf
 TEST/
 
 .cursorrules
+
+# Archivo de prueba de SchemaForm
+config/test.conf
+

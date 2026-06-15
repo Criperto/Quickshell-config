@@ -13,6 +13,10 @@
     "label_roman": "Romanos",
     "label_japanese": "Japonés"
   },
+  "workspace_hide_labels": {
+    "title": "Ocultar números de workspaces",
+    "comment": "Oculta los números en las píldoras de workspaces para mostrarlos como círculos"
+  },
   "autohide": {
     "title": "Ocultar automáticamente",
     "comment": "La barra se oculta y reaparece al pasar el mouse por encima"
@@ -37,6 +41,10 @@
   "privacy_dot": {
     "title": "Punto de privacidad",
     "comment": "Mostrar un punto indicador de privacidad cuando la barra de estado está oculta o tapada"
+  },
+  "notch_space": {
+    "title": "Espacio del notch",
+    "comment": "Espacio de separación en píxeles (0-500) para un notch (ej. tipo MacBook)"
   },
   "config_header": "Barra de estado — Configuración Persistente"
 }

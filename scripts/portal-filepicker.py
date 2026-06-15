@@ -186,8 +186,8 @@ def pick(
 
     # ── Elegir método del portal ─────────────────────────────────────────────
     if directory:
-        method = "OpenFolder"
-        # OpenFolder: (parent_window, title, options)
+        method = "OpenFile"
+        opts_dict["directory"] = GLib.Variant("b", True)
         args_v = GLib.Variant.new_tuple(
             GLib.Variant.new_string(""),
             GLib.Variant.new_string(title),
