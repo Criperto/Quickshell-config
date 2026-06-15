@@ -73,6 +73,7 @@ QtObject {
                 { id: "distro",   title: I18n.t("config.modules.distro"),   view: "AboutDistro"   },
                 { id: "dotfiles", title: I18n.t("config.modules.dotfiles"), view: "AboutDotfiles" },
                 { id: "thispc",   title: I18n.t("config.modules.thispc"),   view: "AboutThisPC"   },
+                { id: "test",     title: "Test de SchemaForm",               singleton: TestConfig },
             ]
         },
     ]

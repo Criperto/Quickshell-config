@@ -17,22 +17,54 @@ Scope {
         objects: [ Pipewire.defaultAudioSink ]
     }
 
+    readonly property var currentSink: Pipewire.defaultAudioSink
+
+    onCurrentSinkChanged: {
+        if (currentSink) {
+            if (currentSink.ready && currentSink.audio) {
+                root.__lastVolume = currentSink.audio.volume
+                root.__lastMuted = currentSink.audio.muted
+            }
+        } else {
+            root.__lastVolume = -1
+            root.__lastMuted = false
+        }
+    }
+
+    Connections {
+        target: Pipewire.defaultAudioSink
+
+        function onReadyChanged() {
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                root.__lastVolume = sink.audio.volume
+                root.__lastMuted = sink.audio.muted
+            }
+        }
+    }
+
     Connections {
         target: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
 
         function onVolumeChanged() {
-            var vol = Pipewire.defaultAudioSink?.audio.volume ?? -1
-            if (vol !== root.__lastVolume) {
-                root.__lastVolume = vol
-                OsdManager.show("volume")
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                var vol = sink.audio.volume
+                if (vol !== root.__lastVolume) {
+                    root.__lastVolume = vol
+                    OsdManager.show("volume")
+                }
             }
         }
 
         function onMutedChanged() {
-            var muted = Pipewire.defaultAudioSink?.audio.muted ?? false
-            if (muted !== root.__lastMuted) {
-                root.__lastMuted = muted
-                OsdManager.show("volume")
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                var muted = sink.audio.muted
+                if (muted !== root.__lastMuted) {
+                    root.__lastMuted = muted
+                    OsdManager.show("volume")
+                }
             }
         }
     }
