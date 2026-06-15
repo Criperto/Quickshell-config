@@ -506,6 +506,162 @@ Item {
         }
     }
 
+    component AudioCardSelector: ColumnLayout {
+        id: cs
+        property var cardData: null
+        property int cardIndex: -1
+
+        readonly property bool menuOpen: root.openCardIndex === cardIndex
+        Layout.fillWidth: true
+        Layout.bottomMargin: 6
+        spacing: 4
+
+        function getActiveProfileLabel() {
+            if (!cardData) return ""
+            var ps = cardData.profiles
+            for (var i = 0; i < ps.length; i++) {
+                if (ps[i].id === cardData.activeProfile)
+                    return ps[i].description
+            }
+            return cardData.activeProfile
+        }
+
+        Rectangle {
+            id: mainBtn
+            Layout.fillWidth: true
+            implicitHeight: 46
+            radius: 8
+            color: hov.hovered
+                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 100 } }
+            HoverHandler { id: hov }
+
+            RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 8
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Text {
+                        Layout.fillWidth: true
+                        text: cs.cardData ? cs.cardData.description : ""
+                        color: Theme.text
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                        elide: Text.ElideRight
+                    }
+                    Text {
+                        Layout.fillWidth: true
+                        text: cs.getActiveProfileLabel()
+                        color: Theme.muted
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                        elide: Text.ElideRight
+                    }
+                }
+
+                Image {
+                    width: 14; height: 14
+                    sourceSize: Qt.size(14, 14)
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    rotation: cs.menuOpen ? 180 : 0
+                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: root.openCardIndex = cs.menuOpen ? -1 : cs.cardIndex
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            clip: true
+            Layout.preferredHeight: cs.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            z: 10
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: cs.menuOpen ? 1 : 0
+            radius: 8
+
+            Flickable {
+                anchors.fill: parent
+                clip: true
+                contentHeight: listContent.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AlwaysOn
+                    visible: size < 1.0
+                    contentItem: Rectangle {
+                        implicitWidth: 6; radius: 3
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                    }
+                }
+
+                ColumnLayout {
+                    id: listContent
+                    width: parent.width - 12
+                    spacing: 0
+
+                    Repeater {
+                        model: cs.cardData ? cs.cardData.profiles : []
+                        delegate: Rectangle {
+                            Layout.preferredHeight: 34
+                            Layout.fillWidth: true
+                            color: itemMA.containsMouse
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                : "transparent"
+
+                            readonly property bool isCurrent: cs.cardData.activeProfile === modelData.id
+
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                verticalAlignment: Text.AlignVCenter
+                                text: modelData.description
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8; height: 8
+                                radius: 4
+                                color: Theme.accent
+                                visible: isCurrent
+                            }
+
+                            MouseArea {
+                                id: itemMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!isCurrent) {
+                                        setCardProfileProc.cardName    = cs.cardData.name
+                                        setCardProfileProc.profileName = modelData.id
+                                        setCardProfileProc.running     = true
+                                    }
+                                    root.openCardIndex = -1
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ── UI raíz ──────────────────────────────────────────────────────────
     Flickable {
         anchors.fill: parent
@@ -1016,151 +1172,11 @@ Item {
             Repeater {
                 model: root.allCards
 
-                delegate: ColumnLayout {
+                delegate: AudioCardSelector {
                     required property var modelData
                     required property int index
-
-                    readonly property var cardData: modelData
-
-                    Layout.fillWidth: true
-                    spacing: 0
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 42; radius: 8
-                        color: cardHdrHov.containsMouse
-                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
-                        Behavior on color { ColorAnimation { duration: 120 } }
-                        HoverHandler { id: cardHdrHov }
-
-                        RowLayout {
-                            anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                            spacing: 6
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 1
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: cardData.description
-                                    color: Theme.text
-                                    font { pixelSize: 11; family: Theme.fontFamily }
-                                    elide: Text.ElideRight
-                                }
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: {
-                                        var ps = cardData.profiles
-                                        for (var i = 0; i < ps.length; i++)
-                                            if (ps[i].id === cardData.activeProfile)
-                                                return ps[i].description
-                                        return cardData.activeProfile
-                                    }
-                                    color: Theme.muted
-                                    font { pixelSize: 9; family: Theme.fontFamily }
-                                    elide: Text.ElideRight
-                                }
-                            }
-
-                            Image {
-                                width: 12; height: 12
-                                sourceSize: Qt.size(12, 12)
-                                source: Theme.iconsPath + "chevron-down.svg"
-                                rotation: root.openCardIndex === index ? 180 : 0
-                                Behavior on rotation {
-                                    NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
-                                }
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.muted
-                                }
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: root.openCardIndex = root.openCardIndex === index ? -1 : index
-                        }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        clip: true
-                        z: 10
-                        radius: 8
-                        Layout.preferredHeight: root.openCardIndex === index ? profCol.implicitHeight : 0
-                        Behavior on Layout.preferredHeight {
-                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                        }
-                        color: Qt.hsva(Theme.surface.hsvHue,
-                                       Math.min(1, Theme.surface.hsvSaturation),
-                                       Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09)
-                        border.width: 1
-
-                        Column {
-                            id: profCol
-                            width: parent.width
-                            spacing: 2; topPadding: 4; bottomPadding: 2
-
-                            Repeater {
-                                model: cardData.profiles
-
-                                delegate: Rectangle {
-                                    required property var modelData
-                                    required property int index
-
-                                    readonly property bool isCurrent: cardData.activeProfile === modelData.id
-
-                                    width: parent.width; height: 30; radius: 6
-                                    color: isCurrent
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                        : (profItemHov.containsMouse
-                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-                                            : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 100 } }
-                                    HoverHandler { id: profItemHov }
-
-                                    RowLayout {
-                                        anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
-                                        spacing: 8
-                                        Rectangle {
-                                            width: 6; height: 6; radius: 3
-                                            color: isCurrent ? Theme.accent : "transparent"
-                                            border.color: isCurrent ? "transparent"
-                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                                            border.width: 1
-                                        }
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: modelData.description
-                                            color: isCurrent ? Theme.accent : Theme.text
-                                            font { pixelSize: 10; bold: isCurrent; family: Theme.fontFamily }
-                                            elide: Text.ElideRight
-                                        }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (!isCurrent) {
-                                                setCardProfileProc.cardName    = cardData.name
-                                                setCardProfileProc.profileName = modelData.id
-                                                setCardProfileProc.running     = true
-                                            }
-                                            root.openCardIndex = -1
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Item { Layout.fillWidth: true; height: 4 }
+                    cardData: modelData
+                    cardIndex: index
                 }
             }
 
