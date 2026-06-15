@@ -963,8 +963,13 @@ Item {
                     return vals.indexOf(ef.val)
                 }
 
-                // Evitar animar al inicio mientras se cargan los componentes
-                readonly property bool ready: segmentRefs.length === (ef.entry ? (ef.entry.values || []).length : 0) && segmentRefs[activeIndex] !== undefined
+                property bool isLoaded: false
+
+                Component.onCompleted: {
+                    Qt.callLater(function() {
+                        enumContainer.isLoaded = true
+                    })
+                }
 
                 // Cápsula activa flotante con transiciones OutBack elásticas
                 Rectangle {
@@ -984,11 +989,11 @@ Item {
                     width: activeRef ? activeRef.width : 0
 
                     Behavior on x {
-                        enabled: enumContainer.ready
+                        enabled: enumContainer.isLoaded
                         NumberAnimation { duration: 240; easing.type: Easing.OutBack }
                     }
                     Behavior on width {
-                        enabled: enumContainer.ready
+                        enabled: enumContainer.isLoaded
                         NumberAnimation { duration: 180; easing.type: Easing.OutBack }
                     }
                 }
