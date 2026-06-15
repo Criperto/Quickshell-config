@@ -418,6 +418,147 @@ Item {
         }
     }
 
+    component FormComboBox: ColumnLayout {
+        id: cb
+        property var options: []
+        property string currentValue: ""
+        property bool active: true
+        property bool menuOpen: false
+        signal selected(string value)
+
+        spacing: 4
+        Layout.fillWidth: true
+
+        function getActiveLabel() {
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].value === currentValue)
+                    return options[i].label
+            }
+            return currentValue
+        }
+
+        Rectangle {
+            id: mainBtn
+            Layout.fillWidth: true
+            implicitHeight: 38
+            radius: 8
+            color: hov.hovered
+                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: 1
+            Behavior on color { ColorAnimation { duration: 100 } }
+            HoverHandler { id: hov }
+
+            RowLayout {
+                anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                spacing: 6
+                Text {
+                    Layout.fillWidth: true
+                    text: cb.getActiveLabel()
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                    elide: Text.ElideRight
+                }
+                Image {
+                    width: 14; height: 14
+                    sourceSize: Qt.size(14, 14)
+                    source: Theme.iconsPath + "chevron-down.svg"
+                    rotation: cb.menuOpen ? 180 : 0
+                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: cb.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+                enabled: cb.active
+                onClicked: cb.menuOpen = !cb.menuOpen
+            }
+        }
+
+        Rectangle {
+            Layout.fillWidth: true
+            clip: true
+            Layout.preferredHeight: cb.menuOpen ? Math.min(180, listContent.implicitHeight) : 0
+            Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+            border.width: cb.menuOpen ? 1 : 0
+            z: 10
+
+            Flickable {
+                anchors.fill: parent
+                clip: true
+                contentHeight: listContent.implicitHeight
+                boundsBehavior: Flickable.StopAtBounds
+
+                ScrollBar.vertical: ScrollBar {
+                    policy: ScrollBar.AlwaysOn
+                    visible: size < 1.0
+                    contentItem: Rectangle {
+                        implicitWidth: 6; radius: 3
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                    }
+                }
+
+                ColumnLayout {
+                    id: listContent
+                    width: parent.width - 12
+                    spacing: 0
+
+                    Repeater {
+                        model: cb.options
+                        delegate: Rectangle {
+                            Layout.preferredHeight: 34
+                            Layout.fillWidth: true
+                            color: itemMA.containsMouse
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                : "transparent"
+
+                            readonly property bool isCurrent: modelData.value === cb.currentValue
+
+                            Text {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                verticalAlignment: Text.AlignVCenter
+                                text: modelData.label
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                elide: Text.ElideRight
+                            }
+
+                            Rectangle {
+                                anchors.right: parent.right
+                                anchors.rightMargin: 12
+                                anchors.verticalCenter: parent.verticalCenter
+                                width: 8; height: 8
+                                radius: 4
+                                color: Theme.accent
+                                visible: isCurrent
+                            }
+
+                            MouseArea {
+                                id: itemMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (!isCurrent) {
+                                        cb.selected(modelData.value)
+                                    }
+                                    cb.menuOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     component FolderInput: ColumnLayout {
         id: fi
         property string title: ""
@@ -1002,7 +1143,7 @@ Item {
                     }
                 }
 
-                SegmentedPicker {
+                FormComboBox {
                     currentValue: WallpaperConfig.transitionType
                     options: [
                         { value: "simple", label: I18n.t("config.wallpaper.transition_simple") },
