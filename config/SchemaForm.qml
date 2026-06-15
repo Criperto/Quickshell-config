@@ -964,6 +964,21 @@ Item {
                 }
 
                 property bool isLoaded: false
+                property bool enableAnimation: false
+
+                onActiveIndexChanged: {
+                    if (isLoaded) {
+                        enableAnimation = true
+                        animTimer.restart()
+                    }
+                }
+
+                Timer {
+                    id: animTimer
+                    interval: 350
+                    repeat: false
+                    onTriggered: enumContainer.enableAnimation = false
+                }
 
                 Component.onCompleted: {
                     Qt.callLater(function() {
@@ -989,11 +1004,11 @@ Item {
                     width: activeRef ? activeRef.width : 0
 
                     Behavior on x {
-                        enabled: enumContainer.isLoaded
+                        enabled: enumContainer.enableAnimation
                         NumberAnimation { duration: 240; easing.type: Easing.OutBack }
                     }
                     Behavior on width {
-                        enabled: enumContainer.isLoaded
+                        enabled: enumContainer.enableAnimation
                         NumberAnimation { duration: 180; easing.type: Easing.OutBack }
                     }
                 }
