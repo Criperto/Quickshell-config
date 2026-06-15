@@ -51,7 +51,14 @@ Singleton {
         
         { key: "testDir", type: "directory", default: "$XDG_VIDEOS_DIR",
           label: "Prueba Selector Carpeta",
-          comment: "Permite escribir la ruta o buscar directorios usando atajos XDG" }
+          comment: "Permite escribir la ruta o buscar directorios usando atajos XDG" },
+
+        { key: "testEnumCombo", type: "enum", default: "opcion2",
+          widget: "combobox",
+          values: ["opcion1", "opcion2", "opcion3", "opcion4", "opcion5"],
+          labels: ["Opción Larga 1", "Opción Larga 2", "Opción Larga 3", "Opción Larga 4", "Opción Larga 5"],
+          label: "Prueba Desplegable (ComboBox)",
+          comment: "Menú desplegable para selección única de muchas opciones" }
     ]
 
     property bool testBool: false
@@ -59,6 +66,7 @@ Singleton {
     property int testIntSpinBox: 500
     property real testRealSpinBox: 5.0
     property string testEnum: "opcion2"
+    property string testEnumCombo: "opcion2"
     property string testString: "Hola Mundo"
     property var testList: ["item1", "item2"]
     property string testColor: "#ff3377"
