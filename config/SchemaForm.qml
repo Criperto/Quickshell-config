@@ -71,6 +71,19 @@ Item {
         return p
     }
 
+    function formatFieldLabel(entry) {
+        if (!entry) return ""
+        var label = entry.label || entry.key
+        if (root.moduleId === "test") {
+            var details = entry.type
+            if (entry.widget) {
+                details += ":" + entry.widget
+            }
+            return label + " (" + details + ")"
+        }
+        return label
+    }
+
     Process {
         id: pickerProc
         property string activeKey: ""
@@ -268,7 +281,7 @@ Item {
             readonly property bool hasVariables: ff.val.indexOf("~") >= 0 || ff.val.indexOf("$") >= 0
 
             Text {
-                text: ff.entry ? (ff.entry.label || ff.entry.key) : ""
+                text: ff.entry ? root.formatFieldLabel(ff.entry) : ""
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
             }
@@ -408,7 +421,7 @@ Item {
             }
 
             Text {
-                text: cf.entry ? (cf.entry.label || cf.entry.key) : ""
+                text: cf.entry ? root.formatFieldLabel(cf.entry) : ""
                 color: Theme.text
                 font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
             }
@@ -483,7 +496,7 @@ Item {
                     Layout.fillWidth: true
                     spacing: 2
                     Text {
-                        text: bf.entry ? (bf.entry.label || bf.entry.key) : ""
+                        text: bf.entry ? root.formatFieldLabel(bf.entry) : ""
                         color: Theme.text
                         font { pixelSize: 13; family: Theme.fontFamily }
                     }
@@ -593,7 +606,7 @@ Item {
                 Layout.fillWidth: true
                 Text {
                     Layout.fillWidth: true
-                    text: nf.entry ? (nf.entry.label || nf.entry.key) : ""
+                    text: nf.entry ? root.formatFieldLabel(nf.entry) : ""
                     color: Theme.text
                     font { pixelSize: 13; family: Theme.fontFamily }
                 }
@@ -739,7 +752,7 @@ Item {
             }
 
             Text {
-                text: nsf.entry ? (nsf.entry.label || nsf.entry.key) : ""
+                text: nsf.entry ? root.formatFieldLabel(nsf.entry) : ""
                 color: nsf.isDisabled ? Theme.muted : Theme.text
                 opacity: nsf.isDisabled ? 0.5 : 1.0
                 font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
@@ -940,7 +953,7 @@ Item {
                     if (ef.isAutoLocked) {
                         return I18n.t("config.wallpaper.direction_auto", "Dirección automática")
                     }
-                    return ef.entry.label || ef.entry.key
+                    return root.formatFieldLabel(ef.entry)
                 }
                 color: Theme.text
                 font { pixelSize: 13; family: Theme.fontFamily }
@@ -1143,7 +1156,7 @@ Item {
             onValChanged: if (input.text !== val) input.text = val
 
             Text {
-                text: sf.entry ? (sf.entry.label || sf.entry.key) : ""
+                text: sf.entry ? root.formatFieldLabel(sf.entry) : ""
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
             }
@@ -1266,7 +1279,7 @@ Item {
 
             // Etiqueta del título
             Text {
-                text: lf.entry ? (lf.entry.label || lf.entry.key) : ""
+                text: lf.entry ? root.formatFieldLabel(lf.entry) : ""
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily; capitalization: Font.AllUppercase; letterSpacing: 0.8 }
             }
