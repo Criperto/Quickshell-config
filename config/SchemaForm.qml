@@ -963,6 +963,9 @@ Item {
                     return vals.indexOf(ef.val)
                 }
 
+                // Evitar animar al inicio mientras se cargan los componentes
+                readonly property bool ready: segmentRefs.length === (ef.entry ? (ef.entry.values || []).length : 0) && segmentRefs[activeIndex] !== undefined
+
                 // Cápsula activa flotante con transiciones OutBack elásticas
                 Rectangle {
                     id: activeIndicator
@@ -980,8 +983,14 @@ Item {
                     x: activeRef ? activeRef.x + enumRow.x : 2
                     width: activeRef ? activeRef.width : 0
 
-                    Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
-                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                    Behavior on x {
+                        enabled: enumContainer.ready
+                        NumberAnimation { duration: 240; easing.type: Easing.OutBack }
+                    }
+                    Behavior on width {
+                        enabled: enumContainer.ready
+                        NumberAnimation { duration: 180; easing.type: Easing.OutBack }
+                    }
                 }
 
                 RowLayout {
