@@ -619,6 +619,187 @@ Item {
         }
     }
 
+    component SegmentedPicker: Rectangle {
+        id: picker
+        property var options: []
+        property string currentValue: ""
+        property bool active: true
+        property var supportedList: []
+        signal selected(string value)
+
+        Layout.fillWidth: true
+        implicitHeight: 32
+        radius: 10
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1.0)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.width: 1
+
+        property var segmentRefs: []
+
+        readonly property int activeIndex: {
+            for (var i = 0; i < options.length; i++) {
+                if (options[i].value === currentValue) return i
+            }
+            return -1
+        }
+
+        property bool isLoaded: false
+        property bool enableAnimation: false
+
+        onActiveIndexChanged: {
+            if (isLoaded) {
+                enableAnimation = true
+                animTimer.restart()
+            }
+        }
+
+        Timer {
+            id: animTimer
+            interval: 350
+            repeat: false
+            onTriggered: picker.enableAnimation = false
+        }
+
+        Component.onCompleted: {
+            Qt.callLater(function() {
+                picker.isLoaded = true
+            })
+        }
+
+        Rectangle {
+            id: activeIndicator
+            z: 1
+            height: parent.height - 4
+            radius: 8
+            anchors.verticalCenter: parent.verticalCenter
+            color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.08)
+            border.color: picker.active
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
+
+            readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
+            x: activeRef ? activeRef.x + enumRow.x : 2
+            width: activeRef ? activeRef.width : 0
+
+            Behavior on x {
+                enabled: picker.enableAnimation
+                NumberAnimation { duration: 240; easing.type: Easing.OutBack }
+            }
+            Behavior on width {
+                enabled: picker.enableAnimation
+                NumberAnimation { duration: 180; easing.type: Easing.OutBack }
+            }
+        }
+
+        RowLayout {
+            id: enumRow
+            anchors.fill: parent
+            anchors.margins: 2
+            spacing: 4
+
+            Repeater {
+                model: picker.options
+                delegate: Rectangle {
+                    id: segmentBtn
+                    required property var modelData
+                    required property int index
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    color: "transparent"
+
+                    readonly property bool selected: modelData.value === picker.currentValue
+                    readonly property bool isSupported: picker.supportedList.length === 0 || picker.supportedList.indexOf(modelData.value) !== -1
+
+                    Component.onCompleted: {
+                        var refs = picker.segmentRefs.slice()
+                        refs[index] = segmentBtn
+                        picker.segmentRefs = refs
+                    }
+
+                    Component.onDestruction: {
+                        var refs = picker.segmentRefs.slice()
+                        if (refs[index] === segmentBtn) {
+                            refs[index] = null
+                        }
+                        picker.segmentRefs = refs
+                    }
+
+                    // Borde rojo sutil si no está soportado
+                    border.color: !isSupported
+                        ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.25)
+                        : "transparent"
+                    border.width: !isSupported ? 1 : 0
+                    radius: 6
+
+                    opacity: !isSupported ? 0.35 : 1.0
+
+                    Item {
+                        id: segmentTextClip
+                        anchors {
+                            left: parent.left
+                            right: parent.right
+                            verticalCenter: parent.verticalCenter
+                            leftMargin: 6
+                            rightMargin: 6
+                        }
+                        height: parent.height
+                        clip: true
+
+                        readonly property bool overflows: segmentLbl.implicitWidth > width
+                        readonly property real gap: 24
+                        readonly property real stride: segmentLbl.implicitWidth + gap
+                        property real offset: 0
+
+                        SequentialAnimation on offset {
+                            running: segmentTextClip.overflows
+                            loops: Animation.Infinite
+                            PauseAnimation { duration: 1500 }
+                            NumberAnimation {
+                                from: 0; to: -segmentTextClip.stride
+                                duration: segmentTextClip.stride * 16
+                                easing.type: Easing.Linear
+                            }
+                        }
+
+                        Text {
+                            id: segmentLbl
+                            x: segmentTextClip.overflows ? segmentTextClip.offset : (parent.width - implicitWidth) / 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.label
+                            color: segmentBtn.selected
+                                ? Theme.accent
+                                : Theme.muted
+                            font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
+                            Behavior on color { ColorAnimation { duration: 120 } }
+                            onTextChanged: segmentTextClip.offset = 0
+                        }
+
+                        Text {
+                            x: segmentTextClip.offset + segmentTextClip.stride
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: segmentTextClip.overflows
+                            text: segmentLbl.text
+                            color: segmentLbl.color
+                            font: segmentLbl.font
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: (picker.active && isSupported) ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        enabled: picker.active && isSupported
+                        onClicked: {
+                            picker.selected(modelData.value)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // Main scrollable container
     Flickable {
         anchors.fill: parent
@@ -731,52 +912,17 @@ Item {
 
                 Item { Layout.fillWidth: true; height: 4 }
 
-                Flow {
-                    id: backendsFlow
-                    Layout.fillWidth: true
-                    spacing: 8
-
-                    Repeater {
-                        model: root.functionalBackends
-
-                        delegate: Rectangle {
-                            id: backendTag
-                            required property string modelData
-                            readonly property bool active: ThemeConfig.pywalBackend === modelData
-
-                            implicitWidth: tagText.implicitWidth + 28
-                            implicitHeight: 30
-                            radius: 8
-
-                            color: maBackendTag.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), active ? 0.65 : 0.35)
-                                : hovTag.hovered
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.42 : 0.20)
-                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.28 : 0.08)
-                            scale: maBackendTag.pressed ? 0.94 : 1.0
-                            Behavior on color { ColorAnimation { duration: 80 } }
-                            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-
-                            HoverHandler { id: hovTag }
-
-                            Text {
-                                id: tagText
-                                anchors.centerIn: parent
-                                text: backendTag.modelData
-                                color: backendTag.active ? Theme.accent : Theme.muted
-                                font { pixelSize: 12; bold: backendTag.active; family: Theme.fontFamily }
-                            }
-
-                            MouseArea {
-                                id: maBackendTag
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    ThemeConfig.pywalBackend = backendTag.modelData;
-                                }
-                            }
+                SegmentedPicker {
+                    currentValue: ThemeConfig.pywalBackend
+                    options: {
+                        var opts = []
+                        for (var i = 0; i < root.functionalBackends.length; i++) {
+                            var b = root.functionalBackends[i]
+                            opts.push({ value: b, label: b })
                         }
+                        return opts
                     }
+                    onSelected: val => ThemeConfig.pywalBackend = val
                 }
             }
 
