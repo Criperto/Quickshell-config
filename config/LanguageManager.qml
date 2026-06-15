@@ -723,96 +723,154 @@ Item {
 
                         // List of current pending keyboard layouts
                         ColumnLayout {
+                            id: kbdListContainer
                             Layout.fillWidth: true
                             spacing: 6
 
+                            property int draggingIndex: -1
+                            property real draggedYOffset: 0
+
+                            readonly property int rowHeight: 42
+                            readonly property int rowSpacing: 6
+                            readonly property int rowTotalHeight: rowHeight + rowSpacing
+
                             Repeater {
                                 model: root.pendingKeyboardLayouts
-                                delegate: Rectangle {
+                                delegate: Item {
+                                    id: delegateItem
+                                    required property string modelData
+                                    required property int index
+
                                     Layout.fillWidth: true
-                                    implicitHeight: 42
-                                    radius: 8
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                    border.width: 1
+                                    height: kbdListContainer.rowHeight
 
-                                    RowLayout {
+                                    z: kbdListContainer.draggingIndex === index ? 100 : 1
+                                    opacity: kbdListContainer.draggingIndex === index ? 0.85 : 1.0
+
+                                    Component.onDestruction: {
+                                        if (kbdListContainer.draggingIndex === index) {
+                                            kbdListContainer.draggingIndex = -1
+                                        }
+                                    }
+
+                                    transform: Translate {
+                                        y: {
+                                            if (kbdListContainer.draggingIndex === -1) return 0
+                                            if (index === kbdListContainer.draggingIndex) return kbdListContainer.draggedYOffset
+                                            var targetIdx = kbdListContainer.draggingIndex + Math.round(kbdListContainer.draggedYOffset / kbdListContainer.rowTotalHeight)
+                                            targetIdx = Math.max(0, Math.min(root.pendingKeyboardLayouts.length - 1, targetIdx))
+                                            if (kbdListContainer.draggedYOffset > 0) {
+                                                if (index > kbdListContainer.draggingIndex && index <= targetIdx) return -kbdListContainer.rowTotalHeight
+                                            } else if (kbdListContainer.draggedYOffset < 0) {
+                                                if (index < kbdListContainer.draggingIndex && index >= targetIdx) return kbdListContainer.rowTotalHeight
+                                            }
+                                            return 0
+                                        }
+                                        Behavior on y {
+                                            enabled: kbdListContainer.draggingIndex !== -1 && index !== kbdListContainer.draggingIndex
+                                            NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
+                                        }
+                                    }
+
+                                    Rectangle {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 12; anchors.rightMargin: 12
-                                        spacing: 12
+                                        radius: 8
+                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                        border.width: 1
 
-                                        // Badge
-                                        Rectangle {
-                                            implicitWidth: 38
-                                            implicitHeight: 24
-                                            radius: 6
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: modelData.toUpperCase()
-                                                color: Theme.accent
-                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                                            }
-                                        }
-
-                                        // Friendly Name
-                                        Text {
-                                            Layout.fillWidth: true
-                                            text: {
-                                                var name = I18n.t("config.language.layouts." + modelData)
-                                                if (name !== "config.language.layouts." + modelData) {
-                                                    return name
-                                                }
-                                                return I18n.t("config.language.layouts.default_label").replace("{code}", modelData)
-                                            }
-                                            color: Theme.text
-                                            font { family: Theme.fontFamily; pixelSize: 13 }
-                                            elide: Text.ElideRight
-                                        }
-
-                                        // Reorder / Delete Actions
                                         RowLayout {
-                                            spacing: 4
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12; anchors.rightMargin: 12
+                                            spacing: 12
 
-                                            // Move Up
-                                            Rectangle {
-                                                implicitWidth: 28; implicitHeight: 28; radius: 6
-                                                color: index > 0 && hovUp.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent"
-                                                opacity: index > 0 ? 1.0 : 0.3
-                                                Image {
-                                                    anchors.centerIn: parent; width: 14; height: 14
-                                                    sourceSize: Qt.size(14, 14)
-                                                    source: Theme.iconsPath + "chevron-up.svg"
-                                                    layer.enabled: true
-                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                                            // Indicador de arrastre (drag-indicator) a la izquierda
+                                            Image {
+                                                source: Theme.iconsPath + "drag-indicator.svg"
+                                                sourceSize: Qt.size(16, 16)
+                                                Layout.alignment: Qt.AlignVCenter
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: dragMa.pressed ? Theme.accent : Theme.muted
                                                 }
-                                                HoverHandler { id: hovUp }
+
                                                 MouseArea {
-                                                    anchors.fill: parent; enabled: index > 0; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.moveKbdLayout(index, -1)
+                                                    id: dragMa
+                                                    anchors.centerIn: parent
+                                                    width: 30
+                                                    height: 30
+                                                    cursorShape: Qt.SizeAllCursor
+
+                                                    property real pressYInContainer: 0
+
+                                                    onPressed: (mouse) => {
+                                                        pressYInContainer = mapToItem(kbdListContainer, mouse.x, mouse.y).y
+                                                        kbdListContainer.draggingIndex = index
+                                                        kbdListContainer.draggedYOffset = 0
+                                                    }
+
+                                                    onPositionChanged: (mouse) => {
+                                                        if (kbdListContainer.draggingIndex === index) {
+                                                            var currentY = mapToItem(kbdListContainer, mouse.x, mouse.y).y
+                                                            kbdListContainer.draggedYOffset = currentY - pressYInContainer
+                                                        }
+                                                    }
+
+                                                    onReleased: {
+                                                        if (kbdListContainer.draggingIndex === index) {
+                                                            var targetIdx = kbdListContainer.draggingIndex + Math.round(kbdListContainer.draggedYOffset / kbdListContainer.rowTotalHeight)
+                                                            targetIdx = Math.max(0, Math.min(root.pendingKeyboardLayouts.length - 1, targetIdx))
+                                                            if (targetIdx !== kbdListContainer.draggingIndex) {
+                                                                var currentVal = Array.from(root.pendingKeyboardLayouts)
+                                                                var element = currentVal.splice(kbdListContainer.draggingIndex, 1)[0]
+                                                                currentVal.splice(targetIdx, 0, element)
+                                                                root.pendingKeyboardLayouts = currentVal
+                                                            }
+                                                            kbdListContainer.draggingIndex = -1
+                                                            kbdListContainer.draggedYOffset = 0
+                                                        }
+                                                    }
+
+                                                    onCanceled: {
+                                                        if (kbdListContainer.draggingIndex === index) {
+                                                            kbdListContainer.draggingIndex = -1
+                                                            kbdListContainer.draggedYOffset = 0
+                                                        }
+                                                    }
                                                 }
                                             }
 
-                                            // Move Down
+                                            // Badge
                                             Rectangle {
-                                                implicitWidth: 28; implicitHeight: 28; radius: 6
-                                                color: index < root.pendingKeyboardLayouts.length - 1 && hovDown.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent"
-                                                opacity: index < root.pendingKeyboardLayouts.length - 1 ? 1.0 : 0.3
-                                                Image {
-                                                    anchors.centerIn: parent; width: 14; height: 14
-                                                    sourceSize: Qt.size(14, 14)
-                                                    source: Theme.iconsPath + "chevron-down.svg"
-                                                    layer.enabled: true
-                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
-                                                }
-                                                HoverHandler { id: hovDown }
-                                                MouseArea {
-                                                    anchors.fill: parent; enabled: index < root.pendingKeyboardLayouts.length - 1; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.moveKbdLayout(index, 1)
+                                                implicitWidth: 38
+                                                implicitHeight: 24
+                                                radius: 6
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: modelData.toUpperCase()
+                                                    color: Theme.accent
+                                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                                 }
                                             }
 
-                                            // Delete
+                                            // Friendly Name
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: {
+                                                    var name = I18n.t("config.language.layouts." + modelData)
+                                                    if (name !== "config.language.layouts." + modelData) {
+                                                        return name
+                                                    }
+                                                    return I18n.t("config.language.layouts.default_label").replace("{code}", modelData)
+                                                }
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                                elide: Text.ElideRight
+                                            }
+
+                                            // Delete Action Only
                                             Rectangle {
                                                 implicitWidth: 28; implicitHeight: 28; radius: 6
                                                 color: hovDel.hovered ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.15) : "transparent"
