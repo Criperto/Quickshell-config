@@ -282,15 +282,15 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 8
+                    radius: 10
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
-                                   Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                                   Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                     border.color: pathInput.activeFocus
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                     border.width: 1
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
 
                     TextInput {
                         id: pathInput
@@ -299,7 +299,7 @@ Item {
                         color: Theme.text
                         font { pixelSize: 12; family: Theme.fontFamily }
                         clip: true
-                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         selectedTextColor: Theme.text
                         text: ff.val
                         onTextEdited: {
@@ -312,10 +312,19 @@ Item {
                                 pathInput.text = ff.val
                             }
                         }
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5; radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
                     }
 
                     Text {
-                        text: ff.entry && ff.entry.type === "directory" ? "Escribe la ruta de la carpeta..." : "Escribe la ruta del archivo..."
+                        text: ff.entry && ff.entry.type === "directory"
+                            ? I18n.t("config.schema.enter_folder_path", "Escribe la ruta de la carpeta...")
+                            : I18n.t("config.schema.enter_file_path", "Escribe la ruta del archivo...")
                         color: Theme.muted
                         font { pixelSize: 12; family: Theme.fontFamily; italic: true }
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -488,24 +497,37 @@ Item {
                     }
                 }
 
-                // Switch (kitchen-sink L668-686)
+                // Switch líquido y elástico (kitchen-sink V2 style)
                 Rectangle {
-                    width: 38; height: 20; radius: 10
+                    id: swRect
+                    width: 40; height: 22; radius: 11
                     Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                     color: bf.val
-                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                    Behavior on color { ColorAnimation { duration: 200 } }
+                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.70)
+                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+                    Behavior on color { ColorAnimation { duration: 220 } }
+
                     Rectangle {
-                        width: 14; height: 14; radius: 7; color: Theme.text
+                        id: swThumb
+                        width: swMouse.pressed ? 19 : 14
+                        height: 14; radius: 7; color: Theme.text
                         anchors.verticalCenter: parent.verticalCenter
-                        x: bf.val ? parent.width - width - 3 : 3
-                        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                        x: bf.val ? parent.width - width - 4 : 4
+                        
+                        // Movimiento elástico y squash
+                        Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     }
+
                     MouseArea {
+                        id: swMouse
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: if (bf.entry) ConfigRegistry.setValue(bf.moduleId, bf.entry.key, !bf.val)
+                        onClicked: {
+                            if (bf.entry) {
+                                ConfigRegistry.setValue(bf.moduleId, bf.entry.key, !bf.val)
+                            }
+                        }
                     }
                 }
             }
@@ -593,7 +615,7 @@ Item {
 
                 Rectangle {
                     anchors.fill: parent; radius: 3
-                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                 }
                 Rectangle {
                     width: Math.max(height, track.frac * track.width)
@@ -603,13 +625,14 @@ Item {
                 Rectangle {
                     id: knob
                     z: 1
-                    width: 6; height: 20; radius: 3
+                    width: 8; height: 18; radius: 4
                     anchors.verticalCenter: parent.verticalCenter
-                    x: track.frac * track.width - 3
+                    x: track.frac * track.width - 4
                     color: Theme.color2
-                    scale: kDrag.active ? 1.25 : 1
-                    Behavior on scale { NumberAnimation { duration: 100 } }
+                    scale: kDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                    HoverHandler { id: hKnob }
                     DragHandler {
                         id: kDrag
                         target: null
@@ -617,7 +640,7 @@ Item {
                         yAxis.enabled: false
                         onCentroidChanged: {
                             if (active && nf.entry) {
-                                var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 3))
+                                var nx = Math.max(0, Math.min(track.width, centroid.position.x + knob.x + 4))
                                 var frac = nx / track.width
                                 var newVal = nf.minV + frac * (nf.maxV - nf.minV)
                                 if (nf.isInt) newVal = Math.round(newVal)
@@ -731,15 +754,15 @@ Item {
                 Rectangle {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 8
+                    radius: 10
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
-                                   Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                                   Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                     border.color: input.activeFocus
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                     border.width: 1
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on border.color { ColorAnimation { duration: 150 } }
 
                     RowLayout {
                         anchors.fill: parent
@@ -759,7 +782,7 @@ Item {
                             font { pixelSize: 12; family: "Monospace" }
                             clip: true
                             readOnly: nsf.isDisabled
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                             selectedTextColor: Theme.text
 
                             IntValidator {
@@ -790,8 +813,8 @@ Item {
                             }
                             cursorDelegate: Component {
                                 Rectangle {
-                                    width: 3; radius: 1.5
-                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    width: 2.5; radius: 1.25
+                                    color: Theme.accent
                                 }
                             }
                         }
@@ -923,57 +946,95 @@ Item {
                 font { pixelSize: 13; family: Theme.fontFamily }
             }
 
-            Flow {
+            Rectangle {
+                id: enumContainer
                 Layout.fillWidth: true
-                spacing: 6
+                implicitHeight: 32
+                radius: 10
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1.0)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
 
-                Repeater {
-                    model: ef.entry ? (ef.entry.values || []) : []
-                    delegate: Rectangle {
-                        id: enumBtn
-                        required property var modelData
-                        required property int index
-                        readonly property bool selected: modelData === ef.val
-                        // Soporte para valores bloqueados (ej. position colisionante con bar)
-                        readonly property bool disabled: {
-                            var dv = ef.entry ? (ef.entry.disabledValues || []) : []
-                            for (var i = 0; i < dv.length; i++) if (dv[i] === modelData) return true
-                            return false
-                        }
+                // Array para guardar las referencias de coordenadas de cada segmento
+                property var segmentRefs: []
 
-                        implicitWidth: pillTxt.implicitWidth + 20
-                        implicitHeight: 30
-                        radius: 8
-                        opacity: disabled ? 0.35 : 1.0
-                        color: disabled
-                            ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.15)
-                            : enumMA.pressed
-                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), selected ? 0.65 : 0.35)
-                              : pHov.containsMouse
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, selected ? 0.42 : 0.20)
-                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, selected ? 0.28 : 0.08)
-                        scale: (!ef.isAutoLocked && !disabled && enumMA.pressed) ? 0.94 : 1.0
-                        Behavior on color { ColorAnimation { duration: 80 } }
-                        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                        Behavior on opacity { NumberAnimation { duration: 120 } }
-                        HoverHandler { id: pHov; enabled: !ef.isAutoLocked && !enumBtn.disabled }
+                readonly property int activeIndex: {
+                    var vals = ef.entry ? (ef.entry.values || []) : []
+                    return vals.indexOf(ef.val)
+                }
 
-                        Text {
-                            id: pillTxt
-                            anchors.centerIn: parent
-                            text: {
-                                var lbls = ef.entry ? (ef.entry.labels || []) : []
-                                return (index < lbls.length) ? lbls[index] : modelData
+                // Cápsula activa flotante con transiciones OutBack elásticas
+                Rectangle {
+                    id: activeIndicator
+                    z: 1
+                    height: parent.height - 4
+                    radius: 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                    border.width: 1
+
+                    readonly property var activeRef: enumContainer.segmentRefs[enumContainer.activeIndex] ?? null
+
+                    // Coordenadas locales reactivas mapeadas (enumRow.x es 2 por los márgenes)
+                    x: activeRef ? activeRef.x + enumRow.x : 2
+                    width: activeRef ? activeRef.width : 0
+
+                    Behavior on x { NumberAnimation { duration: 240; easing.type: Easing.OutBack } }
+                    Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                }
+
+                RowLayout {
+                    id: enumRow
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    spacing: 4
+
+                    Repeater {
+                        model: ef.entry ? (ef.entry.values || []) : []
+                        delegate: Rectangle {
+                            id: segmentBtn
+                            required property var modelData
+                            required property int index
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            color: "transparent"
+
+                            readonly property bool selected: modelData === ef.val
+                            readonly property bool disabled: {
+                                var dv = ef.entry ? (ef.entry.disabledValues || []) : []
+                                return dv.indexOf(modelData) !== -1
                             }
-                            color: enumBtn.selected ? Theme.accent : Theme.muted
-                            font { pixelSize: 11; bold: enumBtn.selected; family: Theme.fontFamily }
-                        }
-                        MouseArea {
-                            id: enumMA
-                            anchors.fill: parent
-                            cursorShape: ef.isAutoLocked ? Qt.ArrowCursor : (enumBtn.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor)
-                            enabled: !ef.isAutoLocked && !enumBtn.disabled
-                            onClicked: if (ef.entry) ConfigRegistry.setValue(ef.moduleId, ef.entry.key, modelData)
+
+                            Component.onCompleted: {
+                                var refs = enumContainer.segmentRefs.slice()
+                                refs[index] = segmentBtn
+                                enumContainer.segmentRefs = refs
+                            }
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: {
+                                    var lbls = ef.entry ? (ef.entry.labels || []) : []
+                                    return (index < lbls.length) ? lbls[index] : modelData
+                                }
+                                color: segmentBtn.selected
+                                    ? Theme.accent
+                                    : (segmentBtn.disabled ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.45) : Theme.muted)
+                                font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
+                                Behavior on color { ColorAnimation { duration: 120 } }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: ef.isAutoLocked ? Qt.ArrowCursor : (segmentBtn.disabled ? Qt.ForbiddenCursor : Qt.PointingHandCursor)
+                                enabled: !ef.isAutoLocked && !segmentBtn.disabled
+                                onClicked: {
+                                    if (ef.entry) {
+                                        ConfigRegistry.setValue(ef.moduleId, ef.entry.key, modelData)
+                                    }
+                                }
+                            }
                         }
                     }
                 }
@@ -1018,31 +1079,71 @@ Item {
             }
 
             Rectangle {
-                Layout.fillWidth: true; implicitHeight: 34; radius: 8
+                id: inputWrapper
+                Layout.fillWidth: true; implicitHeight: 36; radius: 10
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                 border.color: input.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
-                TextInput {
-                    id: input
-                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                    verticalAlignment: TextInput.AlignVCenter
-                    color: Theme.text
-                    text: sf.val
-                    font { pixelSize: 12; family: Theme.fontFamily }
-                    clip: true
-                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                    selectedTextColor: Theme.text
-                    onEditingFinished: if (sf.entry) ConfigRegistry.setValue(sf.moduleId, sf.entry.key, text)
-                    cursorDelegate: Component {
-                        Rectangle {
-                            width: 3; radius: 1.5
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10
+                    anchors.rightMargin: 8
+                    spacing: 8
+
+                    TextInput {
+                        id: input
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        verticalAlignment: TextInput.AlignVCenter
+                        color: Theme.text
+                        text: sf.val
+                        font { pixelSize: 12; family: Theme.fontFamily }
+                        clip: true
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                        selectedTextColor: Theme.text
+                        onEditingFinished: {
+                            if (sf.entry) {
+                                ConfigRegistry.setValue(sf.moduleId, sf.entry.key, text)
+                            }
+                        }
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5; radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
+                    }
+
+                    // Botón borrar (✕)
+                    Rectangle {
+                        visible: input.text !== ""
+                        width: 18; height: 18; radius: 9
+                        color: xHov.containsMouse
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                            : "transparent"
+                        Behavior on color { ColorAnimation { duration: 100 } }
+                        HoverHandler { id: xHov }
+                        Text {
+                            anchors.centerIn: parent
+                            text: "✕"
+                            color: Theme.muted
+                            font.pixelSize: 10
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                input.text = ""
+                                if (sf.entry) {
+                                    ConfigRegistry.setValue(sf.moduleId, sf.entry.key, "")
+                                }
+                            }
                         }
                     }
                 }
@@ -1132,7 +1233,7 @@ Item {
                     }
 
                     Text {
-                        text: "Escribe un elemento y presiona +..."
+                        text: I18n.t("config.schema.enter_list_item", "Escribe un elemento y presiona +...")
                         color: Theme.muted
                         font { pixelSize: 12; family: Theme.fontFamily; italic: true }
                         anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
