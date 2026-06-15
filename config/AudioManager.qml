@@ -192,7 +192,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent; radius: 3
-                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
             }
             Rectangle {
                 width: Math.max(height, psTrack.frac * psTrack.width)
@@ -202,13 +202,14 @@ Item {
             Rectangle {
                 id: psKnob
                 z: 1
-                width: 6; height: 20; radius: 3
+                width: 8; height: 18; radius: 4
                 anchors.verticalCenter: parent.verticalCenter
-                x: psTrack.frac * psTrack.width - 3
+                x: psTrack.frac * psTrack.width - 4
                 color: Theme.color2
-                scale: psDrag.active ? 1.25 : 1
-                Behavior on scale { NumberAnimation { duration: 100 } }
+                scale: psDrag.active ? 1.3 : (hKnob.hovered ? 1.15 : 1.0)
+                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                HoverHandler { id: hKnob }
                 DragHandler {
                     id: psDrag
                     target: null
@@ -216,7 +217,7 @@ Item {
                     onCentroidChanged: {
                         if (!active) return
                         var nx = Math.max(0, Math.min(psTrack.width,
-                            centroid.position.x + psKnob.x + 3))
+                            centroid.position.x + psKnob.x + 4))
                         var frac = nx / psTrack.width
                         var newVal = ps.minV + frac * (ps.maxV - ps.minV)
                         if (ps.isInt) newVal = Math.round(newVal)
@@ -559,7 +560,7 @@ Item {
                     Rectangle {
                         width: parent.width; height: 6
                         anchors.verticalCenter: parent.verticalCenter; radius: 3
-                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                     }
                     Rectangle {
                         width: Math.max(6, sinkSliderTrack.vol * sinkSliderTrack.width)
@@ -571,20 +572,21 @@ Item {
                     }
                     Rectangle {
                         id: sinkThumb
-                        width: 6; height: 20; radius: 3
+                        width: 8; height: 18; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        x: sinkSliderTrack.vol * sinkSliderTrack.width - 3
+                        x: sinkSliderTrack.vol * sinkSliderTrack.width - 4
                         color: Theme.color2
-                        scale: sinkDrag.active ? 1.25 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        scale: sinkDrag.active ? 1.3 : (hSink.hovered ? 1.15 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                        HoverHandler { id: hSink }
                         DragHandler {
                             id: sinkDrag
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSink?.audio) return
-                                var tx = centroid.position.x + sinkThumb.x
+                                var tx = centroid.position.x + sinkThumb.x + 4
                                 var newVol = Math.max(0, Math.min(1.0, tx / sinkSliderTrack.width))
                                 if (AudioConfig.unmuteOnVolumeChange && newVol > 0
                                         && Pipewire.defaultAudioSink.audio.muted)
@@ -800,7 +802,7 @@ Item {
                     Rectangle {
                         width: parent.width; height: 6
                         anchors.verticalCenter: parent.verticalCenter; radius: 3
-                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                        color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                     }
                     Rectangle {
                         width: Math.max(6, micSliderTrack.vol * micSliderTrack.width)
@@ -812,20 +814,21 @@ Item {
                     }
                     Rectangle {
                         id: micThumb
-                        width: 6; height: 20; radius: 3
+                        width: 8; height: 18; radius: 4
                         anchors.verticalCenter: parent.verticalCenter
-                        x: micSliderTrack.vol * micSliderTrack.width - 3
+                        x: micSliderTrack.vol * micSliderTrack.width - 4
                         color: Theme.color2
-                        scale: micDrag.active ? 1.25 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        scale: micDrag.active ? 1.3 : (hMic.hovered ? 1.15 : 1.0)
+                        Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                        HoverHandler { id: hMic }
                         DragHandler {
                             id: micDrag
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSource?.audio) return
-                                var tx = centroid.position.x + micThumb.x
+                                var tx = centroid.position.x + micThumb.x + 4
                                 Pipewire.defaultAudioSource.audio.volume =
                                     Math.max(0, Math.min(1.0, tx / micSliderTrack.width))
                             }
@@ -994,7 +997,7 @@ Item {
                             Rectangle {
                                 width: parent.width; height: 6
                                 anchors.verticalCenter: parent.verticalCenter; radius: 3
-                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+                                color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                             }
                             Rectangle {
                                 width: Math.max(6, appSliderTrack.displayRatio * appSliderTrack.width)
@@ -1006,20 +1009,21 @@ Item {
                             }
                             Rectangle {
                                 id: appThumb
-                                width: 6; height: 20; radius: 3
+                                width: 8; height: 18; radius: 4
                                 anchors.verticalCenter: parent.verticalCenter
-                                x: appSliderTrack.displayRatio * appSliderTrack.width - 3
+                                x: appSliderTrack.displayRatio * appSliderTrack.width - 4
                                 color: Theme.color2
-                                scale: appDragH.active ? 1.25 : 1
-                                Behavior on scale { NumberAnimation { duration: 100 } }
+                                scale: appDragH.active ? 1.3 : (hApp.hovered ? 1.15 : 1.0)
+                                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack } }
 
+                                HoverHandler { id: hApp }
                                 DragHandler {
                                     id: appDragH
                                     target: null
                                     xAxis.enabled: true; yAxis.enabled: false
                                     onCentroidChanged: {
                                         if (!active || !appNode?.audio) return
-                                        var tx = centroid.position.x + appThumb.x
+                                        var tx = centroid.position.x + appThumb.x + 4
                                         appNode.audio.volume = Math.max(0,
                                             Math.min(AudioConfig.maxAppBoost,
                                                 (tx / appSliderTrack.width) * AudioConfig.maxAppBoost))
