@@ -81,6 +81,12 @@ Scope {
                 height: notifCard.height
 
                 Component.onCompleted: NotificationStore.markAllRead()
+                Component.onDestruction: {
+                    if (root.clearingAll) {
+                        NotificationStore.clearAll()
+                        root.clearingAll = false
+                    }
+                }
 
                 Rectangle {
                     id: notifCard
@@ -236,7 +242,7 @@ Scope {
 
                                 Timer {
                                      id: clearAllTimer
-                                     interval: 220 + Math.min(NotificationStore.model.count, 15) * 50 + 60
+                                     interval: 220 + Math.min(NotificationStore.model.count, 8) * 50 + 60
                                      onTriggered: {
                                          NotificationStore.clearAll()
                                          root.clearingAll = false
@@ -311,6 +317,7 @@ Scope {
                                 spacing:      6
                                 clip:         true
                                 property bool _sbVis: notifSb.size < 1.0
+                                readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
 
                                 onContentHeightChanged: {
                                     if (NotificationStore.model.count === 1)
@@ -386,6 +393,7 @@ Scope {
                                         }
                                         property bool   clearAnimMode: false   // true cuando se activa desde "Limpiar"
                                         property int    listIndex:     index
+                                        readonly property int animIndex: listIndex - (ListView.view.firstVisibleIndex >= 0 ? ListView.view.firstVisibleIndex : 0)
                                         property string itemSummary:   (model && model.summary) || ""
                                         property string itemBody:      (model && model.bodyPlain) || ""
                                         property string itemAppName:   (model && model.appName) || ""
@@ -475,7 +483,7 @@ Scope {
                                         }
                                         Timer {
                                             id: clearStaggerTimer
-                                            interval: notifDel.index * 50
+                                            interval: Math.max(0, notifDel.animIndex) * 50
                                             onTriggered: {
                                                 notifDel.clearAnimMode = true
                                                 dismissSwipeAnim.to = notifDel.width   // siempre desliza a la derecha

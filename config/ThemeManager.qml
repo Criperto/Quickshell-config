@@ -801,6 +801,8 @@ Item {
                 Flow {
                     id: themesFlow
                     Layout.fillWidth: true
+                    Layout.leftMargin: 6
+                    Layout.rightMargin: 6
                     spacing: 12
 
                     Repeater {
@@ -842,11 +844,12 @@ Item {
                                 radius: isSelected ? 5 : 7
                                 color: "transparent"
 
-                                Image {
+                                Rectangle {
                                     anchors.fill: parent
-                                    source: "file://" + Quickshell.env("HOME") + "/Imágenes/colores/" + themeCircle.modelData.id + ".png"
-                                    fillMode: Image.PreserveAspectCrop
-                                    asynchronous: true
+                                    color: {
+                                        var data = ThemeConfig.getPredefinedThemeColors(themeCircle.modelData.id, false);
+                                        return data.colors.color1;
+                                    }
                                 }
                             }
 

@@ -13,6 +13,10 @@
     "label_roman": "Romain",
     "label_japanese": "Japonais"
   },
+  "workspace_hide_labels": {
+    "title": "Masquer les numéros d'espaces de travail",
+    "comment": "Masque les numéros dans les indicateurs d'espaces de travail pour les afficher sous forme de points/cercles"
+  },
   "autohide": {
     "title": "Masquage automatique",
     "comment": "La barre se masque et réapparaît lorsque la souris survole son bord"
@@ -37,6 +41,10 @@
   "privacy_dot": {
     "title": "Point de confidentialité",
     "comment": "Afficher un point indicateur de confidentialité lorsque la barre d'état est masquée ou couverte"
+  },
+  "notch_space": {
+    "title": "Espace de l'encoche",
+    "comment": "Espace de séparation en pixels (0-500) pour une encoche (ex. style MacBook)"
   },
   "config_header": "Barre d'état — configuration persistante"
 }

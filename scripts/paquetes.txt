@@ -31,6 +31,7 @@
 # xdg-utils            → `xdg-open` (file-explorer, openVideoProc)
 # xdg-user-dirs        → `xdg-user-dir` (resuelve carpeta VIDEOS en
 #                        RecordingMenu)
+# archlinux-xdg-menu
 #
 # ── Notificaciones / tema ───────────────────────────────────────────────────
 # libnotify            → `notify-send` (NotificationStore avisos DND)

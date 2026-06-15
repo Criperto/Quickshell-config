@@ -260,6 +260,144 @@ Singleton {
         activePreset = presetName;
     }
 
+    function getPredefinedThemeColors(themeName, isLight) {
+        var hue = 0.14; // Default Amarillo
+        var isMonochrome = false;
+
+        if (themeName === "rojo") {
+            hue = 0.0;
+        } else if (themeName === "naranja") {
+            hue = 0.08;
+        } else if (themeName === "amarillo") {
+            hue = 0.14;
+        } else if (themeName === "lima") {
+            hue = 0.24;
+        } else if (themeName === "verde") {
+            hue = 0.33;
+        } else if (themeName === "cian") {
+            hue = 0.50;
+        } else if (themeName === "azul_claro") {
+            hue = 0.56;
+        } else if (themeName === "azul") {
+            hue = 0.63;
+        } else if (themeName === "morado") {
+            hue = 0.76;
+        } else if (themeName === "magenta") {
+            hue = 0.83;
+        } else if (themeName === "rosa") {
+            hue = 0.92;
+        } else if (themeName === "blanco") {
+            isMonochrome = true;
+            hue = 0.0;
+        } else if (themeName === "gris_claro") {
+            isMonochrome = true;
+            hue = 0.0;
+        } else if (themeName === "gris") {
+            isMonochrome = true;
+            hue = 0.0;
+        }
+
+        function hsvaToHex(h, s, v) {
+            var c = Qt.hsva(h, s, v, 1.0);
+            var hex = c.toString();
+            if (hex.length === 9) {
+                return "#" + hex.substring(3);
+            }
+            return hex;
+        }
+
+        var obj = {
+            "special": {},
+            "colors": {}
+        };
+
+        if (isLight) {
+            // Light Mode
+            var bgH = hue;
+            var bgS = isMonochrome ? 0.0 : 0.10;
+            var bgV = themeName === "gris" ? 0.82 : (themeName === "gris_claro" ? 0.90 : 0.98);
+            
+            var fgH = hue;
+            var fgS = isMonochrome ? 0.0 : 0.15;
+            var fgV = 0.12;
+            
+            var c0 = hsvaToHex(bgH, bgS, bgV);
+            var c7 = hsvaToHex(fgH, fgS, fgV);
+            var c15 = hsvaToHex(fgH, fgS + 0.05, 0.05);
+            
+            obj.special.background = c0;
+            obj.special.foreground = c7;
+            obj.special.cursor = c7;
+            
+            obj.colors.color0 = c0;
+            obj.colors.color7 = c7;
+            obj.colors.color8 = hsvaToHex(bgH, bgS + 0.05, bgV - 0.10);
+            obj.colors.color15 = c15;
+            
+            if (isMonochrome) {
+                var baseV = (themeName === "blanco") ? 0.45 : (themeName === "gris_claro" ? 0.35 : 0.25);
+                for (var i = 1; i <= 6; i++) {
+                    obj.colors["color" + i] = hsvaToHex(0, 0, baseV + (i - 1) * 0.04);
+                    obj.colors["color" + (i + 8)] = hsvaToHex(0, 0, baseV + (i - 1) * 0.04 - 0.10);
+                }
+            } else {
+                var hues = [hue, hue + 0.03, hue - 0.03, hue + 0.06, hue - 0.06, hue + 0.09];
+                var sats = [0.80, 0.70, 0.60, 0.50, 0.40, 0.30];
+                var vals = [0.60, 0.65, 0.70, 0.75, 0.80, 0.85];
+                var satsB = [0.90, 0.80, 0.70, 0.60, 0.50, 0.40];
+                var valsB = [0.50, 0.55, 0.60, 0.65, 0.70, 0.75];
+                for (var i = 1; i <= 6; i++) {
+                    var h = (hues[i - 1] + 1.0) % 1.0;
+                    obj.colors["color" + i] = hsvaToHex(h, sats[i - 1], vals[i - 1]);
+                    obj.colors["color" + (i + 8)] = hsvaToHex(h, satsB[i - 1], valsB[i - 1]);
+                }
+            }
+        } else {
+            // Dark Mode
+            var bgH = hue;
+            var bgS = isMonochrome ? 0.0 : 0.16;
+            var bgV = themeName === "blanco" ? 0.10 : (themeName === "gris_claro" ? 0.07 : 0.05);
+            
+            var fgH = hue;
+            var fgS = isMonochrome ? 0.0 : 0.08;
+            var fgV = 0.90;
+            
+            var c0 = hsvaToHex(bgH, bgS, bgV);
+            var c7 = hsvaToHex(fgH, fgS, fgV);
+            var c15 = hsvaToHex(fgH, fgS - 0.04, 0.98);
+            
+            obj.special.background = c0;
+            obj.special.foreground = c7;
+            obj.special.cursor = c7;
+            
+            obj.colors.color0 = c0;
+            obj.colors.color7 = c7;
+            obj.colors.color8 = hsvaToHex(bgH, bgS + 0.04, bgV + 0.08);
+            obj.colors.color15 = c15;
+            
+            if (isMonochrome) {
+                var baseV = (themeName === "blanco") ? 0.80 : (themeName === "gris_claro" ? 0.65 : 0.50);
+                for (var i = 1; i <= 6; i++) {
+                    obj.colors["color" + i] = hsvaToHex(0, 0, baseV - (i - 1) * 0.05);
+                    obj.colors["color" + (i + 8)] = hsvaToHex(0, 0, baseV - (i - 1) * 0.05 + 0.10);
+                }
+            } else {
+                var hues = [hue, hue + 0.03, hue - 0.03, hue + 0.06, hue - 0.06, hue + 0.09];
+                var sats = [0.75, 0.65, 0.55, 0.45, 0.35, 0.25];
+                var vals = [0.80, 0.85, 0.90, 0.95, 1.00, 1.00];
+                var satsB = [0.85, 0.75, 0.65, 0.55, 0.45, 0.35];
+                var valsB = [0.90, 0.95, 1.00, 1.00, 1.00, 1.00];
+                for (var i = 1; i <= 6; i++) {
+                    var h = (hues[i - 1] + 1.0) % 1.0;
+                    obj.colors["color" + i] = hsvaToHex(h, sats[i - 1], vals[i - 1]);
+                    obj.colors["color" + (i + 8)] = hsvaToHex(h, satsB[i - 1], valsB[i - 1]);
+                }
+            }
+        }
+
+        return obj;
+    }
+
     function selectAndApplyTheme(themeName) {
         if (customThemeName === themeName) {
             loadAndApplyTheme(themeName);
@@ -270,10 +408,39 @@ Singleton {
 
     function loadAndApplyTheme(themeName) {
         activePreset = "";
-        var suffix = root.lightMode ? "-light.json" : "-dark.json";
-        var jsonPath = Quickshell.env("HOME") + "/Imágenes/colores/" + themeName + suffix;
-        themeFileReader.path = "";
-        themeFileReader.path = jsonPath;
+        var data = getPredefinedThemeColors(themeName, root.lightMode);
+
+        binder._loading = true; // disable auto-saving during updates
+        try {
+            root.color0 = data.colors.color0;
+            root.color1 = data.colors.color1;
+            root.color2 = data.colors.color2;
+            root.color3 = data.colors.color3;
+            root.color4 = data.colors.color4;
+            root.color5 = data.colors.color5;
+            root.color6 = data.colors.color6;
+            root.color7 = data.colors.color7;
+            root.color8 = data.colors.color8;
+            root.color9 = data.colors.color9;
+            root.color10 = data.colors.color10;
+            root.color11 = data.colors.color11;
+            root.color12 = data.colors.color12;
+            root.color13 = data.colors.color13;
+            root.color14 = data.colors.color14;
+            root.color15 = data.colors.color15;
+        } finally {
+            binder._loading = false;
+        }
+        binder.saveConfig();
+
+        var obj = {
+            "wallpaper": "custom",
+            "alpha": "100",
+            "special": data.special,
+            "colors": data.colors
+        };
+        customColorsWriter.setText(JSON.stringify(obj, null, 4));
+        runWalWithFile(customColorsWriter.path);
     }
 
     function runWalWithFile(jsonPath) {

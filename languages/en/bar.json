@@ -13,6 +13,10 @@
     "label_roman": "Roman",
     "label_japanese": "Japanese"
   },
+  "workspace_hide_labels": {
+    "title": "Hide workspace numbers",
+    "comment": "Hide numbers in workspace indicators to show them as dots/circles"
+  },
   "autohide": {
     "title": "Auto-hide",
     "comment": "The bar hides and reappears when the mouse moves over its edge"
@@ -37,6 +41,10 @@
   "privacy_dot": {
     "title": "Privacy dot",
     "comment": "Show a privacy indicator dot when the status bar is hidden or covered"
+  },
+  "notch_space": {
+    "title": "Notch space",
+    "comment": "Separation space in pixels (0-500) to accommodate a notch (e.g. MacBook-like)"
   },
   "config_header": "Status bar — persistent configuration"
 }

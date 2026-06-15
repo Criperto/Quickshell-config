@@ -39,6 +39,10 @@ ShellRoot {
             NotificationStore.clearAll();
         }
 
+        function selectConfigModule(moduleId: string) {
+            ConfigAppState.select(moduleId);
+        }
+
         target: "shell"
     }
 

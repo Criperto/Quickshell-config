@@ -13,6 +13,10 @@
     "label_roman": "",
     "label_japanese": ""
   },
+  "workspace_hide_labels": {
+    "title": "",
+    "comment": ""
+  },
   "autohide": {
     "title": "",
     "comment": ""
@@ -35,6 +39,10 @@
   "bar_height": "",
   "bar_height_comment": "",
   "privacy_dot": {
+    "title": "",
+    "comment": ""
+  },
+  "notch_space": {
     "title": "",
     "comment": ""
   },

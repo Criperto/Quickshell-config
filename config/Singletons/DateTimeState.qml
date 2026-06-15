@@ -78,8 +78,16 @@ Singleton {
         showProc.running = true
     }
 
+    readonly property bool isNeeded: ConfigAppState.visible && ConfigAppState.activeModuleId === "datetime"
+
+    onIsNeededChanged: {
+        if (isNeeded) {
+            refreshNow()
+        }
+    }
+
     Timer {
-        interval: 5000; running: true; repeat: true
+        interval: 5000; running: root.isNeeded; repeat: true
         onTriggered: root.refreshNow()
     }
 

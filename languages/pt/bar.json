@@ -13,6 +13,10 @@
     "label_roman": "Romanos",
     "label_japanese": "Japoneses"
   },
+  "workspace_hide_labels": {
+    "title": "Ocultar números dos workspaces",
+    "comment": "Oculta os números nos marcadores de workspaces para mostrá-los como círculos"
+  },
   "autohide": {
     "title": "Auto-ocultar",
     "comment": "A barra se oculta e reaparece quando o mouse passa pela borda"
@@ -37,6 +41,10 @@
   "privacy_dot": {
     "title": "Ponto de privacidade",
     "comment": "Mostrar um ponto indicador de privacidade quando a barra de status estiver oculta ou coberta"
+  },
+  "notch_space": {
+    "title": "Espaço do notch",
+    "comment": "Espaço de separação em pixels (0-500) para um notch (ex. tipo MacBook)"
   },
   "config_header": "Barra de status — configuração persistente"
 }

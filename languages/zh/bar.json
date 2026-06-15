@@ -13,6 +13,10 @@
     "label_roman": "罗马数字",
     "label_japanese": "汉字数字"
   },
+  "workspace_hide_labels": {
+    "title": "隐藏工作区数字",
+    "comment": "隐藏工作区指示器中的数字，以圆点/圆形显示"
+  },
   "autohide": {
     "title": "自动隐藏",
     "comment": "当鼠标移过其边缘时，状态栏将显示或隐藏"
@@ -37,6 +41,10 @@
   "privacy_dot": {
     "title": "隐私指示点",
     "comment": "当状态栏隐藏或被遮挡时显示隐私指示点"
+  },
+  "notch_space": {
+    "title": "刘海区域间距",
+    "comment": "用于避开刘海屏（如 MacBook）的像素间距（0-500 像素）"
   },
   "config_header": "状态栏 — 持久化配置"
 }

@@ -58,9 +58,10 @@ Singleton {
     readonly property color accent:  color1   // color destacado / acento principal
     readonly property color success: color2   // conectado, activo, positivo
     readonly property color warning: color3   // advertencia, workspace inactivo con ventanas
+    readonly property color danger:  color1   // peligro / error / delete
     readonly property color muted:   Qt.rgba(text.r, text.g, text.b, 0.6) // texto secundario, placeholders
-    readonly property color text:    isDark ? color15 : color0  // texto principal
-    readonly property color surface: isDark ? color0 : color15  // fondo de tarjetas / paneles
+    readonly property color text:    color15  // texto principal
+    readonly property color surface: color0   // fondo de tarjetas / paneles
 
     // ── Tipografía ────────────────────────────────────────────────────────────
     // Cambiá acá para migrar fuentes globalmente (ej. de "Google Sans" a "Google Sans").

@@ -20,6 +20,10 @@ Singleton {
           labels: [I18n.t("bar.workspace_label.label_numbers"), I18n.t("bar.workspace_label.label_roman"), I18n.t("bar.workspace_label.label_japanese")],
           label: I18n.t("bar.workspace_label.title"),
           comment: I18n.t("bar.workspace_label.comment") },
+        { key: "hideWorkspaceLabels", type: "bool",
+          default: false,
+          label: I18n.t("bar.workspace_hide_labels.title"),
+          comment: I18n.t("bar.workspace_hide_labels.comment") },
         { key: "autoHide", type: "bool",
           default: false,
           label: I18n.t("bar.autohide.title"),
@@ -43,6 +47,10 @@ Singleton {
         { key: "barHeight", type: "int", min: 5, max: 50, default: 30,
           label: I18n.t("bar.bar_height"),
           comment: I18n.t("bar.bar_height_comment") },
+        { key: "notchSpace", type: "int", min: 0, max: 500, default: 0,
+          widget: "spinbox", step: 5, suffix: " px",
+          label: I18n.t("bar.notch_space.title"),
+          comment: I18n.t("bar.notch_space.comment") },
         { key: "privacyDot", type: "bool",
           default: true,
           label: I18n.t("bar.privacy_dot.title"),
@@ -51,12 +59,14 @@ Singleton {
 
     property string barStyle: "bar"
     property string workspaceLabelStyle: "numbers"
+    property bool hideWorkspaceLabels: false
     property bool autoHide: false
     property string barPosition: "top"
     property string bgColorMode: "surface"
     property real bgOpacity: 0.75
     property real appletOpacity: 0.75
     property int barHeight: 30
+    property int notchSpace: 0
     property bool privacyDot: true
 
     readonly property color appletBgColor: {

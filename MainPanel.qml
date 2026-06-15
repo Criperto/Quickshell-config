@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// MainPanel.qml  —  Barra de estado superior 
+// MainPanel.qml  —  Barra de estado superior
 // ─────────────────────────────────────────────────────────────────────────────
 
 import Quickshell
@@ -552,7 +552,7 @@ PanelWindow {
         }
 
         // ── PÍLDORA REPRODUCTORA ──────────────────────────────────────────────
-        // Ancho animado: 0 (oculta) ↔ 150 (visible). 
+        // Ancho animado: 0 (oculta) ↔ 150 (visible).
         // Fondo: portada borrosa (blur) + overlay semitransparente.
         // ─────────────────────────────────────────────────────────────────────
         Item {
@@ -573,6 +573,7 @@ PanelWindow {
                 id: mediaPill
                 anchors.fill: parent
                 radius:       10
+                color:        "transparent"
 
                 Component.onCompleted: AppletManager.registerAnchor("mediaplayer", mediaPill, modelData)
                 Component.onDestruction: AppletManager.unregisterAnchor("mediaplayer", mediaPill)
@@ -600,13 +601,14 @@ PanelWindow {
                                         Theme.surface.hsvHue,
                                         Math.min(1.0, Theme.surface.hsvSaturation),
                                         Math.min(1.0, Theme.surface.hsvValue + 0.2),
-                                        1
+                                        BarStyleConfig.appletOpacity
                                     )
                     visible:      !mediaRef.hasCover
                 }
 
                 // Dim overlay: baja brillo cuando texto adaptativo cae en negro (portada clara)
                 Rectangle {
+
                     anchors.fill: parent
                     color: "#000000"
                     visible: mediaRef.hasCover
@@ -614,6 +616,8 @@ PanelWindow {
                             + MediaColors.adaptiveOnAccent.g
                             + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
                     Behavior on opacity { NumberAnimation { duration: 200 } }
+
+
                 }
 
                 // Viñeta de color (igual que en el applet) — oscurece bordes con el accentColor
@@ -757,7 +761,7 @@ PanelWindow {
         anchors.rightMargin:          10
         spacing:                      3
 
-        
+
 
         // ── PÍLDORA DE GRABACIÓN ──────────────────────────────────────────────
         // Solo visible mientras el script de grabación corre.
@@ -878,7 +882,7 @@ PanelWindow {
                 duration:    220
                 easing.type: Easing.InOutQuad
             }
- 
+
             NumberAnimation {
                 id:          closeAnim
                 target:      trayBtn
@@ -1163,7 +1167,7 @@ PanelWindow {
             }
         }
 
-        
+
 
         // ── BATERÍA ───────────────────────────────────────────────────────────
         ClippingRectangle {
@@ -1298,7 +1302,7 @@ PanelWindow {
             }
         }
 
-        
+
 
         // ── PÍLDORA DE PRIVACIDAD ─────────────────────────────────────────────
         Item {
@@ -1416,7 +1420,7 @@ PanelWindow {
     // Movido al singleton BatteryState (consume desde múltiples applets).
     // ─────────────────────────────────────────────────────────────────────────
 
-    // ── WORKSPACES ──────────────────────────────────────────────────────────── 
+    // ── WORKSPACES ────────────────────────────────────────────────────────────
     Item {
         anchors.centerIn: workspacesRoot
         width: workspacesRoot.width + 10
@@ -1446,11 +1450,18 @@ PanelWindow {
         }
         readonly property int count: wsList.length
 
-        readonly property int pillW:   30
+        readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
+        property real pillW: targetPillW
+        Behavior on pillW {
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.InOutQuad
+            }
+        }
         readonly property int pillH:   20
         readonly property int pillGap: 5
 
-        width:  count * pillW + Math.max(0, count - 1) * pillGap
+        width:  count * pillW + Math.max(0, count - 1) * pillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
         height: pillH
 
         function getActiveIndex() {
@@ -1491,7 +1502,9 @@ PanelWindow {
             return num.toString();
         }
 
-        readonly property real targetX: activeIndex >= 0 ? activeIndex * (pillW + pillGap) : 0
+        readonly property real targetX: activeIndex >= 0
+            ? activeIndex * (pillW + pillGap) + (activeIndex >= 5 ? BarStyleConfig.notchSpace : 0)
+            : 0
 
         // Propiedad animada con resortes para el efecto elástico
         property real animX: targetX
@@ -1506,7 +1519,7 @@ PanelWindow {
         Repeater {
             model: workspacesRoot.wsList
             ClippingRectangle {
-                x:      index * (workspacesRoot.pillW + workspacesRoot.pillGap)
+                x:      index * (workspacesRoot.pillW + workspacesRoot.pillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
                 y:      0
                 width:  workspacesRoot.pillW
                 height: workspacesRoot.pillH
@@ -1514,12 +1527,13 @@ PanelWindow {
 
                 readonly property int wsId: modelData
                 property var  ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                z: ws ? 2 : 0
 
                 // El color de fondo de las burbujas inactivas
                 color: ws
-                    ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.75)
-                    : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.75)
-                
+                    ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
+                    : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
+
                 Behavior on color { ColorAnimation { duration: 200 } }
 
                 MouseArea {
@@ -1539,6 +1553,7 @@ PanelWindow {
             radius:  workspacesRoot.pillH / 2
             y:       0
             color:   Theme.color9
+            z:       1
 
             x: Math.min(workspacesRoot.animX, workspacesRoot.targetX)
         }
@@ -1550,18 +1565,29 @@ PanelWindow {
                 readonly property int wsId: modelData
                 readonly property bool isActive: Hyprland.focusedWorkspace?.id === wsId
                 property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                z: 3
+                opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
+                visible: opacity > 0.0
+                Behavior on opacity {
+                    NumberAnimation {
+                        duration: 150
+                        easing.type: Easing.InOutQuad
+                    }
+                }
 
-                x: index * (workspacesRoot.pillW + workspacesRoot.pillGap)
+                x: index * (workspacesRoot.pillW + workspacesRoot.pillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
                 width:  workspacesRoot.pillW
                 height: workspacesRoot.pillH
-                
+
                 text: {
                     var style = BarStyleConfig.workspaceLabelStyle;
                     if (style === "roman") return workspacesRoot.toRoman(wsId);
                     if (style === "japanese") return workspacesRoot.toJapanese(wsId);
                     return wsId.toString();
                 }
-                color: Theme.textOn(isActive ? Theme.color9 : (ws ? Theme.color9 : Theme.color8))
+                color: isActive
+                    ? Theme.textOn(Theme.color9)
+                    : (ws ? Theme.color9 : Theme.color8)
                 font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                 verticalAlignment:   Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter

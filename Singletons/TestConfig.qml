@@ -1,0 +1,69 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".."
+
+Singleton {
+    id: root
+
+    readonly property var schema: [
+        { key: "testBool", type: "bool", default: false,
+          label: "Prueba Booleana",
+          comment: "Un interruptor de verdadero/falso (Switch)" },
+        
+        { key: "testIntSlider", type: "int", min: 0, max: 100, default: 50,
+          label: "Prueba Entero (Deslizador)",
+          comment: "Control deslizante estándar" },
+        
+        { key: "testIntSpinBox", type: "int", min: 0, max: 1000, default: 500,
+          widget: "spinbox", step: 50, suffix: " px",
+          label: "Prueba de número entero",
+          comment: "Control numérico para valores enteros sin decimales y con sufijo de píxeles" },
+        
+        { key: "testRealSpinBox", type: "real", min: 0.0, max: 10.0, default: 5.0,
+          widget: "spinbox", step: 0.25, decimals: 2, suffix: " s",
+          label: "Prueba de número real (decimales)",
+          comment: "Control numérico para valores flotantes (con hasta 2 decimales) y sufijo de segundos" },
+        
+        { key: "testEnum", type: "enum", default: "opcion2",
+          values: ["opcion1", "opcion2", "opcion3"],
+          labels: ["Opción 1", "Opción 2", "Opción 3"],
+          label: "Prueba Selección (Enum)",
+          comment: "Lista desplegable para seleccionar una única opción" },
+        
+        { key: "testString", type: "string", default: "Hola Mundo",
+          label: "Prueba Cadena (String)",
+          comment: "Caja de texto estándar para cadenas de caracteres" },
+        
+        { key: "testList", type: "list", default: ["item1", "item2"],
+          label: "Prueba Lista (List)",
+          comment: "Lista de elementos separados por comas" },
+        
+        { key: "testColor", type: "color", default: "#ff3377",
+          label: "Prueba Selector de Color",
+          comment: "Abre el popup selector de color con deslizadores HSV e input Hex" },
+        
+        { key: "testFile", type: "file", default: "~/Descargas/imagen.png",
+          filter: "Imágenes:*.png:*.jpg:*.jpeg:*.webp",
+          label: "Prueba Selector Archivo",
+          comment: "Permite escribir la ruta o buscar archivos con filtro de imagen" },
+        
+        { key: "testDir", type: "directory", default: "$XDG_VIDEOS_DIR",
+          label: "Prueba Selector Carpeta",
+          comment: "Permite escribir la ruta o buscar directorios usando atajos XDG" }
+    ]
+
+    property bool testBool: false
+    property int testIntSlider: 50
+    property int testIntSpinBox: 500
+    property real testRealSpinBox: 5.0
+    property string testEnum: "opcion2"
+    property string testString: "Hola Mundo"
+    property var testList: ["item1", "item2"]
+    property string testColor: "#ff3377"
+    property string testFile: "~/Descargas/imagen.png"
+    property string testDir: "$XDG_VIDEOS_DIR"
+
+    ConfigBinder { target: root; configName: "test" }
+}
