@@ -169,6 +169,8 @@
     "label_window": "ウィンドウ",
     "label_panel_left": "左パネル",
     "label_panel_right": "右パネル",
+    "disable_notifications": "通知を無効にする",
+    "disable_notifications_comment": "画像のダウンロード完了時に通知を表示しない",
     "config_header": "アニメ — 永続構成"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "ロシア語",
       "gb": "英語 (UK)",
       "default_label": "レイアウト '{code}'"
-    }
+    },
+    "keyboard_variant_default": "デフォルト",
+    "keyboard_model_title": "キーボードモデル",
+    "keyboard_model_default": "デフォルト",
+    "keyboard_model_default_generic": "デフォルト (汎用)",
+    "keyboard_model_search": "モデルを検索..."
   },
   "distro": {
     "title": "ディストリビューション",

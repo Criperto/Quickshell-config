@@ -169,6 +169,8 @@
     "label_window": "Окно",
     "label_panel_left": "Левая панель",
     "label_panel_right": "Правая панель",
+    "disable_notifications": "Отключить уведомления",
+    "disable_notifications_comment": "Не показывать уведомления о завершении загрузки изображения",
     "config_header": "Аниме — постоянная конфигурация"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "Русский",
       "gb": "Английский (Великобритания)",
       "default_label": "Раскладка «{code}»"
-    }
+    },
+    "keyboard_variant_default": "По умолчанию",
+    "keyboard_model_title": "Модель клавиатуры",
+    "keyboard_model_default": "По умолчанию",
+    "keyboard_model_default_generic": "По умолчанию (общая)",
+    "keyboard_model_search": "Поиск модели..."
   },
   "distro": {
     "title": "Дистрибутив",

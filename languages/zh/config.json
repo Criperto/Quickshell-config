@@ -169,6 +169,8 @@
     "label_window": "窗口",
     "label_panel_left": "左面板",
     "label_panel_right": "右面板",
+    "disable_notifications": "禁用通知",
+    "disable_notifications_comment": "图片下载完成后不显示通知",
     "config_header": "动漫 — 持久化配置"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "俄语",
       "gb": "英语 (英国)",
       "default_label": "键盘布局 '{code}'"
-    }
+    },
+    "keyboard_variant_default": "默认",
+    "keyboard_model_title": "键盘型号",
+    "keyboard_model_default": "默认",
+    "keyboard_model_default_generic": "默认 (通用)",
+    "keyboard_model_search": "搜索型号..."
   },
   "distro": {
     "title": "发行版信息",

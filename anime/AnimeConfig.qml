@@ -7,6 +7,7 @@ Singleton {
     id: root
 
     property string animeWindowMode: "window"
+    property bool   disableNotifications: false
     property bool   _loaded: false
 
     readonly property string configPath:
@@ -23,6 +24,8 @@ Singleton {
                 const m = line.match(/^\s*animeWindowMode\s*=\s*(\S+)/)
                 if (m && ["window", "panel-left", "panel-right"].includes(m[1]))
                     root.animeWindowMode = m[1]
+                const m2 = line.match(/^\s*disableNotifications\s*=\s*(\S+)/)
+                if (m2) root.disableNotifications = m2[1] === "true" || m2[1] === "1" || m2[1] === "yes"
             })
             root._loaded = true
         }

@@ -19,6 +19,16 @@
     "bg_mode_white": "",
     "bg_opacity": ""
   },
+  "anime": {
+    "title": "",
+    "comment": "",
+    "label_window": "",
+    "label_panel_left": "",
+    "label_panel_right": "",
+    "disable_notifications": "",
+    "disable_notifications_comment": "",
+    "config_header": ""
+  },
   "dock": {
     "enabled": "",
     "enabled_comment": "",
@@ -246,5 +256,48 @@
     "xwayland_zero_scaling_comment": "",
     "no_update_news": "",
     "no_update_news_comment": ""
+  },
+  "language": {
+    "title": "",
+    "subtitle": "",
+    "ui_title": "",
+    "ui_subtitle": "",
+    "system_title": "",
+    "system_subtitle": "",
+    "system_active": "",
+    "system_select": "",
+    "system_search": "",
+    "keyboard_title": "",
+    "keyboard_subtitle": "",
+    "keyboard_custom": "",
+    "keyboard_add": "",
+    "keyboard_select": "",
+    "cancel": "",
+    "apply": "",
+    "applying": "",
+    "applying_changes": "",
+    "ui_updated": "",
+    "system_updated": "",
+    "system_error": "",
+    "keyboard_updated": "",
+    "keyboard_error": "",
+    "keyboard_variant_default": "",
+    "keyboard_model_title": "",
+    "keyboard_model_default": "",
+    "keyboard_model_default_generic": "",
+    "keyboard_model_search": "",
+    "layouts": {
+      "us": "",
+      "es": "",
+      "latam": "",
+      "br": "",
+      "fr": "",
+      "de": "",
+      "it": "",
+      "pt": "",
+      "ru": "",
+      "gb": "",
+      "default_label": ""
+    }
   }
 }

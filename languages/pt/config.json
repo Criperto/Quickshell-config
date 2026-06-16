@@ -169,6 +169,8 @@
     "label_window": "Janela",
     "label_panel_left": "Painel esquerdo",
     "label_panel_right": "Painel direito",
+    "disable_notifications": "Desativar notificações",
+    "disable_notifications_comment": "Suprimir notificações quando o download de uma imagem for concluído",
     "config_header": "Anime — Configuração persistente"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "Russo",
       "gb": "Inglês (Reino Unido)",
       "default_label": "Layout '{code}'"
-    }
+    },
+    "keyboard_variant_default": "Padrão",
+    "keyboard_model_title": "Modelo de teclado",
+    "keyboard_model_default": "Padrão",
+    "keyboard_model_default_generic": "Padrão (genérico)",
+    "keyboard_model_search": "Buscar modelo..."
   },
   "distro": {
     "title": "Distribuição",

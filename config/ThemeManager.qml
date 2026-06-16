@@ -633,6 +633,7 @@ Item {
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1.0)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
+        clip: true
 
         property var segmentRefs: []
 
@@ -681,17 +682,28 @@ Item {
             border.width: 1
 
             readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
-            x: activeRef ? activeRef.x + enumRow.x : 2
-            width: activeRef ? activeRef.width : 0
 
-            Behavior on x {
+            // Coordenadas ideales animadas con Easing.OutBack (que permiten rebote)
+            property real idealX: activeRef ? activeRef.x + enumRow.x : 2
+            property real idealWidth: activeRef ? activeRef.width : 0
+
+            Behavior on idealX {
                 enabled: picker.enableAnimation
                 NumberAnimation { duration: 240; easing.type: Easing.OutBack }
             }
-            Behavior on width {
+            Behavior on idealWidth {
                 enabled: picker.enableAnimation
                 NumberAnimation { duration: 180; easing.type: Easing.OutBack }
             }
+
+            // Clamping para simular aplastamiento (squash) contra las paredes laterales
+            readonly property real leftBound: 2
+            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
+            readonly property real visualLeft: Math.max(leftBound, idealX)
+            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+
+            x: visualLeft
+            width: Math.max(0, visualRight - visualLeft)
         }
 
         RowLayout {
