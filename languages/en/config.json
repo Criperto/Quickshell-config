@@ -436,7 +436,12 @@
       "ru": "Russian",
       "gb": "English (UK)",
       "default_label": "Layout '{code}'"
-    }
+    },
+    "keyboard_variant_default": "Default",
+    "keyboard_model_title": "Keyboard Model",
+    "keyboard_model_default": "Default",
+    "keyboard_model_default_generic": "Default (generic)",
+    "keyboard_model_search": "Search model..."
   },
   "distro": {
     "title": "Distribution",
@@ -526,7 +531,9 @@
     "dotfiles_docs": "Documentation",
     "dotfiles_issues": "Issues",
     "dotfiles_discussions": "Discussions",
-    "dotfiles_donate": "Donate"
+    "dotfiles_donate": "Donate",
+    "dev_mode_unlocked": "Developer menus unlocked",
+    "dev_mode_locked": "Developer options locked"
   },
   "recording": {
     "title": "Screen recording",
