@@ -370,16 +370,12 @@ QtObject {
         return out.join("\n");
     }
 
-    FileView {
-        id: machineIdFile
-
+    property FileView machineIdFile: FileView {
         path: "/etc/machine-id"
         preload: true
     }
 
-    FileView {
-        id: dbusMachineIdFile
-
+    property FileView dbusMachineIdFile: FileView {
         path: "/var/lib/dbus/machine-id"
         preload: true
     }
