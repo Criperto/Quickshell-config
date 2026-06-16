@@ -1797,9 +1797,9 @@ Item {
             // Sincroniza el TextInput cuando el valor externo cambia
             // (ej. editor externo modificó el .conf).
             onValChanged: {
-                if (input.text !== val) {
+                if (input.text !== val)
                     input.text = val;
-                }
+
             }
 
             Text {
@@ -2691,9 +2691,9 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onPressed: updateValue(mouse)
                                 onPositionChanged: {
-                                    if (pressed) {
+                                    if (pressed)
                                         updateValue(mouse);
-                                    }
+
                                 }
                             }
 
@@ -2770,9 +2770,9 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onPressed: updateValue(mouse)
                                 onPositionChanged: {
-                                    if (pressed) {
+                                    if (pressed)
                                         updateValue(mouse);
-                                    }
+
                                 }
                             }
 
@@ -2849,9 +2849,9 @@ Item {
                                 cursorShape: Qt.PointingHandCursor
                                 onPressed: updateValue(mouse)
                                 onPositionChanged: {
-                                    if (pressed) {
+                                    if (pressed)
                                         updateValue(mouse);
-                                    }
+
                                 }
                             }
 
@@ -3202,9 +3202,9 @@ Item {
             width: parent ? parent.width : implicitWidth
             spacing: 4
             onValChanged: {
-                if (input.text !== val) {
+                if (input.text !== val)
                     input.text = val;
-                }
+
             }
 
             Text {
@@ -3321,8 +3321,43 @@ Item {
 
             }
 
+            // Indicador de seguridad: keyring vs cifrado local
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 2
+                spacing: 4
+
+                Image {
+                    source: Theme.iconsPath + (ConfigIO.secretToolAvailable ? "shield-lock.svg" : "alert.svg")
+                    sourceSize: Qt.size(12, 12)
+                    Layout.alignment: Qt.AlignVCenter
+                    layer.enabled: true
+
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: ConfigIO.secretToolAvailable ? Theme.success : Theme.warning
+                    }
+
+                }
+
+                Text {
+                    text: ConfigIO.secretToolAvailable ? I18n.t("config.password.stored_in_keyring", "Almacenada en el llavero del sistema") : I18n.t("config.password.stored_encrypted", "Cifrado local (instalar libsecret para mayor seguridad)")
+                    color: ConfigIO.secretToolAvailable ? Theme.success : Theme.warning
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+
+                    font {
+                        pixelSize: 10
+                        family: Theme.fontFamily
+                        italic: true
+                    }
+
+                }
+
+            }
+
             Text {
-                visible: text !== ""
+                visible: pf.entry ? (pf.entry.help || "") !== "" : false
                 text: pf.entry ? (pf.entry.help || "") : ""
                 color: Theme.muted
                 Layout.fillWidth: true
