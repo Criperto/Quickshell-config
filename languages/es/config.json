@@ -436,7 +436,12 @@
       "ru": "Ruso",
       "gb": "Inglés (Reino Unido)",
       "default_label": "Distribución '{code}'"
-    }
+    },
+    "keyboard_variant_default": "Por defecto",
+    "keyboard_model_title": "Modelo de teclado",
+    "keyboard_model_default": "Por defecto",
+    "keyboard_model_default_generic": "Por defecto (genérico)",
+    "keyboard_model_search": "Buscar modelo..."
   },
   "distro": {
     "title": "Distribución",
@@ -526,7 +531,9 @@
     "dotfiles_docs": "Documentación",
     "dotfiles_issues": "Problemas",
     "dotfiles_discussions": "Discusiones",
-    "dotfiles_donate": "Donar"
+    "dotfiles_donate": "Donar",
+    "dev_mode_unlocked": "Se desbloquearon los menús de desarrollador",
+    "dev_mode_locked": "Se bloquearon las opciones de desarrollador"
   },
   "recording": {
     "title": "Grabación de pantalla",
