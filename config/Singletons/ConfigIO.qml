@@ -10,9 +10,90 @@ import Quickshell.Io
 pragma Singleton
 
 QtObject {
-    // Genera el contenido completo del .conf. Cada entry del schema puede
-    // tener `header` (cabecera de sección) y `comment` (línea descriptiva
-    // arriba del key). Garantiza orden estable y comentarios legibles.
+    // ── Keyring (secret-tool) ─────────────────────────────────────────────
+    property bool secretToolAvailable: false
+    // Cola de operaciones pendientes de keyring
+    property var _keyringStoreQueue: []
+    property var _keyringLookupQueue: []
+    property bool _storeRunning: false
+    property bool _lookupRunning: false
+    // Detectar si secret-tool está instalado
+    property Process _secretToolCheck
+
+    _secretToolCheck: Process {
+        command: ["which", "secret-tool"]
+        Component.onCompleted: running = true
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                secretToolAvailable = text.trim() !== "";
+            }
+        }
+
+    }
+
+    // ── Proceso para guardar en keyring ──
+    property Process _keyringStoreProc
+
+    _keyringStoreProc: Process {
+        property string pendingPassword: ""
+
+        stdinEnabled: true
+        onStarted: {
+            write(pendingPassword);
+            pendingPassword = "";
+            // Cerrar stdin (EOF) para que secret-tool lea y termine
+            stdinEnabled = false;
+        }
+        onExited: (exitCode, exitStatus) => {
+            _storeRunning = false;
+            // Re-habilitar stdin para la próxima ejecución
+            stdinEnabled = true;
+            if (exitCode !== 0)
+                console.warn("[ConfigIO] secret-tool store failed, code:", exitCode);
+
+            _processNextStore();
+        }
+    }
+
+    // ── Proceso para leer del keyring ──
+    property Process _keyringLookupProc
+
+    _keyringLookupProc: Process {
+        property string pendingModuleId: ""
+        property string pendingKey: ""
+
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) {
+                console.warn("[ConfigIO] secret-tool lookup failed for", pendingModuleId + "/" + pendingKey);
+                _lookupRunning = false;
+                _processNextLookup();
+            }
+        }
+
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var pw = text.trim();
+                if (pw !== "")
+                    keyringPasswordResolved(_keyringLookupProc.pendingModuleId, _keyringLookupProc.pendingKey, pw);
+
+                _lookupRunning = false;
+                _processNextLookup();
+            }
+        }
+
+    }
+
+    // ── Proceso para borrar del keyring ──
+    property Process _keyringClearProc
+
+    _keyringClearProc: Process {
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0)
+                console.warn("[ConfigIO] secret-tool clear failed, code:", exitCode);
+
+        }
+    }
 
     readonly property string encryptionKey: {
         var machineId = machineIdFile.text().trim();
@@ -38,6 +119,80 @@ QtObject {
         var out = [];
         for (var i = 0; i < arr.length; i++) out.push(parseInt(arr[i], 16))
         return out;
+    }
+    property FileView machineIdFile
+
+    machineIdFile: FileView {
+        path: "/etc/machine-id"
+        preload: true
+    }
+
+    property FileView dbusMachineIdFile
+
+    dbusMachineIdFile: FileView {
+        path: "/var/lib/dbus/machine-id"
+        preload: true
+    }
+
+    // Señal emitida cuando un lookup del keyring se resuelve
+    signal keyringPasswordResolved(string moduleId, string key, string password)
+
+    function storePassword(moduleId, key, password) {
+        if (!secretToolAvailable)
+            return ;
+
+        _keyringStoreQueue.push({
+            "moduleId": moduleId,
+            "key": key,
+            "password": password
+        });
+        if (!_storeRunning)
+            _processNextStore();
+
+    }
+
+    function _processNextStore() {
+        if (_keyringStoreQueue.length === 0)
+            return ;
+
+        var item = _keyringStoreQueue.shift();
+        _storeRunning = true;
+        _keyringStoreProc.pendingPassword = item.password;
+        _keyringStoreProc.command = ["secret-tool", "store", "--label", "Quickshell: " + item.moduleId + "/" + item.key, "app", "quickshell", "module", item.moduleId, "key", item.key];
+        _keyringStoreProc.running = true;
+    }
+
+    function lookupPassword(moduleId, key) {
+        if (!secretToolAvailable)
+            return ;
+
+        _keyringLookupQueue.push({
+            "moduleId": moduleId,
+            "key": key
+        });
+        if (!_lookupRunning)
+            _processNextLookup();
+
+    }
+
+    function _processNextLookup() {
+        if (_keyringLookupQueue.length === 0)
+            return ;
+
+        var item = _keyringLookupQueue.shift();
+        _lookupRunning = true;
+        _keyringLookupProc.pendingModuleId = item.moduleId;
+        _keyringLookupProc.pendingKey = item.key;
+        _keyringLookupProc.command = ["secret-tool", "lookup", "app", "quickshell", "module", item.moduleId, "key", item.key];
+        _keyringLookupProc.running = true;
+    }
+
+    function clearPassword(moduleId, key) {
+        if (!secretToolAvailable)
+            return ;
+
+        _keyringClearProc.command = ["secret-tool", "clear", "app", "quickshell", "module", moduleId, "key", key];
+        _keyringClearProc.running = true;
     }
 
     function sha256(m) {
@@ -292,6 +447,11 @@ QtObject {
             return toRange(raw, def);
         case "password":
             var val = toString_(raw, def);
+            if (val.startsWith("keyring:"))
+                // El valor real se resolverá async via lookupPassword()
+                // Retornar def como placeholder temporal
+                return def;
+
             if (val.startsWith("enc:")) {
                 try {
                     return decryptSha256Ctr(encryptionKey, val.substring(4));
@@ -327,6 +487,12 @@ QtObject {
             if (plain === "")
                 return "";
 
+            // Si hay keyring disponible, la contraseña se almacena ahí
+            // y en el .conf solo va la referencia
+            if (secretToolAvailable && entry._moduleId)
+                return "keyring:" + entry._moduleId + "/" + entry.key;
+
+            // Fallback: cifrado local
             try {
                 return "enc:" + encryptSha256Ctr(encryptionKey, plain);
             } catch (e) {
@@ -340,7 +506,8 @@ QtObject {
     // schema: lista de { key, type, label?, comment?, header?, ... }
     // values: dict { key: value }
     // headerText: string opcional con el título del archivo (decorativo).
-    function serializeIni(schema, values, headerText) {
+    // moduleId: string opcional, se inyecta en cada entry como _moduleId para keyring.
+    function serializeIni(schema, values, headerText, moduleId) {
         var out = [];
         if (headerText) {
             out.push("# ─────────────────────────────────────────────────────────────");
@@ -358,6 +525,10 @@ QtObject {
             if (!s.key)
                 continue;
 
+            // Inyectar moduleId para que formatValue sepa la ruta del keyring
+            if (moduleId)
+                s._moduleId = moduleId;
+
             if (s.comment) {
                 var clines = s.comment.split("\n");
                 for (var j = 0; j < clines.length; j++) out.push("# " + clines[j])
@@ -366,18 +537,10 @@ QtObject {
             }
             out.push(s.key + " = " + formatValue(s, values[s.key]));
             out.push("");
+            // Limpiar _moduleId temporal
+            delete s._moduleId;
         }
         return out.join("\n");
-    }
-
-    property FileView machineIdFile: FileView {
-        path: "/etc/machine-id"
-        preload: true
-    }
-
-    property FileView dbusMachineIdFile: FileView {
-        path: "/var/lib/dbus/machine-id"
-        preload: true
     }
 
 }

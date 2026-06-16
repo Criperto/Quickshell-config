@@ -503,6 +503,10 @@
     "restore_defaults": "Restore default values",
     "separator": "Separator"
   },
+  "password": {
+    "stored_in_keyring": "Stored in the system keyring",
+    "stored_encrypted": "Local encryption (install libsecret for better security)"
+  },
   "about": {
     "pc_title": "This PC",
     "pc_subtitle": "System hardware specifications",
