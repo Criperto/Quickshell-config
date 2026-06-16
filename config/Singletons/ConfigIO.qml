@@ -24,15 +24,30 @@ QtObject {
 
         return machineId + "-" + (Quickshell.env("USER") || "user");
     }
+    // SHA-256: constantes como hex strings para evitar que qmlformat las convierta a floats
+    readonly property var _sha256K: {
+        var s = "428a2f98,71374491,b5c0fbcf,e9b5dba5,3956c25b,59f111f1,923f82a4,ab1c5ed5,d807aa98,12835b01,243185be,550c7dc3,72be5d74,80deb1fe,9bdc06a7,c19bf174,e49b69c1,efbe4786,0fc19dc6,240ca1cc,2de92c6f,4a7484aa,5cb0a9dc,76f988da,983e5152,a831c66d,b00327c8,bf597fc7,c6e00bf3,d5a79147,06ca6351,14292967,27b70a85,2e1b2138,4d2c6dfc,53380d13,650a7354,766a0abb,81c2c92e,92722c85,a2bfe8a1,a81a664b,c24b8b70,c76c51a3,d192e819,d6990624,f40e3585,106aa070,19a4c116,1e376c08,2748774c,34b0bcb5,391c0cb3,4ed8aa4a,5b9cca4f,682e6ff3,748f82ee,78a5636f,84c87814,8cc70208,90befffa,a4506ceb,bef9a3f7,c67178f2";
+        var arr = s.split(",");
+        var out = [];
+        for (var i = 0; i < arr.length; i++) out.push(parseInt(arr[i], 16))
+        return out;
+    }
+    readonly property var _sha256H0: {
+        var s = "6a09e667,bb67ae85,3c6ef372,a54ff53a,510e527f,9b05688c,1f83d9ab,5be0cd19";
+        var arr = s.split(",");
+        var out = [];
+        for (var i = 0; i < arr.length; i++) out.push(parseInt(arr[i], 16))
+        return out;
+    }
 
-    // SHA-256 implementation
     function sha256(m) {
         function r(n, c) {
             return (n >>> c) | (n << (32 - c));
         }
 
-        var k = [1.11635e+09, 1.89945e+09, 3.04932e+09, 3.92101e+09, 9.61987e+08, 1.50897e+09, 2.45364e+09, 2.87076e+09, 3.62438e+09, 3.10598e+08, 6.07225e+08, 1.42688e+09, 1.92508e+09, 2.16208e+09, 2.61489e+09, 3.24822e+09, 3.83539e+09, 4.02222e+09, 2.64347e+08, 6.04808e+08, 7.70256e+08, 1.24915e+09, 1.55508e+09, 1.99606e+09, 2.55422e+09, 2.82183e+09, 2.953e+09, 3.21031e+09, 3.33657e+09, 3.58453e+09, 1.13927e+08, 3.38242e+08, 6.66307e+08, 7.7353e+08, 1.29476e+09, 1.39618e+09, 1.69518e+09, 1.98666e+09, 2.17703e+09, 2.45696e+09, 2.73049e+09, 2.8203e+09, 3.25973e+09, 3.34576e+09, 3.51607e+09, 3.60035e+09, 4.09457e+09, 2.75423e+08, 4.30228e+08, 5.06949e+08, 6.59061e+08, 8.83998e+08, 9.5814e+08, 1.32282e+09, 1.537e+09, 1.74787e+09, 1.95556e+09, 2.0241e+09, 2.22773e+09, 2.36185e+09, 2.42844e+09, 2.75673e+09, 3.20403e+09, 3.32933e+09];
-        var h = [1.77903e+09, 3.14413e+09, 1.0139e+09, 2.77348e+09, 1.35989e+09, 2.60082e+09, 5.28735e+08, 1.54146e+09];
+        var k = _sha256K;
+        var h = [];
+        for (var hi = 0; hi < 8; hi++) h.push(_sha256H0[hi])
         var b = [];
         for (var i = 0; i < m.length; i++) {
             var c = m.charCodeAt(i);
