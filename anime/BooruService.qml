@@ -12,6 +12,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
+import "."
 import QtQuick
 import quickshell 1.0
 import Quickshell
@@ -239,15 +240,16 @@ Singleton {
         try { fname = decodeURIComponent(fname) } catch (e) { /* keep raw */ }
         // Saneo ligero: ' y / fuera del nombre
         fname = fname.replace(/'/g, "_").replace(/\//g, "_")
-        const titleOk = I18n.t("anime.notify.downloaded_title", "Imagen descargada")
-        const bodyOk = I18n.t("anime.notify.downloaded_body_prefix", "Guardado") + ": " + fname
-        const titleErr = I18n.t("anime.notify.error_title", "Error al descargar")
-        const cmd =
-            "mkdir -p '" + baseDir + "' && " +
-            "curl -L -sS -A quickshell-anime '" + post.file_url + "' -o '" + baseDir + "/" + fname + "' && " +
-            "notify-send -a 'anime' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || " +
-            "notify-send -a 'anime' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
-        Quickshell.execDetached(["bash", "-c", cmd])
+        const baseCmd = "mkdir -p '" + baseDir + "' && curl -L -sS -A quickshell-anime '" + post.file_url + "' -o '" + baseDir + "/" + fname + "'"
+        if (AnimeConfig.disableNotifications) {
+            Quickshell.execDetached(["bash", "-c", baseCmd])
+        } else {
+            const titleOk = I18n.t("anime.notify.downloaded_title", "Imagen descargada")
+            const bodyOk = I18n.t("anime.notify.downloaded_body_prefix", "Guardado") + ": " + fname
+            const titleErr = I18n.t("anime.notify.error_title", "Error al descargar")
+            const cmd = baseCmd + " && notify-send -a 'anime' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || notify-send -a 'anime' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
+            Quickshell.execDetached(["bash", "-c", cmd])
+        }
     }
 
     // ── Procesos para descargar y aplicar Wallpaper con progreso ──────────────
@@ -318,6 +320,7 @@ Singleton {
     }
 
     function _updateProgress(pct) {
+        if (AnimeConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
                 "notify-send", "-a", "anime",
@@ -337,6 +340,7 @@ Singleton {
     }
 
     function _showSuccess() {
+        if (AnimeConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
                 "notify-send", "-a", "anime",
@@ -350,6 +354,7 @@ Singleton {
     }
 
     function _showError() {
+        if (AnimeConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
                 "notify-send", "-a", "anime",
@@ -384,6 +389,10 @@ Singleton {
         curlProc.bodySuccessPrefix = I18n.t("anime.notify.downloaded_body_prefix", "Guardado")
         curlProc.titleError = I18n.t("anime.notify.error_title", "Error al descargar")
 
+        if (AnimeConfig.disableNotifications) {
+            root._startDownload()
+            return
+        }
         notifInitProc.notifId = ""
         notifInitProc.command = [
             "notify-send", "-a", "anime", "--print-id", "--urgency=normal",

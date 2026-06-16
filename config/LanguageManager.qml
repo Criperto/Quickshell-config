@@ -28,12 +28,20 @@ Item {
     property string pendingSystemLocale: ""
     property var activeKeyboardLayouts: []
     property var pendingKeyboardLayouts: []
+    property string activeKeyboardModel: ""
+    property string pendingKeyboardModel: ""
+    property var activeKeyboardVariants: []
+    property var pendingKeyboardVariants: []
 
     property bool uiLangMenuOpen: false
     property bool sysLangMenuOpen: false
     property string sysLangSearchText: ""
     property bool commonKbdMenuOpen: false
     property string selectedCommonKbdCode: ""
+    property bool modelMenuOpen: false
+    property string modelSearchText: ""
+    property int activeVariantMenuIndex: -1
+    property Item activeVariantBtn: null
 
     property string statusMessage: ""
     property bool statusIsError: false
@@ -64,6 +72,11 @@ Item {
         for (var i = 0; i < activeKeyboardLayouts.length; i++) {
             if (activeKeyboardLayouts[i] !== pendingKeyboardLayouts[i]) return true
         }
+        if (activeKeyboardVariants.length !== pendingKeyboardVariants.length) return true
+        for (var j = 0; j < activeKeyboardVariants.length; j++) {
+            if (activeKeyboardVariants[j] !== pendingKeyboardVariants[j]) return true
+        }
+        if (activeKeyboardModel !== pendingKeyboardModel) return true
         return false
     }
 
@@ -92,9 +105,14 @@ Item {
         pendingLanguage = I18n.currentLanguage
         pendingSystemLocale = activeSystemLocale
         pendingKeyboardLayouts = activeKeyboardLayouts.slice()
+        pendingKeyboardVariants = activeKeyboardVariants.slice()
+        pendingKeyboardModel = activeKeyboardModel
         statusMessage = ""
         uiLanguageChanging = false
         uiLangApplyTimer.stop()
+        activeVariantMenuIndex = -1
+        modelMenuOpen = false
+        activeVariantBtn = null
     }
 
     function applyPending() {
@@ -118,7 +136,7 @@ Item {
         }
 
         if (hasKbdChanges) {
-            applyKbdLayouts(pendingKeyboardLayouts)
+            applyKbdLayouts(pendingKeyboardLayouts, pendingKeyboardVariants, pendingKeyboardModel)
         }
     }
 
@@ -136,28 +154,53 @@ Item {
         code = code.trim().toLowerCase()
         if (!code) return
         var newList = pendingKeyboardLayouts.slice()
+        var newVars = pendingKeyboardVariants.slice()
+        while (newVars.length < newList.length) newVars.push("")
+        
         var idx = newList.indexOf(code)
+        var existingVar = ""
         if (idx !== -1) {
+            existingVar = newVars[idx]
             newList.splice(idx, 1)
+            newVars.splice(idx, 1)
         }
-        newList.unshift(code) // Agregar al inicio de todo (parte superior de la lista)
+        newList.unshift(code)
+        newVars.unshift(existingVar)
         pendingKeyboardLayouts = newList
+        pendingKeyboardVariants = newVars
     }
 
     function removeKbdLayout(index) {
         var newList = pendingKeyboardLayouts.slice()
+        var newVars = pendingKeyboardVariants.slice()
         newList.splice(index, 1)
+        newVars.splice(index, 1)
         pendingKeyboardLayouts = newList
+        pendingKeyboardVariants = newVars
+        if (activeVariantMenuIndex === index) {
+            activeVariantMenuIndex = -1
+        }
+    }
+
+    function reorderKbdLayout(fromIndex, toIndex) {
+        var layouts = pendingKeyboardLayouts.slice()
+        var variants = pendingKeyboardVariants.slice()
+        while (variants.length < layouts.length) variants.push("")
+        
+        var layoutElement = layouts.splice(fromIndex, 1)[0]
+        layouts.splice(toIndex, 0, layoutElement)
+        
+        var variantElement = variants.splice(fromIndex, 1)[0]
+        variants.splice(toIndex, 0, variantElement)
+        
+        pendingKeyboardLayouts = layouts
+        pendingKeyboardVariants = variants
     }
 
     function moveKbdLayout(index, direction) {
-        var newList = pendingKeyboardLayouts.slice()
         var targetIndex = index + direction
-        if (targetIndex >= 0 && targetIndex < newList.length) {
-            var temp = newList[index]
-            newList[index] = newList[targetIndex]
-            newList[targetIndex] = temp
-            pendingKeyboardLayouts = newList
+        if (targetIndex >= 0 && targetIndex < pendingKeyboardLayouts.length) {
+            reorderKbdLayout(index, targetIndex)
         }
     }
 
@@ -236,14 +279,43 @@ Item {
 
     function parseKbdLayouts() {
         var content = inputLuaFile.text()
-        var match = content.match(/kb_layout\s*=\s*\"([^\"]*)\"/)
-        if (match) {
-            var layoutsStr = match[1]
-            var list = layoutsStr ? layoutsStr.split(",").filter(function(x) { return x.trim() !== ""; }) : []
-            activeKeyboardLayouts = list
-            if (pendingKeyboardLayouts.length === 0 || !hasKbdChanges) {
-                pendingKeyboardLayouts = list.slice()
-            }
+        
+        // 1. Layouts
+        var matchLayout = content.match(/kb_layout\s*=\s*\"([^\"]*)\"/)
+        var layoutsList = []
+        if (matchLayout) {
+            var layoutsStr = matchLayout[1]
+            layoutsList = layoutsStr ? layoutsStr.split(",").filter(function(x) { return x.trim() !== ""; }) : []
+            activeKeyboardLayouts = layoutsList
+        } else {
+            activeKeyboardLayouts = []
+        }
+
+        // 2. Variants
+        var matchVariant = content.match(/kb_variant\s*=\s*\"([^\"]*)\"/)
+        var variantsList = []
+        if (matchVariant) {
+            var variantsStr = matchVariant[1]
+            variantsList = variantsStr.split(",")
+        }
+        while (variantsList.length < layoutsList.length) {
+            variantsList.push("")
+        }
+        if (variantsList.length > layoutsList.length) {
+            variantsList = variantsList.slice(0, layoutsList.length)
+        }
+        activeKeyboardVariants = variantsList
+
+        // 3. Model
+        var matchModel = content.match(/kb_model\s*=\s*\"([^\"]*)\"/)
+        var modelStr = matchModel ? matchModel[1].trim() : ""
+        activeKeyboardModel = modelStr
+
+        // Copy to pending if there are no pending changes
+        if (pendingKeyboardLayouts.length === 0 || !hasKbdChanges) {
+            pendingKeyboardLayouts = layoutsList.slice()
+            pendingKeyboardVariants = variantsList.slice()
+            pendingKeyboardModel = modelStr
         }
     }
 
@@ -273,9 +345,15 @@ Item {
         }
     }
 
-    function applyKbdLayouts(layouts) {
+    function applyKbdLayouts(layouts, variants, model) {
         var newLayoutsStr = layouts.join(",")
-        var cmd = "sed -i -E 's/(kb_layout\\s*=\\s*\")[^\"]*(\")/\\1" + newLayoutsStr + "\\2/' \"" + Quickshell.env("HOME") + "/.config/hypr/input.lua\""
+        var newVariantsStr = variants.slice(0, layouts.length).join(",")
+        var newModelStr = model
+        var cmd = "sed -i -E "
+                + "-e 's/(kb_layout\\s*=\\s*\")[^\"]*(\")/\\1" + newLayoutsStr + "\\2/' "
+                + "-e 's/(kb_variant\\s*=\\s*\")[^\"]*(\")/\\1" + newVariantsStr + "\\2/' "
+                + "-e 's/(kb_model\\s*=\\s*\")[^\"]*(\")/\\1" + newModelStr + "\\2/' "
+                + "\"" + Quickshell.env("HOME") + "/.config/hypr/input.lua\""
         kbdLayoutApplyProcess.command = ["sh", "-c", cmd]
         kbdLayoutApplyProcess.running = true
     }
@@ -288,10 +366,75 @@ Item {
                 statusMessage = I18n.t("config.language.keyboard_updated")
                 statusIsError = false
                 activeKeyboardLayouts = pendingKeyboardLayouts.slice()
+                activeKeyboardVariants = pendingKeyboardVariants.slice()
+                activeKeyboardModel = pendingKeyboardModel
                 inputLuaFile.reload()
             } else {
                 statusMessage = I18n.t("config.language.keyboard_error")
                 statusIsError = true
+            }
+        }
+    }
+
+    ListModel {
+        id: kbdModelsModel
+    }
+
+    Process {
+        id: kbdModelsLoader
+        command: ["localectl", "list-x11-keymap-models"]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                var m = line.trim()
+                if (m) {
+                    var exists = false
+                    for (var i = 0; i < kbdModelsModel.count; i++) {
+                        if (kbdModelsModel.get(i).code === m) {
+                            exists = true
+                            break
+                        }
+                    }
+                    if (!exists) {
+                        kbdModelsModel.append({ "code": m })
+                    }
+                }
+            }
+        }
+    }
+
+    ListModel {
+        id: kbdVariantsModel
+    }
+
+    Process {
+        id: kbdVariantsLoader
+        running: false
+        
+        property string targetLayout: ""
+        onTargetLayoutChanged: {
+            if (targetLayout !== "") {
+                kbdVariantsModel.clear()
+                kbdVariantsModel.append({ "code": "" }) // Opción por defecto
+                command = ["localectl", "list-x11-keymap-variants", targetLayout]
+                running = true
+            }
+        }
+        stdout: SplitParser {
+            onRead: line => {
+                var v = line.trim()
+                if (v) {
+                    var exists = false
+                    for (var i = 0; i < kbdVariantsModel.count; i++) {
+                        if (kbdVariantsModel.get(i).code === v) {
+                            exists = true
+                            break
+                        }
+                    }
+                    if (!exists) {
+                        kbdVariantsModel.append({ "code": v })
+                    }
+                }
             }
         }
     }
@@ -312,6 +455,7 @@ Item {
         contentHeight: mainCol.implicitHeight + 24
         clip: true
         boundsBehavior: Flickable.StopAtBounds
+        interactive: !variantPopup.visible && kbdListContainer.draggingIndex === -1
 
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
@@ -357,7 +501,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: uiCardLayout.implicitHeight + 24
                     radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
+                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                     border.width: 1
 
@@ -420,6 +564,7 @@ Item {
                                     root.uiLangMenuOpen = !root.uiLangMenuOpen
                                     root.sysLangMenuOpen = false
                                     root.commonKbdMenuOpen = false
+                                    variantPopup.close()
                                 }
                             }
                         }
@@ -431,7 +576,7 @@ Item {
                             Layout.preferredHeight: root.uiLangMenuOpen ? Math.min(180, uiLangDropInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: root.uiLangMenuOpen ? 1 : 0
 
@@ -506,7 +651,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: sysCardLayout.implicitHeight + 24
                     radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
+                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                     border.width: 1
 
@@ -585,25 +730,55 @@ Item {
                                     root.sysLangMenuOpen = !root.sysLangMenuOpen
                                     root.uiLangMenuOpen = false
                                     root.commonKbdMenuOpen = false
+                                    variantPopup.close()
                                 }
                             }
                         }
 
                         // Search box for locales (only visible if dropdown is open)
-                        TextField {
-                            id: sysLangSearch
+                        Rectangle {
+                            id: sysLangSearchContainer
                             visible: root.sysLangMenuOpen
-                            placeholderText: I18n.t("config.language.system_search")
                             Layout.fillWidth: true
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 13 }
-                            background: Rectangle {
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                border.width: 1
-                                radius: 8
+                            Layout.preferredHeight: 36
+                            radius: 10
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
+                                           Math.min(1, Theme.surface.hsvSaturation),
+                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                            border.color: sysLangSearch.activeFocus
+                                ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+                            Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                            TextInput {
+                                id: sysLangSearch
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                clip: true
+                                selectByMouse: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.text
+                                onTextChanged: root.sysLangSearchText = text
+
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 2.5; radius: 1.25
+                                        color: Theme.accent
+                                    }
+                                }
                             }
-                            onTextChanged: root.sysLangSearchText = text
+
+                            Text {
+                                text: I18n.t("config.language.system_search")
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 13; italic: true }
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: Text.AlignVCenter
+                                visible: sysLangSearch.text === "" && !sysLangSearch.activeFocus
+                            }
                         }
 
                         // Collapsible system languages list
@@ -613,7 +788,7 @@ Item {
                             Layout.preferredHeight: root.sysLangMenuOpen ? Math.min(220, sysLangDropInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: root.sysLangMenuOpen ? 1 : 0
 
@@ -693,7 +868,7 @@ Item {
                     Layout.fillWidth: true
                     implicitHeight: kbdCardLayout.implicitHeight + 24
                     radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
+                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                     border.width: 1
 
@@ -737,7 +912,7 @@ Item {
                                     required property int index
 
                                     Layout.fillWidth: true
-                                    height: kbdListContainer.rowHeight
+                                    implicitHeight: kbdListContainer.rowHeight
 
                                     z: kbdListContainer.draggingIndex === index ? 100 : 1
                                     opacity: kbdListContainer.draggingIndex === index ? 0.85 : 1.0
@@ -796,10 +971,12 @@ Item {
                                                     width: 30
                                                     height: 30
                                                     cursorShape: Qt.SizeAllCursor
+                                                    enabled: !variantPopup.visible
 
                                                     property real pressYInContainer: 0
 
                                                     onPressed: (mouse) => {
+                                                        variantPopup.close()
                                                         pressYInContainer = mapToItem(kbdListContainer, mouse.x, mouse.y).y
                                                         kbdListContainer.draggingIndex = index
                                                         kbdListContainer.draggedYOffset = 0
@@ -817,10 +994,7 @@ Item {
                                                             var targetIdx = kbdListContainer.draggingIndex + Math.round(kbdListContainer.draggedYOffset / kbdListContainer.rowTotalHeight)
                                                             targetIdx = Math.max(0, Math.min(root.pendingKeyboardLayouts.length - 1, targetIdx))
                                                             if (targetIdx !== kbdListContainer.draggingIndex) {
-                                                                var currentVal = Array.from(root.pendingKeyboardLayouts)
-                                                                var element = currentVal.splice(kbdListContainer.draggingIndex, 1)[0]
-                                                                currentVal.splice(targetIdx, 0, element)
-                                                                root.pendingKeyboardLayouts = currentVal
+                                                                root.reorderKbdLayout(kbdListContainer.draggingIndex, targetIdx)
                                                             }
                                                             kbdListContainer.draggingIndex = -1
                                                             kbdListContainer.draggedYOffset = 0
@@ -865,6 +1039,63 @@ Item {
                                                 elide: Text.ElideRight
                                             }
 
+                                            // Variant Selector Button
+                                            Rectangle {
+                                                id: variantBtn
+                                                implicitWidth: 180
+                                                implicitHeight: 26
+                                                radius: 6
+                                                color: varHov.hovered
+                                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                                border.width: 1
+
+                                                RowLayout {
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 8; anchors.rightMargin: 8
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: {
+                                                            var v = root.pendingKeyboardVariants[delegateItem.index]
+                                                            return v ? v : I18n.t("config.language.keyboard_variant_default")
+                                                        }
+                                                        color: Theme.text
+                                                        font { family: Theme.fontFamily; pixelSize: 13 }
+                                                        elide: Text.ElideRight
+                                                    }
+                                                    Image {
+                                                        width: 10; height: 10
+                                                        sourceSize: Qt.size(10, 10)
+                                                        source: Theme.iconsPath + "chevron-down.svg"
+                                                        layer.enabled: true
+                                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                                                    }
+                                                }
+                                                HoverHandler { id: varHov }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        // Close other menus
+                                                        root.commonKbdMenuOpen = false
+                                                        root.uiLangMenuOpen = false
+                                                        root.sysLangMenuOpen = false
+                                                        root.modelMenuOpen = false
+
+                                                        // Set active button
+                                                        root.activeVariantBtn = variantBtn
+                                                        variantPopup.targetLayoutIndex = delegateItem.index
+
+                                                        // Load variants dynamically
+                                                        kbdVariantsLoader.targetLayout = modelData
+                                                        variantPopup.modal = true
+                                                        variantPopup.width = 180
+                                                        variantPopup.open()
+                                                    }
+                                                }
+                                            }
+
                                             // Delete Action Only
                                             Rectangle {
                                                 implicitWidth: 28; implicitHeight: 28; radius: 6
@@ -879,7 +1110,10 @@ Item {
                                                 HoverHandler { id: hovDel }
                                                 MouseArea {
                                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.removeKbdLayout(index)
+                                                    onClicked: {
+                                                        root.removeKbdLayout(delegateItem.index)
+                                                        variantPopup.close()
+                                                    }
                                                 }
                                             }
                                         }
@@ -931,29 +1165,58 @@ Item {
                                 }
                                 HoverHandler { id: commonKbdHov }
                                 MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        root.commonKbdMenuOpen = !root.commonKbdMenuOpen
-                                        root.uiLangMenuOpen = false
-                                        root.sysLangMenuOpen = false
-                                    }
-                                }
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.commonKbdMenuOpen = !root.commonKbdMenuOpen
+                                                        root.uiLangMenuOpen = false
+                                                        root.sysLangMenuOpen = false
+                                                        variantPopup.close()
+                                                    }
+                                                }
                             }
 
                             // Custom code text input
-                            TextField {
-                                id: kbdCustomInput
-                                placeholderText: I18n.t("config.language.keyboard_custom")
+                            Rectangle {
+                                id: kbdCustomInputContainer
                                 Layout.fillWidth: true
                                 Layout.preferredHeight: 36
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 12 }
-                                background: Rectangle {
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                                    border.width: 1
-                                    radius: 8
+                                radius: 10
+                                color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
+                                               Math.min(1, Theme.surface.hsvSaturation),
+                                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                border.color: kbdCustomInput.activeFocus
+                                    ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                border.width: 1
+                                Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                                TextInput {
+                                    id: kbdCustomInput
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 12 }
+                                    clip: true
+                                    selectByMouse: true
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                    selectedTextColor: Theme.text
+
+                                    cursorDelegate: Component {
+                                        Rectangle {
+                                            width: 2.5; radius: 1.25
+                                            color: Theme.accent
+                                        }
+                                    }
+                                }
+
+                                Text {
+                                    text: I18n.t("config.language.keyboard_custom")
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: 12; italic: true }
+                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                    verticalAlignment: Text.AlignVCenter
+                                    visible: kbdCustomInput.text === "" && !kbdCustomInput.activeFocus
                                 }
                             }
 
@@ -991,19 +1254,19 @@ Item {
                                         kbdCustomInput.text = ""
                                         root.selectedCommonKbdCode = ""
                                         root.commonKbdMenuOpen = false
+                                        variantPopup.close()
                                     }
                                 }
                             }
                         }
 
-                        // Collapsible Common Keyboard Layouts Selector List
                         Rectangle {
                             Layout.fillWidth: true
                             clip: true
                             Layout.preferredHeight: root.commonKbdMenuOpen ? Math.min(180, commonKbdListInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: root.commonKbdMenuOpen ? 1 : 0
 
@@ -1056,6 +1319,233 @@ Item {
                                                 onClicked: {
                                                     root.selectedCommonKbdCode = modelData.code
                                                     root.commonKbdMenuOpen = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Separador
+                        Rectangle {
+                            Layout.fillWidth: true; Layout.preferredHeight: 1
+                            Layout.topMargin: 4; Layout.bottomMargin: 4
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        }
+
+                        // Keyboard Model Section
+                        Text {
+                            text: I18n.t("config.language.keyboard_model_title")
+                            color: Theme.text
+                            font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                        }
+
+                        Rectangle {
+                            id: kbdModelBtn
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 38
+                            radius: 8
+                            color: kbdModelHov.hovered
+                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12; anchors.rightMargin: 12
+                                Text {
+                                    Layout.fillWidth: true
+                                    text: root.pendingKeyboardModel !== "" ? root.pendingKeyboardModel : I18n.t("config.language.keyboard_model_default")
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 13 }
+                                }
+                                Image {
+                                    width: 14; height: 14
+                                    sourceSize: Qt.size(14, 14)
+                                    source: Theme.iconsPath + "chevron-down.svg"
+                                    rotation: root.modelMenuOpen ? 180 : 0
+                                    Behavior on rotation { NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                                }
+                            }
+                            HoverHandler { id: kbdModelHov }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.modelMenuOpen = !root.modelMenuOpen
+                                    root.uiLangMenuOpen = false
+                                    root.sysLangMenuOpen = false
+                                    root.commonKbdMenuOpen = false
+                                    root.activeVariantMenuIndex = -1
+                                    variantPopup.close()
+                                }
+                            }
+                        }
+
+                        // Search box for models (only visible if dropdown is open)
+                        Rectangle {
+                            id: kbdModelSearchContainer
+                            visible: root.modelMenuOpen
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: 36
+                            radius: 10
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue,
+                                           Math.min(1, Theme.surface.hsvSaturation),
+                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                            border.color: kbdModelSearch.activeFocus
+                                ? Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+                            Behavior on border.color { ColorAnimation { duration: 150 } }
+
+                            TextInput {
+                                id: kbdModelSearch
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                clip: true
+                                selectByMouse: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue < 0 ? 0 : Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.text
+                                onTextChanged: root.modelSearchText = text
+
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 2.5; radius: 1.25
+                                        color: Theme.accent
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: I18n.t("config.language.keyboard_model_search")
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 13; italic: true }
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                verticalAlignment: Text.AlignVCenter
+                                visible: kbdModelSearch.text === "" && !kbdModelSearch.activeFocus
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            clip: true
+                            Layout.preferredHeight: root.modelMenuOpen ? Math.min(180, kbdModelDropInner.implicitHeight) : 0
+                            Behavior on Layout.preferredHeight { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                            radius: 8
+                            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                            border.width: root.modelMenuOpen ? 1 : 0
+
+                            Flickable {
+                                anchors.fill: parent
+                                clip: true
+                                contentHeight: kbdModelDropInner.implicitHeight
+                                boundsBehavior: Flickable.StopAtBounds
+
+                                ScrollBar.vertical: ScrollBar {
+                                    policy: ScrollBar.AlwaysOn
+                                    visible: size < 1.0
+                                    contentItem: Rectangle {
+                                        implicitWidth: 6; radius: 3
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    id: kbdModelDropInner
+                                    width: parent.width - 12
+                                    spacing: 0
+
+                                    // Option for default (empty string)
+                                    Rectangle {
+                                        visible: {
+                                            var s = root.modelSearchText.trim().toLowerCase()
+                                            var defText = I18n.t("config.language.keyboard_model_default").toLowerCase()
+                                            return !s || defText.indexOf(s) !== -1 || "default".indexOf(s) !== -1
+                                        }
+                                        Layout.preferredHeight: visible ? 34 : 0
+                                        Layout.fillWidth: true
+                                        color: defModelMA.containsMouse
+                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                            : "transparent"
+
+                                        Text {
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 12
+                                            verticalAlignment: Text.AlignVCenter
+                                            text: I18n.t("config.language.keyboard_model_default_generic")
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: 13 }
+                                        }
+
+                                        Rectangle {
+                                            anchors.right: parent.right
+                                            anchors.rightMargin: 12
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 8; height: 8
+                                            radius: 4
+                                            color: Theme.accent
+                                            visible: root.pendingKeyboardModel === ""
+                                        }
+
+                                        MouseArea {
+                                            id: defModelMA
+                                            anchors.fill: parent
+                                            hoverEnabled: true
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                root.pendingKeyboardModel = ""
+                                                root.modelMenuOpen = false
+                                            }
+                                        }
+                                    }
+
+                                    Repeater {
+                                        model: kbdModelsModel
+                                        delegate: Rectangle {
+                                            visible: {
+                                                var s = root.modelSearchText.trim().toLowerCase()
+                                                return !s || code.toLowerCase().indexOf(s) !== -1
+                                            }
+                                            Layout.preferredHeight: visible ? 34 : 0
+                                            Layout.fillWidth: true
+                                            color: modelItemMA.containsMouse
+                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                : "transparent"
+
+                                            Text {
+                                                anchors.fill: parent
+                                                anchors.leftMargin: 12
+                                                verticalAlignment: Text.AlignVCenter
+                                                text: code
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Rectangle {
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 12
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                width: 8; height: 8
+                                                radius: 4
+                                                color: Theme.accent
+                                                visible: root.pendingKeyboardModel === code
+                                            }
+
+                                            MouseArea {
+                                                id: modelItemMA
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.pendingKeyboardModel = code
+                                                    root.modelMenuOpen = false
                                                 }
                                             }
                                         }
@@ -1163,5 +1653,114 @@ Item {
             }
         }
     }
-}
+    } // closes scroll Flickable
+
+    Popup {
+        id: variantPopup
+        width: 180
+        height: Math.min(180, variantsColumn.implicitHeight + 16)
+        padding: 8
+        modal: true
+        dim: false
+        focus: true
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        
+        x: {
+            if (!root.activeVariantBtn) return 0
+            var dep = root.width + root.height + root.activeVariantBtn.x + root.activeVariantBtn.y + root.activeVariantBtn.width + root.activeVariantBtn.height
+            var globalCoords = root.activeVariantBtn.mapToItem(root, 0, 0)
+            return globalCoords.x + root.activeVariantBtn.width - width
+        }
+        y: {
+            if (!root.activeVariantBtn) return 0
+            var dep = root.width + root.height + root.activeVariantBtn.x + root.activeVariantBtn.y + root.activeVariantBtn.width + root.activeVariantBtn.height
+            var globalCoords = root.activeVariantBtn.mapToItem(root, 0, 0)
+            return globalCoords.y + root.activeVariantBtn.height + 4
+        }
+        
+        onClosed: {
+            root.activeVariantBtn = null
+        }
+        
+        background: Rectangle {
+            color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
+            radius: 8
+        }
+        
+        property int targetLayoutIndex: -1
+
+        Flickable {
+            anchors.fill: parent
+            clip: true
+            contentHeight: variantsColumn.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+
+            ScrollBar.vertical: ScrollBar {
+                policy: ScrollBar.AlwaysOn
+                visible: size < 1.0
+                contentItem: Rectangle {
+                    implicitWidth: 4; radius: 2
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                }
+            }
+
+            ColumnLayout {
+                id: variantsColumn
+                width: parent.width - 8
+                spacing: 0
+
+                Repeater {
+                    model: kbdVariantsModel
+                    delegate: Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 28
+                        color: varItemMA.containsMouse
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            : "transparent"
+                        radius: 4
+
+                        Text {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            verticalAlignment: Text.AlignVCenter
+                            text: code === "" ? I18n.t("config.language.keyboard_variant_default") : code
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 13 }
+                        }
+
+                        Rectangle {
+                            anchors.right: parent.right
+                            anchors.rightMargin: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6; height: 6
+                            radius: 3
+                            color: Theme.accent
+                            visible: {
+                                if (variantPopup.targetLayoutIndex === -1) return false
+                                var currentVar = root.pendingKeyboardVariants[variantPopup.targetLayoutIndex]
+                                return (currentVar === code) || (code === "" && !currentVar)
+                            }
+                        }
+
+                        MouseArea {
+                            id: varItemMA
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (variantPopup.targetLayoutIndex !== -1) {
+                                    var newVars = root.pendingKeyboardVariants.slice()
+                                    newVars[variantPopup.targetLayoutIndex] = code
+                                    root.pendingKeyboardVariants = newVars
+                                }
+                                variantPopup.close()
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 }

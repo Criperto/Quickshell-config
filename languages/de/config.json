@@ -169,6 +169,8 @@
     "label_window": "Fenster",
     "label_panel_left": "Linke Leiste",
     "label_panel_right": "Rechte Leiste",
+    "disable_notifications": "Benachrichtigungen deaktivieren",
+    "disable_notifications_comment": "Keine Benachrichtigung beim Abschluss eines Bild-Downloads anzeigen",
     "config_header": "Anime — dauerhafte Konfiguration"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "Russisch",
       "gb": "Englisch (Großbritannien)",
       "default_label": "Layout '{code}'"
-    }
+    },
+    "keyboard_variant_default": "Standard",
+    "keyboard_model_title": "Tastaturmodell",
+    "keyboard_model_default": "Standard",
+    "keyboard_model_default_generic": "Standard (generisch)",
+    "keyboard_model_search": "Modell suchen..."
   },
   "distro": {
     "title": "Distribution",

@@ -169,6 +169,8 @@
     "label_window": "Ventana",
     "label_panel_left": "Panel izquierdo",
     "label_panel_right": "Panel derecho",
+    "disable_notifications": "Desactivar notificaciones",
+    "disable_notifications_comment": "Suprimir notificaciones cuando termina de descargar una imagen",
     "config_header": "Anime — Configuración Persistente"
   },
   "dock": {

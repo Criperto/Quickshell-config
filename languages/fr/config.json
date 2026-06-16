@@ -169,6 +169,8 @@
     "label_window": "Fenêtre",
     "label_panel_left": "Panneau gauche",
     "label_panel_right": "Panneau droit",
+    "disable_notifications": "Désactiver les notifications",
+    "disable_notifications_comment": "Ne pas afficher de notification lorsqu'une image a fini de télécharger",
     "config_header": "Anime — Configuration persistante"
   },
   "dock": {
@@ -393,7 +395,12 @@
       "ru": "Russe",
       "gb": "Anglais (R-U)",
       "default_label": "Disposition '{code}'"
-    }
+    },
+    "keyboard_variant_default": "Par défaut",
+    "keyboard_model_title": "Modèle de clavier",
+    "keyboard_model_default": "Par défaut",
+    "keyboard_model_default_generic": "Par défaut (générique)",
+    "keyboard_model_search": "Rechercher un modèle..."
   },
   "distro": {
     "title": "Distribution",

@@ -6,8 +6,8 @@
 //
 // Comportamiento:
 //   • enableParallax = true  → la imagen se zoomea y desplaza; opacity = 1
-//   • enableParallax = false → la imagen queda neutra (factor 1.0); opacity = 0
-//                               (fade de 200ms). Solo awww se ve a través.
+//   • enableParallax = false → la imagen queda neutra (factor 1.0) y centrada;
+//                               sin desplazamiento ni zoom extra.
 //
 // Imagen actual: leída de ~/.cache/qs-wallpaper/current (watchChanges).
 // Si la ruta está vacía o el archivo no existe → imagen vacía, no rompe.
@@ -220,7 +220,7 @@ Scope {
         cache: false
         mipmap: true
 
-        opacity: WallpaperConfig.enableParallax ? 1 : 0
+        opacity: 1
         Behavior on opacity {
             NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
         }
@@ -236,7 +236,7 @@ Scope {
         }
         readonly property real _zoomMul: WallpaperConfig.enableParallax
             ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
-        readonly property real _parallaxFactor: 1.1
+        readonly property real _parallaxFactor: WallpaperConfig.enableParallax ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
         width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1

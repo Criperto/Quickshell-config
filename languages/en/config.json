@@ -169,6 +169,8 @@
     "label_window": "Window",
     "label_panel_left": "Left panel",
     "label_panel_right": "Right panel",
+    "disable_notifications": "Disable notifications",
+    "disable_notifications_comment": "Suppress notifications when an image has finished downloading",
     "config_header": "Anime — Persistent configuration"
   },
   "dock": {

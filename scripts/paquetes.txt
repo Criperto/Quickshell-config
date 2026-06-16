@@ -10,6 +10,7 @@
 #                        .Services.SystemTray, .Services.Mpris,
 #                        .Services.Notifications, .Services.Pam)  [AUR]
 # hyprland             → `hyprctl`, compositor, Quickshell.Hyprland
+# hyprsunset           → filtro de luz azul en tiempo real para Hyprland
 #
 # ── Audio / PipeWire ─────────────────────────────────────────────────────────
 # pipewire             → `pw-dump` (PrivacyApplet, MainPanel: detección mic)
@@ -84,6 +85,7 @@
 yay -S --needed \
     quickshell-git \
     hyprland \
+    hyprsunset \
     pipewire \
     libpulse \
     playerctl \
