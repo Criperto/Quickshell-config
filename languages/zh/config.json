@@ -61,7 +61,29 @@
     "keep_changes": "是否保留更改？",
     "revert_countdown": "将在以下时间后自动恢复：",
     "revert": "还原",
-    "keep": "保留"
+    "keep": "保留",
+    "transform_normal": "Normal",
+    "transform_90": "90°",
+    "transform_180": "180°",
+    "transform_270": "270°",
+    "transform_flipped": "Flipped",
+    "transform_flipped_90": "Flipped 90°",
+    "transform_flipped_180": "Flipped 180°",
+    "transform_flipped_270": "Flipped 270°",
+    "cancel": "取消",
+    "blue_light": "防蓝光过滤器 (Hyprsunset)",
+    "sunset_enable": "防蓝光模式已启用",
+    "sunset_temp": "色温",
+    "sunset_gamma": "伽马",
+    "sunset_mode": "工作模式",
+    "sunset_mode_manual": "始终启用",
+    "sunset_mode_scheduled": "计划时段",
+    "sunset_start": "开始时间 (夜间)",
+    "sunset_end": "结束时间 (白天)",
+    "sunset_temp_night": "色温 (夜间)",
+    "sunset_gamma_night": "伽马 (夜间)",
+    "gamma_section": "屏幕亮度 (伽马)",
+    "sunset_gamma_day": "伽马 (白天)"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -490,7 +512,9 @@
     "dotfiles_docs": "查看文档",
     "dotfiles_issues": "报告イシュー",
     "dotfiles_discussions": "社区讨论",
-    "dotfiles_donate": "赞助支持"
+    "dotfiles_donate": "赞助支持",
+    "dev_mode_unlocked": "Developer menus unlocked",
+    "dev_mode_locked": "Developer options locked"
   },
   "wallpaper": {
     "header_parallax": "视差",
@@ -647,5 +671,9 @@
     "xwayland_zero_scaling_comment": "避免旧版 X11 应用在 HiDPI 屏幕上显示模糊",
     "no_update_news": "禁用 Hyprland 新闻推送",
     "no_update_news_comment": "阻止下载来自窗口管理器官方的新闻更新"
+  },
+  "password": {
+    "stored_in_keyring": "Stored in the system keyring",
+    "stored_encrypted": "Local encryption (install libsecret for better security)"
   }
 }
