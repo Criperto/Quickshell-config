@@ -11,7 +11,7 @@ Singleton {
     property bool   _loaded: false
 
     readonly property string configPath:
-        Quickshell.env("HOME") + "/.config/quickshell/config/anime.conf"
+        (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/anime.conf"
 
     FileView {
         path: root.configPath
@@ -35,3 +35,4 @@ Singleton {
         onFileChanged: reload()
     }
 }
+
