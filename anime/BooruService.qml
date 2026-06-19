@@ -69,12 +69,6 @@ Singleton {
     readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/anime/state.json"
     property bool stateLoaded: false
 
-    function _onStateLoaded() {
-        if (stateLoaded) return
-        stateLoaded = true
-        makeRequest("", 1)
-    }
-
     FileView {
         id: stateFile
         path: root.statePath
@@ -85,10 +79,12 @@ Singleton {
                 if (typeof s.allowNsfw === "boolean") root.allowNsfw = s.allowNsfw
                 if (typeof s.provider === "string" && providers[s.provider]) root.currentProvider = s.provider
             } catch (e) { /* archivo vacío o corrupto: ignorar */ }
-            root._onStateLoaded()
+            root.stateLoaded = true
+            makeRequest("", 1)
         }
         onLoadFailed: function(error) {
-            root._onStateLoaded()
+            root.stateLoaded = true
+            makeRequest("", 1)
         }
     }
 
@@ -446,9 +442,5 @@ Singleton {
     }
 
     // ── Lanzar primera carga al iniciar ───────────────────────────────────────
-    Component.onCompleted: {
-        if (!stateLoaded) {
-            _onStateLoaded()
-        }
-    }
+    // Se realiza a través de stateFile (onLoaded/onLoadFailed) para garantizar que se respeten los valores persistidos.
 }
