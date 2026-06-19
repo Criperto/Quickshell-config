@@ -20,7 +20,7 @@ RowLayout {
     // Contenedor deslizable estilo Bento para Proveedores
     Item {
         id: providerContainer
-        Layout.preferredWidth: 320
+        Layout.preferredWidth: 540
         Layout.preferredHeight: 30
 
         property int currentIdx: Math.max(0, BooruService.providerKeys.indexOf(BooruService.currentProvider))
