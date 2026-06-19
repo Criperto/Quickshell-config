@@ -1,6 +1,8 @@
 {
   "card": {
-    "set_wallpaper": ""
+    "set_wallpaper": "",
+    "set_wallpaper_video_disabled": "",
+    "video_badge": ""
   },
   "notify": {
     "wallpaper_title": "",

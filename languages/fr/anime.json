@@ -14,7 +14,9 @@
     "no_source": "Aucune source",
     "download": "Télécharger",
     "set_wallpaper": "Définir comme fond d'écran",
-    "nsfw_badge": "NSFW"
+    "set_wallpaper_video_disabled": "Uniquement disponible pour les images",
+    "nsfw_badge": "NSFW",
+    "video_badge": "VIDÉO"
   },
   "paginator": {
     "page": "Page"
