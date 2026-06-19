@@ -236,28 +236,55 @@ Item {
             }
         }
 
-        // Etiqueta NSFW
-        Rectangle {
-            visible: root.post.is_nsfw
+        // Badges Row (NSFW y VIDEO)
+        Row {
             anchors {
                 left: parent.left; top: parent.top
                 margins: 6
             }
-            implicitWidth: nsfwLbl.implicitWidth + 12
-            implicitHeight: 18
-            radius: 9
-            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.85)
-            Text {
-                id: nsfwLbl
-                anchors.centerIn: parent
-                text: I18n.t("anime.card.nsfw_badge", "NSFW")
-                color: Theme.textOn(parent.color)
-                font {
-                    pixelSize: 9
-                    bold: true
-                    family: Theme.fontFamily
-                    letterSpacing: 0.8
-                    capitalization: Font.AllUppercase
+            spacing: 6
+
+            // Etiqueta NSFW
+            Rectangle {
+                visible: root.post.is_nsfw
+                implicitWidth: nsfwLbl.implicitWidth + 12
+                implicitHeight: 18
+                radius: 9
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.85)
+                Text {
+                    id: nsfwLbl
+                    anchors.centerIn: parent
+                    text: I18n.t("anime.card.nsfw_badge", "NSFW")
+                    color: Theme.textOn(parent.color)
+                    font {
+                        pixelSize: 9
+                        bold: true
+                        family: Theme.fontFamily
+                        letterSpacing: 0.8
+                        capitalization: Font.AllUppercase
+                    }
+                }
+            }
+
+            // Etiqueta VIDEO
+            Rectangle {
+                visible: !!root.post.is_video
+                implicitWidth: videoLbl.implicitWidth + 12
+                implicitHeight: 18
+                radius: 9
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
+                Text {
+                    id: videoLbl
+                    anchors.centerIn: parent
+                    text: I18n.t("anime.card.video_badge", "VIDEO")
+                    color: Theme.textOn(parent.color)
+                    font {
+                        pixelSize: 9
+                        bold: true
+                        family: Theme.fontFamily
+                        letterSpacing: 0.8
+                        capitalization: Font.AllUppercase
+                    }
                 }
             }
         }
@@ -304,7 +331,10 @@ Item {
 
                 FrostedAction {
                     backdrop: thumb
-                    tooltip:  I18n.t("anime.card.set_wallpaper", "Establecer como fondo")
+                    tooltip:  root.post.is_video
+                        ? I18n.t("anime.card.set_wallpaper_video_disabled", "Solo disponible para imágenes")
+                        : I18n.t("anime.card.set_wallpaper", "Establecer como fondo")
+                    enabledBtn: !root.post.is_video
                     iconSource: Theme.iconsPath + "wallpaper.svg"
                     onTriggered: BooruService.downloadAndSetWallpaper(root.post)
                 }
