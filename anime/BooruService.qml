@@ -173,7 +173,7 @@ Singleton {
                     const cleaned = items.map(p => {
                         const isWallhaven = !p.file_url && p.path
                         const fileUrl = isWallhaven ? (p.path || "") : (p.file_url || "")
-                        const previewUrl = isWallhaven ? (p.thumbs?.large || p.thumbs?.small || "") : (p.preview_url || p.sample_url || p.file_url || "")
+                        const previewUrl = isWallhaven ? (p.thumbs?.original || p.thumbs?.large || p.thumbs?.small || "") : (p.preview_url || p.sample_url || p.file_url || "")
                         const sourceUrl = isWallhaven ? (p.source || p.url || "") : (p.source || "")
                         const ratingVal = isWallhaven ? (p.purity === "sfw" ? "s" : "q") : (p.rating || "s")
                         const widthVal = isWallhaven ? (p.dimension_x || 0) : (p.width || 0)

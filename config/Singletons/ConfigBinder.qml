@@ -16,7 +16,7 @@ QtObject {
     required property QtObject target // El singleton de configuración a enlazar (ej: root)
     required property string configName // Nombre del archivo (ej: "notifosd" para notifosd.conf)
     // Ubicación absoluta del archivo de configuración
-    readonly property string configPath: Quickshell.shellDir.toString().replace("file://", "") + "/config/" + configName + ".conf"
+    readonly property string configPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/" + configName + ".conf"
     property bool _loading: true
     property Timer reenableWatcherTimer
 
