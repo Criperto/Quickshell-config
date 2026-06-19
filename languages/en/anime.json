@@ -1,6 +1,7 @@
 {
   "header": {
-    "title": "Anime"
+    "title": "Anime Browser",
+    "subtitle": "Interactive Booru Artwork Explorer"
   },
   "search": {
     "placeholder": "Search tags (separated by spaces)…"

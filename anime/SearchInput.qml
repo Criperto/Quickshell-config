@@ -1,8 +1,9 @@
 // SearchInput.qml — Input de tags con popover de sugerencias autocompletadas.
 //
-// El campo se enfoca al iniciar; al teclear, dispara
-// BooruService.triggerTagSearch sobre la última palabra (la que está editándose).
-// Tab acepta la primera sugerencia; click en chip reemplaza la última palabra.
+// Rediseñado con:
+//   • Esquinas redondeadas (radius: 10) y borde reactivo de alta fidelidad.
+//   • Popover de sugerencias con sombra flotante y chips elásticos.
+//   • Botón de búsqueda con Spring Physics táctil (Easing.OutBack).
 
 import "."
 import quickshell 1.0
@@ -33,20 +34,20 @@ Item {
     Rectangle {
         id: box
         anchors.fill: parent
-        radius: 8
+        radius: 10
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                       Math.min(1, Theme.surface.hsvValue + 0.04), 1)
         border.color: tagsInput.activeFocus
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
-        Behavior on border.color { ColorAnimation { duration: 120 } }
+        Behavior on border.color { ColorAnimation { duration: 150 } }
 
         RowLayout {
             anchors {
                 fill: parent
-                leftMargin: 10
+                leftMargin: 12
                 rightMargin: 4
             }
             spacing: 8
@@ -58,7 +59,8 @@ Item {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
-                    colorizationColor: Theme.muted
+                    colorizationColor: tagsInput.activeFocus ? Theme.accent : Theme.muted
+                    Behavior on colorizationColor { ColorAnimation { duration: 150 } }
                 }
             }
 
@@ -86,8 +88,8 @@ Item {
 
                     cursorDelegate: Component {
                         Rectangle {
-                            width: 2; radius: 1
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75)
+                            width: 2.5; radius: 1.25
+                            color: Theme.accent
                         }
                     }
 
@@ -150,18 +152,21 @@ Item {
                 }
             }
 
-            // Botón submit (send icon)
+            // Botón submit (Spring Bounce en Click)
             Rectangle {
-                implicitWidth: 32; implicitHeight: 32; radius: 8
+                implicitWidth: 32; implicitHeight: 32; radius: 9
                 color: submitMa.pressed
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
                     : submitHov.hovered
-                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                Behavior on color { ColorAnimation { duration: 80 } }
-                scale: submitMa.pressed ? 0.94 : 1
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                
+                scale: submitMa.pressed ? 0.92 : 1.0
+                Behavior on color { ColorAnimation { duration: 100 } }
+                Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+
                 HoverHandler { id: submitHov }
+
                 Image {
                     anchors.centerIn: parent
                     source: Theme.iconsPath + "send.svg"
@@ -187,7 +192,7 @@ Item {
         }
     }
 
-    // ── Sugerencias (popover) ─────────────────────────────────────────────────
+    // ── Sugerencias (popover con Sombra Flotante) ─────────────────────────────
     Rectangle {
         id: suggBox
         z: 1000
@@ -198,12 +203,20 @@ Item {
         radius: 10
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.10), 0.98)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                       Math.min(1, Theme.surface.hsvValue + 0.08), 0.98)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
         visible: opacity > 0.01
         opacity: (BooruService.tagSuggestions.length > 0 && tagsInput.activeFocus) ? 1 : 0
-        Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on opacity { NumberAnimation { duration: 150 } }
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#50000000"
+            shadowBlur: 0.5
+            shadowVerticalOffset: 6
+        }
 
         function dismiss() { BooruService.tagSuggestions = [] }
 
@@ -226,16 +239,24 @@ Item {
                     implicitHeight: 22
                     radius: 11
                     color: suggHov.hovered
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                    border.width: 1
+                    
+                    scale: suggHov.hovered ? 1.04 : 1.0
+
                     Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
+
                     HoverHandler { id: suggHov }
+
                     Text {
                         id: suggText
                         anchors.centerIn: parent
                         text: modelData.name + (modelData.count > 0 ? "  " + modelData.count : "")
                         color: Theme.accent
-                        font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                     }
                     MouseArea {
                         anchors.fill: parent
