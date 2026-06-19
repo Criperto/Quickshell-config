@@ -25,25 +25,49 @@ Singleton {
     readonly property var providers: ({
         "yande.re": {
             label: "yande.re",
+            type: "moebooru",
             postUrl: "https://yande.re/post.json",
             tagUrl:  "https://yande.re/tag.json",
             postPage: "https://yande.re/post/show/"
         },
         "konachan": {
             label: "konachan",
+            type: "moebooru",
             postUrl: root.allowNsfw ? "https://konachan.com/post.json" : "https://konachan.net/post.json",
             tagUrl:  root.allowNsfw ? "https://konachan.com/tag.json"  : "https://konachan.net/tag.json",
             postPage: root.allowNsfw ? "https://konachan.com/post/show/" : "https://konachan.net/post/show/"
         },
+        "safebooru": {
+            label: "safebooru",
+            type: "gelbooru",
+            postUrl: "https://safebooru.org/index.php?page=dapi&s=post&q=index&json=1",
+            tagUrl:  "",
+            postPage: "https://safebooru.org/index.php?page=post&s=view&id="
+        },
+        "rule34": {
+            label: "rule34",
+            type: "gelbooru",
+            postUrl: "https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1",
+            tagUrl:  "",
+            postPage: "https://rule34.xxx/index.php?page=post&s=view&id="
+        },
+        "danbooru": {
+            label: "danbooru",
+            type: "danbooru",
+            postUrl: "https://danbooru.donmai.us/posts.json",
+            tagUrl:  "",
+            postPage: "https://danbooru.donmai.us/posts/"
+        },
         "wallhaven.cc": {
             label: "wallhaven.cc",
+            type: "wallhaven",
             postUrl: "https://wallhaven.cc/api/v1/search",
             tagUrl:  "",
             postPage: "https://wallhaven.cc/w/"
         }
     })
 
-    readonly property var providerKeys: ["yande.re", "konachan", "wallhaven.cc"]
+    readonly property var providerKeys: ["yande.re", "konachan", "safebooru", "rule34", "danbooru", "wallhaven.cc"]
 
     // ── Estado público ────────────────────────────────────────────────────────
     property string currentProvider: "yande.re"
@@ -109,16 +133,34 @@ Singleton {
     // ── Construcción de URLs ──────────────────────────────────────────────────
     function _postsUrl(tagsStr, page) {
         const p = providers[currentProvider]
-        if (currentProvider === "wallhaven.cc") {
-            let tags = tagsStr.trim()
-            let purity = allowNsfw ? "110" : "100" // 100=SFW, 110=SFW+Sketchy (NSFW requires API key, so 110 is optimal public)
+        const type = p.type || "moebooru"
+        let tags = tagsStr.trim()
+
+        if (type === "wallhaven") {
+            let purity = allowNsfw ? "110" : "100"
             let url = p.postUrl + "?page=" + page + "&purity=" + purity
             if (tags !== "") {
                 url += "&q=" + encodeURIComponent(tags)
             }
             return url
-        } else {
-            let tags = tagsStr.trim()
+        } else if (type === "gelbooru") {
+            if (!allowNsfw && currentProvider !== "safebooru") {
+                tags = (tags + " rating:safe").trim()
+            }
+            let pid = page - 1
+            return p.postUrl
+                 + "&tags=" + encodeURIComponent(tags)
+                 + "&limit=" + limit
+                 + "&pid=" + pid
+        } else if (type === "danbooru") {
+            if (!allowNsfw) {
+                tags = (tags + " rating:safe").trim()
+            }
+            return p.postUrl
+                 + "?tags=" + encodeURIComponent(tags)
+                 + "&limit=" + limit
+                 + "&page=" + page
+        } else { // moebooru
             if (!allowNsfw) {
                 tags = (tags + " rating:safe").trim()
             }
@@ -131,7 +173,7 @@ Singleton {
 
     function _tagUrl(prefix) {
         const p = providers[currentProvider]
-        if (currentProvider === "wallhaven.cc") return ""
+        if (!p.tagUrl || p.tagUrl === "") return ""
         return p.tagUrl
              + "?name=" + encodeURIComponent(prefix) + "*"
              + "&order=count&limit=10"
@@ -179,24 +221,76 @@ Singleton {
                         items = arr.data
                     }
                     const cleaned = items.map(p => {
-                        const isWallhaven = !p.file_url && p.path
-                        const fileUrl = isWallhaven ? (p.path || "") : (p.file_url || "")
-                        const previewUrl = isWallhaven ? (p.thumbs?.original || p.thumbs?.large || p.thumbs?.small || "") : (p.preview_url || p.sample_url || p.file_url || "")
-                        const sourceUrl = isWallhaven ? (p.source || p.url || "") : (p.source || "")
-                        const ratingVal = isWallhaven ? (p.purity === "sfw" ? "s" : "q") : (p.rating || "s")
-                        const widthVal = isWallhaven ? (p.dimension_x || 0) : (p.width || 0)
-                        const heightVal = isWallhaven ? (p.dimension_y || 0) : (p.height || 0)
+                        const providerType = providers[currentProvider].type || "moebooru"
+                        const isWallhaven = providerType === "wallhaven"
+                        const isGelbooru = providerType === "gelbooru"
+                        const isDanbooru = providerType === "danbooru"
+
+                        let fileUrl = ""
+                        let previewUrl = ""
+                        let sampleUrl = ""
+                        let sourceUrl = ""
+                        let ratingVal = "s"
+                        let tagsVal = ""
+                        let widthVal = 0
+                        let heightVal = 0
+
+                        if (isWallhaven) {
+                            fileUrl = p.path || ""
+                            previewUrl = p.thumbs?.original || p.thumbs?.large || p.thumbs?.small || ""
+                            sampleUrl = fileUrl
+                            sourceUrl = p.source || p.url || ""
+                            ratingVal = p.purity === "sfw" ? "s" : "q"
+                            tagsVal = p.category || ""
+                            widthVal = p.dimension_x || 0
+                            heightVal = p.dimension_y || 0
+                        } else if (isGelbooru) {
+                            const ensureHttps = function(url) {
+                                if (!url) return ""
+                                if (url.startsWith("//")) return "https:" + url
+                                return url
+                            }
+                            fileUrl = ensureHttps(p.file_url)
+                            previewUrl = ensureHttps(p.preview_url || p.sample_url || p.file_url)
+                            sampleUrl = ensureHttps(p.sample_url || p.file_url)
+                            sourceUrl = p.source || ""
+                            ratingVal = p.rating || "s"
+                            tagsVal = p.tags || ""
+                            widthVal = p.width || 0
+                            heightVal = p.height || 0
+                        } else if (isDanbooru) {
+                            fileUrl = p.file_url || p.large_file_url || ""
+                            previewUrl = p.preview_file_url || p.large_file_url || p.file_url || ""
+                            sampleUrl = p.large_file_url || p.file_url || ""
+                            sourceUrl = p.source || ""
+                            ratingVal = p.rating || "s"
+                            tagsVal = p.tag_string || ""
+                            widthVal = p.image_width || 0
+                            heightVal = p.image_height || 0
+                        } else { // moebooru
+                            fileUrl = p.file_url || ""
+                            previewUrl = p.preview_url || p.sample_url || p.file_url || ""
+                            sampleUrl = p.sample_url || p.file_url || ""
+                            sourceUrl = p.source || ""
+                            ratingVal = p.rating || "s"
+                            tagsVal = p.tags || ""
+                            widthVal = p.width || 0
+                            heightVal = p.height || 0
+                        }
+
+                        if (ratingVal === "g") ratingVal = "s"
+
                         return {
                             id:          p.id,
                             preview_url: previewUrl,
-                            sample_url:  isWallhaven ? fileUrl : (p.sample_url || p.file_url || ""),
+                            sample_url:  sampleUrl,
                             file_url:    fileUrl,
                             source:      sourceUrl,
                             rating:      ratingVal,
-                            tags:        isWallhaven ? (p.category || "") : (p.tags || ""),
+                            tags:        tagsVal,
                             width:       widthVal,
                             height:      heightVal,
-                            is_nsfw:     isWallhaven ? (p.purity !== "sfw") : (ratingVal !== "s")
+                            is_nsfw:     isWallhaven ? (p.purity !== "sfw") : (ratingVal !== "s" && ratingVal !== "g")
                         }
                     }).filter(p => p.file_url !== "")
                     root.posts = cleaned

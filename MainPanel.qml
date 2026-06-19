@@ -827,9 +827,17 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: {
-                    var p = recordingPill.mapToItem(null, recordingPill.width/2, 0)
-                    AppletManager.toggle("recording", p.x, modelData)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onPressed: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        ConfigAppState.select("recording")
+                    }
+                }
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.LeftButton) {
+                        var p = recordingPill.mapToItem(null, recordingPill.width/2, 0)
+                        AppletManager.toggle("recording", p.x, modelData)
+                    }
                 }
             }
         }
@@ -947,9 +955,17 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: {
-                    var p = parent.mapToItem(null, parent.width/2, 0)
-                    AppletManager.toggle("recording", p.x, modelData)
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                onPressed: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        ConfigAppState.select("recording")
+                    }
+                }
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.LeftButton) {
+                        var p = parent.mapToItem(null, parent.width/2, 0)
+                        AppletManager.toggle("recording", p.x, modelData)
+                    }
                 }
             }
         }
