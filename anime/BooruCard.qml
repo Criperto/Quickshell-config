@@ -202,6 +202,7 @@ Item {
 
         // Spinner
         Image {
+            id: cardSpinner
             visible: thumb.status === Image.Loading || root.imageSource === ""
             anchors.centerIn: parent
             sourceSize.width: 20; sourceSize.height: 20
@@ -213,11 +214,13 @@ Item {
                 colorization: 1.0
                 colorizationColor: Theme.muted
             }
-            RotationAnimator on rotation {
+            NumberAnimation {
+                target: cardSpinner
+                property: "rotation"
                 from: 0; to: 360
                 duration: 900
                 loops: Animation.Infinite
-                running: thumb.status === Image.Loading
+                running: cardSpinner.visible
             }
         }
 
