@@ -61,7 +61,29 @@
     "keep_changes": "Änderungen beibehalten?",
     "revert_countdown": "Wird automatisch zurückgesetzt in",
     "revert": "Zurücksetzen",
-    "keep": "Beibehalten"
+    "keep": "Beibehalten",
+    "transform_normal": "Normal",
+    "transform_90": "90°",
+    "transform_180": "180°",
+    "transform_270": "270°",
+    "transform_flipped": "Gespiegelt",
+    "transform_flipped_90": "Gespiegelt 90°",
+    "transform_flipped_180": "Gespiegelt 180°",
+    "transform_flipped_270": "Gespiegelt 270°",
+    "cancel": "Abbrechen",
+    "blue_light": "Blaulichtfilter (Hyprsunset)",
+    "sunset_enable": "Blaulichtfilter aktiv",
+    "sunset_temp": "Farbtemperatur",
+    "sunset_gamma": "Gamma",
+    "sunset_mode": "Betriebsmodus",
+    "sunset_mode_manual": "Immer aktiv",
+    "sunset_mode_scheduled": "Geplant",
+    "sunset_start": "Startzeit (Nacht)",
+    "sunset_end": "Endzeit (Tag)",
+    "sunset_temp_night": "Farbtemperatur (Nacht)",
+    "sunset_gamma_night": "Gamma (Nacht)",
+    "gamma_section": "Bildschirmhelligkeit (Gamma)",
+    "sunset_gamma_day": "Gamma (Tag)"
   },
   "wifi": {
     "title": "WLAN",
@@ -490,7 +512,9 @@
     "dotfiles_docs": "Dokumentation",
     "dotfiles_issues": "Probleme",
     "dotfiles_discussions": "Diskussionen",
-    "dotfiles_donate": "Spenden"
+    "dotfiles_donate": "Spenden",
+    "dev_mode_unlocked": "Entwicklermenü freigeschaltet",
+    "dev_mode_locked": "Entwickleroptionen gesperrt"
   },
   "wallpaper": {
     "header_parallax": "Parallax",
@@ -647,5 +671,9 @@
     "xwayland_zero_scaling_comment": "Vermeidet verschwommene alte X11-Fenster auf HiDPI-Bildschirmen",
     "no_update_news": "Hyprland-News deaktivieren",
     "no_update_news_comment": "Verhindert das Herunterladen von News-Updates des Composers"
+  },
+  "password": {
+    "stored_in_keyring": "Im System-Schlüsselbund gespeichert",
+    "stored_encrypted": "Lokale Verschlüsselung (libsecret für bessere Sicherheit installieren)"
   }
 }
