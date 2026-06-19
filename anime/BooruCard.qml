@@ -80,7 +80,7 @@ Item {
         command: ["bash", "-c",
             "mkdir -p \"$HOME/.cache/quickshell/anime\" && " +
             "L=\"" + cachedPreviewPath + "\"; " +
-            "[ -f \"$L\" ] && [ -s \"$L\" ] || curl -L -sS -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\" \"" + root.post.preview_url + "\" -o \"$L\""]
+            "[ -f \"$L\" ] && [ -s \"$L\" ] || (curl --fail -L -sS -A \"quickshell-anime\" \"" + root.post.preview_url + "\" -o \"$L\" || (rm -f \"$L\"; exit 1))"]
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
                 root.imageSource = "file://" + cachedPreviewPath
