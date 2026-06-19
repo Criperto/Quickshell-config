@@ -283,7 +283,8 @@ Singleton {
                             tags:        tagsVal,
                             width:       widthVal,
                             height:      heightVal,
-                            is_nsfw:     isWallhaven ? (p.purity !== "sfw") : (ratingVal !== "s" && ratingVal !== "g")
+                            is_nsfw:     isWallhaven ? (p.purity !== "sfw") : (ratingVal !== "s" && ratingVal !== "g"),
+                            is_video:    /\.(mp4|webm|ogv|mov)(?:\?.*)?$/i.test(fileUrl)
                         }
                     }).filter(p => p.file_url !== "")
                     root.posts = cleaned
