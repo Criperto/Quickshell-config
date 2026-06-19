@@ -67,16 +67,28 @@ Singleton {
 
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
     readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/anime/state.json"
+    property bool stateLoaded: false
+
+    function _onStateLoaded() {
+        if (stateLoaded) return
+        stateLoaded = true
+        makeRequest("", 1)
+    }
 
     FileView {
         id: stateFile
         path: root.statePath
+        preload: true
         onLoaded: {
             try {
                 const s = JSON.parse(text())
                 if (typeof s.allowNsfw === "boolean") root.allowNsfw = s.allowNsfw
                 if (typeof s.provider === "string" && providers[s.provider]) root.currentProvider = s.provider
             } catch (e) { /* archivo vacío o corrupto: ignorar */ }
+            root._onStateLoaded()
+        }
+        onLoadFailed: function(error) {
+            root._onStateLoaded()
         }
     }
 
@@ -95,8 +107,8 @@ Singleton {
         running: false
     }
 
-    onAllowNsfwChanged:       _persistState()
-    onCurrentProviderChanged: _persistState()
+    onAllowNsfwChanged:       if (stateLoaded) _persistState()
+    onCurrentProviderChanged: if (stateLoaded) _persistState()
 
     // ── Construcción de URLs ──────────────────────────────────────────────────
     function _postsUrl(tagsStr, page) {
@@ -435,7 +447,8 @@ Singleton {
 
     // ── Lanzar primera carga al iniciar ───────────────────────────────────────
     Component.onCompleted: {
-        // Carga vacía inicial: tags = "" trae lo más reciente.
-        makeRequest("", 1)
+        if (!stateLoaded) {
+            _onStateLoaded()
+        }
     }
 }
