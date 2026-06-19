@@ -7,10 +7,12 @@
 
 import "."
 import quickshell 1.0
+import Quickshell
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Widgets
+import Quickshell.Io
 
 Item {
     id: root
@@ -48,6 +50,45 @@ Item {
     // Animación de Spring Scale en la tarjeta al hacer hover
     scale: hoverArea.hovered ? 1.04 : 1.0
     Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+
+    // ── Caching y descarga local de previsualizaciones ─────────────────────────
+    property string imageSource: ""
+
+    readonly property string cachedPreviewPath: {
+        if (!root.post || !root.post.preview_url) return ""
+        let fname = root.post.preview_url.split("/").pop().split("?")[0]
+        return Quickshell.env("HOME") + "/.cache/quickshell/anime/" + fname
+    }
+
+    onPostChanged: {
+        imageSource = ""
+        if (root.post && root.post.preview_url !== "") {
+            cacheLoader.running = false
+            cacheLoader.running = true
+        }
+    }
+
+    Component.onCompleted: {
+        if (root.post && root.post.preview_url !== "") {
+            cacheLoader.running = true
+        }
+    }
+
+    Process {
+        id: cacheLoader
+        running: false
+        command: ["bash", "-c",
+            "mkdir -p \"$HOME/.cache/quickshell/anime\" && " +
+            "L=\"" + cachedPreviewPath + "\"; " +
+            "[ -f \"$L\" ] && [ -s \"$L\" ] || curl -L -sS -A \"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36\" \"" + root.post.preview_url + "\" -o \"$L\""]
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode === 0) {
+                root.imageSource = "file://" + cachedPreviewPath
+            } else {
+                root.imageSource = root.post.preview_url
+            }
+        }
+    }
 
     // ── Componente reutilizable: botón con backdrop blur + tooltip ────────────
     component FrostedAction: Item {
@@ -152,7 +193,7 @@ Item {
         Image {
             id: thumb
             anchors.fill: parent
-            source: root.post.preview_url
+            source: root.imageSource
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
@@ -161,7 +202,7 @@ Item {
 
         // Spinner
         Image {
-            visible: thumb.status === Image.Loading
+            visible: thumb.status === Image.Loading || root.imageSource === ""
             anchors.centerIn: parent
             sourceSize.width: 20; sourceSize.height: 20
             width: 20; height: 20
