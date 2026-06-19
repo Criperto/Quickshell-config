@@ -47,9 +47,11 @@ Item {
 
     // ── Spinner de carga inicial ──────────────────────────────────────────────
     Item {
+        id: loadingContainer
         visible: BooruService.loading && BooruService.posts.length === 0
         anchors.fill: parent
         Image {
+            id: loadingSpinner
             anchors.centerIn: parent
             sourceSize.width: 32; sourceSize.height: 32
             width: 32; height: 32
@@ -60,11 +62,13 @@ Item {
                 colorization: 1.0
                 colorizationColor: Theme.muted
             }
-            RotationAnimator on rotation {
+            NumberAnimation {
+                target: loadingSpinner
+                property: "rotation"
                 from: 0; to: 360
                 duration: 900
                 loops: Animation.Infinite
-                running: parent.visible
+                running: loadingContainer.visible
             }
         }
     }
