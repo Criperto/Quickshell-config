@@ -596,7 +596,11 @@
     "audio_source": "麦克风源",
     "audio_source_comment": "用于录音的麦克风输入设备。",
     "default_device": "系统默认",
-    "automatic": "自动"
+    "automatic": "自动",
+    "show_notification": "完成时通知",
+    "show_notification_comment": "录制保存后显示桌面通知",
+    "copy_path": "完成时复制路径",
+    "copy_path_comment": "自动将视频文件路径复制到剪贴板"
   },
   "theme": {
     "title": "主题与配色",

@@ -12,7 +12,10 @@
     "stop":  "Stopp",
     "paused": "PAUSIERT",
     "recording_label": "REC",
-    "ready_to_record": "Bereit zur Aufnahme"
+    "ready_to_record": "Bereit zur Aufnahme",
+    "app_name": "System",
+    "saved_title": "Aufnahme gespeichert",
+    "saved_body": "Bildschirmaufnahme erfolgreich gespeichert"
   },
   "bluetooth": {
     "no_adapter":   "Kein Bluetooth-Adapter gefunden.",

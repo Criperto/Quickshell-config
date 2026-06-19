@@ -596,7 +596,11 @@
     "audio_source": "Source du microphone",
     "audio_source_comment": "Périphérique d'entrée du microphone à enregistrer.",
     "default_device": "Par défaut du système",
-    "automatic": "Automatique"
+    "automatic": "Automatique",
+    "show_notification": "Notification à la fin",
+    "show_notification_comment": "Afficher une notification sur le bureau une fois l'enregistrement sauvegardé",
+    "copy_path": "Copier le chemin à la fin",
+    "copy_path_comment": "Copier automatiquement le chemin du fichier vidéo dans le presse-papiers"
   },
   "theme": {
     "title": "Thème et couleurs",
