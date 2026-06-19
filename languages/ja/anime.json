@@ -14,7 +14,9 @@
     "no_source": "ソースなし",
     "download": "ダウンロード",
     "set_wallpaper": "壁紙に設定",
-    "nsfw_badge": "NSFW"
+    "set_wallpaper_video_disabled": "画像のみ利用可能",
+    "nsfw_badge": "NSFW",
+    "video_badge": "動画"
   },
   "paginator": {
     "page": "ページ"
