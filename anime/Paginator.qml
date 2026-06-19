@@ -1,8 +1,9 @@
-// Paginator.qml — Controles de página (◀ Página N ▶).
+// Paginator.qml — Controles de página (◀ Página N ▶) con físicas interactivas premium.
 //
-// "next" deshabilita si la última página vino vacía (señal de fin).
-// El texto "Página N" es clickable: entra modo edición → TextInput numérico
-// + botón send. Enter o click en send navega a esa página.
+// Rediseñado con:
+//   • Botones de página y de envío con Spring Physics (escala reactiva con Easing.OutBack).
+//   • Bordes reactivos e inputs suavizados.
+//   • Unificación de radios y colores con la estética de kitchen-sink-v2.qml.
 
 import "."
 import quickshell 1.0
@@ -32,15 +33,20 @@ RowLayout {
 
         implicitWidth:  32
         implicitHeight: 32
-        radius: 8
+        radius: 9
         opacity: enabledBtn ? 1 : 0.35
         color: pbMa.pressed
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
             : pbHov.hovered && enabledBtn
               ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
               : "transparent"
+        
+        // Spring Scale en el botón
+        scale: pbMa.pressed ? 0.90 : (pbHov.hovered && enabledBtn ? 1.12 : 1.0)
+
         Behavior on color   { ColorAnimation { duration: 100 } }
         Behavior on opacity { NumberAnimation { duration: 120 } }
+        Behavior on scale   { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         HoverHandler { id: pbHov }
 
@@ -115,12 +121,12 @@ RowLayout {
                 radius: 8
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                               Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                 border.color: pageInput.activeFocus
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 120 } }
+                Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 TextInput {
                     id: pageInput
@@ -138,8 +144,8 @@ RowLayout {
 
                     cursorDelegate: Component {
                         Rectangle {
-                            width: 2; radius: 1
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75)
+                            width: 2.5; radius: 1.25
+                            color: Theme.accent
                         }
                     }
 
@@ -154,14 +160,18 @@ RowLayout {
                 implicitWidth: 28; implicitHeight: 28
                 radius: 8
                 color: sendMa.pressed
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
                     : sendHov.hovered
-                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                      ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                      : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                
+                scale: sendMa.pressed ? 0.90 : (sendHov.hovered ? 1.12 : 1.0)
+
                 Behavior on color { ColorAnimation { duration: 80 } }
-                scale: sendMa.pressed ? 0.94 : 1
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+
                 HoverHandler { id: sendHov }
+
                 Image {
                     anchors.centerIn: parent
                     source: Theme.iconsPath + "send.svg"

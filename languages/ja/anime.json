@@ -1,6 +1,7 @@
 {
   "header": {
-    "title": "アニメ"
+    "title": "アニメブラウザ",
+    "subtitle": "インタラクティブなBooruアートエクスプローラー"
   },
   "search": {
     "placeholder": "タグを検索 (スペース区切り)…"

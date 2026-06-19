@@ -1,6 +1,7 @@
 {
   "header": {
-    "title": "Anime"
+    "title": "Navigateur Anime",
+    "subtitle": "Explorateur interactif d'art booru"
   },
   "search": {
     "placeholder": "Rechercher des tags (séparés par des espaces)…"

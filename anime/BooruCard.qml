@@ -1,9 +1,9 @@
-// BooruCard.qml — Tarjeta individual: thumbnail + overlay con 3 acciones.
+// BooruCard.qml — Tarjeta individual: thumbnail + overlay con 4 acciones y físicas elásticas.
 //
-// Acciones (cada botón con tooltip + frosted backdrop blur):
-//   1. Abrir original en navegador (file_url).
-//   2. Ir a la página de la fuente (post.source, con rewrite de pixiv viejo).
-//   3. Descargar el archivo original a Pictures/anime/{SFW|NSFW}.
+// Rediseñado con:
+//   • Hover de la tarjeta con Spring Physics (escala de 1.05 con Easing.OutBack).
+//   • Botones de acción Frosted con rebote de escala interactiva (Easing.OutBack).
+//   • Tooltips alineados al sistema de temas de Quickshell con sombras fluidas.
 
 import "."
 import quickshell 1.0
@@ -45,6 +45,10 @@ Item {
     implicitHeight: width / ratio
     z: hoverArea.hovered ? 10 : 0
 
+    // Animación de Spring Scale en la tarjeta al hacer hover
+    scale: hoverArea.hovered ? 1.04 : 1.0
+    Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+
     // ── Componente reutilizable: botón con backdrop blur + tooltip ────────────
     component FrostedAction: Item {
         id: fb
@@ -57,6 +61,10 @@ Item {
         implicitWidth: 38
         implicitHeight: 38
         opacity: enabledBtn ? 1 : 0.35
+
+        // Rebote de escala interactiva en el botón
+        scale: btnMa.pressed ? 0.88 : (btnHov.hovered ? 1.12 : 1.0)
+        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         // Backdrop blur (sólo activo en hover del overlay padre, ahorra GPU).
         ShaderEffectSource {
@@ -86,20 +94,11 @@ Item {
             radius: 10
             color: btnMa.pressed
                 ? "#88000000"
-                : btnHov.hovered ? "#55000000" : "#33000000"
-            border.color: btnHov.hovered ? "#55FFFFFF" : "#33FFFFFF"
+                : btnHov.hovered ? "#66000000" : "#38000000"
+            border.color: btnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6) : "#33FFFFFF"
             border.width: 1
             Behavior on color        { ColorAnimation { duration: 100 } }
             Behavior on border.color { ColorAnimation { duration: 100 } }
-        }
-
-        // Clip al radius para el blur quede contenido.
-        Rectangle {
-            anchors.fill: parent
-            radius: 10
-            color: "transparent"
-            border.color: "transparent"
-            // truco: aplicar el clip vía layer del padre
         }
 
         Image {
@@ -113,8 +112,6 @@ Item {
                 colorization: 1.0
                 colorizationColor: "#FFFFFF"
             }
-            scale: btnMa.pressed ? 0.85 : 1
-            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
         }
 
         HoverHandler {
@@ -146,8 +143,11 @@ Item {
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
                        Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        border.color: hoverArea.hovered
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
+        Behavior on border.color { ColorAnimation { duration: 150 } }
 
         Image {
             id: thumb
@@ -224,7 +224,7 @@ Item {
             anchors.fill: parent
             opacity: hoverArea.hovered ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+            Behavior on opacity { NumberAnimation { duration: 180 } }
 
             // Tinte oscuro suave para mejorar contraste de los botones flotantes.
             Rectangle {
@@ -301,20 +301,28 @@ Item {
 
         Rectangle {
             id: tipRec
-            radius: 6
+            radius: 8
             implicitWidth: tipText.implicitWidth + 14
             implicitHeight: tipText.implicitHeight + 8
-            color: "#CC181818"
-            border.color: "#33FFFFFF"
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0.1, Theme.surface.hsvValue - 0.25), 0.96)
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
             border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#50000000"
+                shadowBlur: 0.4
+                shadowVerticalOffset: 4
+            }
 
             Text {
                 id: tipText
                 anchors.centerIn: parent
                 text: cardTooltip.text
-                color: "#FFFFFF"
+                color: Theme.text
                 font {
-                    pixelSize: 11
+                    pixelSize: 10
                     bold: true
                     family: Theme.fontFamily
                 }

@@ -5,6 +5,13 @@ import quickshell 1.0
 
 Item {
     id: statsMenu
+    visible: parent ? parent.visible : false
+    property int currentInterval: statsMenu.visible ? 1 : 5
+
+    onVisibleChanged: {
+        statsProc.running = false
+        statsProc.running = true
+    }
 
     // ── Metadata ────
     readonly property string menuIcon:  "chart-line"
@@ -116,7 +123,7 @@ Item {
         }
     }
 
-    // ── Script base: $1 = intervalo en segundos (ver Process fg/bg) ────
+    // ── Script base: $1 = intervalo en segundos ────
     readonly property var statsCommand: ["bash", "-c", `
         CONF_FILE="$HOME/.config/quickshell/config/gpu_type.conf"
         if [ ! -f "$CONF_FILE" ]; then
@@ -141,17 +148,17 @@ Item {
                 esac
             done < /proc/swaps
             if [ "$zt" -gt 0 ]; then
-                zram_pct=$(awk "BEGIN{printf \"%.1f\",$zu*100/$zt}")
-                zu_mb=$(awk "BEGIN{printf \"%.0f\",$zu/1024}")
-                zt_mb=$(awk "BEGIN{printf \"%.0f\",$zt/1024}")
+                zram_pct=$(awk "BEGIN{printf \\"%.1f\\", $zu*100/$zt}")
+                zu_mb=$(awk "BEGIN{printf \\"%.0f\\", $zu/1024}")
+                zt_mb=$(awk "BEGIN{printf \\"%.0f\\", $zt/1024}")
                 za=1
             else
                 zram_pct=0; zu_mb=0; zt_mb=0; za=0
             fi
             if [ "$dst" -gt 0 ]; then
-                dsk_pct=$(awk "BEGIN{printf \"%.1f\",$dsu*100/$dst}")
-                dsu_mb=$(awk "BEGIN{printf \"%.0f\",$dsu/1024}")
-                dst_mb=$(awk "BEGIN{printf \"%.0f\",$dst/1024}")
+                dsk_pct=$(awk "BEGIN{printf \\"%.1f\\", $dsu*100/$dst}")
+                dsu_mb=$(awk "BEGIN{printf \\"%.0f\\", $dsu/1024}")
+                dst_mb=$(awk "BEGIN{printf \\"%.0f\\", $dst/1024}")
                 da=1
             else
                 dsk_pct=0; dsu_mb=0; dst_mb=0; da=0
@@ -164,7 +171,7 @@ Item {
                 if [ "$n" = "k10temp" ] || [ "$n" = "coretemp" ]; then
                     t=$(cat "$hwmon/temp1_input" 2>/dev/null)
                     if [ -n "$t" ] && [ "$t" -gt 0 ]; then
-                        ct=$(awk "BEGIN{printf \"%.0f\",$t/1000}")
+                        ct=$(awk "BEGIN{printf \\"%.0f\\", $t/1000}")
                         break
                     fi
                 fi
@@ -179,7 +186,7 @@ Item {
                     if [ "$n" = "amdgpu" ]; then
                         t=$(cat "$hwmon/temp1_input" 2>/dev/null)
                         if [ -n "$t" ] && [ "$t" -gt 0 ]; then
-                            gt=$(awk "BEGIN{printf \"%.0f\",$t/1000}")
+                            gt=$(awk "BEGIN{printf \\"%.0f\\", $t/1000}")
                             break
                         fi
                     fi
@@ -187,15 +194,14 @@ Item {
             fi
         }
         read_gpu() {
-            gpu=0; ga=0
+            gpu=0; ga=1
             if [ "$GPU_TYPE" = "nvidia" ]; then
                 g=$(nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits 2>/dev/null | head -n1)
-                if [ -n "$g" ]; then gpu=$g; ga=1; fi
+                if [ -n "$g" ]; then gpu=$g; fi
             else
                 for f in /sys/class/drm/card*/device/gpu_busy_percent; do
                     [ -r "$f" ] || continue
                     gpu=$(cat "$f" 2>/dev/null)
-                    ga=1
                     break
                 done
             fi
@@ -212,9 +218,9 @@ Item {
         # Lectura inmediata: RAM/ZRAM/GPU sin esperar el sleep inicial
         mt=$(awk '/^MemTotal:/{print $2;exit}' /proc/meminfo)
         ma=$(awk '/^MemAvailable:/{print $2;exit}' /proc/meminfo)
-        ram=$(awk "BEGIN{printf \"%.1f\\",($mt-$ma)*100/$mt}")
-        ru=$(awk "BEGIN{printf \"%.0f\\",($mt-$ma)/1024}")
-        rt=$(awk "BEGIN{printf \"%.0f\\",$mt/1024}")
+        ram=$(awk "BEGIN{printf \\"%.1f\\", ($mt-$ma)*100/$mt}")
+        ru=$(awk "BEGIN{printf \\"%.0f\\", ($mt-$ma)/1024}")
+        rt=$(awk "BEGIN{printf \\"%.0f\\", $mt/1024}")
         read_swaps
         read_gpu
         read_temps
@@ -227,7 +233,7 @@ Item {
             t2=\${cur% *};  i2=\${cur#* }
             dt=$((t2-t1)); di=$((i2-i1))
             if [ "$dt" -gt 0 ]; then
-                cpu=$(awk "BEGIN{printf \"%.1f\\",(1-$di/$dt)*100}")
+                cpu=$(awk "BEGIN{printf \\"%.1f\\", (1-$di/$dt)*100}")
             else
                 cpu=0
             fi
@@ -236,9 +242,9 @@ Item {
             # RAM
             mt=$(awk '/^MemTotal:/{print $2;exit}' /proc/meminfo)
             ma=$(awk '/^MemAvailable:/{print $2;exit}' /proc/meminfo)
-            ram=$(awk "BEGIN{printf \"%.1f\\",($mt-$ma)*100/$mt}")
-            ru=$(awk "BEGIN{printf \"%.0f\\",($mt-$ma)/1024}")
-            rt=$(awk "BEGIN{printf \"%.0f\\",$mt/1024}")
+            ram=$(awk "BEGIN{printf \\"%.1f\\", ($mt-$ma)*100/$mt}")
+            ru=$(awk "BEGIN{printf \\"%.0f\\", ($mt-$ma)/1024}")
+            rt=$(awk "BEGIN{printf \\"%.0f\\", $mt/1024}")
 
             # ZRAM y swap en disco separados desde /proc/swaps
             read_swaps
@@ -249,8 +255,8 @@ Item {
             # Red
             net_cur=$(awk -v iface="$net_iface" 'NR>2{gsub(/:/," "); if($1==iface){print $2,$10; exit}}' /proc/net/dev)
             cur_rx=\${net_cur% *}; cur_tx=\${net_cur#* }
-            rx_mbps=$(awk "BEGIN{printf \"%.2f\\",($cur_rx-$prev_rx)*8/1048576}")
-            tx_mbps=$(awk "BEGIN{printf \"%.2f\\",($cur_tx-$prev_tx)*8/1048576}")
+            rx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_rx-$prev_rx)*8/1048576}")
+            tx_mbps=$(awk "BEGIN{printf \\"%.2f\\", ($cur_tx-$prev_tx)*8/1048576}")
             prev_rx=$cur_rx; prev_tx=$cur_tx
 
             read_temps
@@ -258,21 +264,11 @@ Item {
         done
     `, "--"]
 
-    // ── Proceso fg: actualiza cada 1s mientras el menú está visible ────
+    // ── Proceso único: corre de fondo continuamente con intervalo dinámico ────
     Process {
-        id: statsProcFg
-        running: statsMenu.visible
-        command: statsMenu.statsCommand.concat(["1"])
-        stdout: SplitParser {
-            onRead: line => statsMenu.parseLine(line)
-        }
-    }
-
-    // ── Proceso bg: desactivado por completo ────
-    Process {
-        id: statsProcBg
-        running: false
-        command: statsMenu.statsCommand.concat(["60"])
+        id: statsProc
+        running: true
+        command: statsMenu.statsCommand.concat([statsMenu.currentInterval.toString()])
         stdout: SplitParser {
             onRead: line => statsMenu.parseLine(line)
         }
@@ -482,7 +478,7 @@ Item {
             statName:    I18n.t("gameoverlay.stats.gpu", "GPU")
             statPct:     statsMenu.gpuPct
             statHistory: statsMenu.gpuHistory
-            available:   statsMenu.hasGpu
+            available:   true
             subtitle:    statsMenu.gpuTemp > 0 ? statsMenu.gpuTemp.toFixed(0) + " °C" : ""
         }
 

@@ -1,6 +1,7 @@
 {
   "header": {
-    "title": "动漫"
+    "title": "动漫浏览器",
+    "subtitle": "交互式 Booru 艺术资源管理器"
   },
   "search": {
     "placeholder": "搜索标签 (用空格分隔)…"
