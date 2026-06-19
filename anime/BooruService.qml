@@ -44,13 +44,6 @@ Singleton {
             tagUrl:  "",
             postPage: "https://safebooru.org/index.php?page=post&s=view&id="
         },
-        "rule34": {
-            label: "rule34",
-            type: "gelbooru",
-            postUrl: "https://api.rule34.xxx/index.php?page=dapi&s=post&q=index&json=1",
-            tagUrl:  "",
-            postPage: "https://rule34.xxx/index.php?page=post&s=view&id="
-        },
         "danbooru": {
             label: "danbooru",
             type: "danbooru",
@@ -67,7 +60,7 @@ Singleton {
         }
     })
 
-    readonly property var providerKeys: ["yande.re", "konachan", "safebooru", "rule34", "danbooru", "wallhaven.cc"]
+    readonly property var providerKeys: ["yande.re", "konachan", "safebooru", "danbooru", "wallhaven.cc"]
 
     // ── Estado público ────────────────────────────────────────────────────────
     property string currentProvider: "yande.re"
