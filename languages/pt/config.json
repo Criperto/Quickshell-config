@@ -596,7 +596,11 @@
     "audio_source": "Fonte do microfone",
     "audio_source_comment": "Dispositivo de entrada do microfone a gravar.",
     "default_device": "Padrão do sistema",
-    "automatic": "Automático"
+    "automatic": "Automático",
+    "show_notification": "Notificação ao finalizar",
+    "show_notification_comment": "Mostrar uma notificação na área de trabalho quando a gravação for salva",
+    "copy_path": "Copiar caminho ao finalizar",
+    "copy_path_comment": "Copiar o caminho do arquivo de vídeo para a área de transferência automaticamente"
   },
   "theme": {
     "title": "Tema e Cores",

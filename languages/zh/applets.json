@@ -12,7 +12,10 @@
     "stop":  "停止",
     "paused": "已暂停",
     "recording_label": "录制中",
-    "ready_to_record": "准备就绪"
+    "ready_to_record": "准备就绪",
+    "app_name": "系统",
+    "saved_title": "录屏已保存",
+    "saved_body": "屏幕录制已成功保存"
   },
   "bluetooth": {
     "no_adapter":   "未找到蓝牙适配器。",

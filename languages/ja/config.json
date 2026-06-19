@@ -596,7 +596,11 @@
     "audio_source": "マイクソース",
     "audio_source_comment": "録音するマイク入力デバイス。",
     "default_device": "システムデフォルト",
-    "automatic": "自動"
+    "automatic": "自動",
+    "show_notification": "完了時に通知",
+    "show_notification_comment": "録画が保存されたときにデスクトップ通知を表示します",
+    "copy_path": "完了時にパスをコピー",
+    "copy_path_comment": "ビデオファイルのパスをクリップボードに自動的にコピーします"
   },
   "theme": {
     "title": "テーマと配色",

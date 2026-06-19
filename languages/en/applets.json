@@ -12,7 +12,10 @@
     "stop":  "Stop",
     "paused": "PAUSED",
     "recording_label": "REC",
-    "ready_to_record": "Ready to record"
+    "ready_to_record": "Ready to record",
+    "app_name": "System",
+    "saved_title": "Recording saved",
+    "saved_body": "Screen recording saved successfully"
   },
   "bluetooth": {
     "no_adapter":   "No Bluetooth adapter found.",

@@ -12,7 +12,10 @@
     "stop":  "Detener",
     "paused": "PAUSA",
     "recording_label": "REC",
-    "ready_to_record": "Listo para grabar"
+    "ready_to_record": "Listo para grabar",
+    "app_name": "Sistema",
+    "saved_title": "Grabación guardada",
+    "saved_body": "Grabación de pantalla guardada exitosamente"
   },
   "bluetooth": {
     "no_adapter":   "No se encontró un adaptador Bluetooth.",

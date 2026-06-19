@@ -596,7 +596,11 @@
     "audio_source": "Mikrofonquelle",
     "audio_source_comment": "Aufzuzeichnendes Mikrofoneingangsgerät.",
     "default_device": "Systemstandard",
-    "automatic": "Automatisch"
+    "automatic": "Automatisch",
+    "show_notification": "Benachrichtigung bei Fertigstellung",
+    "show_notification_comment": "Desktop-Benachrichtigung anzeigen, wenn die Aufnahme gespeichert ist",
+    "copy_path": "Pfad bei Fertigstellung kopieren",
+    "copy_path_comment": "Videodateipfad automatisch in die Zwischenablage kopieren"
   },
   "theme": {
     "title": "Theme und Farben",

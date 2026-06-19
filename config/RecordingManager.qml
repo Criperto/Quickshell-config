@@ -1165,6 +1165,24 @@ Item {
                 }
             }
 
+            FormRow {
+                title: I18n.t("config.recording.show_notification")
+                comment: I18n.t("config.recording.show_notification_comment")
+                FormSwitch {
+                    checked: RecordingConfig.showNotification
+                    onToggled: RecordingConfig.showNotification = !RecordingConfig.showNotification
+                }
+            }
+
+            FormRow {
+                title: I18n.t("config.recording.copy_path")
+                comment: I18n.t("config.recording.copy_path_comment")
+                FormSwitch {
+                    checked: RecordingConfig.copyPath
+                    onToggled: RecordingConfig.copyPath = !RecordingConfig.copyPath
+                }
+            }
+
             PathInput {
                 title: I18n.t("config.recording.output_dir")
                 comment: I18n.t("config.recording.output_dir_comment")

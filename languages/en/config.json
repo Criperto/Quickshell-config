@@ -600,7 +600,11 @@
     "audio_source": "Microphone source",
     "audio_source_comment": "Microphone input device to record.",
     "default_device": "System default",
-    "automatic": "Automatic"
+    "automatic": "Automatic",
+    "show_notification": "Notification on completion",
+    "show_notification_comment": "Show a desktop notification when the recording is saved",
+    "copy_path": "Copy path on completion",
+    "copy_path_comment": "Automatically copy the video file path to the clipboard"
   },
   "theme": {
     "title": "Theme and Colors",

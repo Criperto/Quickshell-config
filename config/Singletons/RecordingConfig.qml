@@ -24,6 +24,12 @@ Singleton {
         { key: "useMic",      type: "bool", default: false,
           label: I18n.t("config.recording.use_mic"),
           comment: I18n.t("config.recording.use_mic_comment") },
+        { key: "showNotification", type: "bool", default: false,
+          label: I18n.t("config.recording.show_notification"),
+          comment: I18n.t("config.recording.show_notification_comment") },
+        { key: "copyPath",    type: "bool", default: false,
+          label: I18n.t("config.recording.copy_path"),
+          comment: I18n.t("config.recording.copy_path_comment") },
         { key: "outputDir",   type: "string", default: "",
           label: I18n.t("config.recording.output_dir"),
           comment: I18n.t("config.recording.output_dir_comment") },
@@ -66,6 +72,8 @@ Singleton {
     property bool highQuality: false
     property bool noAudio:     false
     property bool useMic:      false
+    property bool showNotification: false
+    property bool copyPath:     false
     property string outputDir: ""
     property string codecNormal: "aac"
     property string codecHd: "libopus"

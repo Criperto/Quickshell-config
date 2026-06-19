@@ -600,7 +600,11 @@
     "audio_source": "Origen del micrófono",
     "audio_source_comment": "Dispositivo de micrófono a grabar.",
     "default_device": "Por defecto del sistema",
-    "automatic": "Automático"
+    "automatic": "Automático",
+    "show_notification": "Notificación al finalizar",
+    "show_notification_comment": "Mostrar una notificación de escritorio cuando la grabación se guarde",
+    "copy_path": "Copiar ruta al finalizar",
+    "copy_path_comment": "Copiar la ruta del archivo de video en el portapapeles automáticamente"
   },
   "theme": {
     "title": "Tema y colores",
