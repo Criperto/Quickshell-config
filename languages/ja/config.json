@@ -61,7 +61,29 @@
     "keep_changes": "変更を保存しますか？",
     "revert_countdown": "自動的に元に戻ります: 残り",
     "revert": "元に戻す",
-    "keep": "保存"
+    "keep": "保存",
+    "transform_normal": "Normal",
+    "transform_90": "90°",
+    "transform_180": "180°",
+    "transform_270": "270°",
+    "transform_flipped": "Flipped",
+    "transform_flipped_90": "Flipped 90°",
+    "transform_flipped_180": "Flipped 180°",
+    "transform_flipped_270": "Flipped 270°",
+    "cancel": "キャンセル",
+    "blue_light": "ブルーライトフィルター (Hyprsunset)",
+    "sunset_enable": "ブルーライトフィルター有効",
+    "sunset_temp": "色温度",
+    "sunset_gamma": "ガンマ",
+    "sunset_mode": "動作モード",
+    "sunset_mode_manual": "常に有効",
+    "sunset_mode_scheduled": "スケジュール",
+    "sunset_start": "開始時間 (夜)",
+    "sunset_end": "終了時間 (昼)",
+    "sunset_temp_night": "色温度 (夜)",
+    "sunset_gamma_night": "ガンマ (夜)",
+    "gamma_section": "画面の明るさ (ガンマ)",
+    "sunset_gamma_day": "ガンマ (昼)"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -490,7 +512,9 @@
     "dotfiles_docs": "ドキュメント",
     "dotfiles_issues": "イシュー",
     "dotfiles_discussions": "ディスカッション",
-    "dotfiles_donate": "寄付"
+    "dotfiles_donate": "寄付",
+    "dev_mode_unlocked": "Developer menus unlocked",
+    "dev_mode_locked": "Developer options locked"
   },
   "wallpaper": {
     "header_parallax": "視差",
@@ -647,5 +671,9 @@
     "xwayland_zero_scaling_comment": "HiDPIディスプレイ上でのレガシーなX11ウィンドウのぼやけを防ぐ",
     "no_update_news": "Hyprlandのニュースを無効化",
     "no_update_news_comment": "コンポーザーからのニュース更新のダウンロードを防ぐ"
+  },
+  "password": {
+    "stored_in_keyring": "Stored in the system keyring",
+    "stored_encrypted": "Local encryption (install libsecret for better security)"
   }
 }

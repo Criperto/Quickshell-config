@@ -61,7 +61,29 @@
     "keep_changes": "Manter alterações?",
     "revert_countdown": "Reverterá automaticamente em",
     "revert": "Reverter",
-    "keep": "Manter"
+    "keep": "Manter",
+    "transform_normal": "Normal",
+    "transform_90": "90°",
+    "transform_180": "180°",
+    "transform_270": "270°",
+    "transform_flipped": "Invertido",
+    "transform_flipped_90": "Invertido 90°",
+    "transform_flipped_180": "Invertido 180°",
+    "transform_flipped_270": "Invertido 270°",
+    "cancel": "Cancelar",
+    "blue_light": "Filtro de luz azul (Hyprsunset)",
+    "sunset_enable": "Filtro de luz azul ativo",
+    "sunset_temp": "Temperatura de cor",
+    "sunset_gamma": "Gama",
+    "sunset_mode": "Modo de funcionamento",
+    "sunset_mode_manual": "Sempre ativo",
+    "sunset_mode_scheduled": "Programado",
+    "sunset_start": "Hora de início (Noite)",
+    "sunset_end": "Hora de término (Dia)",
+    "sunset_temp_night": "Temperatura de cor (Noite)",
+    "sunset_gamma_night": "Gama (Noite)",
+    "gamma_section": "Brilho do ecrã (Gama)",
+    "sunset_gamma_day": "Gama (Dia)"
   },
   "wifi": {
     "title": "WiFi",
@@ -490,7 +512,9 @@
     "dotfiles_docs": "Documentação",
     "dotfiles_issues": "Problemas",
     "dotfiles_discussions": "Discussões",
-    "dotfiles_donate": "Doar"
+    "dotfiles_donate": "Doar",
+    "dev_mode_unlocked": "Menus de desenvolvedor desbloqueados",
+    "dev_mode_locked": "Opções de desenvolvedor bloqueadas"
   },
   "wallpaper": {
     "header_parallax": "Parallax",
@@ -647,5 +671,9 @@
     "xwayland_zero_scaling_comment": "Evita janelas legadas do X11 borradas em telas HiDPI",
     "no_update_news": "Desativar notícias do Hyprland",
     "no_update_news_comment": "Evita o download de atualizações de notícias do compositor"
+  },
+  "password": {
+    "stored_in_keyring": "Armazenado no chaveiro do sistema",
+    "stored_encrypted": "Criptografia local (instale libsecret para melhor segurança)"
   }
 }

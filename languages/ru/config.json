@@ -61,7 +61,29 @@
     "keep_changes": "Сохранить изменения?",
     "revert_countdown": "Автоматический откат через",
     "revert": "Откатить",
-    "keep": "Сохранить"
+    "keep": "Сохранить",
+    "transform_normal": "Normal",
+    "transform_90": "90°",
+    "transform_180": "180°",
+    "transform_270": "270°",
+    "transform_flipped": "Flipped",
+    "transform_flipped_90": "Flipped 90°",
+    "transform_flipped_180": "Flipped 180°",
+    "transform_flipped_270": "Flipped 270°",
+    "cancel": "Отмена",
+    "blue_light": "Фильтр синего света (Hyprsunset)",
+    "sunset_enable": "Фильтр синего света активен",
+    "sunset_temp": "Цветовая температура",
+    "sunset_gamma": "Гамма",
+    "sunset_mode": "Режим работы",
+    "sunset_mode_manual": "Всегда активен",
+    "sunset_mode_scheduled": "По расписанию",
+    "sunset_start": "Время начала (Ночь)",
+    "sunset_end": "Время окончания (День)",
+    "sunset_temp_night": "Цветовая температура (Ночь)",
+    "sunset_gamma_night": "Гамма (Ночь)",
+    "gamma_section": "Яркость экрана (Гамма)",
+    "sunset_gamma_day": "Гамма (День)"
   },
   "wifi": {
     "title": "Wi-Fi",
@@ -490,7 +512,9 @@
     "dotfiles_docs": "Документация",
     "dotfiles_issues": "Проблемы",
     "dotfiles_discussions": "Обсуждения",
-    "dotfiles_donate": "Поддержать"
+    "dotfiles_donate": "Поддержать",
+    "dev_mode_unlocked": "Developer menus unlocked",
+    "dev_mode_locked": "Developer options locked"
   },
   "wallpaper": {
     "header_parallax": "Параллакс",
@@ -647,5 +671,9 @@
     "xwayland_zero_scaling_comment": "Избегать размытия старых приложений X11 на экранах HiDPI",
     "no_update_news": "Отключить новости Hyprland",
     "no_update_news_comment": "Предотвратить загрузку обновлений новостей композитора"
+  },
+  "password": {
+    "stored_in_keyring": "Stored in the system keyring",
+    "stored_encrypted": "Local encryption (install libsecret for better security)"
   }
 }
