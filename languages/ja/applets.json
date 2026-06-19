@@ -12,7 +12,10 @@
     "stop":  "停止",
     "paused": "一時停止中",
     "recording_label": "録画中",
-    "ready_to_record": "録画可能"
+    "ready_to_record": "録画可能",
+    "app_name": "システム",
+    "saved_title": "録画を保存しました",
+    "saved_body": "画面録画が正常に保存されました"
   },
   "bluetooth": {
     "no_adapter":   "Bluetooth アダプターが見つかりません。",

@@ -13,6 +13,11 @@
     "cancelled": "",
     "error": ""
   },
+  "recording": {
+    "app_name": "",
+    "saved_title": "",
+    "saved_body": ""
+  },
   "localsend": {
     "app_name": "",
     "received_title": "",

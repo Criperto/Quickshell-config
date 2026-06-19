@@ -12,7 +12,10 @@
     "stop":  "Arrêter",
     "paused": "PAUSE",
     "recording_label": "ENR",
-    "ready_to_record": "Prêt à enregistrer"
+    "ready_to_record": "Prêt à enregistrer",
+    "app_name": "Système",
+    "saved_title": "Enregistrement sauvegardé",
+    "saved_body": "Enregistrement d'écran sauvegardé avec succès"
   },
   "bluetooth": {
     "no_adapter":   "Aucun adaptateur Bluetooth trouvé.",

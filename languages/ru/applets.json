@@ -12,7 +12,10 @@
     "stop":  "Стоп",
     "paused": "ПАУЗА",
     "recording_label": "ЗАП",
-    "ready_to_record": "Готово к записи"
+    "ready_to_record": "Готово к записи",
+    "app_name": "Система",
+    "saved_title": "Запись сохранена",
+    "saved_body": "Запись экрана успешно сохранена"
   },
   "bluetooth": {
     "no_adapter":   "Адаптер Bluetooth не найден.",
