@@ -16,10 +16,12 @@ Singleton {
     FileView {
         path: root.configPath
         preload: true
-        watchChanges: false
+        watchChanges: true
         printErrors: false
 
         onLoaded: {
+            root.animeWindowMode = "window"
+            root.disableNotifications = false
             text().split("\n").forEach(line => {
                 const m = line.match(/^\s*animeWindowMode\s*=\s*(\S+)/)
                 if (m && ["window", "panel-left", "panel-right"].includes(m[1]))
@@ -30,5 +32,6 @@ Singleton {
             root._loaded = true
         }
         onLoadFailed: root._loaded = true
+        onFileChanged: reload()
     }
 }

@@ -1,7 +1,10 @@
-// AnimeContent.qml — Contenido de la tarjeta del browser de anime.
+// AnimeContent.qml — Contenido de la tarjeta del browser de anime con diseño premium.
 //
 // Reutilizable en modo ventana (FloatingWindow) y modo panel (PanelWindow).
-// squareSide: "" | "left" | "right"  — aplana las esquinas del lado de pantalla.
+// Rediseñado con:
+//   • Fondo de tarjeta con brillo de seguimiento del cursor en tiempo real (Mouse Tracker Glow).
+//   • Header premium con ícono vectorizado, títulos limpios y botón cerrar interactivo (Easing.OutBack).
+//   • Diseño alineado con los componentes del kitchen-sink-v2.qml.
 
 import "."
 import quickshell 1.0
@@ -32,8 +35,9 @@ Item {
         onTapped: if (paginator.editing) paginator.editing = false
     }
 
-    // ── Fondo de tarjeta con shadow ───────────────────────────────────────
+    // ── Fondo de Card con Glow Dinámico y Efecto Vidrio (kitchen-sink-v2 style) ──
     Rectangle {
+        id: bgCard
         anchors.fill: parent
         topLeftRadius:     root._tl
         topRightRadius:    root._tr
@@ -41,14 +45,39 @@ Item {
         bottomRightRadius: root._br
         color: Qt.hsva(Theme.surface.hsvHue,
                        Math.min(1, Theme.surface.hsvSaturation),
-                       Math.min(1, Theme.surface.hsvValue + 0.06), 0.92)
+                       Math.min(1, Theme.surface.hsvValue + 0.05), 0.94)
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor:   "#B0000000"
-            shadowBlur:    0.7
-            shadowVerticalOffset: 10
+            shadowColor:   "#D0000000"
+            shadowBlur:    0.8
+            shadowVerticalOffset: 12
             shadowHorizontalOffset: 0
+        }
+
+        // Rastreador de Mouse para el brillo de fondo dinámico
+        MouseArea {
+            id: globalMouseTracker
+            anchors.fill: parent
+            hoverEnabled: true
+            propagateComposedEvents: true
+            acceptedButtons: Qt.NoButton // No bloquea los clicks
+        }
+
+        // Círculo de glow suave que sigue al cursor
+        Rectangle {
+            z: -1
+            width: 320; height: 320; radius: 160
+            x: globalMouseTracker.mouseX - 160
+            y: globalMouseTracker.mouseY - 160
+            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
+            opacity: globalMouseTracker.containsMouse ? 1 : 0
+            Behavior on opacity { NumberAnimation { duration: 300 } }
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                blurEnabled: true
+                blur: 0.9
+            }
         }
     }
 
@@ -65,37 +94,59 @@ Item {
         ColumnLayout {
             anchors {
                 fill: parent
-                margins: 14
+                margins: 16
             }
-            spacing: 10
+            spacing: 12
 
-            // Header: emoji + título + close
+            // Header Premium (Estilo kitchen-sink-v2.qml)
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 8
+                Layout.topMargin: 4
+                spacing: 10
 
-                Text {
-                    text: "🌸"
-                    font.pixelSize: 22
-                }
-                Text {
-                    text: "Anime"
-                    color: Theme.text
-                    font {
-                        pixelSize: 16
-                        bold: true
-                        family: Theme.fontFamilyDisplay
+                Image {
+                    width: 24; height: 24
+                    source: Theme.iconsPath + "image.svg"
+                    sourceSize: Qt.size(24, 24)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.accent
                     }
                 }
+
+                ColumnLayout {
+                    spacing: 0
+                    Text {
+                        text: I18n.t("anime.header.title", "ANIME BROWSER")
+                        color: Theme.text
+                        font { pixelSize: 14; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.5 }
+                    }
+                    Text {
+                        text: I18n.t("anime.header.subtitle", "Interactive Booru Artwork Explorer")
+                        color: Theme.muted
+                        font { pixelSize: 9; family: Theme.fontFamily }
+                    }
+                }
+
                 Item { Layout.fillWidth: true }
 
+                // Botón Cerrar con Rebote de Escala
                 Rectangle {
+                    id: closeBtn
                     implicitWidth: 32; implicitHeight: 32
-                    radius: 8
-                    color: closeHov.hovered
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                        : "transparent"
+                    radius: 9
+                    color: closeMa.pressed
+                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                        : closeHov.hovered
+                          ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                          : "transparent"
+                    
+                    scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
+                    
                     Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+
                     HoverHandler { id: closeHov }
                     Image {
                         anchors.centerIn: parent
@@ -109,6 +160,7 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: closeMa
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.closeRequested()
@@ -129,13 +181,14 @@ Item {
                 z: 50
             }
 
+            // Contenedor principal de la grilla
             ClippingRectangle {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 14
+                radius: 12
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.max(0, Theme.surface.hsvValue - 0.02), 0.55)
+                               Math.max(0, Theme.surface.hsvValue - 0.02), 0.45)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
 

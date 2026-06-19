@@ -31,13 +31,19 @@ Singleton {
         },
         "konachan": {
             label: "konachan",
-            postUrl: "https://konachan.net/post.json",
-            tagUrl:  "https://konachan.net/tag.json",
-            postPage: "https://konachan.net/post/show/"
+            postUrl: root.allowNsfw ? "https://konachan.com/post.json" : "https://konachan.net/post.json",
+            tagUrl:  root.allowNsfw ? "https://konachan.com/tag.json"  : "https://konachan.net/tag.json",
+            postPage: root.allowNsfw ? "https://konachan.com/post/show/" : "https://konachan.net/post/show/"
+        },
+        "wallhaven.cc": {
+            label: "wallhaven.cc",
+            postUrl: "https://wallhaven.cc/api/v1/search",
+            tagUrl:  "",
+            postPage: "https://wallhaven.cc/w/"
         }
     })
 
-    readonly property var providerKeys: ["yande.re", "konachan"]
+    readonly property var providerKeys: ["yande.re", "konachan", "wallhaven.cc"]
 
     // ── Estado público ────────────────────────────────────────────────────────
     property string currentProvider: "yande.re"
@@ -95,18 +101,29 @@ Singleton {
     // ── Construcción de URLs ──────────────────────────────────────────────────
     function _postsUrl(tagsStr, page) {
         const p = providers[currentProvider]
-        let tags = tagsStr.trim()
-        if (!allowNsfw) {
-            tags = (tags + " rating:safe").trim()
+        if (currentProvider === "wallhaven.cc") {
+            let tags = tagsStr.trim()
+            let purity = allowNsfw ? "110" : "100" // 100=SFW, 110=SFW+Sketchy (NSFW requires API key, so 110 is optimal public)
+            let url = p.postUrl + "?page=" + page + "&purity=" + purity
+            if (tags !== "") {
+                url += "&q=" + encodeURIComponent(tags)
+            }
+            return url
+        } else {
+            let tags = tagsStr.trim()
+            if (!allowNsfw) {
+                tags = (tags + " rating:safe").trim()
+            }
+            return p.postUrl
+                 + "?tags=" + encodeURIComponent(tags)
+                 + "&limit=" + limit
+                 + "&page=" + page
         }
-        return p.postUrl
-             + "?tags=" + encodeURIComponent(tags)
-             + "&limit=" + limit
-             + "&page=" + page
     }
 
     function _tagUrl(prefix) {
         const p = providers[currentProvider]
+        if (currentProvider === "wallhaven.cc") return ""
         return p.tagUrl
              + "?name=" + encodeURIComponent(prefix) + "*"
              + "&order=count&limit=10"
@@ -147,18 +164,33 @@ Singleton {
                     root.errorMessage = I18n.t("anime.error.no_response", "Sin respuesta (¿sin red?)")
                 } else {
                     const arr = JSON.parse(txt)
-                    const cleaned = (Array.isArray(arr) ? arr : []).map(p => ({
-                        id:          p.id,
-                        preview_url: p.preview_url || p.sample_url || p.file_url || "",
-                        sample_url:  p.sample_url  || p.file_url   || "",
-                        file_url:    p.file_url    || "",
-                        source:      p.source      || "",
-                        rating:      p.rating      || "s",
-                        tags:        p.tags        || "",
-                        width:       p.width  || 0,
-                        height:      p.height || 0,
-                        is_nsfw:     (p.rating || "s") !== "s"
-                    })).filter(p => p.file_url !== "")
+                    let items = []
+                    if (Array.isArray(arr)) {
+                        items = arr
+                    } else if (arr && Array.isArray(arr.data)) {
+                        items = arr.data
+                    }
+                    const cleaned = items.map(p => {
+                        const isWallhaven = !p.file_url && p.path
+                        const fileUrl = isWallhaven ? (p.path || "") : (p.file_url || "")
+                        const previewUrl = isWallhaven ? (p.thumbs?.large || p.thumbs?.small || "") : (p.preview_url || p.sample_url || p.file_url || "")
+                        const sourceUrl = isWallhaven ? (p.source || p.url || "") : (p.source || "")
+                        const ratingVal = isWallhaven ? (p.purity === "sfw" ? "s" : "q") : (p.rating || "s")
+                        const widthVal = isWallhaven ? (p.dimension_x || 0) : (p.width || 0)
+                        const heightVal = isWallhaven ? (p.dimension_y || 0) : (p.height || 0)
+                        return {
+                            id:          p.id,
+                            preview_url: previewUrl,
+                            sample_url:  isWallhaven ? fileUrl : (p.sample_url || p.file_url || ""),
+                            file_url:    fileUrl,
+                            source:      sourceUrl,
+                            rating:      ratingVal,
+                            tags:        isWallhaven ? (p.category || "") : (p.tags || ""),
+                            width:       widthVal,
+                            height:      heightVal,
+                            is_nsfw:     isWallhaven ? (p.purity !== "sfw") : (ratingVal !== "s")
+                        }
+                    }).filter(p => p.file_url !== "")
                     root.posts = cleaned
                     root.lastPageWasEmpty = cleaned.length === 0
                     if (cleaned.length === 0 && root.currentPage === 1) {
@@ -180,7 +212,7 @@ Singleton {
         interval: 210
         repeat: false
         onTriggered: {
-            if (root._tagPrefix.length === 0) {
+            if (root._tagPrefix.length === 0 || root.currentProvider === "wallhaven.cc") {
                 root.tagSuggestions = []
                 return
             }
