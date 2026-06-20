@@ -1,0 +1,3 @@
+#!/bin/bash
+# qs-slurp — Wrapper para ejecutar el selector QML de Quickshell y retornar coordenadas
+NO_COLOR=1 qs -p ~/.config/quickshell/Services/slurp.qml 2>/dev/null | grep -oP '(?<=DEBUG qml: SELECTION:).*'
