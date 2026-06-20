@@ -7,6 +7,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import quickshell 1.0
 
 Singleton {
     id: root
@@ -24,6 +25,18 @@ Singleton {
     property string hotspotEditSsid: ""
     property string hotspotEditPass: ""
     property bool _hsReady: false
+    property bool _hsLoadingKeyring: false
+
+    Connections {
+        target: ConfigIO
+        function onKeyringPasswordResolved(moduleId, key, password) {
+            if (moduleId === "hotspot" && key === "password") {
+                root._hsLoadingKeyring = true
+                root.hotspotEditPass = password
+                root._hsLoadingKeyring = false
+            }
+        }
+    }
 
     FileView {
         id: _hsFile
@@ -35,7 +48,20 @@ Singleton {
             try {
                 var d = JSON.parse(text())
                 if (d.ssid !== undefined) root.hotspotEditSsid = d.ssid
-                if (d.pass !== undefined) root.hotspotEditPass = d.pass
+                if (d.pass !== undefined) {
+                    var val = d.pass
+                    if (val.startsWith("keyring:")) {
+                        ConfigIO.lookupPassword("hotspot", "password")
+                    } else if (val.startsWith("enc:")) {
+                        try {
+                            root.hotspotEditPass = ConfigIO.decryptSha256Ctr(ConfigIO.encryptionKey, val.substring(4))
+                        } catch(e) {
+                            root.hotspotEditPass = ""
+                        }
+                    } else {
+                        root.hotspotEditPass = val
+                    }
+                }
             } catch(e) {}
             root._hsReady = true
         }
@@ -46,10 +72,27 @@ Singleton {
     }
 
     onHotspotEditSsidChanged: { if (_hsReady) _hsSave() }
-    onHotspotEditPassChanged: { if (_hsReady) _hsSave() }
+    onHotspotEditPassChanged: { if (_hsReady && !_hsLoadingKeyring) _hsSave() }
 
     function _hsSave() {
-        _hsFile.setText(JSON.stringify({ ssid: root.hotspotEditSsid, pass: root.hotspotEditPass }))
+        var valToSave = ""
+        if (root.hotspotEditPass !== "") {
+            if (ConfigIO.secretToolAvailable) {
+                valToSave = "keyring:hotspot/password"
+                ConfigIO.storePassword("hotspot", "password", root.hotspotEditPass)
+            } else {
+                try {
+                    valToSave = "enc:" + ConfigIO.encryptSha256Ctr(ConfigIO.encryptionKey, root.hotspotEditPass)
+                } catch(e) {
+                    valToSave = ""
+                }
+            }
+        } else {
+            if (ConfigIO.secretToolAvailable) {
+                ConfigIO.clearPassword("hotspot", "password")
+            }
+        }
+        _hsFile.setText(JSON.stringify({ ssid: root.hotspotEditSsid, pass: valToSave }))
     }
 
     function open()   { visible = true }
