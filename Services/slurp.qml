@@ -56,7 +56,7 @@ ShellRoot {
                 WlrLayershell.layer: WlrLayer.Overlay
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
                 WlrLayershell.namespace: "qs-slurp"
-                exclusionMode: ExclusionMode.Ignore // Ignorar zonas exclusivas (ej. paneles superiores/docks) para cubrir toda la pantalla
+                exclusionMode: ExclusionMode.Ignore // Ignorar zonas exclusivas para cubrir la pantalla completa
                 anchors { top: true; bottom: true; left: true; right: true }
                 color: "transparent"
 
@@ -98,11 +98,22 @@ ShellRoot {
                     onTriggered: screenshotBuffer.captureFrame()
                 }
 
-                // Capa de atenuación de pantalla (dimming overlay)
-                Rectangle {
-                    id: overlayBg
+                // Lógica de arrastre
+                property bool drawing: false
+                property real startX: 0
+                property real startY: 0
+                property real curX: 0
+                property real curY: 0
+
+                readonly property real rectX: Math.min(startX, curX)
+                readonly property real rectY: Math.min(startY, curY)
+                readonly property real rectW: Math.abs(curX - startX)
+                readonly property real rectH: Math.abs(curY - startY)
+
+                // Capa de atenuación de pantalla con recorte (Hole Cutout) para que el interior brille
+                Item {
+                    id: overlayContainer
                     anchors.fill: parent
-                    color: Quickshell.env("SLURP_BG_COLOR") || Theme.surface
                     opacity: 0.0
 
                     // ⚠️ REGLA DE RENDIMIENTO QML: Animar opacity con NumberAnimation estándar
@@ -113,23 +124,43 @@ ShellRoot {
                         duration: 150
                         running: false
                     }
+
+                    // Fondo atenuado: 4 rectángulos que dejan libre el interior del recorte
+                    readonly property color dimColor: Quickshell.env("SLURP_BG_COLOR") || Theme.surface
+
+                    // Rectangle superior
+                    Rectangle {
+                        color: overlayContainer.dimColor
+                        x: 0; y: 0
+                        width: parent.width
+                        height: win.drawing ? win.rectY : parent.height
+                    }
+
+                    // Rectangle inferior
+                    Rectangle {
+                        color: overlayContainer.dimColor
+                        x: 0; y: win.drawing ? (win.rectY + win.rectH) : 0
+                        width: parent.width
+                        height: win.drawing ? (parent.height - (win.rectY + win.rectH)) : 0
+                    }
+
+                    // Rectangle izquierdo
+                    Rectangle {
+                        color: overlayContainer.dimColor
+                        x: 0; y: win.rectY
+                        width: win.drawing ? win.rectX : 0
+                        height: win.drawing ? win.rectH : 0
+                    }
+
+                    // Rectangle derecho
+                    Rectangle {
+                        color: overlayContainer.dimColor
+                        x: win.drawing ? (win.rectX + win.rectW) : 0
+                        y: win.rectY
+                        width: win.drawing ? (parent.width - (win.rectX + win.rectW)) : 0
+                        height: win.drawing ? win.rectH : 0
+                    }
                 }
-
-                // Lógica de arrastre
-                property bool drawing: false
-                property real startX: 0
-                property real startY: 0
-                property real curX: 0
-                property real curY: 0
-
-                // Variables de geometría recortadas (clamped) a la resolución del monitor
-                readonly property real clampedX: Math.max(0, Math.min(mouseArea.mouseX, win.width))
-                readonly property real clampedY: Math.max(0, Math.min(mouseArea.mouseY, win.height))
-
-                readonly property real rectX: Math.min(startX, curX)
-                readonly property real rectY: Math.min(startY, curY)
-                readonly property real rectW: Math.abs(curX - startX)
-                readonly property real rectH: Math.abs(curY - startY)
 
                 MouseArea {
                     id: mouseArea
@@ -155,8 +186,8 @@ ShellRoot {
                         if (win.drawing) {
                             win.drawing = false;
                             root.handleSelectionFinished(
-                                modelData.x + win.rectX, // Corregido: Usar modelData.x directamente
-                                modelData.y + win.rectY, // Corregido: Usar modelData.y directamente
+                                modelData.x + win.rectX,
+                                modelData.y + win.rectY,
                                 win.rectW,
                                 win.rectH
                             );
@@ -173,10 +204,10 @@ ShellRoot {
                     height: win.rectH
                     visible: win.drawing
 
-                    // Parámetros estéticos
+                    // Parámetros estéticos unificados
                     readonly property real pillLen: 12
                     readonly property real pillSpacing: 8
-                    readonly property real pillThickness: 3
+                    readonly property real pillThickness: 4 // Grosor unificado a 4px para coincidir con las esquinas
                     readonly property color borderColor: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
 
                     // Borde Superior
@@ -268,23 +299,22 @@ ShellRoot {
                         }
                     }
 
-                    // ── Corchetes de Esquina (Radius de 12) ─────────────────────────
+                    // ── Corchetes de Esquina (Clipped Rounded Rectangles para radio de 12 exacto) ──
                     readonly property real bracketSize: 24
-                    readonly property real bracketThick: 6
+                    readonly property real bracketThick: 4 // Grosor unificado a 4px
 
                     // Top Left
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.top: parent.top; anchors.left: parent.left
-                        anchors.topMargin: -selectionRect.bracketThick / 3
-                        anchors.leftMargin: -selectionRect.bracketThick / 3
+                        clip: true
                         Rectangle {
-                            width: parent.width; height: selectionRect.bracketThick
-                            radius: 12; color: selectionRect.borderColor
-                        }
-                        Rectangle {
-                            width: selectionRect.bracketThick; height: parent.height
-                            radius: 12; color: selectionRect.borderColor
+                            width: 48; height: 48
+                            radius: 12
+                            color: "transparent"
+                            border.color: selectionRect.borderColor
+                            border.width: selectionRect.bracketThick
+                            anchors.top: parent.top; anchors.left: parent.left
                         }
                     }
 
@@ -292,15 +322,14 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.top: parent.top; anchors.right: parent.right
-                        anchors.topMargin: -selectionRect.bracketThick / 3
-                        anchors.rightMargin: -selectionRect.bracketThick / 3
+                        clip: true
                         Rectangle {
-                            width: parent.width; height: selectionRect.bracketThick; anchors.right: parent.right
-                            radius: 12; color: selectionRect.borderColor
-                        }
-                        Rectangle {
-                            width: selectionRect.bracketThick; height: parent.height; anchors.right: parent.right
-                            radius: 12; color: selectionRect.borderColor
+                            width: 48; height: 48
+                            radius: 12
+                            color: "transparent"
+                            border.color: selectionRect.borderColor
+                            border.width: selectionRect.bracketThick
+                            anchors.top: parent.top; anchors.right: parent.right
                         }
                     }
 
@@ -308,15 +337,14 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.bottom: parent.bottom; anchors.left: parent.left
-                        anchors.bottomMargin: -selectionRect.bracketThick / 3
-                        anchors.leftMargin: -selectionRect.bracketThick / 3
+                        clip: true
                         Rectangle {
-                            width: parent.width; height: selectionRect.bracketThick; anchors.bottom: parent.bottom
-                            radius: 12; color: selectionRect.borderColor
-                        }
-                        Rectangle {
-                            width: selectionRect.bracketThick; height: parent.height
-                            radius: 12; color: selectionRect.borderColor
+                            width: 48; height: 48
+                            radius: 12
+                            color: "transparent"
+                            border.color: selectionRect.borderColor
+                            border.width: selectionRect.bracketThick
+                            anchors.bottom: parent.bottom; anchors.left: parent.left
                         }
                     }
 
@@ -324,30 +352,28 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.bottom: parent.bottom; anchors.right: parent.right
-                        anchors.bottomMargin: -selectionRect.bracketThick / 3
-                        anchors.rightMargin: -selectionRect.bracketThick / 3
+                        clip: true
                         Rectangle {
-                            width: parent.width; height: selectionRect.bracketThick; anchors.bottom: parent.bottom; anchors.right: parent.right
-                            radius: 12; color: selectionRect.borderColor
-                        }
-                        Rectangle {
-                            width: selectionRect.bracketThick; height: parent.height; anchors.right: parent.right
-                            radius: 12; color: selectionRect.borderColor
+                            width: 48; height: 48
+                            radius: 12
+                            color: "transparent"
+                            border.color: selectionRect.borderColor
+                            border.width: selectionRect.bracketThick
+                            anchors.bottom: parent.bottom; anchors.right: parent.right
                         }
                     }
                 }
 
-                // ── Burbuja de Resolución con Control de Colisiones ─────────────
+                // ── Burbuja de Resolución con Fondo de Theme.background ─────────
                 Rectangle {
                     id: resolutionBubble
                     visible: win.drawing
                     
-                    // Tamaño ajustado al texto + padding
                     width: resText.width + 20
                     height: resText.height + 10
-                    radius: 8 // Radius menor
+                    radius: 8
 
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
+                    color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.9)
                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                     border.width: 1
 
@@ -358,11 +384,9 @@ ShellRoot {
                     x: Math.max(10, Math.min(preferredX, win.width - width - 10))
                     y: {
                         if (preferredY + height + 10 > win.height) {
-                            // Colisión en la parte inferior: intentar colocarlo arriba de la selección
                             if (win.rectY - height - 10 >= 10) {
                                 return win.rectY - height - 10;
                             }
-                            // Si tampoco entra arriba, meterlo adentro del recuadro
                             return win.rectY + win.rectH - height - 10;
                         }
                         return preferredY;
@@ -379,17 +403,17 @@ ShellRoot {
                     }
                 }
 
-                // ── Lupa (Magnifier) de Precisión ─────────────────────────────────
+                // ── Lupa (Magnifier) Circular sin Bordes ───────────────────────────
                 Rectangle {
                     id: magnifier
                     width: 120
                     height: 120
-                    radius: 12 // Esquinas con radio de 12
+                    radius: width / 2
                     visible: win.drawing && (Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false")
 
                     color: "transparent"
-                    border.color: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
-                    border.width: 2
+                    border.width: 0 // Sin bordes
+                    layer.enabled: true // Recorte circular perfecto de la textura interna
 
                     // Posicionar la lupa compensando los límites de pantalla
                     readonly property real posX: mouseArea.mouseX + 25
@@ -402,21 +426,19 @@ ShellRoot {
                     ShaderEffectSource {
                         id: zoomSource
                         anchors.fill: parent
-                        anchors.margins: 2
                         sourceItem: screenshotBuffer
-                        // Mapea una porción de 30x30px alrededor del cursor para dar 4x de zoom
                         sourceRect: Qt.rect(mouseArea.mouseX - 15, mouseArea.mouseY - 15, 30, 30)
                     }
 
                     // Retícula de mira central (Crosshair)
                     Rectangle {
-                        width: parent.width - 4; height: 1
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+                        width: parent.width; height: 1
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
                         anchors.centerIn: parent
                     }
                     Rectangle {
-                        width: 1; height: parent.height - 4
-                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.4)
+                        width: 1; height: parent.height
+                        color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.6)
                         anchors.centerIn: parent
                     }
                 }
