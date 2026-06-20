@@ -1,20 +1,20 @@
 {
-  "capslock_on":  "Bloq Mayús: ACTIVO",
+  "capslock_on": "Bloq Mayús: ACTIVO",
   "capslock_off": "Bloq Mayús: INACTIVO",
   "urgency_critical": "crítica",
-  "urgency_low":      "baja",
+  "urgency_low": "baja",
   "kblayout": {
-    "spanish":      "Español",
-    "english_us":   "Inglés (US)",
-    "english_uk":   "Inglés (UK)",
-    "french":       "Francés",
-    "german":       "Alemán",
-    "italian":      "Italiano",
-    "portuguese":   "Portugués",
-    "russian":      "Ruso",
-    "japanese":     "Japonés",
-    "chinese":      "Chino",
-    "korean":       "Coreano",
-    "arabic":       "Árabe"
+    "spanish": "Español",
+    "english_us": "Inglés (US)",
+    "english_uk": "Inglés (UK)",
+    "french": "Francés",
+    "german": "Alemán",
+    "italian": "Italiano",
+    "portuguese": "Portugués",
+    "russian": "Ruso",
+    "japanese": "Japonés",
+    "chinese": "Chino",
+    "korean": "Coreano",
+    "arabic": "Árabe"
   }
 }

@@ -462,17 +462,10 @@ done
                 width: parent.width
                 height: Math.min(pillH + resultsH, maxCardH)
                 radius: card.activeLen > 0 ? 20 : pillH / 2
-                color: {
-                    var op = AppService.bgOpacity
-                    switch (AppService.bgColorMode) {
-                        case "black": return Qt.rgba(0, 0, 0, op)
-                        case "white": return Qt.rgba(1, 1, 1, op)
-                        default: return Qt.hsva(Theme.surface.hsvHue,
-                                                Math.min(1, Theme.surface.hsvSaturation),
-                                                Math.min(1, Theme.surface.hsvValue + 0.07),
-                                                op)
-                    }
-                }
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.07),
+                               AppService.bgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
                 layer.enabled: true
@@ -1025,17 +1018,10 @@ done
             Behavior on y { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             opacity: clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
             Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-            color: {
-                var op = Math.min(1.0, AppService.bgOpacity + 0.15)
-                switch (AppService.bgColorMode) {
-                    case "black": return Qt.rgba(0, 0, 0, op)
-                    case "white": return Qt.rgba(1, 1, 1, op)
-                    default: return Qt.hsva(Theme.surface.hsvHue,
-                                            Math.min(1, Theme.surface.hsvSaturation),
-                                            Math.min(1, Theme.surface.hsvValue + 0.07),
-                                            op)
-                }
-            }
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.07),
+                           Math.min(1.0, AppService.bgOpacity + 0.15))
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
             layer.enabled: true

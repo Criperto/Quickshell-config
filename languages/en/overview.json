@@ -18,10 +18,5 @@
   "config_header": "Workspaces overview — Persistent configuration",
   "search_placeholder": "Search window...",
   "header_appearance": "Appearance",
-  "bg_color_mode": "Background color",
-  "bg_color_mode_comment": "Use theme surface color, pure black or pure white. Black/White are useful for tint-less blur effect.",
-  "bg_mode_surface": "Theme surface",
-  "bg_mode_black": "Black",
-  "bg_mode_white": "White",
   "bg_opacity": "Background opacity"
 }

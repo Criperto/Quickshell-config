@@ -35,12 +35,7 @@ Singleton {
           label: I18n.t("bar.position.title"),
           comment: I18n.t("bar.position.comment") },
         { header: I18n.t("bar.header_appearance"),
-          key: "bgColorMode", type: "enum",
-          values: ["surface","black","white","gray"], default: "surface",
-          labels: [I18n.t("bar.bg_mode_surface"), I18n.t("bar.bg_mode_black"), I18n.t("bar.bg_mode_white"), I18n.t("bar.bg_mode_gray")],
-          label: I18n.t("bar.bg_color_mode"),
-          comment: I18n.t("bar.bg_color_mode_comment") },
-        { key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
+          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
           label: I18n.t("bar.bg_opacity") },
         { key: "appletOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
           label: I18n.t("bar.applet_opacity") },
@@ -62,25 +57,16 @@ Singleton {
     property bool hideWorkspaceLabels: false
     property bool autoHide: false
     property string barPosition: "top"
-    property string bgColorMode: "surface"
     property real bgOpacity: 0.75
     property real appletOpacity: 0.75
     property int barHeight: 30
     property int notchSpace: 0
     property bool privacyDot: true
 
-    readonly property color appletBgColor: {
-        var op = appletOpacity
-        switch (bgColorMode) {
-            case "black": return Qt.rgba(0, 0, 0, op)
-            case "white": return Qt.rgba(1, 1, 1, op)
-            case "gray":  return Qt.rgba(0.5, 0.5, 0.5, op)
-            default: return Qt.hsva(Theme.surface.hsvHue,
-                                    Math.min(1, Theme.surface.hsvSaturation),
-                                    Math.min(1, Theme.surface.hsvValue + 0.1),
-                                    op)
-        }
-    }
+    readonly property color appletBgColor: Qt.hsva(Theme.surface.hsvHue,
+                                                   Math.min(1, Theme.surface.hsvSaturation),
+                                                   Math.min(1, Theme.surface.hsvValue + 0.1),
+                                                   appletOpacity)
 
     ConfigBinder { target: root; configName: "bar" }
 }

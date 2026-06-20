@@ -6,10 +6,10 @@
   "no_dir_warning": "⚠  壁紙フォルダが設定されていません。\nConfig → Wallpaper で wallpaperDir を設定するか、wallpaper.conf を直接編集してください",
   "sort": {
     "button": "並び替え",
-    "name_asc":  "名前  A → Z",
+    "name_asc": "名前  A → Z",
     "name_desc": "名前  Z → A",
     "date_desc": "新しい順",
-    "date_asc":  "古い順",
-    "random":    "ランダム"
+    "date_asc": "古い順",
+    "random": "ランダム"
   }
 }

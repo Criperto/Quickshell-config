@@ -6,14 +6,14 @@
     "no_results": "No results for \"%1\""
   },
   "categories": {
-    "recent":     "Recent",
-    "smileys":    "Smileys & people",
-    "animals":    "Animals & nature",
-    "food":       "Food & drink",
+    "recent": "Recent",
+    "smileys": "Smileys & people",
+    "animals": "Animals & nature",
+    "food": "Food & drink",
     "activities": "Activities",
-    "travel":     "Travel & places",
-    "objects":    "Objects",
-    "symbols":    "Symbols",
-    "flags":      "Flags"
+    "travel": "Travel & places",
+    "objects": "Objects",
+    "symbols": "Symbols",
+    "flags": "Flags"
   }
 }

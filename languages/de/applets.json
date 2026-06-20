@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "Aufnahme starten",
-    "stop":  "Stopp",
+    "stop": "Stopp",
     "paused": "PAUSIERT",
     "recording_label": "REC",
     "ready_to_record": "Bereit zur Aufnahme",
@@ -18,7 +18,7 @@
     "saved_body": "Bildschirmaufnahme erfolgreich gespeichert"
   },
   "bluetooth": {
-    "no_adapter":   "Kein Bluetooth-Adapter gefunden.",
+    "no_adapter": "Kein Bluetooth-Adapter gefunden.",
     "turn_on_hint": "Bluetooth einschalten, um\ngespeicherte Geräte zu sehen.",
     "title": "Bluetooth",
     "state_unavailable": "· nicht verfügbar",
@@ -33,9 +33,9 @@
     "error_disconnect": "Verbindung zum Gerät konnte nicht getrennt werden."
   },
   "tray": {
-    "title":   "Infobereich",
+    "title": "Infobereich",
     "submenu": "Untermenü",
-    "menu":    "Menü"
+    "menu": "Menü"
   },
   "notifications": {
     "title": "Benachrichtigungen",

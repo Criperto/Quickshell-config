@@ -254,17 +254,10 @@ Scope {
                 id: rowBg
                 anchors.fill: parent
                 radius: 12
-                color: {
-                    var op = DockConfig.bgOpacity
-                    switch (DockConfig.bgColorMode) {
-                        case "black": return Qt.rgba(0, 0, 0, op)
-                        case "white": return Qt.rgba(1, 1, 1, op)
-                        default: return Qt.hsva(Theme.surface.hsvHue,
-                                                Math.min(1, Theme.surface.hsvSaturation),
-                                                Math.min(1, Theme.surface.hsvValue + 0.1),
-                                                op)
-                    }
-                }
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.1),
+                               DockConfig.bgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                 border.width: 1
             }
