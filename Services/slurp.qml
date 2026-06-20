@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Widgets
 import quickshell 1.0
 
 ShellRoot {
@@ -98,6 +99,23 @@ ShellRoot {
                     onTriggered: screenshotBuffer.captureFrame()
                 }
 
+                // Capa de atenuación de pantalla (dimming overlay)
+                Rectangle {
+                    id: overlayBg
+                    anchors.fill: parent
+                    color: Quickshell.env("SLURP_BG_COLOR") || Theme.surface
+                    opacity: 0.0
+
+                    // ⚠️ REGLA DE RENDIMIENTO QML: Animar opacity con NumberAnimation estándar
+                    NumberAnimation on opacity {
+                        id: fadeInAnim
+                        from: 0.0
+                        to: parseFloat(Quickshell.env("SLURP_BG_OPACITY") || "0.6")
+                        duration: 150
+                        running: false
+                    }
+                }
+
                 // Lógica de arrastre
                 property bool drawing: false
                 property real startX: 0
@@ -110,55 +128,26 @@ ShellRoot {
                 readonly property real rectW: Math.abs(curX - startX)
                 readonly property real rectH: Math.abs(curY - startY)
 
-                // Capa de atenuación de pantalla con recorte (Hole Cutout) para que el interior brille
-                Item {
-                    id: overlayContainer
-                    anchors.fill: parent
-                    opacity: 0.0
+                // ── Recorte de Selección (Cutout) con esquinas redondeadas de 12px ──
+                ClippingRectangle {
+                    id: selectionCutout
+                    x: win.rectX
+                    y: win.rectY
+                    width: win.rectW
+                    height: win.rectH
+                    visible: win.drawing
+                    radius: 12
+                    clip: true
+                    color: "transparent"
+                    border.width: 0
 
-                    // ⚠️ REGLA DE RENDIMIENTO QML: Animar opacity con NumberAnimation estándar
-                    NumberAnimation on opacity {
-                        id: fadeInAnim
-                        from: 0.0
-                        to: parseFloat(Quickshell.env("SLURP_BG_OPACITY") || "0.6")
-                        duration: 150
-                        running: false
-                    }
-
-                    // Fondo atenuado: 4 rectángulos que dejan libre el interior del recorte
-                    readonly property color dimColor: Quickshell.env("SLURP_BG_COLOR") || Theme.surface
-
-                    // Rectangle superior
-                    Rectangle {
-                        color: overlayContainer.dimColor
-                        x: 0; y: 0
-                        width: parent.width
-                        height: win.drawing ? win.rectY : parent.height
-                    }
-
-                    // Rectangle inferior
-                    Rectangle {
-                        color: overlayContainer.dimColor
-                        x: 0; y: win.drawing ? (win.rectY + win.rectH) : 0
-                        width: parent.width
-                        height: win.drawing ? (parent.height - (win.rectY + win.rectH)) : 0
-                    }
-
-                    // Rectangle izquierdo
-                    Rectangle {
-                        color: overlayContainer.dimColor
-                        x: 0; y: win.rectY
-                        width: win.drawing ? win.rectX : 0
-                        height: win.drawing ? win.rectH : 0
-                    }
-
-                    // Rectangle derecho
-                    Rectangle {
-                        color: overlayContainer.dimColor
-                        x: win.drawing ? (win.rectX + win.rectW) : 0
-                        y: win.rectY
-                        width: win.drawing ? (parent.width - (win.rectX + win.rectW)) : 0
-                        height: win.drawing ? win.rectH : 0
+                    // Este ShaderEffectSource dibuja la textura brillante alineada perfectamente con el fondo
+                    ShaderEffectSource {
+                        sourceItem: screenshotBuffer
+                        x: -selectionCutout.x
+                        y: -selectionCutout.y
+                        width: win.width
+                        height: win.height
                     }
                 }
 
@@ -195,7 +184,7 @@ ShellRoot {
                     }
                 }
 
-                // ── UI del Rectángulo de Selección ────────────────────────────────
+                // ── UI del Rectángulo de Selección (Bordes y Esquinas sin recortar) ──
                 Item {
                     id: selectionRect
                     x: win.rectX
@@ -210,90 +199,110 @@ ShellRoot {
                     readonly property real pillThickness: 4 // Grosor unificado a 4px para coincidir con las esquinas
                     readonly property color borderColor: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
 
-                    // Borde Superior
+                    // Borde Superior (con márgenes de 24px para no pisar las esquinas)
                     Item {
-                        width: parent.width
-                        height: parent.pillThickness
+                        height: selectionRect.pillThickness
                         anchors.top: parent.top
-                        clip: true
-                        Repeater {
-                            model: Math.floor(parent.width / (selectionRect.pillLen + selectionRect.pillSpacing))
-                            Rectangle {
-                                width: selectionRect.pillLen
-                                height: parent.height
-                                radius: height / 2
-                                color: selectionRect.borderColor
-                                x: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                
-                                // Animación de aparición
-                                scale: 0
-                                Component.onCompleted: scale = 1
-                                Behavior on scale { NumberAnimation { duration: 150 } }
-                            }
-                        }
-                    }
-
-                    // Borde Inferior
-                    Item {
-                        width: parent.width
-                        height: parent.pillThickness
-                        anchors.bottom: parent.bottom
-                        clip: true
-                        Repeater {
-                            model: Math.floor(parent.width / (selectionRect.pillLen + selectionRect.pillSpacing))
-                            Rectangle {
-                                width: selectionRect.pillLen
-                                height: parent.height
-                                radius: height / 2
-                                color: selectionRect.borderColor
-                                x: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-
-                                scale: 0
-                                Component.onCompleted: scale = 1
-                                Behavior on scale { NumberAnimation { duration: 150 } }
-                            }
-                        }
-                    }
-
-                    // Borde Izquierdo
-                    Item {
-                        width: parent.pillThickness
-                        height: parent.height
                         anchors.left: parent.left
+                        anchors.leftMargin: 24
+                        anchors.right: parent.right
+                        anchors.rightMargin: 24
                         clip: true
                         Repeater {
-                            model: Math.floor(parent.height / (selectionRect.pillLen + selectionRect.pillSpacing))
+                            model: 200 // Modelo fijo para evitar la recreación de items y el molesto parpadeo
                             Rectangle {
-                                width: parent.width
-                                height: selectionRect.pillLen
-                                radius: width / 2
-                                color: selectionRect.borderColor
-                                y: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
 
-                                scale: 0
-                                Component.onCompleted: scale = 1
+                                width: selectionRect.pillLen
+                                height: parent.height
+                                radius: height / 2
+                                color: selectionRect.borderColor
+                                x: pillPos
+                                
+                                // Animación suave individual al activarse/desactivarse
+                                scale: active ? 1 : 0
                                 Behavior on scale { NumberAnimation { duration: 150 } }
                             }
                         }
                     }
 
-                    // Borde Derecho
+                    // Borde Inferior (con márgenes de 24px)
                     Item {
-                        width: parent.pillThickness
-                        height: parent.height
+                        height: selectionRect.pillThickness
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.leftMargin: 24
                         anchors.right: parent.right
+                        anchors.rightMargin: 24
                         clip: true
                         Repeater {
-                            model: Math.floor(parent.height / (selectionRect.pillLen + selectionRect.pillSpacing))
+                            model: 200
                             Rectangle {
+                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
+
+                                width: selectionRect.pillLen
+                                height: parent.height
+                                radius: height / 2
+                                color: selectionRect.borderColor
+                                x: pillPos
+
+                                scale: active ? 1 : 0
+                                Behavior on scale { NumberAnimation { duration: 150 } }
+                            }
+                        }
+                    }
+
+                    // Borde Izquierdo (con márgenes de 24px)
+                    Item {
+                        width: selectionRect.pillThickness
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.topMargin: 24
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 24
+                        clip: true
+                        Repeater {
+                            model: 150
+                            Rectangle {
+                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
+
                                 width: parent.width
                                 height: selectionRect.pillLen
                                 radius: width / 2
                                 color: selectionRect.borderColor
-                                y: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                y: pillPos
 
-                                scale: 0
-                                Component.onCompleted: scale = 1
+                                scale: active ? 1 : 0
+                                Behavior on scale { NumberAnimation { duration: 150 } }
+                            }
+                        }
+                    }
+
+                    // Borde Derecho (con márgenes de 24px)
+                    Item {
+                        width: selectionRect.pillThickness
+                        anchors.right: parent.right
+                        anchors.top: parent.top
+                        anchors.topMargin: 24
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 24
+                        clip: true
+                        Repeater {
+                            model: 150
+                            Rectangle {
+                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
+
+                                width: parent.width
+                                height: selectionRect.pillLen
+                                radius: width / 2
+                                color: selectionRect.borderColor
+                                y: pillPos
+
+                                scale: active ? 1 : 0
                                 Behavior on scale { NumberAnimation { duration: 150 } }
                             }
                         }
@@ -364,7 +373,7 @@ ShellRoot {
                     }
                 }
 
-                // ── Burbuja de Resolución con Fondo de Theme.background ─────────
+                // ── Burbuja de Resolución con Fondo de Theme.color0 ─────────────
                 Rectangle {
                     id: resolutionBubble
                     visible: win.drawing
@@ -373,7 +382,7 @@ ShellRoot {
                     height: resText.height + 10
                     radius: 8
 
-                    color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.9)
+                    color: Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.9) // Corregido: Usar Theme.color0
                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                     border.width: 1
 
@@ -403,17 +412,17 @@ ShellRoot {
                     }
                 }
 
-                // ── Lupa (Magnifier) Circular sin Bordes ───────────────────────────
-                Rectangle {
+                // ── Lupa (Magnifier) Circular sin Bordes usando ClippingRectangle ──
+                ClippingRectangle {
                     id: magnifier
                     width: 120
                     height: 120
-                    radius: width / 2
+                    radius: width / 2 // Circular
+                    clip: true // Recorte circular perfecto
                     visible: win.drawing && (Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false")
 
                     color: "transparent"
                     border.width: 0 // Sin bordes
-                    layer.enabled: true // Recorte circular perfecto de la textura interna
 
                     // Posicionar la lupa compensando los límites de pantalla
                     readonly property real posX: mouseArea.mouseX + 25
