@@ -128,6 +128,9 @@ ShellRoot {
                 readonly property real rectW: Math.abs(curX - startX)
                 readonly property real rectH: Math.abs(curY - startY)
 
+                readonly property bool isSmall: rectW <= 47 || rectH <= 47
+                readonly property real currentRadius: isSmall ? 6 : 12
+
                 // ── Recorte de Selección (Cutout) con esquinas redondeadas de 12px ──
                 ClippingRectangle {
                     id: selectionCutout
@@ -136,7 +139,7 @@ ShellRoot {
                     width: win.rectW
                     height: win.rectH
                     visible: win.drawing
-                    radius: 12
+                    radius: win.currentRadius
                     clip: true
                     color: "transparent"
                     border.width: 0
@@ -155,6 +158,7 @@ ShellRoot {
                     id: mouseArea
                     anchors.fill: parent
                     hoverEnabled: true
+                    cursorShape: Qt.CrossCursor
 
                     onPressed: (mouse) => {
                         win.drawing = true;
@@ -199,7 +203,24 @@ ShellRoot {
                     readonly property real pillThickness: 4 // Grosor unificado a 4px para coincidir con las esquinas
                     readonly property color borderColor: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
 
-                    // Borde Superior (con márgenes de 24px para no pisar las esquinas)
+                    // Cuadrado unificado cuando el tamaño es <= 47
+                    Rectangle {
+                        id: unifiedSquare
+                        anchors.fill: parent
+                        color: "transparent"
+                        border.color: selectionRect.borderColor
+                        border.width: selectionRect.pillThickness
+                        radius: win.currentRadius
+                        visible: win.isSmall
+                    }
+
+                    // Contenedor para la UI detallada (esquinas y líneas discontinuas)
+                    Item {
+                        id: detailedUI
+                        anchors.fill: parent
+                        visible: !win.isSmall
+
+                        // Borde Superior (con márgenes de 24px para no pisar las esquinas)
                     Item {
                         height: selectionRect.pillThickness
                         anchors.top: parent.top
@@ -370,6 +391,7 @@ ShellRoot {
                             border.width: selectionRect.bracketThick
                             anchors.bottom: parent.bottom; anchors.right: parent.right
                         }
+                    }
                     }
                 }
 
