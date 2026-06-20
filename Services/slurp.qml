@@ -428,6 +428,9 @@ ShellRoot {
                         return preferredY;
                     }
 
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
                     Text {
                         id: resText
                         anchors.centerIn: parent
@@ -457,6 +460,9 @@ ShellRoot {
 
                     x: (posX + width + 10 > win.width) ? mouseArea.mouseX - width - 25 : Math.max(10, posX)
                     y: (posY < 10) ? mouseArea.mouseY + 25 : posY
+
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                     // Captura ampliada de la textura de la pantalla
                     ShaderEffectSource {
