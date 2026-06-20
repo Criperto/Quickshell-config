@@ -109,9 +109,7 @@ ShellRoot {
                     anchors.fill: parent
 
                     onHasContentChanged: {
-                        if (hasContent) {
-                            fadeInAnim.start();
-                        }
+                        win.checkAndStartFadeIn();
                     }
                 }
 
@@ -183,6 +181,12 @@ ShellRoot {
                     grabTimer.start();
                 }
 
+                function checkAndStartFadeIn() {
+                    if (screenshotBuffer.hasContent && brightScreenshot.hasContent) {
+                        fadeInAnim.start();
+                    }
+                }
+
                 Timer {
                     id: grabTimer
                     interval: 50
@@ -226,6 +230,10 @@ ShellRoot {
                         y: -selectionCutout.y
                         width: win.width
                         height: win.height
+
+                        onHasContentChanged: {
+                            win.checkAndStartFadeIn();
+                        }
                     }
                 }
 
