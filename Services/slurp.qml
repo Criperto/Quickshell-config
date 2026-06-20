@@ -202,6 +202,8 @@ ShellRoot {
                     readonly property real pillSpacing: 8
                     readonly property real pillThickness: 4 // Grosor unificado a 4px para coincidir con las esquinas
                     readonly property color borderColor: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
+                    readonly property real bracketSize: 24
+                    readonly property real bracketThick: 4
 
                     // Cuadrado unificado cuando el tamaño es <= 47
                     Rectangle {
@@ -330,8 +332,6 @@ ShellRoot {
                     }
 
                     // ── Corchetes de Esquina (Clipped Rounded Rectangles para radio de 12 exacto) ──
-                    readonly property real bracketSize: 24
-                    readonly property real bracketThick: 4 // Grosor unificado a 4px
 
                     // Top Left
                     Item {
