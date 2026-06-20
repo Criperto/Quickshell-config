@@ -1,3 +1,20 @@
 #!/bin/bash
 # qs-slurp — Wrapper para ejecutar el selector QML de Quickshell y retornar coordenadas
+
+TEMP_SCREENSHOT="${XDG_RUNTIME_DIR:-/run/user/1000}/qs_screengrab.png"
+
+# Si el archivo temporal no existe (porque no lo creó el script llamador), lo creamos nosotros
+MUST_CLEANUP=0
+if [ ! -f "$TEMP_SCREENSHOT" ]; then
+    grim "$TEMP_SCREENSHOT"
+    MUST_CLEANUP=1
+fi
+
+cleanup() {
+    if [ "$MUST_CLEANUP" -eq 1 ]; then
+        rm -f "$TEMP_SCREENSHOT"
+    fi
+}
+trap cleanup EXIT INT TERM
+
 NO_COLOR=1 qs -p ~/.config/quickshell/Services/slurp.qml 2>/dev/null | grep -oP '(?<=DEBUG qml: SELECTION:).*'

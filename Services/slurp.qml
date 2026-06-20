@@ -76,27 +76,17 @@ ShellRoot {
                 }
 
                 // Captura estática del escritorio al inicializar
-                ScreencopyView {
+                Image {
                     id: screenshotBuffer
-                    captureSource: modelData
-                    live: false
-                    paintCursor: false
+                    source: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs_screengrab.png"
+                    cache: false
+                    fillMode: Image.Stretch
                     anchors.fill: parent
 
-                    onHasContentChanged: {
-                        win.checkAndStartFadeIn();
-                    }
-                }
-
-                // Temporizador para diferir la captura de frame y evitar advertencias del compositor
-                Timer {
-                    id: delayCaptureTimer
-                    interval: 100
-                    running: true
-                    repeat: false
-                    onTriggered: {
-                        screenshotBuffer.captureFrame();
-                        brightScreenshot.captureFrame();
+                    onStatusChanged: {
+                        if (status === Image.Ready) {
+                            win.checkAndStartFadeIn();
+                        }
                     }
                 }
 
@@ -133,7 +123,7 @@ ShellRoot {
                 readonly property real currentRadius: isSmall ? 6 : 12
 
                 function checkAndStartFadeIn() {
-                    if (screenshotBuffer.hasContent && brightScreenshot.hasContent) {
+                    if (screenshotBuffer.status === Image.Ready && brightScreenshot.status === Image.Ready) {
                         fadeInAnim.start();
                     }
                 }
@@ -151,18 +141,20 @@ ShellRoot {
                     color: "transparent"
                     border.width: 0
 
-                    ScreencopyView {
+                    Image {
                         id: brightScreenshot
-                        captureSource: modelData
-                        live: false
-                        paintCursor: false
+                        source: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs_screengrab.png"
+                        cache: false
+                        fillMode: Image.Stretch
                         x: -selectionCutout.x
                         y: -selectionCutout.y
                         width: win.width
                         height: win.height
 
-                        onHasContentChanged: {
-                            win.checkAndStartFadeIn();
+                        onStatusChanged: {
+                            if (status === Image.Ready) {
+                                win.checkAndStartFadeIn();
+                            }
                         }
                     }
                 }
