@@ -193,6 +193,10 @@
     "label_panel_right": "Panneau droit",
     "disable_notifications": "Désactiver les notifications",
     "disable_notifications_comment": "Ne pas afficher de notification lorsqu'une image a fini de télécharger",
+    "sfw_dir": "Dossier de téléchargements SFW",
+    "sfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/anime/SFW)",
+    "nsfw_dir": "Dossier de téléchargements NSFW",
+    "nsfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/anime/NSFW)",
     "config_header": "Anime — Configuration persistante"
   },
   "dock": {

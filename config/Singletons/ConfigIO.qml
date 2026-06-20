@@ -442,6 +442,8 @@ QtObject {
         case "list":
             return toList(raw, entry.separator || ";", def);
         case "string":
+        case "file":
+        case "directory":
             return toString_(raw, def);
         case "range":
             return toRange(raw, def);

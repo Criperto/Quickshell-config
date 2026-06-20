@@ -1390,7 +1390,7 @@ ShellRoot {
                     //   Fondo normal: surface + 0.06 value (mismo que inputs/cards).
                     //   Ícono: 18×18, siempre con layer.effect MultiEffect colorization 1.0.
                     //   Color según contexto semántico (accent, success, warning, muted, text).
-                    //   Spinner (loading.svg): RotationAnimator 0→360 en 900ms infinite.
+                    //   Spinner (loading.svg): NumberAnimation 0→360 en 900ms infinite.
                     //     onStopped: rotation = 0 para que no quede en posición aleatoria.
                     Flow {
                         Layout.fillWidth: true; spacing: 6
@@ -1433,8 +1433,8 @@ ShellRoot {
                                                             Theme.color5, Theme.muted, Theme.warning, Theme.text,
                                                             Theme.color4, Theme.muted, Theme.success, Theme.accent][index]
                                     }
-                                    RotationAnimator {
-                                        target: icoImg; from: 0; to: 360; duration: 900
+                                    NumberAnimation {
+                                        target: icoImg; property: "rotation"; from: 0; to: 360; duration: 900
                                         loops: Animation.Infinite; running: modelData.spin
                                         onStopped: icoImg.rotation = 0
                                     }

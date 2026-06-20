@@ -525,8 +525,9 @@ Item {
                         source: Theme.iconsPath + "refresh.svg"
                         layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                        RotationAnimator {
+                        NumberAnimation {
                             target: scanIcon
+                            property: "rotation"
                             from: 0; to: 360
                             duration: 900
                             loops: Animation.Infinite

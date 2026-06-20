@@ -79,8 +79,8 @@ Singleton {
 
     // ── Rutas de descarga ─────────────────────────────────────────────────────
     property string picturesDir: ""
-    readonly property string sfwPath:  picturesDir + "/anime/SFW"
-    readonly property string nsfwPath: picturesDir + "/anime/NSFW"
+    readonly property string sfwPath:  resolveConfiguredPath(AnimeConfig.sfwDir, "/anime/SFW")
+    readonly property string nsfwPath: resolveConfiguredPath(AnimeConfig.nsfwDir, "/anime/NSFW")
 
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
     readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/anime/state.json"
@@ -531,4 +531,20 @@ Singleton {
 
     // ── Lanzar primera carga al iniciar ───────────────────────────────────────
     // Se realiza a través de stateFile (onLoaded/onLoadFailed) para garantizar que se respeten los valores persistidos.
+
+    function resolveConfiguredPath(path, fallbackSubdir) {
+        if (!path || path.trim() === "") {
+            return picturesDir !== "" ? (picturesDir + fallbackSubdir) : "";
+        }
+        var p = path.trim();
+        var home = Quickshell.env("HOME") || "";
+        if (p === "~") return home;
+        if (p.startsWith("~/")) {
+            p = home + p.substring(1);
+        }
+        p = p.replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home);
+        var pictures = picturesDir !== "" ? picturesDir : (home + "/Pictures");
+        p = p.replace(/\$XDG_PICTURES_DIR/g, pictures).replace(/\$\{XDG_PICTURES_DIR\}/g, pictures);
+        return p;
+    }
 }

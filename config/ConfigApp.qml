@@ -292,7 +292,20 @@ Scope {
                                         z: 0
                                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                                         visible: ConfigAppState.activeModuleId !== ""
+                                        property Item activeItem: null
                                         property bool animate: false
+                                        y: {
+                                            if (!activeItem) return 0;
+                                            var py = activeItem.parent ? activeItem.parent.y : 0;
+                                            return activeItem.y + py;
+                                        }
+                                        onActiveItemChanged: {
+                                            if (activeItem !== null) {
+                                                Qt.callLater(function() {
+                                                    sidebarHighlight.animate = true
+                                                })
+                                            }
+                                        }
                                         Behavior on y {
                                             enabled: sidebarHighlight.animate
                                             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
@@ -363,21 +376,15 @@ Scope {
                                                         Behavior on color { ColorAnimation { duration: 80 } }
                                                         HoverHandler { id: modHover }
 
-                                                        function _placeHighlight() {
-                                                            var pos = modItem.mapToItem(catColumn, 0, 0)
-                                                            sidebarHighlight.y = pos.y
-                                                        }
                                                         onSelChanged: {
-                                                            if (!sel) return
-                                                            _placeHighlight()
-                                                            sidebarHighlight.animate = true
+                                                            if (sel) {
+                                                                sidebarHighlight.activeItem = modItem
+                                                            }
                                                         }
                                                         Component.onCompleted: {
-                                                            if (!sel) return
-                                                            Qt.callLater(function() {
-                                                                _placeHighlight()
-                                                                sidebarHighlight.animate = true
-                                                            })
+                                                            if (sel) {
+                                                                sidebarHighlight.activeItem = modItem
+                                                            }
                                                         }
 
                                                         RowLayout {

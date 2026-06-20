@@ -193,6 +193,10 @@
     "label_panel_right": "右面板",
     "disable_notifications": "禁用通知",
     "disable_notifications_comment": "图片下载完成后不显示通知",
+    "sfw_dir": "SFW 下载文件夹",
+    "sfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/anime/SFW）",
+    "nsfw_dir": "NSFW 下载文件夹",
+    "nsfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/anime/NSFW）",
     "config_header": "动漫 — 持久化配置"
   },
   "dock": {
