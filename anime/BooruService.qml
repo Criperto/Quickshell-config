@@ -30,12 +30,19 @@ Singleton {
             tagUrl:  "https://yande.re/tag.json",
             postPage: "https://yande.re/post/show/"
         },
-        "konachan": {
-            label: "konachan",
+        "konachan (sfw)": {
+            label: "konachan (sfw)",
             type: "moebooru",
-            postUrl: root.allowNsfw ? "https://konachan.com/post.json" : "https://konachan.net/post.json",
-            tagUrl:  root.allowNsfw ? "https://konachan.com/tag.json"  : "https://konachan.net/tag.json",
-            postPage: root.allowNsfw ? "https://konachan.com/post/show/" : "https://konachan.net/post/show/"
+            postUrl: "https://konachan.net/post.json",
+            tagUrl:  "https://konachan.net/tag.json",
+            postPage: "https://konachan.net/post/show/"
+        },
+        "konachan (nsfw)": {
+            label: "konachan (nsfw)",
+            type: "moebooru",
+            postUrl: "https://konachan.com/post.json",
+            tagUrl:  "https://konachan.com/tag.json",
+            postPage: "https://konachan.com/post/show/"
         },
         "safebooru": {
             label: "safebooru",
@@ -60,7 +67,7 @@ Singleton {
         }
     })
 
-    readonly property var providerKeys: ["yande.re", "konachan", "safebooru", "danbooru", "wallhaven.cc"]
+    readonly property var providerKeys: ["yande.re", "konachan (sfw)", "konachan (nsfw)", "safebooru", "danbooru", "wallhaven.cc"]
 
     // ── Estado público ────────────────────────────────────────────────────────
     property string currentProvider: "yande.re"
