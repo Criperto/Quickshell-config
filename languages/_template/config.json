@@ -27,6 +27,10 @@
     "label_panel_right": "",
     "disable_notifications": "",
     "disable_notifications_comment": "",
+    "sfw_dir": "",
+    "sfw_dir_comment": "",
+    "nsfw_dir": "",
+    "nsfw_dir_comment": "",
     "config_header": ""
   },
   "dock": {

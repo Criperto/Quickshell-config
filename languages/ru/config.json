@@ -193,6 +193,10 @@
     "label_panel_right": "Правая панель",
     "disable_notifications": "Отключить уведомления",
     "disable_notifications_comment": "Не показывать уведомления о завершении загрузки изображения",
+    "sfw_dir": "Папка загрузок SFW",
+    "sfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/anime/SFW)",
+    "nsfw_dir": "Папка загрузок NSFW",
+    "nsfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/anime/NSFW)",
     "config_header": "Аниме — постоянная конфигурация"
   },
   "dock": {
