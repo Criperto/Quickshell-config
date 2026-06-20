@@ -193,6 +193,10 @@
     "label_panel_right": "右パネル",
     "disable_notifications": "通知を無効にする",
     "disable_notifications_comment": "画像のダウンロード完了時に通知を表示しない",
+    "sfw_dir": "SFWダウンロードフォルダ",
+    "sfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/anime/SFW)",
+    "nsfw_dir": "NSFWダウンロードフォルダ",
+    "nsfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/anime/NSFW)",
     "config_header": "アニメ — 永続構成"
   },
   "dock": {

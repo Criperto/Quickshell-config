@@ -46,13 +46,13 @@ ShellRoot {
             "      WA=$(echo \"$WIN\" | awk '{print $1}'); " +
             "      WW=$(echo \"$WIN\" | awk '{print $2}'); " +
             "      AW=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); " +
-            "      if [ \"$WW\" = \"$AW\" ]; then kill -TERM \"$PID\"; " +
+            "      if [ \"$WW\" = \"$AW\" ]; then rm -f \"$L\"; " +
             "      else hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; " +
             "        hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
             "      echo exists; " +
             "    fi; " +
             "  else " +
-            "    kill -TERM \"$PID\" 2>/dev/null; echo exists; " +
+            "    rm -f \"$L\"; echo exists; " +
             "  fi; " +
             "else echo \"$PPID\" > \"$L\"; echo new; fi"]
         stdout: SplitParser {
@@ -77,6 +77,25 @@ ShellRoot {
         command: ["/bin/sh", "-c", "rm -f '" + lockFile + "'"]
         running: false
         onRunningChanged: if (!running) Qt.quit()
+    }
+
+    FileView {
+        id: lockWatcher
+        path: shellRoot.lockFile
+        watchChanges: true
+        property bool loadedOnce: false
+        onLoaded: loadedOnce = true
+        onLoadFailed: {
+            if (loadedOnce) {
+                lockWatcher.watchChanges = false
+                if (winLoader.item && typeof winLoader.item.closePanel === "function") {
+                    winLoader.item.closePanel()
+                } else {
+                    lockRemove.running = true
+                }
+            }
+        }
+        onFileChanged: reload()
     }
 
     // ── Selector de ventana ──────────────────────────────────────────────

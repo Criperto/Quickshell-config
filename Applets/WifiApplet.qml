@@ -380,11 +380,12 @@ Scope {
                                     colorizationColor: Theme.success
                                 }
 
-                                RotationAnimator {
+                                NumberAnimation {
                                     id:       rescanSpin
                                     target:   rescanIcon
-                                    from:     rescanIcon.rotation
-                                    to:       rescanIcon.rotation + 360
+                                    property: "rotation"
+                                    from:     0
+                                    to:       360
                                     duration: 700
                                     loops:    Animation.Infinite
                                     running:  wifiWindow.scanning
