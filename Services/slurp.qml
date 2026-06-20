@@ -47,8 +47,8 @@ ShellRoot {
     function handleSelectionFinished(absX, absY, w, h, targetWindow) {
         var outputFile = Quickshell.env("SLURP_OUTPUT_FILE");
         if (outputFile && w >= 5 && h >= 5) {
-            // Si hay un archivo de salida solicitado, capturamos el item recortado
-            targetWindow.selectionCutoutItem.grabToImage(function(result) {
+            // Si hay un archivo de salida solicitado, capturamos el cropSourceItem (original sin atenuar)
+            targetWindow.cropSourceItem.grabToImage(function(result) {
                 if (result.saveToFile(outputFile)) {
                     console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
                 } else {
@@ -158,6 +158,7 @@ ShellRoot {
                 readonly property real currentRadius: isSmall ? 6 : 12
 
                 readonly property alias selectionCutoutItem: selectionCutout
+                readonly property alias cropSourceItem: cropSource
                 property bool forceCutoutVisible: false
 
                 function forceCutout(absX, absY, w, h) {
@@ -197,7 +198,7 @@ ShellRoot {
                     property real w: 0
                     property real h: 0
                     onTriggered: {
-                        selectionCutout.grabToImage(function(result) {
+                        cropSource.grabToImage(function(result) {
                             if (result.saveToFile(outputFile)) {
                                 console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
                             } else {
@@ -206,6 +207,15 @@ ShellRoot {
                             Qt.callLater(Qt.quit);
                         });
                     }
+                }
+
+                ShaderEffectSource {
+                    id: cropSource
+                    sourceItem: screenshotBuffer
+                    sourceRect: Qt.rect(win.rectX, win.rectY, win.rectW, win.rectH)
+                    width: win.rectW
+                    height: win.rectH
+                    visible: false
                 }
 
                 // ── Recorte de Selección (Cutout) con esquinas redondeadas de 12px ──
