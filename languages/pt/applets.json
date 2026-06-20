@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "Iniciar gravação",
-    "stop":  "Parar",
+    "stop": "Parar",
     "paused": "PAUSA",
     "recording_label": "REC",
     "ready_to_record": "Pronto para gravar",
@@ -18,7 +18,7 @@
     "saved_body": "Gravação de tela salva com sucesso"
   },
   "bluetooth": {
-    "no_adapter":   "Nenhum adaptador Bluetooth encontrado.",
+    "no_adapter": "Nenhum adaptador Bluetooth encontrado.",
     "turn_on_hint": "Ative o Bluetooth para ver\nos dispositivos salvos.",
     "title": "Bluetooth",
     "state_unavailable": "· indisponível",
@@ -33,9 +33,9 @@
     "error_disconnect": "Não foi possível desconectar o dispositivo."
   },
   "tray": {
-    "title":   "Bandeja do sistema",
+    "title": "Bandeja do sistema",
     "submenu": "Submenu",
-    "menu":    "Menu"
+    "menu": "Menu"
   },
   "notifications": {
     "title": "Notificações",

@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "开始录屏",
-    "stop":  "停止",
+    "stop": "停止",
     "paused": "已暂停",
     "recording_label": "录制中",
     "ready_to_record": "准备就绪",
@@ -18,7 +18,7 @@
     "saved_body": "屏幕录制已成功保存"
   },
   "bluetooth": {
-    "no_adapter":   "未找到蓝牙适配器。",
+    "no_adapter": "未找到蓝牙适配器。",
     "turn_on_hint": "开启蓝牙以查看\n已保存的设备。",
     "title": "蓝牙",
     "state_unavailable": "· 不可用",
@@ -33,9 +33,9 @@
     "error_disconnect": "无法断开连接设备。"
   },
   "tray": {
-    "title":   "系统托盘",
+    "title": "系统托盘",
     "submenu": "子菜单",
-    "menu":    "菜单"
+    "menu": "菜单"
   },
   "notifications": {
     "title": "通知",

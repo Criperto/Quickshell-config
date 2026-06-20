@@ -6,10 +6,10 @@
   "no_dir_warning": "⚠  Aucun dossier de fonds d'écran défini.\nConfigurez wallpaperDir dans Config → Wallpaper, ou directement dans wallpaper.conf",
   "sort": {
     "button": "Trier",
-    "name_asc":  "Nom  A → Z",
+    "name_asc": "Nom  A → Z",
     "name_desc": "Nom  Z → A",
     "date_desc": "Plus récents en premier",
-    "date_asc":  "Plus anciens en premier",
-    "random":    "Aléatoire"
+    "date_asc": "Plus anciens en premier",
+    "random": "Aléatoire"
   }
 }

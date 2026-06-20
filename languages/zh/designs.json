@@ -1,153 +1,138 @@
 {
   "title": "设计实验室",
-
   "sections": {
     "typography": "排版样式",
-    "buttons":    "按钮",
-    "inputs":     "文本输入",
-    "switches":   "开关与复选框",
-    "sliders":    "滑块与进度条",
-    "pills":      "药丸与徽章",
-    "cards":      "嵌套卡片",
-    "list":       "项目列表",
-    "palette":    "色彩调色板",
-    "banners":    "状态横幅",
-    "icons":      "图标",
-    "empty":      "空状态",
-    "charts":     "交互式实时遥测"
+    "buttons": "按钮",
+    "inputs": "文本输入",
+    "switches": "开关与复选框",
+    "sliders": "滑块与进度条",
+    "pills": "药丸与徽章",
+    "cards": "嵌套卡片",
+    "list": "项目列表",
+    "palette": "色彩调色板",
+    "banners": "状态横幅",
+    "icons": "图标",
+    "empty": "空状态",
+    "charts": "交互式实时遥测"
   },
-
   "title_subtitle": "高级交互与 UI 遥测展示",
-  "version_badge":  "PRO",
-
+  "version_badge": "PRO",
   "tabs": {
-    "controls":  "控件",
-    "visuals":   "视觉",
-    "feedback":  "反馈",
+    "controls": "控件",
+    "visuals": "视觉",
+    "feedback": "反馈",
     "analytics": "分析"
   },
-
   "typography": {
-    "display":        "显示标题 — 22px 粗体",
-    "heading":        "标题 — 16px 粗体",
-    "body":           "正文文本 — 13px 常规",
-    "secondary":      "辅助文本 — 12px 柔和",
-    "caption":        "大写标题 · 字母间距 1.5",
-    "code":           "等宽代码字体 · 11px",
+    "display": "显示标题 — 22px 粗体",
+    "heading": "标题 — 16px 粗体",
+    "body": "正文文本 — 13px 常规",
+    "secondary": "辅助文本 — 12px 柔和",
+    "caption": "大写标题 · 字母间距 1.5",
+    "code": "等宽代码字体 · 11px",
     "sample_display": "显示页眉粗体",
     "sample_heading": "分节类别标题",
-    "sample_body":    "用于用户描述的标准界面正文。",
+    "sample_body": "用于用户描述的标准界面正文。",
     "sample_caption": "带有柔和对比度的辅助标题文本。",
-    "sample_code":    "qs-reload"
+    "sample_code": "qs-reload"
   },
-
   "buttons": {
-    "primary":     "主要按钮",
-    "secondary":   "次要按钮",
+    "primary": "主要按钮",
+    "secondary": "次要按钮",
     "destructive": "破坏性按钮",
-    "action":      "操作按钮"
+    "action": "操作按钮"
   },
-
   "inputs": {
-    "search_placeholder":    "搜索内容...",
+    "search_placeholder": "搜索内容...",
     "search_placeholder_v2": "搜索系统配置...",
-    "name_label":            "名称",
-    "name_sample":           "托马斯",
-    "admin_label":           "管理员身份",
-    "disabled_label":        "已禁用",
-    "readonly_sample":       "只读内容"
+    "name_label": "名称",
+    "name_sample": "托马斯",
+    "admin_label": "管理员身份",
+    "disabled_label": "已禁用",
+    "readonly_sample": "只读内容"
   },
-
   "switches": {
-    "on":         "已启用",
-    "off":        "已禁用",
-    "on_state":   "活动状态",
-    "off_state":  "禁用状态",
-    "option_a":   "选项 A",
-    "option_b":   "选项 B",
-    "radio_a":    "单选 A",
-    "radio_b":    "单选 B",
+    "on": "已启用",
+    "off": "已禁用",
+    "on_state": "活动状态",
+    "off_state": "禁用状态",
+    "option_a": "选项 A",
+    "option_b": "选项 B",
+    "radio_a": "单选 A",
+    "radio_b": "单选 B",
     "checkbox_a": "复选框选项 A",
     "checkbox_b": "复选框选项 B",
-    "radio_x":    "单选选择 X",
-    "radio_y":    "单选选择 Y"
+    "radio_x": "单选选择 X",
+    "radio_y": "单选选择 Y"
   },
-
   "sliders": {
-    "volume":      "音量",
-    "download":    "下载",
-    "volume_v2":   "系统音量",
+    "volume": "音量",
+    "download": "下载",
+    "volume_v2": "系统音量",
     "download_v2": "遥测资产下载"
   },
-
   "pills": {
-    "active":    "活动中",
-    "beta":      "公测版",
+    "active": "活动中",
+    "beta": "公测版",
     "connected": "已连接",
-    "warning":   "警告",
-    "archived":  "已归档",
-    "stable":    "稳定版",
-    "pending":   "待处理",
+    "warning": "警告",
+    "archived": "已归档",
+    "stable": "稳定版",
+    "pending": "待处理",
     "muted_lbl": "已静音"
   },
-
   "cards": {
-    "level_1":      "卡片等级 1",
-    "level_2":      "卡片等级 2 (嵌套)",
+    "level_1": "卡片等级 1",
+    "level_2": "卡片等级 2 (嵌套)",
     "level_2_body": "边框和背景逐层深化，以构建清晰的视觉层级。每个层级会逐渐降低背景的亮度。",
-    "tier_1":       "第一层嵌套卡片",
-    "tier_2":       "第二层嵌入框",
-    "tier_2_body":  "展示物理分层和阴影高度层级。"
+    "tier_1": "第一层嵌套卡片",
+    "tier_2": "第二层嵌入框",
+    "tier_2_body": "展示物理分层和阴影高度层级。"
   },
-
   "list": {
-    "bluetooth_title":     "蓝牙",
-    "bluetooth_sub":       "已连接 · 索尼 WH-1000XM5",
-    "wifi_title":          "Wi-Fi",
-    "wifi_sub":            "HomeNetwork · 72 Mbps",
+    "bluetooth_title": "蓝牙",
+    "bluetooth_sub": "已连接 · 索尼 WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
     "notifications_title": "通知",
-    "notifications_sub":   "3 条未读"
+    "notifications_sub": "3 条未读"
   },
-
   "banners": {
-    "success":    "操作成功完成。",
-    "warning":    "警告：此操作无法撤销。",
-    "error":      "错误：无法连接到服务器。",
+    "success": "操作成功完成。",
+    "warning": "警告：此操作无法撤销。",
+    "error": "错误：无法连接到服务器。",
     "success_v2": "任务成功完成。所有遥测数据包已验证。",
-    "error_v2":   "连接失败：系统遥测端点不可达。"
+    "error_v2": "连接失败：系统遥测端点不可达。"
   },
-
   "icons": {
-    "settings":      "设置",
+    "settings": "设置",
     "notifications": "通知",
-    "bluetooth":     "蓝牙",
-    "wifi":          "Wi-Fi",
-    "music":         "音乐",
-    "search":        "搜索",
-    "action":        "操作",
-    "lock":          "锁定",
-    "camera":        "相机",
-    "keyboard":      "键盘",
-    "terminal":      "终端",
-    "loading":       "加载中"
+    "bluetooth": "蓝牙",
+    "wifi": "Wi-Fi",
+    "music": "音乐",
+    "search": "搜索",
+    "action": "操作",
+    "lock": "锁定",
+    "camera": "相机",
+    "keyboard": "键盘",
+    "terminal": "终端",
+    "loading": "加载中"
   },
-
   "empty": {
-    "title":    "无结果",
-    "hint":     "尝试使用其他搜索词。",
+    "title": "无结果",
+    "hint": "尝试使用其他搜索词。",
     "title_v2": "未注册任何项目",
-    "hint_v2":  "调整搜索过滤器参数以获取数据库条目。"
+    "hint_v2": "调整搜索过滤器参数以获取数据库条目。"
   },
-
   "charts": {
-    "cpu_label":    "CPU 遥测",
-    "cpu_unit":     "负载",
-    "temp_label":   "系统温度",
-    "temp_unit":    "稳定",
-    "temp_value":   "47.2°C",
-    "time_20s":     "20秒前",
-    "time_10s":     "10秒前",
-    "time_now":     "实时",
+    "cpu_label": "CPU 遥测",
+    "cpu_unit": "负载",
+    "temp_label": "系统温度",
+    "temp_unit": "稳定",
+    "temp_value": "47.2°C",
+    "time_20s": "20秒前",
+    "time_10s": "10秒前",
+    "time_now": "实时",
     "tooltip_load": "负载"
   }
 }

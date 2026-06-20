@@ -3,8 +3,8 @@
     "title": "Style de la barre",
     "comment": "Style visuel de la barre d'état (pills | bar | bar-curved)",
     "label_pills": "Pilules",
-    "label_bar":   "Barre",
-    "label_curved":"Barre courbée"
+    "label_bar": "Barre",
+    "label_curved": "Barre courbée"
   },
   "workspace_label": {
     "title": "Style des espaces",
@@ -24,16 +24,10 @@
   "position": {
     "title": "Position de la barre",
     "comment": "Position verticale de la barre d'état (top | bottom)",
-    "label_top":    "Haut",
+    "label_top": "Haut",
     "label_bottom": "Bas"
   },
   "header_appearance": "Apparence",
-  "bg_color_mode": "Couleur de fond",
-  "bg_color_mode_comment": "Utilisez la couleur de surface du thème, noir pur ou blanc pur.",
-  "bg_mode_surface": "Surface du thème",
-  "bg_mode_black": "Noir",
-  "bg_mode_white": "Blanc",
-  "bg_mode_gray": "Gris",
   "bg_opacity": "Transparence du fond",
   "applet_opacity": "Transparence des applets",
   "bar_height": "Hauteur de la barre",

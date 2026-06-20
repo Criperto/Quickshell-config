@@ -454,7 +454,6 @@ ShellRoot {
     // la instancia local de AppService puede no tener su FileView listo cuando se
     // evalúa el binding del card. Leemos el .conf una vez con watchChanges=true
     // para tener el control total sin depender del singleton.
-    property string _bgColorMode: "surface"
     property real   _bgOpacity:   0.75
 
     FileView {
@@ -472,9 +471,7 @@ ShellRoot {
                 if (eq < 0) continue
                 var k = line.substring(0, eq).trim()
                 var v = line.substring(eq + 1).trim()
-                if (k === "bgColorMode") {
-                    _bgColorMode = v
-                } else if (k === "bgOpacity") {
+                if (k === "bgOpacity") {
                     var n = parseFloat(v)
                     if (!isNaN(n)) _bgOpacity = n
                 }
@@ -783,17 +780,10 @@ ShellRoot {
                 radius: filteredItems.length > 0 ? 20 : pillH / 2
                 Behavior on radius { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
-                color: {
-                    var op = _bgOpacity
-                    switch (_bgColorMode) {
-                        case "black": return Qt.rgba(0, 0, 0, op)
-                        case "white": return Qt.rgba(1, 1, 1, op)
-                        default: return Qt.hsva(Theme.surface.hsvHue,
-                                                Math.min(1, Theme.surface.hsvSaturation),
-                                                Math.min(1, Theme.surface.hsvValue + 0.07),
-                                                op)
-                    }
-                }
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.07),
+                               _bgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.13)
                 border.width: 1

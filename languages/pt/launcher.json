@@ -1,12 +1,12 @@
 {
   "search_placeholder": "Buscar aplicativo…",
-  "clip_placeholder":   "Selecionar para copiar…",
-  "apps":               "aplicativos",
+  "clip_placeholder": "Selecionar para copiar…",
+  "apps": "aplicativos",
   "dock": {
-    "pin":             "Fixar no dock",
-    "unpin":           "Desafixar do dock",
-    "actions_header":  "Ações",
-    "force_close":     "Forçar fechamento"
+    "pin": "Fixar no dock",
+    "unpin": "Desafixar do dock",
+    "actions_header": "Ações",
+    "force_close": "Forçar fechamento"
   },
   "file_explorer": {
     "open_folder": " Abrir Pasta",

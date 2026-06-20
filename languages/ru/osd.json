@@ -1,20 +1,20 @@
 {
-  "capslock_on":  "Caps Lock: ВКЛ",
+  "capslock_on": "Caps Lock: ВКЛ",
   "capslock_off": "Caps Lock: ВЫКЛ",
   "urgency_critical": "критическое",
-  "urgency_low":      "низкое",
+  "urgency_low": "низкое",
   "kblayout": {
-    "spanish":      "Испанский",
-    "english_us":   "Английский (США)",
-    "english_uk":   "Английский (Великобритания)",
-    "french":       "Французский",
-    "german":       "Немецкий",
-    "italian":      "Итальянский",
-    "portuguese":   "Португальский",
-    "russian":      "Русский",
-    "japanese":     "Японский",
-    "chinese":      "Китайский",
-    "korean":       "Корейский",
-    "arabic":       "Арабский"
+    "spanish": "Испанский",
+    "english_us": "Английский (США)",
+    "english_uk": "Английский (Великобритания)",
+    "french": "Французский",
+    "german": "Немецкий",
+    "italian": "Итальянский",
+    "portuguese": "Португальский",
+    "russian": "Русский",
+    "japanese": "Японский",
+    "chinese": "Китайский",
+    "korean": "Корейский",
+    "arabic": "Арабский"
   }
 }

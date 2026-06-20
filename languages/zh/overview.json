@@ -18,10 +18,5 @@
   "config_header": "工作区概览 — 持久化配置",
   "search_placeholder": "搜索窗口...",
   "header_appearance": "外观",
-  "bg_color_mode": "背景颜色",
-  "bg_color_mode_comment": "使用主题表面颜色、纯黑或纯白。黑/白可用于无色调的模糊效果。",
-  "bg_mode_surface": "主题表面",
-  "bg_mode_black": "黑色",
-  "bg_mode_white": "白色",
   "bg_opacity": "背景透明度"
 }

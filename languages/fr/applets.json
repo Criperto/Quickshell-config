@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "Démarrer l'enregistrement",
-    "stop":  "Arrêter",
+    "stop": "Arrêter",
     "paused": "PAUSE",
     "recording_label": "ENR",
     "ready_to_record": "Prêt à enregistrer",
@@ -18,7 +18,7 @@
     "saved_body": "Enregistrement d'écran sauvegardé avec succès"
   },
   "bluetooth": {
-    "no_adapter":   "Aucun adaptateur Bluetooth trouvé.",
+    "no_adapter": "Aucun adaptateur Bluetooth trouvé.",
     "turn_on_hint": "Activez le Bluetooth pour voir\nles appareils enregistrés.",
     "title": "Bluetooth",
     "state_unavailable": "· indisponible",
@@ -33,9 +33,9 @@
     "error_disconnect": "Impossible de se déconnecter de l'appareil."
   },
   "tray": {
-    "title":   "Zone de notification",
+    "title": "Zone de notification",
     "submenu": "Sous-menu",
-    "menu":    "Menu"
+    "menu": "Menu"
   },
   "notifications": {
     "title": "Notifications",

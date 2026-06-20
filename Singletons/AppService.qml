@@ -268,14 +268,7 @@ for base_dir in dirs:
           comment: I18n.t("config.applauncher.show_hint_comment") },
 
         { header: I18n.t("config.applauncher.header_appearance"),
-          key: "bgColorMode",         type: "enum",
-          values: ["surface","black","white"], default: "surface",
-          labels: [I18n.t("config.applauncher.bg_mode_surface"),
-                   I18n.t("config.applauncher.bg_mode_black"),
-                   I18n.t("config.applauncher.bg_mode_white")],
-          label: I18n.t("config.applauncher.bg_color_mode"),
-          comment: I18n.t("config.applauncher.bg_color_mode_comment") },
-        { key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
+          key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
           label: I18n.t("config.applauncher.bg_opacity") },
     ]
 
@@ -286,7 +279,6 @@ for base_dir in dirs:
     property int    preview_width:       320
     property int    preview_height:      180
     property bool   show_shortcut_hint:  true
-    property string bgColorMode:         "surface"
     property real   bgOpacity:           0.75
 
     ConfigBinder { target: root; configName: "applauncher" }

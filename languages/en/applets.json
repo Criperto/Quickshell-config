@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "Start recording",
-    "stop":  "Stop",
+    "stop": "Stop",
     "paused": "PAUSED",
     "recording_label": "REC",
     "ready_to_record": "Ready to record",
@@ -18,7 +18,7 @@
     "saved_body": "Screen recording saved successfully"
   },
   "bluetooth": {
-    "no_adapter":   "No Bluetooth adapter found.",
+    "no_adapter": "No Bluetooth adapter found.",
     "turn_on_hint": "Turn Bluetooth on to see\nsaved devices.",
     "title": "Bluetooth",
     "state_unavailable": "· unavailable",
@@ -33,9 +33,9 @@
     "error_disconnect": "Could not disconnect the device."
   },
   "tray": {
-    "title":   "System tray",
+    "title": "System tray",
     "submenu": "Submenu",
-    "menu":    "Menu"
+    "menu": "Menu"
   },
   "notifications": {
     "title": "Notifications",

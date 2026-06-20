@@ -1,7 +1,7 @@
 {
   "title": "Abmelden",
   "buttons": {
-    "lock":         "Sperren",
+    "lock": "Sperren",
     "task_manager": "Task-Manager"
   },
   "hint": "Esc zum Abbrechen"

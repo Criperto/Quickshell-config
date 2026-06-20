@@ -1,12 +1,12 @@
 {
   "search_placeholder": "アプリを検索…",
-  "clip_placeholder":   "コピーする項目を選択…",
-  "apps":               "アプリ",
+  "clip_placeholder": "コピーする項目を選択…",
+  "apps": "アプリ",
   "dock": {
-    "pin":             "ドックに固定",
-    "unpin":           "ドックから削除",
-    "actions_header":  "アクション",
-    "force_close":     "強制終了"
+    "pin": "ドックに固定",
+    "unpin": "ドックから削除",
+    "actions_header": "アクション",
+    "force_close": "強制終了"
   },
   "file_explorer": {
     "open_folder": " フォルダを開く",

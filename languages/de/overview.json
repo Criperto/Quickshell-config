@@ -18,10 +18,5 @@
   "config_header": "Arbeitsbereichsübersicht — dauerhafte Konfiguration",
   "search_placeholder": "Fenster suchen...",
   "header_appearance": "Erscheinungsbild",
-  "bg_color_mode": "Hintergrundfarbe",
-  "bg_color_mode_comment": "Verwende die Oberflächenfarbe des Themas, reines Schwarz oder reines Weiß. Schwarz/Weiß sind nützlich für einen einfärbigen Blur-Effekt.",
-  "bg_mode_surface": "Themenoberfläche",
-  "bg_mode_black": "Schwarz",
-  "bg_mode_white": "Weiß",
   "bg_opacity": "Hintergrundtransparenz"
 }

@@ -294,18 +294,10 @@ PanelWindow {
     readonly property int barCurveR: 22
     property bool singleBar: BarStyleConfig.barStyle !== "pills"
 
-    property color computedBgColor: {
-        var op = BarStyleConfig.bgOpacity
-        switch (BarStyleConfig.bgColorMode) {
-            case "black": return Qt.rgba(0, 0, 0, op)
-            case "white": return Qt.rgba(1, 1, 1, op)
-            case "gray":  return Qt.rgba(0.5, 0.5, 0.5, op)
-            default: return Qt.hsva(Theme.surface.hsvHue,
-                                    Math.min(1, Theme.surface.hsvSaturation),
-                                    Math.min(1, Theme.surface.hsvValue + 0.1),
-                                    op)
-        }
-    }
+    property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
+                                            Math.min(1, Theme.surface.hsvSaturation),
+                                            Math.min(1, Theme.surface.hsvValue + 0.1),
+                                            BarStyleConfig.bgOpacity)
     property color transparentBgColor: Qt.hsva(
         Theme.surface.hsvHue,
         Math.min(1.0, Theme.surface.hsvSaturation),

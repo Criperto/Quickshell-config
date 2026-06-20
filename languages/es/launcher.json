@@ -1,12 +1,12 @@
 {
   "search_placeholder": "Buscar aplicación…",
-  "clip_placeholder":   "Selecciona para copiar…",
-  "apps":               "aplicaciones",
+  "clip_placeholder": "Selecciona para copiar…",
+  "apps": "aplicaciones",
   "dock": {
-    "pin":             "Fijar al dock",
-    "unpin":           "Desfijar del dock",
-    "actions_header":  "Acciones",
-    "force_close":     "Forzar cierre"
+    "pin": "Fijar al dock",
+    "unpin": "Desfijar del dock",
+    "actions_header": "Acciones",
+    "force_close": "Forzar cierre"
   },
   "file_explorer": {
     "open_folder": " Abrir Carpeta",

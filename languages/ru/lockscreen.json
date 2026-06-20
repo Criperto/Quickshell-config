@@ -1,9 +1,9 @@
 {
   "capslock_on": "⇪ Caps Lock активен",
   "power": {
-    "logout":   "Выйти",
-    "suspend":  "Заснуть",
-    "reboot":   "Перезагрузить",
+    "logout": "Выйти",
+    "suspend": "Заснуть",
+    "reboot": "Перезагрузить",
     "shutdown": "Выключить"
   }
 }

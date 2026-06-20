@@ -6,10 +6,10 @@
   "no_dir_warning": "⚠  Папка обоев не настроена.\nНастройте wallpaperDir в Config → Wallpaper, или напрямую в wallpaper.conf",
   "sort": {
     "button": "Сортировка",
-    "name_asc":  "Имя  А → Я",
+    "name_asc": "Имя  А → Я",
     "name_desc": "Имя  Я → А",
     "date_desc": "Сначала новые",
-    "date_asc":  "Сначала старые",
-    "random":    "Случайно"
+    "date_asc": "Сначала старые",
+    "random": "Случайно"
   }
 }

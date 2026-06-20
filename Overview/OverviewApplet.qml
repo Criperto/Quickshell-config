@@ -165,17 +165,10 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: -16
                     radius: 22
-                    color: {
-                        var op = OverviewState.bgOpacity
-                        switch (OverviewState.bgColorMode) {
-                            case "black": return Qt.rgba(0, 0, 0, op)
-                            case "white": return Qt.rgba(1, 1, 1, op)
-                            default: return Qt.hsva(Theme.surface.hsvHue,
-                                                    Math.min(1, Theme.surface.hsvSaturation),
-                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
-                                                    op)
-                        }
-                    }
+                    color: Qt.hsva(Theme.surface.hsvHue,
+                                   Math.min(1, Theme.surface.hsvSaturation),
+                                   Math.min(1, Theme.surface.hsvValue + 0.1),
+                                   OverviewState.bgOpacity)
                     border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
                     border.width: 1
                 }

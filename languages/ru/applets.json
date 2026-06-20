@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "Начать запись",
-    "stop":  "Стоп",
+    "stop": "Стоп",
     "paused": "ПАУЗА",
     "recording_label": "ЗАП",
     "ready_to_record": "Готово к записи",
@@ -18,7 +18,7 @@
     "saved_body": "Запись экрана успешно сохранена"
   },
   "bluetooth": {
-    "no_adapter":   "Адаптер Bluetooth не найден.",
+    "no_adapter": "Адаптер Bluetooth не найден.",
     "turn_on_hint": "Включите Bluetooth, чтобы увидеть\nсохранённые устройства.",
     "title": "Bluetooth",
     "state_unavailable": "· недоступно",
@@ -33,9 +33,9 @@
     "error_disconnect": "Не удалось отключить устройство."
   },
   "tray": {
-    "title":   "Системный трей",
+    "title": "Системный трей",
     "submenu": "Подменю",
-    "menu":    "Меню"
+    "menu": "Меню"
   },
   "notifications": {
     "title": "Уведомления",

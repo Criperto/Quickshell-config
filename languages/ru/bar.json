@@ -3,8 +3,8 @@
     "title": "Стиль панели",
     "comment": "Визуальный стиль строки состояния (pills | bar | bar-curved)",
     "label_pills": "Пилюли",
-    "label_bar":   "Панель",
-    "label_curved":"Изогнутая панель"
+    "label_bar": "Панель",
+    "label_curved": "Изогнутая панель"
   },
   "workspace_label": {
     "title": "Стиль рабочих столов",
@@ -24,16 +24,10 @@
   "position": {
     "title": "Положение панели",
     "comment": "Вертикальное положение строки состояния (сверху | снизу)",
-    "label_top":    "Сверху",
+    "label_top": "Сверху",
     "label_bottom": "Снизу"
   },
   "header_appearance": "Внешний вид",
-  "bg_color_mode": "Цвет фона",
-  "bg_color_mode_comment": "Цвет поверхности темы, чистый чёрный или чистый белый.",
-  "bg_mode_surface": "Поверхность темы",
-  "bg_mode_black": "Чёрный",
-  "bg_mode_white": "Белый",
-  "bg_mode_gray": "Серый",
   "bg_opacity": "Прозрачность фона",
   "applet_opacity": "Прозрачность апплетов",
   "bar_height": "Высота панели",

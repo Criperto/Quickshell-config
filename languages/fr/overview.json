@@ -18,10 +18,5 @@
   "config_header": "Aperçu des espaces de travail — configuration persistante",
   "search_placeholder": "Rechercher une fenêtre...",
   "header_appearance": "Apparence",
-  "bg_color_mode": "Couleur de fond",
-  "bg_color_mode_comment": "Utilisez la couleur de surface du thème, noir pur ou blanc pur. Noir/Blanc sont utiles pour un effet de flou sans teinte.",
-  "bg_mode_surface": "Surface du thème",
-  "bg_mode_black": "Noir",
-  "bg_mode_white": "Blanc",
   "bg_opacity": "Transparence du fond"
 }

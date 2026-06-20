@@ -62,11 +62,61 @@
   "calendar": {
     "of": "de",
     "today": "HOY",
-    "days_long":   ["Domingo","Lunes","Martes","Miércoles","Jueves","Viernes","Sábado"],
-    "days_short":  ["DO","LU","MA","MI","JU","VI","SA"],
-    "days_short_mon_first": ["LU","MA","MI","JU","VI","SA","DO"],
-    "months_long": ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"],
-    "months_title":["Enero","Febrero","Marzo","Abril","Mayo","Junio","Julio","Agosto","Septiembre","Octubre","Noviembre","Diciembre"],
+    "days_long": [
+      "Domingo",
+      "Lunes",
+      "Martes",
+      "Miércoles",
+      "Jueves",
+      "Viernes",
+      "Sábado"
+    ],
+    "days_short": [
+      "DO",
+      "LU",
+      "MA",
+      "MI",
+      "JU",
+      "VI",
+      "SA"
+    ],
+    "days_short_mon_first": [
+      "LU",
+      "MA",
+      "MI",
+      "JU",
+      "VI",
+      "SA",
+      "DO"
+    ],
+    "months_long": [
+      "enero",
+      "febrero",
+      "marzo",
+      "abril",
+      "mayo",
+      "junio",
+      "julio",
+      "agosto",
+      "septiembre",
+      "octubre",
+      "noviembre",
+      "diciembre"
+    ],
+    "months_title": [
+      "Enero",
+      "Febrero",
+      "Marzo",
+      "Abril",
+      "Mayo",
+      "Junio",
+      "Julio",
+      "Agosto",
+      "Septiembre",
+      "Octubre",
+      "Noviembre",
+      "Diciembre"
+    ],
     "date_copied": "Fecha copiada",
     "time_copied": "Hora copiada"
   },

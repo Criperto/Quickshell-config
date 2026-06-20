@@ -1,20 +1,20 @@
 {
-  "capslock_on":  "Feststelltaste: EIN",
+  "capslock_on": "Feststelltaste: EIN",
   "capslock_off": "Feststelltaste: AUS",
   "urgency_critical": "kritisch",
-  "urgency_low":      "niedrig",
+  "urgency_low": "niedrig",
   "kblayout": {
-    "spanish":      "Spanisch",
-    "english_us":   "Englisch (US)",
-    "english_uk":   "Englisch (Großbritannien)",
-    "french":       "Französisch",
-    "german":       "Deutsch",
-    "italian":      "Italienisch",
-    "portuguese":   "Portugiesisch",
-    "russian":      "Russisch",
-    "japanese":     "Japanisch",
-    "chinese":      "Chinesisch",
-    "korean":       "Koreanisch",
-    "arabic":       "Arabisch"
+    "spanish": "Spanisch",
+    "english_us": "Englisch (US)",
+    "english_uk": "Englisch (Großbritannien)",
+    "french": "Französisch",
+    "german": "Deutsch",
+    "italian": "Italienisch",
+    "portuguese": "Portugiesisch",
+    "russian": "Russisch",
+    "japanese": "Japanisch",
+    "chinese": "Chinesisch",
+    "korean": "Koreanisch",
+    "arabic": "Arabisch"
   }
 }
