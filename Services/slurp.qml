@@ -8,8 +8,6 @@ import quickshell 1.0
 ShellRoot {
     id: root
 
-    property var activeWinTriggerWindow: null
-
     // Proceso asíncrono para capturar la ventana activa de Hyprland si es un clic simple (Puntual)
     Process {
         id: activeWinProc
@@ -24,16 +22,7 @@ ShellRoot {
                         var y = data.at[1];
                         var w = data.size[0];
                         var h = data.size[1];
-                        
-                        var outputFile = Quickshell.env("SLURP_OUTPUT_FILE");
-                        if (outputFile && root.activeWinTriggerWindow) {
-                            var tw = root.activeWinTriggerWindow;
-                            tw.forceCutout(x, y, w, h);
-                            tw.grabCutout(outputFile, x, y, w, h);
-                            return; // Esperar a que el grabTimer guarde y llame a Qt.quit
-                        } else {
-                            console.log("SELECTION:" + x + "," + y + " " + w + "x" + h);
-                        }
+                        console.log("SELECTION:" + x + "," + y + " " + w + "x" + h);
                     }
                 } catch(e) {
                     console.log("CANCEL");
@@ -44,28 +33,14 @@ ShellRoot {
     }
 
     // Método global para finalizar la selección
-    function handleSelectionFinished(absX, absY, w, h, targetWindow) {
-        var outputFile = Quickshell.env("SLURP_OUTPUT_FILE");
-        if (outputFile && w >= 5 && h >= 5) {
-            // Si hay un archivo de salida solicitado, capturamos el cropSourceItem (original sin atenuar)
-            targetWindow.cropSourceItem.grabToImage(function(result) {
-                if (result.saveToFile(outputFile)) {
-                    console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
-                } else {
-                    console.log("ERROR: Failed to save grab to " + outputFile);
-                }
-                Qt.callLater(Qt.quit);
-            });
+    function handleSelectionFinished(absX, absY, w, h) {
+        if (w < 5 && h < 5) {
+            // Clic puntual: intentar capturar la ventana activa
+            activeWinProc.running = true;
         } else {
-            if (w < 5 && h < 5) {
-                // Clic puntual: intentar capturar la ventana activa
-                root.activeWinTriggerWindow = targetWindow;
-                activeWinProc.running = true;
-            } else {
-                // Arrastre completo: retornar las coordenadas calculadas
-                console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
-                Qt.callLater(Qt.quit);
-            }
+            // Arrastre completo: retornar las coordenadas calculadas
+            console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
+            Qt.callLater(Qt.quit);
         }
     }
 
@@ -157,65 +132,10 @@ ShellRoot {
                 readonly property bool isSmall: rectW <= 47 || rectH <= 47
                 readonly property real currentRadius: isSmall ? 6 : 12
 
-                readonly property alias selectionCutoutItem: selectionCutout
-                readonly property alias cropSourceItem: cropSource
-                property bool forceCutoutVisible: false
-
-                function forceCutout(absX, absY, w, h) {
-                    var localX = absX - modelData.x;
-                    var localY = absY - modelData.y;
-                    
-                    startX = localX;
-                    startY = localY;
-                    curX = localX + w;
-                    curY = localY + h;
-                    forceCutoutVisible = true;
-                    drawing = true;
-                }
-
-                function grabCutout(outputFile, absX, absY, w, h) {
-                    grabTimer.outputFile = outputFile;
-                    grabTimer.absX = absX;
-                    grabTimer.absY = absY;
-                    grabTimer.w = w;
-                    grabTimer.h = h;
-                    grabTimer.start();
-                }
-
                 function checkAndStartFadeIn() {
                     if (screenshotBuffer.hasContent && brightScreenshot.hasContent) {
                         fadeInAnim.start();
                     }
-                }
-
-                Timer {
-                    id: grabTimer
-                    interval: 50
-                    repeat: false
-                    property string outputFile: ""
-                    property real absX: 0
-                    property real absY: 0
-                    property real w: 0
-                    property real h: 0
-                    onTriggered: {
-                        cropSource.grabToImage(function(result) {
-                            if (result.saveToFile(outputFile)) {
-                                console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
-                            } else {
-                                console.log("ERROR: Failed to save grab to " + outputFile);
-                            }
-                            Qt.callLater(Qt.quit);
-                        });
-                    }
-                }
-
-                ShaderEffectSource {
-                    id: cropSource
-                    sourceItem: screenshotBuffer
-                    sourceRect: Qt.rect(win.rectX, win.rectY, win.rectW, win.rectH)
-                    width: win.rectW
-                    height: win.rectH
-                    visible: false
                 }
 
                 // ── Recorte de Selección (Cutout) con esquinas redondeadas de 12px ──
@@ -225,7 +145,7 @@ ShellRoot {
                     y: win.rectY
                     width: win.rectW
                     height: win.rectH
-                    visible: win.drawing || win.forceCutoutVisible
+                    visible: win.drawing
                     radius: win.currentRadius
                     clip: true
                     color: "transparent"
@@ -270,16 +190,12 @@ ShellRoot {
 
                     onReleased: (mouse) => {
                         if (win.drawing) {
-                            var outputFile = Quickshell.env("SLURP_OUTPUT_FILE");
-                            if (!outputFile) {
-                                win.drawing = false;
-                            }
+                            win.drawing = false;
                             root.handleSelectionFinished(
                                 modelData.x + win.rectX,
                                 modelData.y + win.rectY,
                                 win.rectW,
-                                win.rectH,
-                                win
+                                win.rectH
                             );
                         }
                     }
