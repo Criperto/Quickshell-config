@@ -111,11 +111,12 @@ ShellRoot {
         id: floatWinComp
 
         FloatingWindow {
-            title:         shellRoot.winTitle
-            implicitWidth: shellRoot.cardW
+            title:          shellRoot.winTitle
+            implicitWidth:  shellRoot.cardW
             implicitHeight: shellRoot.cardH
-            color:         "transparent"
-            visible:       true
+            minimumSize:    Qt.size(592, 505)
+            color:          "transparent"
+            visible:        true
 
             property bool _wasShown: false
 

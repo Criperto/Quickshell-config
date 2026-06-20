@@ -158,6 +158,7 @@ Scope {
             title: "qs-config"
             implicitWidth:  920
             implicitHeight: 620
+            minimumSize:    Qt.size(697, 294)
             color: "transparent"
             visible: ConfigAppState.visible
 
