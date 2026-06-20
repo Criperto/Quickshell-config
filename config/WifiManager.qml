@@ -1311,40 +1311,132 @@ Item {
                             Layout.fillWidth: true
                             spacing: 8
                             Text { text: I18n.t("config.wifi.password_label", "Contraseña:"); color: Theme.muted; font.family: Theme.fontFamily; font.pixelSize: 11; Layout.preferredWidth: 60 }
-                            Rectangle {
+                            ColumnLayout {
                                 Layout.fillWidth: true
-                                implicitHeight: 28
-                                radius: 6
-                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.10), 0.9)
-                                border.color: hsPassIn.activeFocus
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                border.width: 1
-                                TextInput {
-                                    id: hsPassIn
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.text
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
-                                    clip: true
-                                    Component.onCompleted: text = ConfigAppState.hotspotEditPass
-                                    onTextChanged: ConfigAppState.hotspotEditPass = text
-                                    cursorDelegate: Component {
-                                        Rectangle { width: 3; radius: 1.5; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
+                                spacing: 4
+
+                                Rectangle {
+                                    id: hsPassWrapper
+                                    property bool showPassword: false
+                                    Layout.fillWidth: true
+                                    implicitHeight: 28
+                                    radius: 6
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.10), 0.9)
+                                    border.color: hsPassIn.activeFocus
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                    border.width: 1
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 6
+                                        spacing: 6
+
+                                        TextInput {
+                                            id: hsPassIn
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: Theme.text
+                                            echoMode: hsPassWrapper.showPassword ? TextInput.Normal : TextInput.Password
+                                            font {
+                                                family: hsPassWrapper.showPassword ? Theme.fontFamily : "Monospace"
+                                                pixelSize: 12
+                                            }
+                                            clip: true
+                                            Component.onCompleted: text = ConfigAppState.hotspotEditPass
+                                            onTextChanged: ConfigAppState.hotspotEditPass = text
+                                            cursorDelegate: Component {
+                                                Rectangle { width: 3; radius: 1.5; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
+                                            }
+                                        }
+
+                                        Text {
+                                            visible: hsPassIn.text === ""
+                                            anchors.verticalCenter: hsPassIn.verticalCenter
+                                            anchors.left: hsPassIn.left
+                                            text: I18n.t("config.wifi.autogenerated_pass", "Auto-generada si está vacía")
+                                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                            font.family: Theme.fontFamily
+                                            font.pixelSize: 12
+                                        }
+
+                                        Rectangle {
+                                            implicitWidth: hsTglLbl.implicitWidth + 10
+                                            implicitHeight: 18
+                                            radius: 4
+                                            color: hsTglHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                            Layout.alignment: Qt.AlignVCenter
+
+                                            HoverHandler {
+                                                id: hsTglHov
+                                            }
+
+                                            Text {
+                                                id: hsTglLbl
+                                                anchors.centerIn: parent
+                                                text: hsPassWrapper.showPassword ? I18n.t("config.wifi.hide", "Ocultar") : I18n.t("config.wifi.show", "Mostrar")
+                                                color: Theme.accent
+                                                font {
+                                                    pixelSize: 9
+                                                    bold: true
+                                                    family: Theme.fontFamily
+                                                }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: hsPassWrapper.showPassword = !hsPassWrapper.showPassword
+                                            }
+
+                                            Behavior on color {
+                                                ColorAnimation {
+                                                    duration: 100
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Connections {
+                                        target: ConfigAppState
+                                        function onHotspotEditPassChanged() {
+                                            if (hsPassIn.text !== ConfigAppState.hotspotEditPass) {
+                                                hsPassIn.text = ConfigAppState.hotspotEditPass
+                                            }
+                                        }
                                     }
                                 }
-                                Text {
-                                    visible: hsPassIn.text === ""
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    anchors.left: parent.left
-                                    anchors.leftMargin: 10
-                                    text: I18n.t("config.wifi.autogenerated_pass", "Auto-generada si está vacía")
-                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-                                    font.family: Theme.fontFamily
-                                    font.pixelSize: 12
+
+                                // Indicador de seguridad: keyring vs cifrado local
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 2
+                                    spacing: 4
+
+                                    Image {
+                                        source: Theme.iconsPath + (ConfigIO.secretToolAvailable ? "shield-lock.svg" : "alert.svg")
+                                        sourceSize: Qt.size(12, 12)
+                                        Layout.alignment: Qt.AlignVCenter
+                                        layer.enabled: true
+
+                                        layer.effect: MultiEffect {
+                                            colorization: 1
+                                            colorizationColor: ConfigIO.secretToolAvailable ? Theme.success : Theme.warning
+                                        }
+                                    }
+
+                                    Text {
+                                        text: ConfigIO.secretToolAvailable ? I18n.t("config.password.stored_in_keyring", "Almacenada en el llavero del sistema") : I18n.t("config.password.stored_encrypted", "Cifrado local (instalar libsecret para mayor seguridad)")
+                                        color: ConfigIO.secretToolAvailable ? Theme.success : Theme.warning
+                                        Layout.fillWidth: true
+                                        wrapMode: Text.WordWrap
+                                        font {
+                                            pixelSize: 10
+                                            family: Theme.fontFamily
+                                        }
+                                    }
                                 }
                             }
                         }
