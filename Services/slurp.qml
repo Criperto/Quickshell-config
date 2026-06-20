@@ -246,7 +246,7 @@ ShellRoot {
                                 height: parent.height
                                 radius: height / 2
                                 color: selectionRect.borderColor
-                                x: pillPos
+                                x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
                                 
                                 // Animación suave individual al activarse/desactivarse
                                 scale: active ? 1 : 0
@@ -274,7 +274,7 @@ ShellRoot {
                                 height: parent.height
                                 radius: height / 2
                                 color: selectionRect.borderColor
-                                x: pillPos
+                                x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
 
                                 scale: active ? 1 : 0
                                 Behavior on scale { NumberAnimation { duration: 150 } }
@@ -301,7 +301,7 @@ ShellRoot {
                                 height: selectionRect.pillLen
                                 radius: width / 2
                                 color: selectionRect.borderColor
-                                y: pillPos
+                                y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
                                 scale: active ? 1 : 0
                                 Behavior on scale { NumberAnimation { duration: 150 } }
@@ -328,7 +328,7 @@ ShellRoot {
                                 height: selectionRect.pillLen
                                 radius: width / 2
                                 color: selectionRect.borderColor
-                                y: pillPos
+                                y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
                                 scale: active ? 1 : 0
                                 Behavior on scale { NumberAnimation { duration: 150 } }
