@@ -417,8 +417,7 @@ ShellRoot {
                     readonly property real preferredX: win.rectX + (win.rectW - width) / 2
                     readonly property real preferredY: win.rectY + win.rectH + 10
 
-                    x: Math.max(10, Math.min(preferredX, win.width - width - 10))
-                    y: {
+                    readonly property real targetY: {
                         if (preferredY + height + 10 > win.height) {
                             if (win.rectY - height - 10 >= 10) {
                                 return win.rectY - height - 10;
@@ -428,8 +427,13 @@ ShellRoot {
                         return preferredY;
                     }
 
-                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    x: Math.max(10, Math.min(preferredX, win.width - width - 10))
+                    y: targetY
+
+                    Behavior on y {
+                        enabled: Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
 
                     Text {
                         id: resText
@@ -458,11 +462,21 @@ ShellRoot {
                     readonly property real posX: mouseArea.mouseX + 25
                     readonly property real posY: mouseArea.mouseY - height - 25
 
-                    x: (posX + width + 10 > win.width) ? mouseArea.mouseX - width - 25 : Math.max(10, posX)
-                    y: (posY < 10) ? mouseArea.mouseY + 25 : posY
+                    readonly property real targetX: (posX + width + 10 > win.width) ? mouseArea.mouseX - width - 25 : Math.max(10, posX)
+                    readonly property real targetY: (posY < 10) ? mouseArea.mouseY + 25 : posY
 
-                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    Behavior on y { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    x: targetX
+                    y: targetY
+
+                    Behavior on x {
+                        enabled: Math.abs(magnifier.targetX - magnifier.x) > 50
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
+
+                    Behavior on y {
+                        enabled: Math.abs(magnifier.targetY - magnifier.y) > 50
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
 
                     // Captura ampliada de la textura de la pantalla
                     ShaderEffectSource {
