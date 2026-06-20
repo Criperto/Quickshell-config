@@ -1,9 +1,9 @@
 {
   "capslock_on": "⇪ Bloq Mayús activado",
   "power": {
-    "logout":   "Cerrar sesión",
-    "suspend":  "Suspender",
-    "reboot":   "Reiniciar",
+    "logout": "Cerrar sesión",
+    "suspend": "Suspender",
+    "reboot": "Reiniciar",
     "shutdown": "Apagar"
   }
 }

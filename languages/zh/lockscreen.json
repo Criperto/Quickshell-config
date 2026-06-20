@@ -1,9 +1,9 @@
 {
   "capslock_on": "⇪ 大写锁定已开启",
   "power": {
-    "logout":   "注销",
-    "suspend":  "挂起",
-    "reboot":   "重启",
+    "logout": "注销",
+    "suspend": "挂起",
+    "reboot": "重启",
     "shutdown": "关机"
   }
 }

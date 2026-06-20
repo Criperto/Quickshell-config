@@ -1,9 +1,9 @@
 {
   "capslock_on": "⇪ Verr Maj activé",
   "power": {
-    "logout":   "Se déconnecter",
-    "suspend":  "Mettre en veille",
-    "reboot":   "Redémarrer",
+    "logout": "Se déconnecter",
+    "suspend": "Mettre en veille",
+    "reboot": "Redémarrer",
     "shutdown": "Éteindre"
   }
 }

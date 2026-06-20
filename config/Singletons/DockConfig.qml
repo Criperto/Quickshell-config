@@ -47,14 +47,7 @@ Singleton {
           comment: I18n.t("config.dock.scope_comment") },
 
         { header: I18n.t("config.dock.header_appearance"),
-          key: "bgColorMode", type: "enum",
-          values: ["surface","black","white"], default: "surface",
-          labels: [I18n.t("config.dock.bg_mode_surface"),
-                   I18n.t("config.dock.bg_mode_black"),
-                   I18n.t("config.dock.bg_mode_white")],
-          label: I18n.t("config.dock.bg_color_mode"),
-          comment: I18n.t("config.dock.bg_color_mode_comment") },
-        { key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
+          key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.25,
           label: I18n.t("config.dock.bg_opacity") },
         { key: "radius", type: "int", min: 0, max: 40, default: 20,
           label: I18n.t("config.dock.radius") },
@@ -127,7 +120,6 @@ Singleton {
     property bool autoHide: true
     property bool focusRestoreCursor: false
     property string scope: "all_workspaces"
-    property string bgColorMode: "surface"
     property real bgOpacity: 0.25
     property int radius: 20
     property int iconSize: 40

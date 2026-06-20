@@ -1,153 +1,138 @@
 {
   "title": "キッチンシンク",
-
   "sections": {
     "typography": "タイポグラフィ",
-    "buttons":    "ボタン",
-    "inputs":     "テキストフィールド",
-    "switches":   "スイッチとチェックボックス",
-    "sliders":    "スライダーとプログレス",
-    "pills":      "ピルとバッジ",
-    "cards":      "ネストされたカード",
-    "list":       "項目の一覧",
-    "palette":    "カラーパレット",
-    "banners":    "ステータスバナー",
-    "icons":      "アイコン",
-    "empty":      "空の状態",
-    "charts":     "インタラクティブ・リアルタイム・テレメトリ"
+    "buttons": "ボタン",
+    "inputs": "テキストフィールド",
+    "switches": "スイッチとチェックボックス",
+    "sliders": "スライダーとプログレス",
+    "pills": "ピルとバッジ",
+    "cards": "ネストされたカード",
+    "list": "項目の一覧",
+    "palette": "カラーパレット",
+    "banners": "ステータスバナー",
+    "icons": "アイコン",
+    "empty": "空の状態",
+    "charts": "インタラクティブ・リアルタイム・テレメトリ"
   },
-
   "title_subtitle": "プレミアム・インタラクション＆UI テレメトリ・ショーケース",
-  "version_badge":  "PRO",
-
+  "version_badge": "PRO",
   "tabs": {
-    "controls":  "コントロール",
-    "visuals":   "ビジュアル",
-    "feedback":  "フィードバック",
+    "controls": "コントロール",
+    "visuals": "ビジュアル",
+    "feedback": "フィードバック",
     "analytics": "分析"
   },
-
   "typography": {
-    "display":        "ディスプレイタイトル — 22px Bold",
-    "heading":        "見出し — 16px Bold",
-    "body":           "本文 — 13px normal",
-    "secondary":      "セカンダリテキスト — 12px muted",
-    "caption":        "キャプション (大文字) · 文字間隔 1.5",
-    "code":           "等幅フォント · コード · 11px",
+    "display": "ディスプレイタイトル — 22px Bold",
+    "heading": "見出し — 16px Bold",
+    "body": "本文 — 13px normal",
+    "secondary": "セカンダリテキスト — 12px muted",
+    "caption": "キャプション (大文字) · 文字間隔 1.5",
+    "code": "等幅フォント · コード · 11px",
     "sample_display": "ディスプレイヘッダー・ボールド",
     "sample_heading": "セクションカテゴリーヘッダー",
-    "sample_body":    "ユーザー説明用の標準インターフェース本文テキスト。",
+    "sample_body": "ユーザー説明用の標準インターフェース本文テキスト。",
     "sample_caption": "コントラストを抑えたヘルパーキャプションテキスト。",
-    "sample_code":    "qs-reload"
+    "sample_code": "qs-reload"
   },
-
   "buttons": {
-    "primary":     "主要",
-    "secondary":   "セカンダリ",
+    "primary": "主要",
+    "secondary": "セカンダリ",
     "destructive": "破壊的",
-    "action":      "アクション"
+    "action": "アクション"
   },
-
   "inputs": {
-    "search_placeholder":    "検索中...",
+    "search_placeholder": "検索中...",
     "search_placeholder_v2": "システム設定を検索...",
-    "name_label":            "名前",
-    "name_sample":           "トマス",
-    "admin_label":           "管理者 ID",
-    "disabled_label":        "無効化",
-    "readonly_sample":       "読み取り専用"
+    "name_label": "名前",
+    "name_sample": "トマス",
+    "admin_label": "管理者 ID",
+    "disabled_label": "無効化",
+    "readonly_sample": "読み取り専用"
   },
-
   "switches": {
-    "on":         "有効化",
-    "off":        "無効化",
-    "on_state":   "アクティブ状態",
-    "off_state":  "無効状態",
-    "option_a":   "オプション A",
-    "option_b":   "オプション B",
-    "radio_a":    "ラジオ A",
-    "radio_b":    "ラジオ B",
+    "on": "有効化",
+    "off": "無効化",
+    "on_state": "アクティブ状態",
+    "off_state": "無効状態",
+    "option_a": "オプション A",
+    "option_b": "オプション B",
+    "radio_a": "ラジオ A",
+    "radio_b": "ラジオ B",
     "checkbox_a": "チェックボックス オプション A",
     "checkbox_b": "チェックボックス オプション B",
-    "radio_x":    "ラジオ選択 X",
-    "radio_y":    "ラジオ選択 Y"
+    "radio_x": "ラジオ選択 X",
+    "radio_y": "ラジオ選択 Y"
   },
-
   "sliders": {
-    "volume":      "音量",
-    "download":    "ダウンロード",
-    "volume_v2":   "システム音量",
+    "volume": "音量",
+    "download": "ダウンロード",
+    "volume_v2": "システム音量",
     "download_v2": "テレメトリ・アセット・ダウンロード"
   },
-
   "pills": {
-    "active":    "アクティブ",
-    "beta":      "ベータ",
+    "active": "アクティブ",
+    "beta": "ベータ",
     "connected": "接続済み",
-    "warning":   "警告",
-    "archived":  "アーカイブ済み",
-    "stable":    "安定版",
-    "pending":   "保留中",
+    "warning": "警告",
+    "archived": "アーカイブ済み",
+    "stable": "安定版",
+    "pending": "保留中",
     "muted_lbl": "ミュート"
   },
-
   "cards": {
-    "level_1":      "カード レベル 1",
-    "level_2":      "カード レベル 2 (ネスト)",
+    "level_1": "カード レベル 1",
+    "level_2": "カード レベル 2 (ネスト)",
     "level_2_body": "枠線と背景は段階的に深くなり、視覚的な階層を構築します。各レベルは背景の輝度を下げます。",
-    "tier_1":       "第一層ネストカード",
-    "tier_2":       "第二層組み込みボックス",
-    "tier_2_body":  "物理的な積層とシャドウ・エレベーション階層のデモンストレーション。"
+    "tier_1": "第一層ネストカード",
+    "tier_2": "第二層組み込みボックス",
+    "tier_2_body": "物理的な積層とシャドウ・エレベーション階層のデモンストレーション。"
   },
-
   "list": {
-    "bluetooth_title":     "Bluetooth",
-    "bluetooth_sub":       "接続済み · Sony WH-1000XM5",
-    "wifi_title":          "Wi-Fi",
-    "wifi_sub":            "HomeNetwork · 72 Mbps",
+    "bluetooth_title": "Bluetooth",
+    "bluetooth_sub": "接続済み · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
     "notifications_title": "通知",
-    "notifications_sub":   "未読 3 件"
+    "notifications_sub": "未読 3 件"
   },
-
   "banners": {
-    "success":    "操作は正常に完了しました。",
-    "warning":    "警告: この操作は取り消せません。",
-    "error":      "エラー: サーバーに接続できませんでした。",
+    "success": "操作は正常に完了しました。",
+    "warning": "警告: この操作は取り消せません。",
+    "error": "エラー: サーバーに接続できませんでした。",
     "success_v2": "タスクが正常に完了しました。すべてのテレメトリパケットが検証済みです。",
-    "error_v2":   "接続エラー: システムのテレメトリエンドポイントに到達できません。"
+    "error_v2": "接続エラー: システムのテレメトリエンドポイントに到達できません。"
   },
-
   "icons": {
-    "settings":      "設定",
+    "settings": "設定",
     "notifications": "通知",
-    "bluetooth":     "Bluetooth",
-    "wifi":          "Wi-Fi",
-    "music":         "音楽",
-    "search":        "検索",
-    "action":        "アクション",
-    "lock":          "ロック",
-    "camera":        "カメラ",
-    "keyboard":      "キーボード",
-    "terminal":      "ターミナル",
-    "loading":       "読み込み中"
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "music": "音楽",
+    "search": "検索",
+    "action": "アクション",
+    "lock": "ロック",
+    "camera": "カメラ",
+    "keyboard": "キーボード",
+    "terminal": "ターミナル",
+    "loading": "読み込み中"
   },
-
   "empty": {
-    "title":    "結果なし",
-    "hint":     "別の検索ワードを試してください。",
+    "title": "結果なし",
+    "hint": "別の検索ワードを試してください。",
     "title_v2": "登録済みアイテムなし",
-    "hint_v2":  "検索フィルタのパラメータを調整してデータベースエントリを取得してください。"
+    "hint_v2": "検索フィルタのパラメータを調整してデータベースエントリを取得してください。"
   },
-
   "charts": {
-    "cpu_label":    "CPU テレメトリ",
-    "cpu_unit":     "負荷",
-    "temp_label":   "SYS 温度",
-    "temp_unit":    "安定",
-    "temp_value":   "47.2°C",
-    "time_20s":     "20秒前",
-    "time_10s":     "10秒前",
-    "time_now":     "リアルタイム",
+    "cpu_label": "CPU テレメトリ",
+    "cpu_unit": "負荷",
+    "temp_label": "SYS 温度",
+    "temp_unit": "安定",
+    "temp_value": "47.2°C",
+    "time_20s": "20秒前",
+    "time_10s": "10秒前",
+    "time_now": "リアルタイム",
     "tooltip_load": "負荷"
   }
 }

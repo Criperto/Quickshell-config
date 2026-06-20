@@ -6,10 +6,10 @@
   "no_dir_warning": "⚠  未设置壁纸文件夹。\n在 Config → Wallpaper 中配置 wallpaperDir，或直接编辑 wallpaper.conf",
   "sort": {
     "button": "排序",
-    "name_asc":  "名称  A → Z",
+    "name_asc": "名称  A → Z",
     "name_desc": "名称  Z → A",
     "date_desc": "最新优先",
-    "date_asc":  "最早优先",
-    "random":    "随机"
+    "date_asc": "最早优先",
+    "random": "随机"
   }
 }

@@ -9,7 +9,7 @@
   },
   "recording": {
     "start": "録画を開始",
-    "stop":  "停止",
+    "stop": "停止",
     "paused": "一時停止中",
     "recording_label": "録画中",
     "ready_to_record": "録画可能",
@@ -18,7 +18,7 @@
     "saved_body": "画面録画が正常に保存されました"
   },
   "bluetooth": {
-    "no_adapter":   "Bluetooth アダプターが見つかりません。",
+    "no_adapter": "Bluetooth アダプターが見つかりません。",
     "turn_on_hint": "保存されたデバイスを表示するには\nBluetoothをオンにしてください。",
     "title": "Bluetooth",
     "state_unavailable": "· 利用不可",
@@ -33,9 +33,9 @@
     "error_disconnect": "デバイスを切断できませんでした。"
   },
   "tray": {
-    "title":   "システムトレイ",
+    "title": "システムトレイ",
     "submenu": "サブメニュー",
-    "menu":    "メニュー"
+    "menu": "メニュー"
   },
   "notifications": {
     "title": "通知",

@@ -6,14 +6,14 @@
     "no_results": "「%1」に一致する結果はありません"
   },
   "categories": {
-    "recent":     "履歴",
-    "smileys":    "表情と人々",
-    "animals":    "動物と自然",
-    "food":       "食べ物と飲み物",
+    "recent": "履歴",
+    "smileys": "表情と人々",
+    "animals": "動物と自然",
+    "food": "食べ物と飲み物",
     "activities": "アクティビティ",
-    "travel":     "旅行と場所",
-    "objects":    "物",
-    "symbols":    "記号",
-    "flags":      "国旗"
+    "travel": "旅行と場所",
+    "objects": "物",
+    "symbols": "記号",
+    "flags": "国旗"
   }
 }

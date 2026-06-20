@@ -6,14 +6,14 @@
     "no_results": "Keine Ergebnisse für \"%1\""
   },
   "categories": {
-    "recent":     "Kürzlich verwendet",
-    "smileys":    "Smileys & Personen",
-    "animals":    "Tiere & Natur",
-    "food":       "Essen & Trinken",
+    "recent": "Kürzlich verwendet",
+    "smileys": "Smileys & Personen",
+    "animals": "Tiere & Natur",
+    "food": "Essen & Trinken",
     "activities": "Aktivitäten",
-    "travel":     "Reisen & Orte",
-    "objects":    "Objekte",
-    "symbols":    "Symbole",
-    "flags":      "Flaggen"
+    "travel": "Reisen & Orte",
+    "objects": "Objekte",
+    "symbols": "Symbole",
+    "flags": "Flaggen"
   }
 }

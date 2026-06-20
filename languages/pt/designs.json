@@ -1,153 +1,138 @@
 {
   "title": "Kitchen Sink",
-
   "sections": {
     "typography": "TIPOGRAFIA",
-    "buttons":    "BOTÕES",
-    "inputs":     "CAMPOS DE TEXTO",
-    "switches":   "SWITCHES E CHECKBOXES",
-    "sliders":    "SLIDERS E PROGRESSO",
-    "pills":      "PILLS E BADGES",
-    "cards":      "CARDS ANINHADOS",
-    "list":       "LISTA DE ITENS",
-    "palette":    "PALETA DE CORES",
-    "banners":    "BANNERS DE STATUS",
-    "icons":      "ÍCONES",
-    "empty":      "ESTADO VAZIO",
-    "charts":     "TELEMETRIA INTERATIVA EM TEMPO REAL"
+    "buttons": "BOTÕES",
+    "inputs": "CAMPOS DE TEXTO",
+    "switches": "SWITCHES E CHECKBOXES",
+    "sliders": "SLIDERS E PROGRESSO",
+    "pills": "PILLS E BADGES",
+    "cards": "CARDS ANINHADOS",
+    "list": "LISTA DE ITENS",
+    "palette": "PALETA DE CORES",
+    "banners": "BANNERS DE STATUS",
+    "icons": "ÍCONES",
+    "empty": "ESTADO VAZIO",
+    "charts": "TELEMETRIA INTERATIVA EM TEMPO REAL"
   },
-
   "title_subtitle": "Vitrine Premium de Interação e Telemetria UI",
-  "version_badge":  "PRO",
-
+  "version_badge": "PRO",
   "tabs": {
-    "controls":  "Controles",
-    "visuals":   "Visuais",
-    "feedback":  "Feedback",
+    "controls": "Controles",
+    "visuals": "Visuais",
+    "feedback": "Feedback",
     "analytics": "Análises"
   },
-
   "typography": {
-    "display":        "Título Display — 22px Bold",
-    "heading":        "Cabeçalho — 16px Bold",
-    "body":           "Corpo do texto — 13px normal",
-    "secondary":      "Texto secundário — 12px muted",
-    "caption":        "CAPTION UPPERCASE · LETTER SPACING 1.5",
-    "code":           "monospace · código · 11px",
+    "display": "Título Display — 22px Bold",
+    "heading": "Cabeçalho — 16px Bold",
+    "body": "Corpo do texto — 13px normal",
+    "secondary": "Texto secundário — 12px muted",
+    "caption": "CAPTION UPPERCASE · LETTER SPACING 1.5",
+    "code": "monospace · código · 11px",
     "sample_display": "Cabeçalho Display Bold",
     "sample_heading": "Cabeçalho de Categoria de Seção",
-    "sample_body":    "Texto de corpo de interface padrão para descrições de usuário.",
+    "sample_body": "Texto de corpo de interface padrão para descrições de usuário.",
     "sample_caption": "Texto de legenda auxiliar com contraste suavizado.",
-    "sample_code":    "qs-reload"
+    "sample_code": "qs-reload"
   },
-
   "buttons": {
-    "primary":     "Primário",
-    "secondary":   "Secundário",
+    "primary": "Primário",
+    "secondary": "Secundário",
     "destructive": "Destrutivo",
-    "action":      "Ação"
+    "action": "Ação"
   },
-
   "inputs": {
-    "search_placeholder":    "Buscar algo...",
+    "search_placeholder": "Buscar algo...",
     "search_placeholder_v2": "Buscar configuração do sistema...",
-    "name_label":            "Nome",
-    "name_sample":           "Tomas",
-    "admin_label":           "Identidade de Administrador",
-    "disabled_label":        "Desativado",
-    "readonly_sample":       "Somente leitura"
+    "name_label": "Nome",
+    "name_sample": "Tomas",
+    "admin_label": "Identidade de Administrador",
+    "disabled_label": "Desativado",
+    "readonly_sample": "Somente leitura"
   },
-
   "switches": {
-    "on":         "Ativado",
-    "off":        "Desativado",
-    "on_state":   "Estado ativo",
-    "off_state":  "Estado desativado",
-    "option_a":   "Opção A",
-    "option_b":   "Opção B",
-    "radio_a":    "Radio A",
-    "radio_b":    "Radio B",
+    "on": "Ativado",
+    "off": "Desativado",
+    "on_state": "Estado ativo",
+    "off_state": "Estado desativado",
+    "option_a": "Opção A",
+    "option_b": "Opção B",
+    "radio_a": "Radio A",
+    "radio_b": "Radio B",
     "checkbox_a": "Caixa de seleção A",
     "checkbox_b": "Caixa de seleção B",
-    "radio_x":    "Escolha radio X",
-    "radio_y":    "Escolha radio Y"
+    "radio_x": "Escolha radio X",
+    "radio_y": "Escolha radio Y"
   },
-
   "sliders": {
-    "volume":      "Volume",
-    "download":    "Download",
-    "volume_v2":   "Volume do sistema",
+    "volume": "Volume",
+    "download": "Download",
+    "volume_v2": "Volume do sistema",
     "download_v2": "Download de telemetria"
   },
-
   "pills": {
-    "active":    "Ativo",
-    "beta":      "Beta",
+    "active": "Ativo",
+    "beta": "Beta",
     "connected": "Conectado",
-    "warning":   "Aviso",
-    "archived":  "Arquivado",
-    "stable":    "Estável",
-    "pending":   "Pendente",
+    "warning": "Aviso",
+    "archived": "Arquivado",
+    "stable": "Estável",
+    "pending": "Pendente",
     "muted_lbl": "Mudo"
   },
-
   "cards": {
-    "level_1":      "Card nível 1",
-    "level_2":      "Card nível 2 (aninhado)",
+    "level_1": "Card nível 1",
+    "level_2": "Card nível 2 (aninhado)",
     "level_2_body": "As bordas e fundos se aprofundam progressivamente para criar hierarquia visual. Cada nível reduz a luminosidade do fundo.",
-    "tier_1":       "Card de Primeiro Nível",
-    "tier_2":       "Caixa Incorporada de Segundo Nível",
-    "tier_2_body":  "Demonstração de camadas físicas e hierarquia de elevação de sombra."
+    "tier_1": "Card de Primeiro Nível",
+    "tier_2": "Caixa Incorporada de Segundo Nível",
+    "tier_2_body": "Demonstração de camadas físicas e hierarquia de elevação de sombra."
   },
-
   "list": {
-    "bluetooth_title":     "Bluetooth",
-    "bluetooth_sub":       "Conectado · Sony WH-1000XM5",
-    "wifi_title":          "Wi-Fi",
-    "wifi_sub":            "HomeNetwork · 72 Mbps",
+    "bluetooth_title": "Bluetooth",
+    "bluetooth_sub": "Conectado · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
     "notifications_title": "Notificações",
-    "notifications_sub":   "3 não lidas"
+    "notifications_sub": "3 não lidas"
   },
-
   "banners": {
-    "success":    "Operação concluída com sucesso.",
-    "warning":    "Atenção: esta ação não pode ser desfeita.",
-    "error":      "Erro: não foi possível conectar ao servidor.",
+    "success": "Operação concluída com sucesso.",
+    "warning": "Atenção: esta ação não pode ser desfeita.",
+    "error": "Erro: não foi possível conectar ao servidor.",
     "success_v2": "Tarefa concluída com sucesso. Todos os pacotes de telemetria verificados.",
-    "error_v2":   "Falha de conexão: ponto de extremidade de telemetria do sistema inacessível."
+    "error_v2": "Falha de conexão: ponto de extremidade de telemetria do sistema inacessível."
   },
-
   "icons": {
-    "settings":      "Ajustes",
+    "settings": "Ajustes",
     "notifications": "Notificações",
-    "bluetooth":     "Bluetooth",
-    "wifi":          "Wi-Fi",
-    "music":         "Música",
-    "search":        "Buscar",
-    "action":        "Ação",
-    "lock":          "Bloquear",
-    "camera":        "Câmera",
-    "keyboard":      "Teclado",
-    "terminal":      "Terminal",
-    "loading":       "Carregando"
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "music": "Música",
+    "search": "Buscar",
+    "action": "Ação",
+    "lock": "Bloquear",
+    "camera": "Câmera",
+    "keyboard": "Teclado",
+    "terminal": "Terminal",
+    "loading": "Carregando"
   },
-
   "empty": {
-    "title":    "Sem resultados",
-    "hint":     "Tente outro termo de busca.",
+    "title": "Sem resultados",
+    "hint": "Tente outro termo de busca.",
     "title_v2": "Nenhum item registrado",
-    "hint_v2":  "Ajuste os parâmetros de filtro de busca para recuperar entradas do banco de dados."
+    "hint_v2": "Ajuste os parâmetros de filtro de busca para recuperar entradas do banco de dados."
   },
-
   "charts": {
-    "cpu_label":    "TELEMETRIA CPU",
-    "cpu_unit":     "carga",
-    "temp_label":   "TEMPERATURA SYS",
-    "temp_unit":    "estável",
-    "temp_value":   "47.2°C",
-    "time_20s":     "há 20s",
-    "time_10s":     "há 10s",
-    "time_now":     "Tempo real",
+    "cpu_label": "TELEMETRIA CPU",
+    "cpu_unit": "carga",
+    "temp_label": "TEMPERATURA SYS",
+    "temp_unit": "estável",
+    "temp_value": "47.2°C",
+    "time_20s": "há 20s",
+    "time_10s": "há 10s",
+    "time_now": "Tempo real",
     "tooltip_load": "Carga"
   }
 }

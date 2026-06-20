@@ -1,20 +1,20 @@
 {
-  "capslock_on":  "Caps Lock: オン",
+  "capslock_on": "Caps Lock: オン",
   "capslock_off": "Caps Lock: オフ",
   "urgency_critical": "緊急",
-  "urgency_low":      "低",
+  "urgency_low": "低",
   "kblayout": {
-    "spanish":      "スペイン語",
-    "english_us":   "英語 (US)",
-    "english_uk":   "英語 (UK)",
-    "french":       "フランス語",
-    "german":       "ドイツ語",
-    "italian":      "イタリア語",
-    "portuguese":   "ポルトガル語",
-    "russian":      "ロシア語",
-    "japanese":     "日本語",
-    "chinese":      "中国語",
-    "korean":       "韓国語",
-    "arabic":       "アラビア語"
+    "spanish": "スペイン語",
+    "english_us": "英語 (US)",
+    "english_uk": "英語 (UK)",
+    "french": "フランス語",
+    "german": "ドイツ語",
+    "italian": "イタリア語",
+    "portuguese": "ポルトガル語",
+    "russian": "ロシア語",
+    "japanese": "日本語",
+    "chinese": "中国語",
+    "korean": "韓国語",
+    "arabic": "アラビア語"
   }
 }

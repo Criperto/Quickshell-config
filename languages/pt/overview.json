@@ -18,10 +18,5 @@
   "config_header": "Visão geral de espaços de trabalho — configuração persistente",
   "search_placeholder": "Buscar janela...",
   "header_appearance": "Aparência",
-  "bg_color_mode": "Cor de fundo",
-  "bg_color_mode_comment": "Use a cor de superfície do tema, preto puro ou branco puro. Preto/Branco são úteis para efeito de blur sem tonalidade.",
-  "bg_mode_surface": "Superfície do tema",
-  "bg_mode_black": "Preto",
-  "bg_mode_white": "Branco",
   "bg_opacity": "Transparência do fundo"
 }
