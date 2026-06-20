@@ -534,11 +534,12 @@ ShellRoot {
     // ── Ventana: FloatingWindow XDG flotante ──────────────────────────────
     FloatingWindow {
         id: win
-        title:   shellRoot.winTitle
-        width:   shellRoot.winSize
-        height:  shellRoot.winSize
-        color:   "transparent"
-        visible: false
+        title:          shellRoot.winTitle
+        implicitWidth:  shellRoot.winSize
+        implicitHeight: shellRoot.winSize
+        minimumSize:    Qt.size(247, 255)
+        color:          "transparent"
+        visible:        false
 
         onVisibleChanged: if (visible) { applyTimer.tries = 0; applyTimer.running = true }
 

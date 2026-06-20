@@ -77,6 +77,12 @@ for entry in "${LINKS[@]}"; do
     echo "  ✅ $link → $rel_target"
 done
 
+# ── Symlink para qs-reload en local bin ──────────────────────────────────────
+echo ""
+echo "🔗 Creando symlink para qs-reload..."
+mkdir -p ~/.local/bin
+ln -sf ~/.config/quickshell/scripts/qs-reload ~/.local/bin/qs-reload
+
 # ── Sub-script: cpupower sin sudo ────────────────────────────────────────────
 CPUPOWER_SH="$SCRIPT_DIR/cpupower-unsudo.sh"
 

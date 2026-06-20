@@ -24,6 +24,7 @@
 // ════════════════════════════════════════════════════════════════════════════
 
 import "."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -164,11 +165,12 @@ ShellRoot {
     //   • applyHyprFlags se dispara cuando la ventana se vuelve visible.
     FloatingWindow {
         id: win
-        title:   shellRoot.winTitle
-        width:   shellRoot.cardW
-        height:  shellRoot.cardH
-        color:   "transparent"
-        visible: false
+        title:          shellRoot.winTitle
+        implicitWidth:  shellRoot.cardW
+        implicitHeight: shellRoot.cardH
+        minimumSize:    Qt.size(shellRoot.cardW, shellRoot.cardH)
+        color:          "transparent"
+        visible:        false
 
         onVisibleChanged: if (visible) { applyTimer.tries = 0; applyTimer.running = true }
 
