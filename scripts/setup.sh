@@ -107,6 +107,12 @@ mkdir -p ~/.config/gtk-4.0
 ln -sfn ~/.local/share/themes/CripertoGTK/gtk-4.0/assets ~/.config/gtk-4.0/assets
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-4.0/gtk-dark.css ~/.config/gtk-4.0/gtk-dark.css
 
+# Overrides de GTK3 (para activos de checkbox/radio/deslizadores)
+mkdir -p ~/.config/gtk-3.0/assets
+ln -sfn ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scalable ~/.config/gtk-3.0/assets/scalable
+ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scale-* ~/.config/gtk-3.0/assets/
+ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/selectionmode-* ~/.config/gtk-3.0/assets/
+
 # ── Sub-script: cpupower sin sudo ────────────────────────────────────────────
 CPUPOWER_SH="$SCRIPT_DIR/cpupower-unsudo.sh"
 
