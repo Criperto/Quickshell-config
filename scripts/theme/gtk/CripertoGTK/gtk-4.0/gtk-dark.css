@@ -8868,6 +8868,13 @@ notebook > header tab:checked > label {
     color: @accent_color;
 }
 
+/* Disable spinbutton button hover effect */
+spinbutton:not(.vertical) > button:hover,
+spinbutton.vertical > button:hover {
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.7);
+}
+
 /* Elimina los márgenes y sombras que causan el bug */
 menu, .menu, .popup, popover {
     margin: 0px;
