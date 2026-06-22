@@ -8596,7 +8596,6 @@ notebook > header tab:checked,
 tabbox > tab:checked > label,
 notebook > header tab:checked > label {
     color: @accent_color;
-    border-bottom-color: @accent_color;
 }
 
 /* Elimina los márgenes y sombras que causan el bug */
