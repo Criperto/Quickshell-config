@@ -8797,8 +8797,7 @@ popover contents,
 .menu,
 .context-menu {
     border-radius: 12px;
-    background-color: @menu_bg_color;
-    border: 1px solid alpha(@accent_color, 0.25);
+    background-color: @theme_bg_color;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     padding: 6px;
 }
