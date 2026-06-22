@@ -8255,33 +8255,102 @@ FIXME this is really an API */
 /* Botones */
 button,
 .button,
-headerbar button {
-    border-radius: 10px !important;
+headerbar button,
+button.suggested-action,
+button.destructive-action {
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: @theme_base_color;
+    background-image: none;
+    box-shadow: none;
+    text-shadow: none;
+}
+button:hover,
+.button:hover {
+    background-color: alpha(@accent_color, 0.15);
+    border-color: @accent_color;
+}
+button:active,
+button:checked,
+.button:active,
+.button:checked {
+    background-color: @accent_color;
+    color: @theme_bg_color;
+    border-color: @accent_color;
+}
+button.suggested-action {
+    background-color: @accent_color;
+    color: @theme_bg_color;
+    border-color: @accent_color;
+}
+button.suggested-action:hover {
+    background-color: alpha(@accent_color, 0.8);
 }
 
 /* Campos de texto / Entradas */
 entry,
 textentry,
 .entry {
-    border-radius: 6px !important;
+    border-radius: 6px;
+    background-color: @menu_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: none;
+}
+entry:focus,
+.entry:focus {
+    border-color: @accent_color;
+    box-shadow: none;
+}
+
+/* ComboBoxes */
+combobox,
+combobox > box > button.combo,
+combobox > .linked > button,
+combobox button {
+    border-radius: 6px;
+    background-color: @menu_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: none;
 }
 
 /* Progressbars */
+progressbar.horizontal trough,
+progressbar.horizontal progress {
+    min-height: 6px;
+}
+progressbar.vertical trough,
+progressbar.vertical progress {
+    min-width: 6px;
+}
 progressbar trough {
-    border-radius: 12px !important;
+    border-radius: 6px;
 }
 progressbar progress {
-    border-radius: 12px !important;
-    background-color: @accent_bg_color !important;
-    background-image: none !important;
+    border-radius: 6px;
+    background-color: @accent_bg_color;
+    background-image: none;
 }
 
 /* Sliders */
+scale.horizontal trough {
+    min-height: 6px;
+}
+scale.vertical trough {
+    min-width: 6px;
+}
 scale trough {
-    border-radius: 6px !important;
+    border-radius: 6px;
 }
 scale slider {
-    border-radius: 4px !important;
+    border-radius: 9999px;
+}
+
+/* Headerbar (Título de ventana) */
+headerbar {
+    background-color: @theme_bg_color;
+    background-image: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: none;
 }
 
 /* Menús contextuales y Popovers */
@@ -8290,8 +8359,33 @@ popover,
 popover contents,
 .menu,
 .context-menu {
-    border-radius: 8px !important;
-    background-color: @menu_bg_color !important;
+    border-radius: 8px;
+    background-color: @menu_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+}
+
+/* Tooltips */
+tooltip {
+    border-radius: 6px;
+    background-color: @menu_bg_color;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: @theme_fg_color;
+}
+
+/* Scrollbars */
+scrollbar trough {
+    background-color: transparent;
+}
+scrollbar slider {
+    background-color: rgba(255, 255, 255, 0.2);
+    border-radius: 4px;
+}
+scrollbar slider:hover {
+    background-color: rgba(255, 255, 255, 0.35);
+}
+scrollbar slider:active {
+    background-color: @accent_color;
 }
 
 /* Pestañas activas: Texto naranja y borde */
@@ -8299,6 +8393,6 @@ tabbox > tab:checked,
 notebook > header tab:checked,
 tabbox > tab:checked > label,
 notebook > header tab:checked > label {
-    color: @accent_color !important;
-    border-bottom-color: @accent_color !important;
+    color: @accent_color;
+    border-bottom-color: @accent_color;
 }
