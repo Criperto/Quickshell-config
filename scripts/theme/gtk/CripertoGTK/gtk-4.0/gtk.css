@@ -2461,8 +2461,7 @@ popover.background {
 }
 
 popover.background, popover.background:backdrop {
-  background-color: @theme_bg_color;
-  border-radius: 12px;
+  background-color: transparent;
 }
 
 popover.background > arrow,
@@ -2472,6 +2471,11 @@ popover.background > contents {
   background-clip: border-box;
   color: @theme_text_color;
   border: none;
+}
+
+popover.background > contents {
+  border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
 }
 
 popover.background:backdrop > arrow,
@@ -8790,8 +8794,6 @@ headerbar {
 
 /* Menús contextuales y Popovers */
 menu,
-popover,
-popover contents,
 .menu,
 .context-menu {
     border-radius: 12px;
@@ -8864,4 +8866,10 @@ tabbox > tab:checked > label,
 notebook > header tab:checked > label {
     color: @accent_color;
     border-bottom-color: @accent_color;
+}
+
+/* Elimina los márgenes y sombras que causan el bug */
+menu, .menu, .popup, popover {
+    margin: 0px;
+    box-shadow: none;
 }
