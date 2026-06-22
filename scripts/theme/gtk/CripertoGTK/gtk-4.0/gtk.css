@@ -8652,11 +8652,14 @@ progressbar progress {
 
 /* Sliders */
 scale.horizontal trough,
-scale.horizontal highlight {
+scale.horizontal highlight,
+scale trough,
+scale highlight {
     min-height: 6px;
 }
 scale.vertical trough,
 scale.vertical highlight {
+    min-height: 0;
     min-width: 6px;
 }
 scale trough,
@@ -8669,27 +8672,27 @@ scale highlight {
 }
 
 scale.horizontal slider {
-    min-width: 8px;
-    min-height: 18px;
-    margin: -6px -2px;
-    border-radius: 4px;
+    min-width: 10px;
+    min-height: 22px;
+    margin: -8px -3px;
+    border-radius: 6px;
 }
 scale.vertical slider {
-    min-width: 18px;
-    min-height: 8px;
-    margin: -2px -6px;
-    border-radius: 4px;
+    min-width: 22px;
+    min-height: 10px;
+    margin: -3px -8px;
+    border-radius: 6px;
 }
 scale slider {
-    background-color: @theme_bg_color;
-    border: 2px solid @accent_color;
+    background-color: @accent_color;
+    border: none;
     box-shadow: none;
 }
 scale slider:hover {
-    background-color: alpha(@accent_color, 0.15);
+    background-color: alpha(@accent_color, 0.85);
 }
 scale slider:active {
-    background-color: @accent_color;
+    background-color: alpha(@accent_color, 0.7);
 }
 
 /* Headerbar (Título de ventana) */
