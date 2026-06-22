@@ -386,7 +386,8 @@ frame.left=6
 frame.right=6
 frame.expansion=8
 [ItemView]
-inherits=PanelButtonCommand
+text.normal.color={color15}
+text.focus.color={color15}
 text.margin=0
 frame.element=itemview
 interior.element=itemview
@@ -445,7 +446,6 @@ text.shadow=false
 text.bold=false
 
 [MenuItem]
-inherits=PanelButtonCommand
 frame=true
 frame.element=menuitem
 interior.element=menuitem
