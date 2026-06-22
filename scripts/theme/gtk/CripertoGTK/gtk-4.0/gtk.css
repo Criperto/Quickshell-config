@@ -8651,17 +8651,45 @@ progressbar progress {
 }
 
 /* Sliders */
-scale.horizontal trough {
+scale.horizontal trough,
+scale.horizontal highlight {
     min-height: 6px;
 }
-scale.vertical trough {
+scale.vertical trough,
+scale.vertical highlight {
     min-width: 6px;
 }
-scale trough {
+scale trough,
+scale highlight {
     border-radius: 6px;
 }
+scale highlight {
+    background-color: @accent_color;
+    background-image: none;
+}
+
+scale.horizontal slider {
+    min-width: 8px;
+    min-height: 18px;
+    margin: -6px -2px;
+    border-radius: 4px;
+}
+scale.vertical slider {
+    min-width: 18px;
+    min-height: 8px;
+    margin: -2px -6px;
+    border-radius: 4px;
+}
 scale slider {
-    border-radius: 9999px;
+    background-color: @theme_bg_color;
+    border: 2px solid @accent_color;
+    box-shadow: none;
+}
+scale slider:hover {
+    background-color: alpha(@accent_color, 0.15);
+}
+scale slider:active {
+    background-color: @accent_color;
 }
 
 /* Headerbar (Título de ventana) */
