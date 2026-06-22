@@ -2461,7 +2461,8 @@ popover.background {
 }
 
 popover.background, popover.background:backdrop {
-  background-color: transparent;
+  background-color: @theme_bg_color;
+  border-radius: 12px;
 }
 
 popover.background > arrow,
