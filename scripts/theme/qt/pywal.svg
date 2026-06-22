@@ -927,16 +927,16 @@
      class="ColorScheme-Highlight"
      fill="currentColor"
      style="fill:{color1};fill-opacity:1" />
-  <path id="progress-pattern-normal-topleft" d="M 20,179 V 173 Q 20,167 26,167 H 32 V 179 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
-  <path id="progress-pattern-normal-topright" d="M 44,179 V 167 H 50 Q 56,167 56,173 V 179 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
+  <path id="progress-pattern-normal-topleft" d="M 20,179 A 12,12 0 0 1 32,167 V 179 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
+  <path id="progress-pattern-normal-topright" d="M 44,167 A 12,12 0 0 1 56,179 H 44 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <path id="progress-pattern-normal-bottomleft" d="M 20,187 A 12,12 0 0 0 32,199 V 187 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
-  <path id="progress-pattern-normal-bottomright" d="M 44,187 H 56 V 193 Q 56,199 50,199 H 44 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
+  <path id="progress-pattern-normal-bottomright" d="M 44,187 H 56 A 12,12 0 0 1 44,199 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <rect id="progress-normal-top" x="71" y="167" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <rect id="progress-normal-bottom" x="71" y="187" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
-  <path id="progress-normal-topleft" d="M 59,179 V 173 Q 59,167 65,167 H 71 V 179 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
-  <path id="progress-normal-topright" d="M 83,179 V 167 H 89 Q 95,167 95,173 V 179 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
+  <path id="progress-normal-topleft" d="M 59,179 A 12,12 0 0 1 71,167 V 179 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
+  <path id="progress-normal-topright" d="M 83,167 A 12,12 0 0 1 95,179 H 83 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <path id="progress-normal-bottomleft" d="M 59,187 A 12,12 0 0 0 71,199 V 187 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
-  <path id="progress-normal-bottomright" d="M 83,187 H 95 V 193 Q 95,199 89,199 H 83 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
+  <path id="progress-normal-bottomright" d="M 83,187 H 95 A 12,12 0 0 1 83,199 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <rect
      id="progress-pattern-disabled-top"
      x="110"
@@ -6073,14 +6073,14 @@
   <path
      id="menu-normal"
      d="m 131,482 h 48 v 48 h -48 z"
-     style="fill:{color0.lighten(8%)};fill-opacity:1" />
+     style="fill:{color0.lighten(3%)};fill-opacity:1" />
   <g
      id="menu-normal-left"
      transform="matrix(1.3333333,0,0,1,-33.013329,-221.75)">
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2243"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <rect id="rect-menu-normal-left-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
@@ -6094,7 +6094,7 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2246"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
@@ -6108,7 +6108,7 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2249"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <rect id="rect-menu-normal-top-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
@@ -6122,7 +6122,7 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2252"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
@@ -6136,7 +6136,7 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2255"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <rect id="rect-menu-normal-right-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
@@ -6150,7 +6150,7 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2258"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
@@ -6164,7 +6164,7 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2261"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <rect id="rect-menu-normal-bottom-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
@@ -6178,7 +6178,7 @@
     <path
        d="m 138.25,698.74 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2264"
-       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
   
     <path d="M 138.25,698.74 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   

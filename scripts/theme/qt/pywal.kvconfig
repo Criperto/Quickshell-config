@@ -291,9 +291,9 @@ frame.bottom=8
 frame.left=8
 frame.right=8
 text.normal.color={color15}
-text.focus.color={color15}
+text.focus.color={color1}
 text.press.color={color15}
-text.toggle.color={color15}
+text.toggle.color={color1}
 frame.expansion=0
 text.bold=false
 
