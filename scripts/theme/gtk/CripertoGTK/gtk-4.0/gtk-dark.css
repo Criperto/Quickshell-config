@@ -2494,9 +2494,9 @@ popover.background modelbutton {
 }
 
 popover.background modelbutton:hover {
-  transition: none;
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
+  background-color: alpha(@accent_color, 0.14);
+  color: @accent_color;
+  border-color: alpha(@accent_color, 0.25);
 }
 
 popover.background modelbutton:hover accelerator {
