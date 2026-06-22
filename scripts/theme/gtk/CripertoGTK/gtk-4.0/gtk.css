@@ -2470,7 +2470,7 @@ popover.background > contents {
   padding: 6px;
   background-color: @theme_bg_color;
   background-clip: border-box;
-  border-radius: 14px;
+  border-radius: 12px;
   color: @theme_text_color;
   border: none;
 }

@@ -4269,9 +4269,7 @@ decoration:backdrop {
 
 .csd.popup decoration {
   border-radius: 12px;
-  border-radius: 14px;
   border: none;
-  background-clip: border-box;
 }
 
 tooltip.csd decoration {
