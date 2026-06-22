@@ -2074,13 +2074,13 @@ menubar > menuitem label:disabled,
 }
 
 .background.popup {
-  background-color: transparent;
+  background-color: @theme_bg_color;
 }
 
 menu,
 .menu,
 .context-menu {
-  margin: 6px;
+  margin: 0;
   padding: 6px;
   background-color: @theme_bg_color;
   background-clip: border-box;
