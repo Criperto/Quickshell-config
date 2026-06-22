@@ -2749,27 +2749,29 @@
        id="rect736"
        style="fill:{color15};opacity:0.3" />
   </g>
-      <g id="slidercursor-tickless-normal">
+        <g id="slidercursor-tickless-normal">
     <rect x="317" y="405" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-tickless-normal" />
     <rect x="324" y="407" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-tickless-normal" />
   </g>
-      <g id="slidercursor-tickless-pressed">
+        <g id="slidercursor-tickless-pressed">
     <rect x="361" y="405" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-tickless-pressed" />
     <rect x="368" y="407" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-tickless-pressed" />
   </g>
-      <g id="slidercursor-tickless-focused">
+        <g id="slidercursor-tickless-focused">
     <rect x="339" y="405" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-tickless-focused" />
     <rect x="346" y="407" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-tickless-focused" />
   </g>
-      <g id="slidercursor-normal">
+        <g id="slidercursor-normal">
     <rect x="317" y="427" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-normal" />
     <rect x="324" y="429" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-normal" />
   </g>
-      <g id="slider-normal-right" transform="matrix(1.5 0 0 1 32 17)">
+        <g id="slider-normal-right" transform="matrix(1.5 0 0 1 32 17)">
     <rect x="34" y="162" width="8" height="8" id="rect-slider-normal-right" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   </g>
   <path id="slider-toggled-topright" d="M 44,167 A 12,12 0 0 1 56,179 H 44 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <path id="slider-toggled-bottomright" d="M 44,187 H 56 A 12,12 0 0 1 44,199 Z" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
+  <rect id="slider-toggled-top" x="32" y="167" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
+  <rect id="slider-toggled-bottom" x="32" y="187" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <rect id="slider-toggled-top" x="32" y="167" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <rect id="slider-toggled-bottom" x="32" y="187" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   <rect id="slider-toggled-top" x="32" y="167" width="12" height="12" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
@@ -2782,15 +2784,17 @@
   <rect id="slider-normal-bottom" x="71" y="187" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <rect id="slider-normal-top" x="71" y="167" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <rect id="slider-normal-bottom" x="71" y="187" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
+  <rect id="slider-normal-top" x="71" y="167" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
+  <rect id="slider-normal-bottom" x="71" y="187" width="12" height="12" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <path id="slider-normal-topleft" d="M 59,179 A 12,12 0 0 1 71,167 V 179 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   <path id="slider-normal-bottomleft" d="M 59,187 A 12,12 0 0 0 71,199 V 187 Z" style="fill:{color8};opacity:0.15;fill-opacity:1" />
-      <g id="slider-toggled-right" transform="matrix(1.5 0 0 1 -7 17)">
+        <g id="slider-toggled-right" transform="matrix(1.5 0 0 1 -7 17)">
     <rect x="34" y="162" width="8" height="8" id="rect-slider-toggled-right" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   </g>
-      <g id="slider-toggled-left" transform="matrix(1.5 0 0 1 -31 17)">
+        <g id="slider-toggled-left" transform="matrix(1.5 0 0 1 -31 17)">
     <rect x="34" y="162" width="8" height="8" id="rect-slider-toggled-left" class="ColorScheme-Highlight" fill="currentColor" style="fill:{color1};fill-opacity:1" />
   </g>
-      <g id="slider-normal-left" transform="matrix(1.5 0 0 1 8 17)">
+        <g id="slider-normal-left" transform="matrix(1.5 0 0 1 8 17)">
     <rect x="34" y="162" width="8" height="8" id="rect-slider-normal-left" style="fill:{color8};opacity:0.15;fill-opacity:1" />
   </g>
   <rect
@@ -4809,19 +4813,19 @@
        d="m 88,677 c -3.324,0 -6,2.676 -6,6 h 6 z"
        style="opacity:0.2;fill:{color15}" />
   </g>
-      <g id="slidercursor-focused">
+        <g id="slidercursor-focused">
     <rect x="379" y="299" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-focused" />
     <rect x="386" y="301" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-focused" />
   </g>
-      <g id="slidercursor-pressed" transform="translate(22.200005,0)">
+        <g id="slidercursor-pressed" transform="translate(22.200005,0)">
     <rect x="379" y="299" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-pressed" />
     <rect x="386" y="301" width="8" height="18" rx="4" ry="4" style="fill:{color2};fill-opacity:1" id="pill-slidercursor-pressed" />
   </g>
-      <g id="slidercursor-tickless-disabled">
+        <g id="slidercursor-tickless-disabled">
     <rect x="317" y="405" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-tickless-disabled" />
     <rect x="324" y="407" width="8" height="18" rx="4" ry="4" style="fill:{color8};fill-opacity:1" id="pill-slidercursor-tickless-disabled" />
   </g>
-      <g id="slidercursor-disabled">
+        <g id="slidercursor-disabled">
     <rect x="317" y="427" width="22" height="22" opacity="0" id="rect-bbox-slidercursor-disabled" />
     <rect x="324" y="429" width="8" height="18" rx="4" ry="4" style="fill:{color8};fill-opacity:1" id="pill-slidercursor-disabled" />
   </g>
@@ -4847,6 +4851,8 @@
        x="32.808334"
        y="27.78125" />
   
+    
+  
     <rect
        class="ColorScheme-Highlight"
        fill="currentColor"
@@ -4867,6 +4873,8 @@
        height="1.5875"
        x="34.395832"
        y="26.19375" />
+  
+    
   
     <rect
        class="ColorScheme-Highlight"
@@ -4890,6 +4898,8 @@
        width="100%"
        height="100%" />
   
+    
+  
     <path
        id="use44057-normal-border"
        class="ColorScheme-Highlight"
@@ -4905,6 +4915,8 @@
        style="opacity:1;fill:{color0.lighten(3%)};stroke:none;stroke-width:0.0943911;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:1"
        d="m 130,99 c -3.324,0 -6,2.676 -6,6 h 6 z"
        transform="scale(0.26458333)" />
+  
+    
   
     <path
        id="path44063-normal-border"
@@ -4926,6 +4938,8 @@
        width="100%"
        height="100%" />
   
+    
+  
     <path
        id="use44069-normal-border"
        class="ColorScheme-Highlight"
@@ -4945,6 +4959,8 @@
        width="100%"
        height="100%" />
   
+    
+  
     <path
        id="use44075-normal-border"
        class="ColorScheme-Highlight"
@@ -4963,6 +4979,8 @@
        transform="matrix(-1,0,0,1,71.966668,0)"
        width="100%"
        height="100%" />
+  
+    
   
     <rect
        class="ColorScheme-Highlight"
@@ -4986,6 +5004,8 @@
        transform="matrix(1,0,0,-1,0,57.150001)"
        width="100%"
        height="100%" />
+  
+    
   
     <rect
        class="ColorScheme-Highlight"
@@ -5173,6 +5193,8 @@
        x="32.808334"
        y="27.78125" />
   
+    
+  
     <rect
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0144189;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
        id="rect44149-normal-border"
@@ -5192,6 +5214,8 @@
        x="34.395832"
        y="26.19375" />
   
+    
+  
     <rect
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0203914;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
        id="rect44155-normal-border"
@@ -5208,6 +5232,8 @@
        style="opacity:1;fill:{color0.lighten(3%)};stroke:none;stroke-width:0.0249743;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color0};fill-opacity:1"
        d="m 39.158333,27.78125 c 0,-0.879475 -0.708025,-1.5875 -1.5875,-1.5875 v 1.5875 z" />
   
+    
+  
     <path
        id="use44161-normal-border"
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0249743;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
@@ -5221,6 +5247,8 @@
        style="opacity:1;fill:{color0.lighten(3%)};stroke:none;stroke-width:0.0943911;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color0};fill-opacity:1"
        d="m 130,99 c -3.324,0 -6,2.676 -6,6 h 6 z"
        transform="scale(0.26458333)" />
+  
+    
   
     <path
        id="path44167-normal-border"
@@ -5240,6 +5268,8 @@
        width="100%"
        height="100%" />
   
+    
+  
     <path
        id="use44173-normal-border"
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0249743;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
@@ -5252,6 +5282,8 @@
        id="use44125"
        style="opacity:1;fill:{color0.lighten(3%)};stroke:none;stroke-width:0.0249743;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color0};fill-opacity:1"
        d="m 32.808333,29.36875 c 0,0.879475 0.708025,1.5875 1.5875,1.5875 v -1.5875 z" />
+  
+    
   
     <path
        id="use44179-normal-border"
@@ -5269,6 +5301,8 @@
        x="-39.158333"
        y="27.78125"
        transform="scale(-1,1)" />
+  
+    
   
     <rect
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0144189;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
@@ -5290,6 +5324,8 @@
        x="34.395832"
        y="-30.956251"
        transform="scale(1,-1)" />
+  
+    
   
     <rect
        style="opacity:0.15;fill:{color15};stroke:none;stroke-width:0.0203914;stroke-linecap:round;stroke-linejoin:round;paint-order:stroke fill markers;stop-color:{color15};fill-opacity:0.1"
@@ -6001,14 +6037,16 @@
   <path
      id="menu-normal"
      d="m 131,482 h 48 v 48 h -48 z"
-     style="fill:{color0.lighten(3%)};fill-opacity:1" />
+     style="fill:{color0.lighten(8%)};fill-opacity:1" />
   <g
      id="menu-normal-left"
      transform="matrix(1.3333333,0,0,1,-33.013329,-221.75)">
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2243"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <rect id="rect-menu-normal-left-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
     <rect id="rect-menu-normal-left-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   </g>
@@ -6018,7 +6056,9 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2246"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   </g>
@@ -6028,7 +6068,9 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2249"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <rect id="rect-menu-normal-top-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
     <rect id="rect-menu-normal-top-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   </g>
@@ -6038,7 +6080,9 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2252"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-topright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   </g>
@@ -6048,7 +6092,9 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2255"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <rect id="rect-menu-normal-right-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
     <rect id="rect-menu-normal-right-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   </g>
@@ -6058,7 +6104,9 @@
     <path
        d="m 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2258"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
     <path d="M 122.26,698.75 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomright-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   </g>
@@ -6068,7 +6116,9 @@
     <path
        d="m 116.26,703.75 h 6 v 48 h -6 z"
        id="path2261"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <rect id="rect-menu-normal-bottom-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   
     <rect id="rect-menu-normal-bottom-border" x="116.26" y="703.75" width="0.75" height="48" style="fill:{color15};fill-opacity:0.1" />
   </g>
@@ -6078,7 +6128,9 @@
     <path
        d="m 138.25,698.74 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6 h 6 z"
        id="path2264"
-       style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+       style="opacity:1;fill:{color0.lighten(8%)};fill-opacity:1" />
+  
+    <path d="M 138.25,698.74 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   
     <path d="M 138.25,698.74 c -3.3229,10e-4 -5.9977,2.6768 -5.9977,6" id="path-menu-normal-bottomleft-border" style="fill:none;stroke:{color15};stroke-width:0.75;stroke-opacity:0.1" />
   </g>
@@ -6249,7 +6301,7 @@
      d="m -20.000023,532.00003 a 7.9999957,7.9999957 0 0 1 -8,8 v -8 z"
      id="mask-bottomright"
      inkscape:connector-curvature="0" />
-    <g
+      <g
      id="menu-checkbox-checked-normal"
      transform="translate(13.999999,-16.000013)">
     <rect
@@ -6265,7 +6317,7 @@
        d="m 337.49922,99.30784 a 0.80000,0.80000 0 0 0 -1.12813,0.08750 l -4.23750,4.94375 l -2.58906,-2.58906 a 0.80000,0.80000 0 0 0 -1.13125,0.00000 a 0.80000,0.80000 0 0 0 0.00000,1.13125 l 3.81094,3.81094 l 5.36250,-6.25625 a 0.80000,0.80000 0 0 0 -0.08750,-1.12813 z"
        id="path2530" />
   </g>
-    <g
+      <g
      id="menu-checkbox-checked-focused"
      transform="translate(34.000001,-16.000013)">
     <rect
@@ -6281,7 +6333,7 @@
        d="m 337.49922,99.30784 a 0.80000,0.80000 0 0 0 -1.12813,0.08750 l -4.23750,4.94375 l -2.58906,-2.58906 a 0.80000,0.80000 0 0 0 -1.13125,0.00000 a 0.80000,0.80000 0 0 0 0.00000,1.13125 l 3.81094,3.81094 l 5.36250,-6.25625 a 0.80000,0.80000 0 0 0 -0.08750,-1.12813 z"
        id="path2530-5" />
   </g>
-    <g
+      <g
      id="menu-checkbox-tristate-normal"
      transform="translate(53.999999,-16.000013)">
     <rect
@@ -6297,7 +6349,7 @@
        d="m 329.00000,102.20000 a 0.80000,0.80000 0 0 0 -0.80000,0.80000 a 0.80000,0.80000 0 0 0 0.80000,0.80000 h 3.20000 4.80000 a 0.80000,0.80000 0 0 0 0.80000,-0.80000 a 0.80000,0.80000 0 0 0 -0.80000,-0.80000 h -4.80000 z"
        id="path2530-5-9" />
   </g>
-    <g
+      <g
      id="menu-checkbox-tristate-focused"
      transform="translate(74,-16.000013)">
     <rect
@@ -6313,7 +6365,7 @@
        d="m 329.00000,102.20000 a 0.80000,0.80000 0 0 0 -0.80000,0.80000 a 0.80000,0.80000 0 0 0 0.80000,0.80000 h 3.20000 4.80000 a 0.80000,0.80000 0 0 0 0.80000,-0.80000 a 0.80000,0.80000 0 0 0 -0.80000,-0.80000 h -4.80000 z"
        id="path2530-5-9-7" />
   </g>
-    <g
+      <g
      id="menu-checkbox-normal"
      transform="translate(-30,-34.000013)">
     <rect
@@ -6325,7 +6377,7 @@
        y="113"
        ry="4.8" />
   </g>
-    <g
+      <g
      id="menu-checkbox-focused"
      transform="translate(-10,-34.000013)">
     <rect
@@ -6337,7 +6389,7 @@
        y="113"
        ry="4.8" />
   </g>
-    <g
+      <g
      id="menu-radio-normal"
      transform="translate(-1,-5.999988)">
     <circle
@@ -6347,7 +6399,7 @@
        cy="113"
        r="8" />
   </g>
-    <g
+      <g
      id="menu-radio-focused"
      transform="translate(19.000001,-5.999988)">
     <circle
@@ -6357,7 +6409,7 @@
        cy="113"
        r="8" />
   </g>
-    <g
+      <g
      id="menu-radio-checked-normal"
      transform="translate(38.999998,-5.999988)">
     <circle
@@ -6373,7 +6425,7 @@
        cy="113"
        r="3.2" />
   </g>
-    <g
+      <g
      id="menu-radio-checked-focused"
      transform="translate(59,-5.999988)">
     <circle
@@ -6389,7 +6441,7 @@
        cy="113"
        r="3.2" />
   </g>
-    <g
+      <g
      id="checkbox-normal"
      transform="translate(19.999999,-5)">
     <rect
@@ -6408,7 +6460,7 @@
        y="125"
        ry="5.4" />
   </g>
-    <g
+      <g
      id="checkbox-focused"
      transform="translate(44,-5)">
     <rect
@@ -6427,7 +6479,7 @@
        y="125"
        ry="5.4" />
   </g>
-    <g
+      <g
      id="checkbox-checked-normal"
      transform="translate(68,-5)">
     <rect
@@ -6450,7 +6502,7 @@
        d="m 292.06162,129.84632 a 0.90000,0.90000 0 0 0 -1.26914,0.09844 l -4.76718,5.56172 l -2.91270,-2.91270 a 0.90000,0.90000 0 0 0 -1.27265,0.00000 a 0.90000,0.90000 0 0 0 0.00000,1.27265 l 4.28730,4.28730 l 6.03282,-7.03828 a 0.90000,0.90000 0 0 0 -0.09844,-1.26914 z"
        id="path2530-3" />
   </g>
-    <g
+      <g
      id="checkbox-checked-focused"
      transform="translate(91.999999,-5)">
     <rect
@@ -6473,7 +6525,7 @@
        d="m 292.06162,129.84632 a 0.90000,0.90000 0 0 0 -1.26914,0.09844 l -4.76718,5.56172 l -2.91270,-2.91270 a 0.90000,0.90000 0 0 0 -1.27265,0.00000 a 0.90000,0.90000 0 0 0 0.00000,1.27265 l 4.28730,4.28730 l 6.03282,-7.03828 a 0.90000,0.90000 0 0 0 -0.09844,-1.26914 z"
        id="path2530-5-6" />
   </g>
-    <g
+      <g
      id="checkbox-tristate-normal"
      transform="translate(116,-5)">
     <rect
@@ -6496,7 +6548,7 @@
        d="m 282.50000,133.10000 a 0.90000,0.90000 0 0 0 -0.90000,0.90000 a 0.90000,0.90000 0 0 0 0.90000,0.90000 h 3.60000 5.40000 a 0.90000,0.90000 0 0 0 0.90000,-0.90000 a 0.90000,0.90000 0 0 0 -0.90000,-0.90000 h -5.40000 z"
        id="path2530-5-9-1" />
   </g>
-    <g
+      <g
      id="checkbox-tristate-focused"
      transform="translate(140,-5)">
     <rect
@@ -6519,7 +6571,7 @@
        d="m 282.50000,133.10000 a 0.90000,0.90000 0 0 0 -0.90000,0.90000 a 0.90000,0.90000 0 0 0 0.90000,0.90000 h 3.60000 5.40000 a 0.90000,0.90000 0 0 0 0.90000,-0.90000 a 0.90000,0.90000 0 0 0 -0.90000,-0.90000 h -5.40000 z"
        id="path2530-5-9-7-9" />
   </g>
-    <g
+      <g
      id="radio-normal"
      transform="translate(19.999999,19)">
     <rect
@@ -6536,7 +6588,7 @@
        cy="134"
        r="9" />
   </g>
-    <g
+      <g
      id="radio-focused"
      transform="translate(44,19)">
     <rect
@@ -6553,7 +6605,7 @@
        cy="134"
        r="9" />
   </g>
-    <g
+      <g
      id="radio-checked-normal"
      transform="translate(68,19)">
     <rect
@@ -6576,7 +6628,7 @@
        cy="134"
        r="3.6" />
   </g>
-    <g
+      <g
      id="radio-checked-focused"
      transform="translate(91.999999,19)">
     <rect
@@ -6760,40 +6812,59 @@
        y="468.74997" />
   </g>
 
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+  
+
   <path
      id="menuitem-focused-top"
      d="m 213,502 h 8 v 4 h -8 z"
-     fill="{color15}"
-     opacity="0.08" />
+     fill="{color1}"
+     opacity="0.18" />
   <path
      id="menuitem-hover-top"
      d="m 213,502 h 8 v 4 h -8 z"
-     fill="{color15}"
-     opacity="0.08" />
+     fill="{color1}"
+     opacity="0.18" />
   <path
      id="menuitem-focused-bottom"
      d="m 213,514 h 8 v 4 h -8 z"
-     fill="{color15}"
+     fill="{color1}"
      fill-rule="evenodd"
-     opacity="0.08"
+     opacity="0.18"
      stroke-width="0.632458" />
   <path
      id="menuitem-hover-bottom"
      d="m 213,514 h 8 v 4 h -8 z"
-     fill="{color15}"
+     fill="{color1}"
      fill-rule="evenodd"
-     opacity="0.08"
+     opacity="0.18"
      stroke-width="0.632458" />
   <path
      id="menuitem-focused"
      d="m 213,506 h 8 v 8 h -8 z"
-     fill="{color15}"
-     opacity="0.08" />
+     fill="{color1}"
+     opacity="0.18" />
   <path
      id="menuitem-hover"
      d="m 213,506 h 8 v 8 h -8 z"
-     fill="{color15}"
-     opacity="0.08" />
+     fill="{color1}"
+     opacity="0.18" />
   <g
      id="menuitem-focused-topleft"
      transform="translate(16,7)">
@@ -6804,11 +6875,11 @@
        id="path1685-focused" />
     <path
        d="m 197,495 c -2.216,0 -4,1.784 -4,4 h 4 z"
-       fill="{color15}"
-       opacity="0.08"
+       fill="{color1}"
+       opacity="0.18"
        id="path1687-focused" />
     <rect
-       style="opacity:0;fill:{color15};fill-opacity:1;stroke-width:3.26599;stroke-linecap:round"
+       style="opacity:0;fill:{color1};fill-opacity:1;stroke-width:3.26599;stroke-linecap:round"
        id="rect8366-6-focused"
        width="4"
        height="4"
@@ -6825,11 +6896,11 @@
        id="path1685-hover" />
     <path
        d="m 197,495 c -2.216,0 -4,1.784 -4,4 h 4 z"
-       fill="{color15}"
-       opacity="0.08"
+       fill="{color1}"
+       opacity="0.18"
        id="path1687-hover" />
     <rect
-       style="opacity:0;fill:{color15};fill-opacity:1;stroke-width:3.26599;stroke-linecap:round"
+       style="opacity:0;fill:{color1};fill-opacity:1;stroke-width:3.26599;stroke-linecap:round"
        id="rect8366-6-hover"
        width="4"
        height="4"
@@ -6846,8 +6917,8 @@
        id="path1690-focused" />
     <path
        d="M 192.33333,497 H 195 v 8 h -2.66667 z"
-       fill="{color15}"
-       opacity="0.08"
+       fill="{color1}"
+       opacity="0.18"
        id="path1692-focused"
        style="stroke-width:0.816496" />
   </g>
@@ -6861,8 +6932,8 @@
        id="path1690-hover" />
     <path
        d="M 192.33333,497 H 195 v 8 h -2.66667 z"
-       fill="{color15}"
-       opacity="0.08"
+       fill="{color1}"
+       opacity="0.18"
        id="path1692-hover"
        style="stroke-width:0.816496" />
   </g>
@@ -6873,7 +6944,7 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-hover-topright"
      transform="matrix(-1,0,0,1,434,0)"
@@ -6881,7 +6952,7 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-focused-right"
      transform="matrix(-1,0,0,1,434,0)"
@@ -6889,7 +6960,7 @@
      height="100%"
      xlink:href="#menuitem-normal-left"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-hover-right"
      transform="matrix(-1,0,0,1,434,0)"
@@ -6897,7 +6968,7 @@
      height="100%"
      xlink:href="#menuitem-normal-left"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-focused-bottomright"
      transform="rotate(180,217,510)"
@@ -6905,7 +6976,7 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-hover-bottomright"
      transform="rotate(180,217,510)"
@@ -6913,7 +6984,7 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-focused-bottomleft"
      transform="matrix(1,0,0,-1,0,1020)"
@@ -6921,7 +6992,7 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
   <use
      id="menuitem-hover-bottomleft"
      transform="matrix(1,0,0,-1,0,1020)"
@@ -6929,5 +7000,5 @@
      height="100%"
      xlink:href="#menuitem-normal-topleft"
      x="0"
-     y="0"  opacity="0.08" />
+     y="0"  opacity="0.18" />
 </svg>
