@@ -8646,8 +8646,8 @@ progressbar trough {
 }
 progressbar progress {
     border-radius: 6px;
-    background-color: @accent_bg_color;
-    background-image: none;
+    background-image: linear-gradient(to right, @accent_bg_color, @success_color);
+    background-color: transparent;
 }
 
 /* Sliders */
@@ -8686,7 +8686,7 @@ scale.vertical slider {
 scale slider,
 scale slider:hover,
 scale slider:active {
-    background-color: @accent_color;
+    background-color: @success_color;
     border: none;
     box-shadow: none;
     transition: none;
