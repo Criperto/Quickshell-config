@@ -8364,16 +8364,13 @@ scale.vertical slider {
     margin: -3px -8px;
     border-radius: 6px;
 }
-scale slider {
+scale slider,
+scale slider:hover,
+scale slider:active {
     background-color: @accent_color;
     border: none;
     box-shadow: none;
-}
-scale slider:hover {
-    background-color: alpha(@accent_color, 0.85);
-}
-scale slider:active {
-    background-color: alpha(@accent_color, 0.7);
+    transition: none;
 }
 
 /* Headerbar (Título de ventana) */
