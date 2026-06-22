@@ -4271,7 +4271,7 @@ decoration:backdrop {
 .csd.popup decoration {
   border-radius: 12px;
   border-radius: 14px;
-  border: 2px solid #dbdee5;
+  border: none;
   background-clip: border-box;
 }
 
