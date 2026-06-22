@@ -8597,6 +8597,106 @@ notebook > header tab:checked > label {
     color: @accent_color;
 }
 
+/* Custom SpinButton design to match GTK4 */
+spinbutton:not(.vertical),
+spinbutton.vertical {
+    background-color: rgba(255, 255, 255, 0.04);
+    border: none;
+    border-radius: 6px;
+    box-shadow: none;
+    padding: 0;
+}
+
+spinbutton:not(.vertical) entry,
+spinbutton.vertical entry {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 0 8px;
+}
+
+spinbutton:not(.vertical) button,
+spinbutton.vertical button {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 4px 8px;
+    margin: 0;
+}
+
+spinbutton:not(.vertical) button:hover,
+spinbutton.vertical button:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: white;
+}
+
+spinbutton:not(.vertical) button:active,
+spinbutton.vertical button:active {
+    background-color: rgba(255, 255, 255, 0.16);
+    color: white;
+}
+
+spinbutton:not(.vertical) button:disabled,
+spinbutton.vertical button:disabled {
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.3);
+}
+
+spinbutton:focus:not(.vertical),
+spinbutton.vertical:focus {
+    outline: 2px solid @accent_color;
+    outline-offset: -2px;
+}
+
+/* Custom Switch design to match GTK4 */
+switch {
+    transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
+    margin: 6px 0;
+    padding: 0;
+    border: none;
+    border-radius: 9999px;
+    background-color: alpha(@theme_fg_color, 0.35);
+    background-clip: border-box;
+    font-size: 0;
+    color: transparent;
+}
+
+switch:checked {
+    background-color: alpha(@success_color, 0.70);
+}
+
+switch:disabled {
+    opacity: 0.5;
+}
+
+switch slider {
+    transition: all 75ms cubic-bezier(0, 0, 0.2, 1);
+    min-width: 16px;
+    min-height: 16px;
+    margin: 3px;
+    border-radius: 9999px;
+    outline: none;
+    box-shadow: none;
+    background-color: @theme_text_color;
+    border: none;
+}
+
+switch:focus slider {
+    box-shadow: 0 0 0 10px alpha(@accent_color, 0.04);
+}
+
+switch:hover slider {
+    box-shadow: 0 0 0 10px alpha(@accent_color, 0.12);
+}
+
+switch:checked slider {
+    background-color: @theme_text_color;
+    color: @theme_text_color;
+}
+
 /* Elimina los márgenes y sombras que causan el bug */
 menu, .menu, .popup, popover {
     margin: 0px;
