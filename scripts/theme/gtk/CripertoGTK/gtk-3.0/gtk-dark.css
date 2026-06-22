@@ -2085,6 +2085,7 @@ menu,
   background-color: @theme_bg_color;
   background-clip: border-box;
   border-radius: 12px;
+  border: none;
 }
 
 .csd menu, .csd .menu, .csd .context-menu {
@@ -8530,6 +8531,7 @@ popover contents,
 .context-menu {
     border-radius: 12px;
     background-color: @theme_bg_color;
+    border: none;
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
     padding: 6px;
 }
