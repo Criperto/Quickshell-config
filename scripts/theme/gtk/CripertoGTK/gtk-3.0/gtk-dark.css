@@ -2717,13 +2717,13 @@ radio {
 check:checked, check:indeterminate,
 radio:checked,
 radio:indeterminate {
-  color: #dbdee5;
+  color: @accent_color;
 }
 
 check:checked:disabled, check:indeterminate:disabled,
 radio:checked:disabled,
 radio:indeterminate:disabled {
-  color: rgba(255, 255, 255, 0.3);
+  color: alpha(@accent_color, 0.3);
 }
 
 check:not(:hover):focus,

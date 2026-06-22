@@ -3174,66 +3174,102 @@ radiobutton.text-button label:not(:only-child) {
   margin: 0 4px;
 }
 
-check,
+check {
+  min-height: 16px;
+  min-width: 16px;
+  -gtk-icon-size: 16px;
+  padding: 0;
+  margin: 3px;
+  border: 1.5px solid alpha(@theme_text_color, 0.40);
+  background-clip: border-box;
+  background-color: transparent;
+  border-radius: 6px;
+  transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
+  box-shadow: none;
+}
+
 radio {
   min-height: 16px;
   min-width: 16px;
   -gtk-icon-size: 16px;
   padding: 0;
   margin: 3px;
-  border: 2px solid rgba(255, 255, 255, 0.7);
+  border: 1.5px solid alpha(@theme_text_color, 0.45);
   background-clip: border-box;
   background-color: transparent;
   border-radius: 9999px;
-  box-shadow: 0 0 0 10px transparent;
-  transition: all 75ms cubic-bezier(0, 0, 0.2, 1), background-color 225ms cubic-bezier(0, 0, 0.2, 1), box-shadow 225ms cubic-bezier(0, 0, 0.2, 1);
+  transition: all 120ms cubic-bezier(0, 0, 0.2, 1);
+  box-shadow: none;
 }
 
-check:hover,
+check:hover {
+  border-color: alpha(@accent_color, 0.50);
+}
+
 radio:hover {
-  border-color: inherit;
-  box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.04);
+  border-color: alpha(@accent_color, 0.55);
 }
 
-check:active,
+check:active {
+  border-color: alpha(@accent_color, 0.75);
+}
+
 radio:active {
-  border-color: white;
-  box-shadow: 0 0 0 10px rgba(255, 255, 255, 0.12);
+  border-color: alpha(@accent_color, 0.85);
 }
 
-check:checked, check:indeterminate,
-radio:checked,
-radio:indeterminate {
-  border-color: transparent;
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
+check:checked, check:indeterminate {
+  border-color: alpha(@accent_color, 0.75);
+  background-color: alpha(@accent_color, 0.24);
+  color: @accent_color;
 }
 
-check:checked:hover, check:indeterminate:hover,
-radio:checked:hover,
-radio:indeterminate:hover {
-  background-color: #f9f9fa;
-  color: rgba(0, 0, 0, 0.87);
+radio:checked, radio:indeterminate {
+  border-color: alpha(@accent_color, 0.85);
+  background-color: transparent;
+  color: @accent_color;
 }
 
-check:checked:active, check:indeterminate:active,
-radio:checked:active,
-radio:indeterminate:active {
-  background-color: #edeef2;
-  color: rgba(0, 0, 0, 0.87);
+check:checked:hover, check:indeterminate:hover {
+  background-color: alpha(@accent_color, 0.35);
+  border-color: alpha(@accent_color, 0.85);
+  color: @accent_color;
 }
 
-check:checked:disabled, check:indeterminate:disabled,
-radio:checked:disabled,
-radio:indeterminate:disabled {
-  border-color: transparent;
-  background-color: rgba(255, 255, 255, 0.3);
-  color: #313744;
+radio:checked:hover, radio:indeterminate:hover {
+  background-color: transparent;
+  border-color: alpha(@accent_color, 0.95);
+  color: @accent_color;
+}
+
+check:checked:active, check:indeterminate:active {
+  background-color: alpha(@accent_color, 0.45);
+  border-color: alpha(@accent_color, 0.95);
+  color: @accent_color;
+}
+
+radio:checked:active, radio:indeterminate:active {
+  background-color: transparent;
+  border-color: alpha(@accent_color, 1.0);
+  color: @accent_color;
+}
+
+check:checked:disabled, check:indeterminate:disabled {
+  background-color: alpha(@accent_color, 0.10);
+  border-color: alpha(@accent_color, 0.20);
+  color: alpha(@accent_color, 0.20);
+}
+
+radio:checked:disabled, radio:indeterminate:disabled {
+  background-color: transparent;
+  border-color: alpha(@accent_color, 0.20);
+  color: alpha(@accent_color, 0.20);
 }
 
 check:disabled,
 radio:disabled {
-  border-color: rgba(255, 255, 255, 0.3);
+  border-color: alpha(@theme_text_color, 0.20);
+  color: alpha(@theme_text_color, 0.20);
 }
 
 check:not(:hover):focus,
