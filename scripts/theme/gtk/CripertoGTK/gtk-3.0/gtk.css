@@ -8629,8 +8629,8 @@ spinbutton.vertical button {
 
 spinbutton:not(.vertical) button:hover,
 spinbutton.vertical button:hover {
-    background-color: rgba(255, 255, 255, 0.08);
-    color: white;
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.7);
 }
 
 spinbutton:not(.vertical) button:active,
@@ -8646,9 +8646,18 @@ spinbutton.vertical button:disabled {
 }
 
 spinbutton:focus:not(.vertical),
-spinbutton.vertical:focus {
-    outline: 2px solid @accent_color;
-    outline-offset: -2px;
+spinbutton.vertical:focus,
+spinbutton:focus-within:not(.vertical),
+spinbutton.vertical:focus-within {
+    box-shadow: inset 0 0 0 2px @accent_color;
+    outline: none;
+    border: none;
+}
+
+spinbutton:not(.vertical) entry:focus,
+spinbutton.vertical entry:focus {
+    border: none;
+    box-shadow: none;
 }
 
 /* Custom Switch design to match GTK4 */
