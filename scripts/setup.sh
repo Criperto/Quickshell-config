@@ -84,6 +84,29 @@ mkdir -p ~/.local/bin
 ln -sf ~/.config/quickshell/scripts/qs-reload ~/.local/bin/qs-reload
 ln -sf ~/.config/quickshell/scripts/qs-slurp ~/.local/bin/qs-slurp
 
+# ── Symlinks para Temas y Pywal (CripertoGTK y Qt) ───────────────────────────
+echo ""
+echo "🔗 Configurando symlinks para temas (GTK/Kvantum) y Pywal..."
+
+# Plantillas de Pywal (Qt)
+mkdir -p ~/.config/wal/templates
+ln -sf ~/.config/quickshell/scripts/theme/qt/pywal.kvconfig ~/.config/wal/templates/pywal.kvconfig
+ln -sf ~/.config/quickshell/scripts/theme/qt/pywal.svg ~/.config/wal/templates/pywal.svg
+
+# Kvantum (Qt)
+mkdir -p ~/.config/Kvantum/pywal
+ln -sf ../../../.cache/wal/pywal.kvconfig ~/.config/Kvantum/pywal/pywal.kvconfig
+ln -sf ../../../.cache/wal/pywal.svg ~/.config/Kvantum/pywal/pywal.svg
+
+# CripertoGTK Theme
+mkdir -p ~/.local/share/themes
+ln -sfn ~/.config/quickshell/scripts/theme/gtk/CripertoGTK ~/.local/share/themes/CripertoGTK
+
+# Overrides de GTK4
+mkdir -p ~/.config/gtk-4.0
+ln -sfn ~/.local/share/themes/CripertoGTK/gtk-4.0/assets ~/.config/gtk-4.0/assets
+ln -sf ~/.local/share/themes/CripertoGTK/gtk-4.0/gtk-dark.css ~/.config/gtk-4.0/gtk-dark.css
+
 # ── Sub-script: cpupower sin sudo ────────────────────────────────────────────
 CPUPOWER_SH="$SCRIPT_DIR/cpupower-unsudo.sh"
 
