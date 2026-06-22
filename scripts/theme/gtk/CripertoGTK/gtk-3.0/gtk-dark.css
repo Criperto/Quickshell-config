@@ -2116,7 +2116,7 @@ menu menuitem:hover,
 menu menuitem:hover accelerator,
 .menu menuitem:hover accelerator,
 .context-menu menuitem:hover accelerator {
-  color: rgba(0, 0, 0, 0.6);
+  color: @accent_color;
 }
 
 menu menuitem:hover:disabled accelerator,

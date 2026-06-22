@@ -2500,11 +2500,11 @@ popover.background modelbutton:hover {
 }
 
 popover.background modelbutton:hover accelerator {
-  color: rgba(0, 0, 0, 0.38);
+  color: @accent_color;
 }
 
 popover.background modelbutton:hover accelerator:disabled {
-  color: rgba(0, 0, 0, 0.26);
+  color: alpha(@accent_color, 0.5);
 }
 
 popover.background modelbutton:disabled {
@@ -2512,12 +2512,12 @@ popover.background modelbutton:disabled {
 }
 
 popover.background modelbutton accelerator {
-  color: rgba(255, 255, 255, 0.5);
+  color: alpha(@theme_text_color, 0.5);
   margin-left: 30px;
 }
 
 popover.background modelbutton accelerator:disabled {
-  color: rgba(255, 255, 255, 0.12);
+  color: alpha(@theme_text_color, 0.15);
 }
 
 popover.background modelbutton arrow.left {
