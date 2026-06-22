@@ -2348,11 +2348,11 @@ tabbox > tab:checked:disabled, notebook > header tab:checked:disabled {
 }
 
 frame > paned > notebook > header, notebook.frame > header {
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: transparent;
 }
 
 notebook, notebook.frame {
-  background-color: #313744;
+  background-color: #18110a;
   border-radius: 12px;
 }
 
@@ -2367,7 +2367,7 @@ notebook.frame frame > list row.activatable {
 
 notebook > header {
   border: none;
-  background-color: rgba(255, 255, 255, 0.04);
+  background-color: transparent;
   padding: 3px;
   margin: 3px;
   border-radius: 9px;
