@@ -66,5 +66,10 @@
     "zram": "ZRAM",
     "swap": "SWAP",
     "net": "网络"
+  },
+  "settings": {
+    "menu_label": "设置",
+    "title": "设置",
+    "subtitle": "快速设置"
   }
 }
