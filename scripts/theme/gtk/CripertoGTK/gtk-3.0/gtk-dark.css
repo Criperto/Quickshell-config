@@ -8617,7 +8617,40 @@ spinbutton.vertical entry {
     padding: 0 8px;
 }
 
-spinbutton:not(.vertical) button,
+spinbutton:not(.vertical) button {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    color: rgba(255, 255, 255, 0.7);
+    padding: 0 12px;
+    margin: 0;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+spinbutton:not(.vertical) button.up:dir(ltr) {
+    border-radius: 0 6px 6px 0;
+}
+
+spinbutton:not(.vertical) button.up:dir(rtl) {
+    border-radius: 6px 0 0 6px;
+}
+
+spinbutton:not(.vertical) button:hover {
+    background-color: alpha(@accent_color, 0.40);
+    color: @accent_color;
+}
+
+spinbutton:not(.vertical) button:active {
+    background-color: alpha(@accent_color, 0.55);
+    color: @accent_color;
+}
+
+spinbutton:not(.vertical) button:disabled {
+    background-color: transparent;
+    color: rgba(255, 255, 255, 0.3);
+}
+
 spinbutton.vertical button {
     background-color: transparent;
     border: none;
@@ -8628,19 +8661,16 @@ spinbutton.vertical button {
     margin: 0;
 }
 
-spinbutton:not(.vertical) button:hover,
 spinbutton.vertical button:hover {
-    background-color: transparent;
-    color: rgba(255, 255, 255, 0.7);
+    background-color: rgba(255, 255, 255, 0.08);
+    color: white;
 }
 
-spinbutton:not(.vertical) button:active,
 spinbutton.vertical button:active {
     background-color: rgba(255, 255, 255, 0.16);
     color: white;
 }
 
-spinbutton:not(.vertical) button:disabled,
 spinbutton.vertical button:disabled {
     background-color: transparent;
     color: rgba(255, 255, 255, 0.3);

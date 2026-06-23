@@ -8868,11 +8868,36 @@ notebook > header tab:checked > label {
     color: @accent_color;
 }
 
-/* Disable spinbutton button hover effect */
-spinbutton:not(.vertical) > button:hover,
-spinbutton.vertical > button:hover {
+/* Custom SpinButton button design to match GTK3 layout and rectangular highlight */
+spinbutton:not(.vertical) > button {
+    border-radius: 0;
+    border: none;
+    margin: 0;
     background-color: transparent;
     color: rgba(255, 255, 255, 0.7);
+    padding: 0 12px;
+    min-height: 36px;
+    transition: background-color 100ms ease, color 100ms ease;
+}
+
+spinbutton:not(.vertical) > button.up:dir(ltr),
+spinbutton:not(.vertical) > button.down:dir(rtl) {
+    border-radius: 0 6px 6px 0;
+}
+
+spinbutton:not(.vertical) > button.down:dir(ltr),
+spinbutton:not(.vertical) > button.up:dir(rtl) {
+    border-radius: 0;
+}
+
+spinbutton:not(.vertical) > button:hover {
+    background-color: alpha(@accent_color, 0.40);
+    color: @accent_color;
+}
+
+spinbutton:not(.vertical) > button:active {
+    background-color: alpha(@accent_color, 0.55);
+    color: @accent_color;
 }
 
 /* Elimina los márgenes y sombras que causan el bug */
