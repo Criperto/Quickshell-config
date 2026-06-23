@@ -124,7 +124,7 @@ Item {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
                 case 2: sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled; sunsetToggleProc.running = true; settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled; break
-                case 3: blurEnabled = !blurEnabled; break
+                case 3: blurToggleProc.targetOn = !settingsMenu.blurEnabled; blurToggleProc.running = true; settingsMenu.blurEnabled = !settingsMenu.blurEnabled; break
                 case 4: animationsEnabled = !animationsEnabled; break
                 case 5: overlaySide = overlaySide === "left" ? "right" : "left"; break
             }
@@ -311,7 +311,11 @@ Item {
             isOn:       settingsMenu.blurEnabled
             iconSource: Theme.iconsPath + "monitor.svg"
             labelText:  I18n.t("gameoverlay.settings.blur_label", "Blur")
-            onToggled:  settingsMenu.blurEnabled = !settingsMenu.blurEnabled
+            onToggled:  {
+                blurToggleProc.targetOn = !settingsMenu.blurEnabled
+                blurToggleProc.running = true
+                settingsMenu.blurEnabled = !settingsMenu.blurEnabled
+            }
         }
 
         Item { width: parent.width; height: 9 }
