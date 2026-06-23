@@ -8736,6 +8736,73 @@ switch:checked slider {
     color: @theme_text_color;
 }
 
+/* Scrollbar layout matching GTK4 */
+scrollbar {
+    background-color: transparent;
+    border: none;
+    box-shadow: none;
+    outline: none;
+    margin: 0;
+    padding: 0;
+}
+
+scrollbar trough {
+    background-color: rgba(255, 255, 255, 0.12);
+    border: none;
+    border-radius: 9999px;
+    margin: 6px;
+    padding: 0;
+}
+
+scrollbar slider {
+    min-width: 8px;
+    min-height: 8px;
+    border: 6px solid transparent;
+    border-radius: 9999px;
+    background-clip: padding-box;
+    background-color: alpha(@accent_color, 0.35); /* color1 base */
+    box-shadow: none;
+    outline: none;
+}
+
+scrollbar slider:hover {
+    background-color: alpha(@accent_color, 0.65); /* color1 hover */
+}
+
+scrollbar slider:active {
+    background-color: @accent_color; /* color1 active */
+}
+
+scrollbar.horizontal slider {
+    min-width: 24px;
+}
+
+scrollbar.vertical slider {
+    min-height: 24px;
+}
+
+/* Scale (Slider) layout and dimensions matching GTK4 */
+scale.horizontal slider {
+    min-width: 10px;
+    min-height: 22px;
+    margin: -8px -3px;
+    border-radius: 6px;
+}
+scale.vertical slider {
+    min-width: 22px;
+    min-height: 10px;
+    margin: -3px -8px;
+    border-radius: 6px;
+}
+scale slider,
+scale slider:hover,
+scale slider:active {
+    background-color: @accent_color;
+    border: none;
+    box-shadow: none;
+    transition: none;
+}
+
 /* Elimina los márgenes y sombras que causan el bug */
 menu, .menu, .popup, popover {
     margin: 0px;
