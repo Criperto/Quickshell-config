@@ -698,6 +698,7 @@ PanelWindow {
                     id: menuPreloader
                     model: w.menuItems
                     delegate: Loader {
+                        id: menuLoader
                         anchors.fill: parent
                         source: modelData.source
                         visible: index === w.displayedMenu
@@ -705,6 +706,36 @@ PanelWindow {
                             if (item && item.hasOwnProperty("inputFocused"))
                                 item.inputFocused = Qt.binding(() => w.inputInChild && w.activeMenu === index)
                         }
+                        Binding {
+                            target: menuLoader.item
+                            property: "overlaySide"
+                            value: w.side
+                            when: menuLoader.item !== null
+                        }
+                    }
+                }
+
+                Connections {
+                    target: {
+                        for (var i = 0; i < w.menuItems.length; i++) {
+                            var src = w.menuItems[i].source.toString()
+                            if (src.includes("SettingsMenu.qml")) {
+                                var loader = menuPreloader.itemAt(i)
+                                return loader ? loader.item : null
+                            }
+                        }
+                        return null
+                    }
+                    function onSideChangeRequested(newSide) {
+                        if (!w.isPrimary) return
+                        var orderPart = w.menuItems.map(function(item) {
+                            return item.source.toString().split("/").pop()
+                        }).join(",")
+                        saveProc.command = [
+                            "bash", "-c",
+                            "printf '%s\\n%s\\n' '" + newSide + "' '" + orderPart + "' > '" + w.sideFilePath + "'"
+                        ]
+                        saveProc.running = true
                     }
                 }
             }

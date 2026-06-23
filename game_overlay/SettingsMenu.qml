@@ -19,6 +19,7 @@ Item {
     property bool blurEnabled:        false
     property bool animationsEnabled:  false
     property string overlaySide:      "left"
+    signal sideChangeRequested(string newSide)
 
     // ── Detectores de estado al cargar ────
     Process {
@@ -126,7 +127,7 @@ Item {
                 case 2: sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled; sunsetToggleProc.running = true; settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled; break
                 case 3: blurToggleProc.targetOn = !settingsMenu.blurEnabled; blurToggleProc.running = true; settingsMenu.blurEnabled = !settingsMenu.blurEnabled; break
                 case 4: animToggleProc.targetOn = !settingsMenu.animationsEnabled; animToggleProc.running = true; settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled; break
-                case 5: overlaySide = overlaySide === "left" ? "right" : "left"; break
+                case 5: var newSide = overlaySide === "left" ? "right" : "left"; overlaySide = newSide; sideChangeRequested(newSide); break
             }
             event.accepted = true
         }
@@ -343,7 +344,11 @@ Item {
             labelText:  overlaySide === "left"
                 ? I18n.t("gameoverlay.settings.side_left_label",  "Posición: Izquierda")
                 : I18n.t("gameoverlay.settings.side_right_label", "Posición: Derecha")
-            onToggled:  settingsMenu.overlaySide = settingsMenu.overlaySide === "left" ? "right" : "left"
+            onToggled:  {
+                var newSide = settingsMenu.overlaySide === "left" ? "right" : "left"
+                settingsMenu.overlaySide = newSide
+                settingsMenu.sideChangeRequested(newSide)
+            }
         }
     }
 }
