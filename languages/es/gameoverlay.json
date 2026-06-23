@@ -66,5 +66,17 @@
     "zram": "ZRAM",
     "swap": "Swap",
     "net": "RED"
+  },
+  "settings": {
+    "menu_label": "Configuración",
+    "title": "Configuración",
+    "subtitle": "Ajustes rápidos",
+    "wifi_label": "WiFi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Filtro de luz azul",
+    "blur_label": "Blur",
+    "animations_label": "Animaciones",
+    "side_left_label": "Posición: Izquierda",
+    "side_right_label": "Posición: Derecha"
   }
 }
