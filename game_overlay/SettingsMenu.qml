@@ -14,7 +14,7 @@ Item {
 
     // ── Estado (placeholders, sin backend) ────
     property bool wifiEnabled:        Networking.wifiEnabled
-    property bool btEnabled:          false
+    property bool btEnabled:          Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
     property bool blueLightEnabled:   false
     property bool blurEnabled:        false
     property bool animationsEnabled:  false
@@ -52,7 +52,7 @@ Item {
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
-                case 1: btEnabled = !btEnabled; break
+                case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
                 case 2: blueLightEnabled = !blueLightEnabled; break
                 case 3: blurEnabled = !blurEnabled; break
                 case 4: animationsEnabled = !animationsEnabled; break
@@ -210,7 +210,12 @@ Item {
             isOn:       settingsMenu.btEnabled
             iconSource: Theme.iconsPath + (btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
             labelText:  I18n.t("gameoverlay.settings.bluetooth_label", "Bluetooth")
-            onToggled:  settingsMenu.btEnabled = !settingsMenu.btEnabled
+            opacity:    Bluetooth.defaultAdapter ? 1.0 : 0.4
+            enabled:    Bluetooth.defaultAdapter !== null
+            onToggled:  {
+                if (Bluetooth.defaultAdapter)
+                    Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled
+            }
         }
 
         Item { width: parent.width; height: 9 }
