@@ -1418,27 +1418,14 @@ Item {
 
                     }
 
-                    // Hint: rango dinámico
-                    Text {
-                        text: I18n.t("config.displays.sunset_filter_hint",
-                            "Máx: %1 K (calibración)").arg(
-                            DisplaysState.sunsetTemp === 6600
-                                ? "10000 (sin límite)"
-                                : DisplaysState.sunsetTemp)
-                        color: Theme.muted
-                        font.pixelSize: 9
-                        font.family: Theme.fontFamily
-                        opacity: 0.7
-                        Layout.leftMargin: 8
-                    }
+
 
                     Item {
                         id: tempFilterTrack
 
-                        // Máximo dinámico: el valor del slider de calibración de arriba.
-                        // Si calibración está en "por defecto" (6600/identity), no hay límite superior.
+                        // Máximo dinámico: siempre el valor exacto del slider de calibración
                         readonly property real tempMin: 1000
-                        readonly property real tempMax: DisplaysState.sunsetTemp === 6600 ? 10000 : DisplaysState.sunsetTemp
+                        readonly property real tempMax: DisplaysState.sunsetTemp
                         readonly property real tempVal: Math.min(DisplaysState.sunsetFilterTemp, tempMax)
                         readonly property real tempNorm: (tempVal - tempMin) / Math.max(1, tempMax - tempMin)
 
@@ -1453,9 +1440,8 @@ Item {
                         Connections {
                             target: DisplaysState
                             function onSunsetTempChanged() {
-                                var maxT = DisplaysState.sunsetTemp === 6600 ? 10000 : DisplaysState.sunsetTemp;
-                                if (DisplaysState.sunsetFilterTemp > maxT)
-                                    DisplaysState.persistFilterTemp(maxT);
+                                if (DisplaysState.sunsetFilterTemp > DisplaysState.sunsetTemp)
+                                    DisplaysState.persistFilterTemp(DisplaysState.sunsetTemp);
                             }
                         }
 
@@ -1466,13 +1452,12 @@ Item {
                             color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                         }
 
-                        // Fill activo (calido = izquierda, el track es de cálido a frío)
+                        // Fill activo
                         Rectangle {
                             width: Math.max(height, tempFilterTrack.tempNorm * tempFilterTrack.width)
                             height: parent.height
                             radius: 3
-                            // Color cálido-naranja para distinguirlo del slider de calibración
-                            color: Qt.hsva(0.07, 0.85, 0.95, 1)
+                            color: Theme.accent
                         }
 
                         Rectangle {
@@ -1484,8 +1469,7 @@ Item {
                             radius: 4
                             anchors.verticalCenter: parent.verticalCenter
                             x: tempFilterTrack.tempNorm * tempFilterTrack.width - 4
-                            // Color diferenciado del otro slider
-                            color: Qt.hsva(0.07, 0.7, 1, 1)
+                            color: Theme.color2
                             scale: tempFilterDrag.active ? 1.3 : (hTempFilter.hovered ? 1.15 : 1)
 
                             HoverHandler {
