@@ -777,8 +777,7 @@ Singleton {
     // ── Filtro de luz azul (modo siempre activo) ─────────────────────────
     function updateFilterTempLive(value) {
         // Clampear entre 1000 y sunsetTemp (máximo = calibración general)
-        var maxTemp = root.sunsetTemp === 6600 ? 10000 : root.sunsetTemp;
-        value = Math.max(1000, Math.min(maxTemp, Math.round(value / 100) * 100));
+        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
         root.sunsetFilterTemp = value;
         if (root.sunsetEnabled && !root.sunsetScheduled) {
             var subcmd = value !== 6600 ? "temperature " + value : "identity";
@@ -789,8 +788,7 @@ Singleton {
     }
 
     function persistFilterTemp(value) {
-        var maxTemp = root.sunsetTemp === 6600 ? 10000 : root.sunsetTemp;
-        value = Math.max(1000, Math.min(maxTemp, Math.round(value / 100) * 100));
+        value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
         root.sunsetFilterTemp = value;
         root._sunsetFilterTempSnapshot = value;
         writeSunsetConf();
