@@ -69,7 +69,7 @@ Scope {
 
     onWindowsChanged: {
         if (active && windows.length === 0)
-            close()
+            Qt.callLater(close)
     }
 
     Timer {
