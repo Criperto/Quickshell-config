@@ -1,6 +1,9 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
 import Quickshell.Io
+import Quickshell.Networking
+import Quickshell.Bluetooth
 import quickshell 1.0
 
 Item {
@@ -10,7 +13,7 @@ Item {
     readonly property string menuLabel: I18n.t("gameoverlay.settings.menu_label", "Configuración")
 
     // ── Estado (placeholders, sin backend) ────
-    property bool wifiEnabled:        false
+    property bool wifiEnabled:        Networking.wifiEnabled
     property bool btEnabled:          false
     property bool blueLightEnabled:   false
     property bool blurEnabled:        false
@@ -48,7 +51,7 @@ Item {
             event.accepted = true
         } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
             switch (keyIndex) {
-                case 0: wifiEnabled = !wifiEnabled; break
+                case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: btEnabled = !btEnabled; break
                 case 2: blueLightEnabled = !blueLightEnabled; break
                 case 3: blurEnabled = !blurEnabled; break
@@ -196,7 +199,7 @@ Item {
             isOn:       settingsMenu.wifiEnabled
             iconSource: Theme.iconsPath + (wifiEnabled ? "wifi-3.svg" : "wifi-off.svg")
             labelText:  I18n.t("gameoverlay.settings.wifi_label", "WiFi")
-            onToggled:  settingsMenu.wifiEnabled = !settingsMenu.wifiEnabled
+            onToggled:  Networking.wifiEnabled = !Networking.wifiEnabled
         }
 
         Item { width: parent.width; height: 9 }
