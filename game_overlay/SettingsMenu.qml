@@ -125,7 +125,7 @@ Item {
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
                 case 2: sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled; sunsetToggleProc.running = true; settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled; break
                 case 3: blurToggleProc.targetOn = !settingsMenu.blurEnabled; blurToggleProc.running = true; settingsMenu.blurEnabled = !settingsMenu.blurEnabled; break
-                case 4: animationsEnabled = !animationsEnabled; break
+                case 4: animToggleProc.targetOn = !settingsMenu.animationsEnabled; animToggleProc.running = true; settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled; break
                 case 5: overlaySide = overlaySide === "left" ? "right" : "left"; break
             }
             event.accepted = true
@@ -326,7 +326,11 @@ Item {
             isOn:       settingsMenu.animationsEnabled
             iconSource: Theme.iconsPath + "rocket-launch.svg"
             labelText:  I18n.t("gameoverlay.settings.animations_label", "Animaciones")
-            onToggled:  settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled
+            onToggled:  {
+                animToggleProc.targetOn = !settingsMenu.animationsEnabled
+                animToggleProc.running = true
+                settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled
+            }
         }
 
         Item { width: parent.width; height: 9 }
