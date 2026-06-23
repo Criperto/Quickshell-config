@@ -52,6 +52,41 @@ ShellRoot {
             DisplaysState.toggleBlueLightFilter();
         }
 
+        // Uso: qs ipc call shell help
+        function help(): string {
+            return [
+                "╭─ QS IPC CALLS ─────────────────────────────────────────────╮",
+                "│                                                            │",
+                "├─ TARGET: shell ────────────────────────────────────────────┤",
+                "│    help                  Muestra esta ayuda                │",
+                "│    reload                Recarga el shell (suave)          │",
+                "│    hardReload            Recarga el shell (completa)       │",
+                "│    clearAllNotifications Limpia todas las notificaciones   │",
+                "│    toggleDnd             Activa/desactiva No Molestar      │",
+                "│    selectConfigModule    Abre un módulo del Config App     │",
+                "│    toggleBlueLightFilter Activa/desactiva filtro luz azul  │",
+                "├─ TARGET: panel ────────────────────────────────────────────┤",
+                "│    volume                Applet de volumen                 │",
+                "│    bluetooth             Applet de Bluetooth               │",
+                "│    wifi                  Applet de WiFi                    │",
+                "│    tray                  System Tray                       │",
+                "│    battery               Applet de batería                 │",
+                "│    calendar              Calendario                        │",
+                "│    privacy               Applet de privacidad              │",
+                "│    mediaplayer           Reproductor de medios             │",
+                "│    recording             Applet de grabación               │",
+                "│    notifications         Notificaciones (marca como leídas)│",
+                "│    wlogout               Menú de sesión                    │",
+                "│    launcher              Lanzador de aplicaciones          │",
+                "│    clipboard             Historial del portapapeles        │",
+                "├─ TARGET: mixer ────────────────────────────────────────────┤",
+                "│    open                  Abre el mixer de audio            │",
+                "├─ Uso ──────────────────────────────────────────────────────┤",
+                "│  qs ipc call <target> <función> [args]                     │",
+                "╰────────────────────────────────────────────────────────────╯"
+            ].join("\n");
+        }
+
         target: "shell"
     }
 
