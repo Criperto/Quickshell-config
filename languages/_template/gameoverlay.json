@@ -1,1 +1,14 @@
-{}
+{
+  "settings": {
+    "menu_label": "Settings",
+    "title": "Settings",
+    "subtitle": "Quick settings",
+    "wifi_label": "WiFi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Blue light filter",
+    "blur_label": "Blur",
+    "animations_label": "Animations",
+    "side_left_label": "Position: Left",
+    "side_right_label": "Position: Right"
+  }
+}

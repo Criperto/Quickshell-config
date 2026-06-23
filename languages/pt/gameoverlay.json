@@ -66,5 +66,10 @@
     "zram": "ZRAM",
     "swap": "Swap",
     "net": "REDE"
+  },
+  "settings": {
+    "menu_label": "Configurações",
+    "title": "Configurações",
+    "subtitle": "Configurações rápidas"
   }
 }

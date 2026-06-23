@@ -4,4 +4,5 @@ AudioMenu          1.0  AudioMenu.qml
 MultimediaMenu     1.0  MultimediaMenu.qml
 PowerMenu          1.0  PowerMenu.qml
 RecordingMenu      1.0  RecordingMenu.qml
+SettingsMenu       1.0  SettingsMenu.qml
 StatsMenu          1.0  StatsMenu.qml

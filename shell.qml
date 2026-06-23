@@ -39,6 +39,10 @@ ShellRoot {
             NotificationStore.clearAll();
         }
 
+        function toggleDnd() {
+            NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb;
+        }
+
         function selectConfigModule(moduleId: string) {
             ConfigAppState.select(moduleId);
         }

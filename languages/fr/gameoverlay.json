@@ -66,5 +66,10 @@
     "zram": "ZRAM",
     "swap": "Swap",
     "net": "RÉSEAU"
+  },
+  "settings": {
+    "menu_label": "Paramètres",
+    "title": "Paramètres",
+    "subtitle": "Paramètres rapides"
   }
 }
