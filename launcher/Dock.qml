@@ -123,15 +123,11 @@ Scope {
 
     Connections {
         target: DockConfig
-        // FIX: Escapar JSON para evitar inyección shell. JSON.stringify ya escapa
-        // backslashes y doble-comillas; el único char especial restante es $`\
-        // que en un string JSON normal no es problematico. Por seguridad extra,
-        // validamos que no contenga newlines maliciosos o null bytes.
         function onPinnedAppsChanged() {
             if (!root._pinnedLoaded) return
             var apps = DockConfig.pinnedApps || []
 
-            // Validación defensiva: rechazar si array contiene elementos no-string
+            // Validación defensiva: rechazar si array contiene elementos no-string o null bytes
             for (var i = 0; i < apps.length; i++) {
                 if (typeof apps[i] !== 'string' || apps[i].includes('\0')) {
                     console.warn("[Dock] Invalid appId rejected:", apps[i])
@@ -140,24 +136,12 @@ Scope {
             }
 
             var json = JSON.stringify(apps)
-            // Verificar que JSON no tenga newlines危害 (debería ser imposible via JSON.stringify)
-            if (json.includes('\n') || json.includes('\r')) {
-                console.warn("[Dock] JSON contains unexpected newlines, rejecting")
-                return
-            }
-
-            // Escapar para shell: usar $'...' con contenido seguro (sin $`(`)
-            // JSON.stringify ya escapa backslashes y double-quotes, convertimos
-            // $` a \$ para máxima seguridad
-            var escaped = json
-                .replace(/\\/g, '\\\\')
-                .replace(/\$/g, '\\$')
-                .replace(/`/g, '\\`')
 
             _pinnedWriteProc.command = [
                 "sh", "-c",
-                "mkdir -p \"$HOME/.local/share/quickshell\" && " +
-                "printf '%s' '" + escaped + "' > \"$HOME/.local/share/quickshell/dock_pinned.json\""
+                "mkdir -p \"$HOME/.local/share/quickshell\" && printf '%s' \"$1\" > \"$HOME/.local/share/quickshell/dock_pinned.json.tmp\" && mv \"$HOME/.local/share/quickshell/dock_pinned.json.tmp\" \"$HOME/.local/share/quickshell/dock_pinned.json\"",
+                "_",
+                json
             ]
             _pinnedWriteProc.running = false
             _pinnedWriteProc.running = true
@@ -270,6 +254,15 @@ Scope {
             // updates frescos del _clientsMap para asegurar que settle ocurre
             // DESPUÉS de que los datos estén disponibles.
             property bool _settled: false
+            readonly property bool isFullyShown: _shouldShow && (dockWin._slide > -5)
+
+            onIsFullyShownChanged: {
+                if (!isFullyShown) {
+                    _closingItems = []
+                    _purgeGuard = ({})
+                }
+            }
+
             Timer {
                 id: _settleTimer
                 interval: 800
@@ -341,7 +334,7 @@ Scope {
                 // Solo unpinned animan de salida (pinned siempre presente).
                 // Durante settle inicial NO se crean ghosts — los "desapariciones"
                 // ahí son artefactos de la convergencia de _clientsMap, no cierres reales.
-                if (_settled) {
+                if (_settled && isFullyShown) {
                     // Último running item (no pinned, no separador) en el ciclo
                     // previo → es el que estaba en el borde del dock.
                     var lastRunId = null
@@ -421,12 +414,7 @@ Scope {
             // FIX: Trackear si estamos en modo drag para evitar conflictos con hover
             property bool _dragMode: false
 
-            // Process para focus + restaurar posición del cursor (mismo patrón que Overview).
-            // Se reutiliza entre items; sobrescribir command antes de activar.
-            Process {
-                id: focusRestoreProcess
-                running: false
-            }
+            // Unused process placeholder
 
             // Process separado para obtener posición del cursor sin bash inline.
             // FIX: Parsing robusto locale-aware con regex liberal para hyprctl cursorpos.
@@ -702,29 +690,33 @@ Scope {
             //   y es purgado → el reflow de iconos y el encogimiento del fondo ocurren
             //   con un leve offset perceptible respecto al fin de la animación del icono.
             // Durante _settled=false: sin delay (convergencia inicial sin artefactos).
+            property real _targetAnimLen: _dynLen
             property real _animLen: _dynLen   // binding solo para valor inicial
 
             Component.onCompleted: {
                 // Romper el binding sin animar (delta = 0). A partir de aquí,
                 // on_DynLenChanged maneja todos los updates de forma direction-aware.
                 var v = _dynLen
+                _targetAnimLen = v
                 _animLen = v
             }
 
             on_DynLenChanged: {
-                if (!_settled) {
-                    // Antes del settle: aplicar directo, sin delay ni Behavior problemático.
+                if (!_settled || !isFullyShown) {
+                    // Antes del settle o si el dock no está completamente visible: aplicar directo, sin delay.
                     _animLenShrinkTimer.stop()
+                    _targetAnimLen = _dynLen
                     _animLen = _dynLen
                     return
                 }
-                if (_dynLen > _animLen) {
+                if (_dynLen > _targetAnimLen) {
                     // Grow: inmediato. Cancela cualquier shrink pendiente.
                     _animLenShrinkTimer.stop()
+                    _targetAnimLen = _dynLen
                     _animLen = _dynLen
-                } else if (_dynLen < _animLen) {
-                    // Shrink: espera 50ms → reflow + shrink del fondo juntos pero
-                    // con offset perceptible respecto al fin de la anim del icono.
+                } else if (_dynLen < _targetAnimLen) {
+                    // Shrink: espera 50ms → reflow + shrink del fondo juntos
+                    _targetAnimLen = _dynLen
                     _animLenShrinkTimer.pendingLen = _dynLen
                     _animLenShrinkTimer.restart()
                 }
@@ -985,8 +977,8 @@ Scope {
                     GridLayout {
                         id: itemsLayout
                         anchors.centerIn: parent
-                        rows:    screenScope.isHorizontal ? 1 : screenScope.visibleItems.length
-                        columns: screenScope.isHorizontal ? screenScope.visibleItems.length : 1
+                         rows:    screenScope.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
+                         columns: screenScope.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
                         rowSpacing:    screenScope.isHorizontal ? 0 : DockConfig.iconSpacing
                         columnSpacing: screenScope.isHorizontal ? DockConfig.iconSpacing : 0
 
@@ -1275,7 +1267,17 @@ Scope {
                                         }
                                     }
 
-                                    // Timer para limpiar dragMode después de que el commit termine
+                                     onCanceled: {
+                                         if (dockItem._isDragged) {
+                                             screenScope.dragSourceIdx = -1
+                                             screenScope.dragTargetIdx = -1
+                                             dockItem._dragOffX = 0
+                                             dockItem._dragOffY = 0
+                                             screenScope._dragMode = false
+                                         }
+                                     }
+
+                                     // Timer para limpiar dragMode después de que el commit termine
                                     Timer {
                                         id: dropCommitTimerDone
                                         interval: 200
