@@ -544,12 +544,40 @@ Singleton {
     }
 
     function reloadSunset() {
+        // Hard reload: mata hyprsunset y lo reinicia.
+        // Usar SOLO cuando cambia la configuración del schedule (hyprsunset lee
+        // el .conf al arrancar para conocer los perfiles con tiempo).
         var cmds = [];
         cmds.push("pkill -x hyprsunset || true");
-        if (root.sunsetEnabled || root.sunsetGamma !== 100 || root.sunsetTemp !== 6600 || (root.sunsetScheduled && root.sunsetNightTemp !== 6600))
+        var need = root.sunsetEnabled
+            || root.sunsetGamma !== 100
+            || root.sunsetTemp !== 6600
+            || root.sunsetFilterTemp !== 6600
+            || (root.sunsetScheduled && root.sunsetNightTemp !== 6600);
+        if (need)
             cmds.push("hyprsunset >/dev/null 2>&1 &");
-
         sunsetCmdProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
+        sunsetCmdProc.running = true;
+    }
+
+    // Asegura que hyprsunset esté corriendo SIN matarlo si ya está vivo.
+    // Usar para cambios de temperatura/gamma donde solo necesitamos IPC.
+    function _ensureSunsetRunning(thenCmd) {
+        // Arranca hyprsunset si no está corriendo, luego ejecuta thenCmd via IPC.
+        var need = root.sunsetEnabled
+            || root.sunsetGamma !== 100
+            || root.sunsetTemp !== 6600
+            || root.sunsetFilterTemp !== 6600;
+        var cmd;
+        if (need) {
+            // pgrep: si NO está corriendo, arrancarlo y esperar un poco
+            cmd = "pgrep -x hyprsunset >/dev/null && " + thenCmd
+                + " || (hyprsunset >/dev/null 2>&1 & sleep 0.4 && " + thenCmd + ")";
+        } else {
+            // No se necesita filtro: matar si está corriendo
+            cmd = "pkill -x hyprsunset || true";
+        }
+        sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
         sunsetCmdProc.running = true;
     }
 
@@ -720,13 +748,17 @@ Singleton {
         root.sunsetGamma = value;
         root._sunsetGammaSnapshot = value;
         writeSunsetConf();
-        reloadSunset();
+        // IPC directo, sin matar hyprsunset
+        _ensureSunsetRunning("hyprctl hyprsunset gamma " + value);
     }
 
     function persistSunsetSettings() {
+        // Usado para cambios de SCHEDULE (modos, horas). Necesita restart
+        // porque hyprsunset lee el .conf de perfiles con tiempo al arrancar.
         writeSunsetConf();
         reloadSunset();
-        applySunsetLive();
+        // No llamar applySunsetLive() aqui: hay race condition con el process
+        // de reloadSunset. hyprsunset lee el conf al arrancar y aplica el perfil.
     }
 
     function updateTempLive(value) {
@@ -742,8 +774,20 @@ Singleton {
         value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
         root.sunsetTemp = value;
         root._sunsetTempSnapshot = value;
+        // Clampear filterTemp si el nuevo tope es menor
+        if (root.sunsetFilterTemp > value) {
+            root.sunsetFilterTemp = value;
+            root._sunsetFilterTempSnapshot = value;
+        }
         writeSunsetConf();
-        reloadSunset();
+        // Si filtro activo en modo siempre activo, la temperatura activa es filterTemp
+        // (que ya fue clampeada). Si filtro OFF, aplicar sunsetTemp.
+        if (!root.sunsetScheduled) {
+            var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : value;
+            var subcmd = activeTemp !== 6600 ? "temperature " + activeTemp : "identity";
+            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
+        }
+        // Modo scheduled: no tocar hyprsunset, el conf ya fue actualizado
     }
 
     function updateNightTempLive(value) {
@@ -771,19 +815,19 @@ Singleton {
         root.sunsetNightTemp = value;
         root._sunsetNightTempSnapshot = value;
         writeSunsetConf();
-        reloadSunset();
+        // Modo scheduled: necesita restart para que hyprsunset lea el nuevo perfil.
+        // En modo always-on este slider no es visible.
+        if (root.sunsetScheduled)
+            reloadSunset();
     }
 
     // ── Filtro de luz azul (modo siempre activo) ─────────────────────────
     function updateFilterTempLive(value) {
-        // Clampear entre 1000 y sunsetTemp (máximo = calibración general)
         value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
         root.sunsetFilterTemp = value;
         if (root.sunsetEnabled && !root.sunsetScheduled) {
             var subcmd = value !== 6600 ? "temperature " + value : "identity";
-            var cmd = "pgrep -x hyprsunset > /dev/null || (hyprsunset > /dev/null 2>&1 &) && sleep 0.05 && hyprctl hyprsunset " + subcmd;
-            sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-            sunsetCmdProc.running = true;
+            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
         }
     }
 
@@ -792,7 +836,10 @@ Singleton {
         root.sunsetFilterTemp = value;
         root._sunsetFilterTempSnapshot = value;
         writeSunsetConf();
-        reloadSunset();
+        if (root.sunsetEnabled && !root.sunsetScheduled) {
+            var subcmd = value !== 6600 ? "temperature " + value : "identity";
+            _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
+        }
     }
 
     // Toggle del filtro — llamado desde IPC y desde la UI
@@ -803,14 +850,17 @@ Singleton {
     onSunsetEnabledChanged: {
         if (!root._isParsing) {
             root._sunsetEnabledSnapshot = String(root.sunsetEnabled);
-            persistSunsetSettings();
-            // Aplicar temperatura correcta inmediatamente al toggle
+            writeSunsetConf();
             if (!root.sunsetScheduled) {
+                // Modo siempre activo: toggle via IPC, SIN matar hyprsunset.
+                // Si activamos: aplicar filterTemp. Si desactivamos: volver a sunsetTemp (o identity).
                 var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
                 var subcmd = activeTemp !== 6600 ? "temperature " + activeTemp : "identity";
-                var cmd = "pgrep -x hyprsunset > /dev/null || (hyprsunset > /dev/null 2>&1 &) && sleep 0.1 && hyprctl hyprsunset " + subcmd;
-                sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
-                sunsetCmdProc.running = true;
+                _ensureSunsetRunning("hyprctl hyprsunset " + subcmd
+                    + " && hyprctl hyprsunset gamma " + Math.max(20, root.sunsetGamma));
+            } else {
+                // Modo scheduled: necesita restart para que hyprsunset aplique el schedule
+                reloadSunset();
             }
         }
     }
