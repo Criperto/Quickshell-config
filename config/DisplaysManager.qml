@@ -1241,6 +1241,7 @@ Item {
 
                 }
 
+
                 // Temperature Slider (Scheduled/Night)
                 ColumnLayout {
                     Layout.fillWidth: true
@@ -1371,6 +1372,171 @@ Item {
                             onClicked: (mouse) => {
                                 var raw = tempNightTrack.tempMin + (mouse.x / tempNightTrack.width) * (tempNightTrack.tempMax - tempNightTrack.tempMin);
                                 DisplaysState.persistNightTemp(raw);
+                            }
+                        }
+
+                    }
+
+                }
+
+                // ── Slider de temperatura del filtro azul (modo Siempre Activo) ──
+                // Visible solo cuando: filtro habilitado Y modo no-scheduled
+                // Rango: 1000 K → sunsetTemp (calibración de arriba, tonos fríos excluidos)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 6
+                    visible: DisplaysState.sunsetEnabled && !DisplaysState.sunsetScheduled
+
+                    // Separador sutil
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 2
+                        Layout.bottomMargin: 2
+                        height: 1
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+
+                        Text {
+                            text: I18n.t("config.displays.sunset_filter_temp", "Temperatura del Filtro Azul")
+                            color: Theme.muted
+                            font.pixelSize: 10
+                            font.family: Theme.fontFamily
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            // Mostrar valor en K, con indicador de warmth relativo
+                            text: DisplaysState.sunsetFilterTemp + " K"
+                            color: Theme.accent
+                            font.pixelSize: 11
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+
+                    }
+
+                    // Hint: rango dinámico
+                    Text {
+                        text: I18n.t("config.displays.sunset_filter_hint",
+                            "Máx: %1 K (calibración)").arg(
+                            DisplaysState.sunsetTemp === 6600
+                                ? "10000 (sin límite)"
+                                : DisplaysState.sunsetTemp)
+                        color: Theme.muted
+                        font.pixelSize: 9
+                        font.family: Theme.fontFamily
+                        opacity: 0.7
+                        Layout.leftMargin: 8
+                    }
+
+                    Item {
+                        id: tempFilterTrack
+
+                        // Máximo dinámico: el valor del slider de calibración de arriba.
+                        // Si calibración está en "por defecto" (6600/identity), no hay límite superior.
+                        readonly property real tempMin: 1000
+                        readonly property real tempMax: DisplaysState.sunsetTemp === 6600 ? 10000 : DisplaysState.sunsetTemp
+                        readonly property real tempVal: Math.min(DisplaysState.sunsetFilterTemp, tempMax)
+                        readonly property real tempNorm: (tempVal - tempMin) / Math.max(1, tempMax - tempMin)
+
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 6
+                        Layout.topMargin: 7
+                        Layout.bottomMargin: 7
+                        Layout.leftMargin: 8
+                        Layout.rightMargin: 8
+
+                        // Auto-clamp cuando el máximo baja por el slider de calibración
+                        Connections {
+                            target: DisplaysState
+                            function onSunsetTempChanged() {
+                                var maxT = DisplaysState.sunsetTemp === 6600 ? 10000 : DisplaysState.sunsetTemp;
+                                if (DisplaysState.sunsetFilterTemp > maxT)
+                                    DisplaysState.persistFilterTemp(maxT);
+                            }
+                        }
+
+                        // Fondo del track
+                        Rectangle {
+                            anchors.fill: parent
+                            radius: 3
+                            color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                        }
+
+                        // Fill activo (calido = izquierda, el track es de cálido a frío)
+                        Rectangle {
+                            width: Math.max(height, tempFilterTrack.tempNorm * tempFilterTrack.width)
+                            height: parent.height
+                            radius: 3
+                            // Color cálido-naranja para distinguirlo del slider de calibración
+                            color: Qt.hsva(0.07, 0.85, 0.95, 1)
+                        }
+
+                        Rectangle {
+                            id: tempFilterThumb
+
+                            z: 1
+                            width: 8
+                            height: 18
+                            radius: 4
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: tempFilterTrack.tempNorm * tempFilterTrack.width - 4
+                            // Color diferenciado del otro slider
+                            color: Qt.hsva(0.07, 0.7, 1, 1)
+                            scale: tempFilterDrag.active ? 1.3 : (hTempFilter.hovered ? 1.15 : 1)
+
+                            HoverHandler {
+                                id: hTempFilter
+                            }
+
+                            DragHandler {
+                                id: tempFilterDrag
+
+                                target: null
+                                xAxis.enabled: true
+                                yAxis.enabled: false
+                                onCentroidChanged: {
+                                    if (!active)
+                                        return ;
+
+                                    var nx = Math.max(0, Math.min(tempFilterTrack.width, centroid.position.x + tempFilterThumb.x + 4));
+                                    var raw = tempFilterTrack.tempMin + (nx / tempFilterTrack.width) * (tempFilterTrack.tempMax - tempFilterTrack.tempMin);
+                                    DisplaysState.updateFilterTempLive(raw);
+                                }
+                                onActiveChanged: {
+                                    if (!active) {
+                                        var nx = Math.max(0, Math.min(tempFilterTrack.width, centroid.position.x + tempFilterThumb.x + 4));
+                                        var raw = tempFilterTrack.tempMin + (nx / tempFilterTrack.width) * (tempFilterTrack.tempMax - tempFilterTrack.tempMin);
+                                        DisplaysState.persistFilterTemp(raw);
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.NoButton
+                                cursorShape: Qt.SizeHorCursor
+                            }
+
+                            Behavior on scale {
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutBack
+                                }
+
+                            }
+
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: (mouse) => {
+                                var raw = tempFilterTrack.tempMin + (mouse.x / tempFilterTrack.width) * (tempFilterTrack.tempMax - tempFilterTrack.tempMin);
+                                DisplaysState.persistFilterTemp(raw);
                             }
                         }
 
