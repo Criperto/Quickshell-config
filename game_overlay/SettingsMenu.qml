@@ -12,7 +12,7 @@ Item {
     readonly property string menuIcon:  "settings"
     readonly property string menuLabel: I18n.t("gameoverlay.settings.menu_label", "Configuración")
 
-    // ── Estado (placeholders, sin backend) ────
+    // ── Estado (bindings reactivos + backend) ────
     property bool wifiEnabled:        Networking.wifiEnabled
     property bool btEnabled:          Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
     property bool blueLightEnabled:   false
