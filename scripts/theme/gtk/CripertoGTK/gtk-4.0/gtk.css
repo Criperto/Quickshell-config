@@ -8900,6 +8900,32 @@ spinbutton:not(.vertical) > button:active {
     color: @accent_color;
 }
 
+/* Text insertion cursor (caret) color parity with GTK3 */
+textview text {
+    caret-color: @accent_color;
+}
+
+/* Radio button center circle (matched to GTK3 proportions) */
+radio:checked {
+    -gtk-icon-source: none;
+    background-image: radial-gradient(circle, @accent_color 0%, @accent_color 33%, transparent 38%);
+}
+radio:checked:disabled {
+    -gtk-icon-source: none;
+    background-image: radial-gradient(circle, alpha(@theme_text_color, 0.3) 0%, alpha(@theme_text_color, 0.3) 33%, transparent 38%);
+}
+
+/* Scrollbar slider color1 theme integration */
+scrollbar > range > trough > slider {
+    background-color: alpha(@accent_color, 0.35);
+}
+scrollbar > range > trough > slider:hover {
+    background-color: alpha(@accent_color, 0.65);
+}
+scrollbar > range > trough > slider:active {
+    background-color: @accent_color;
+}
+
 /* Elimina los márgenes y sombras que causan el bug */
 menu, .menu, .popup, popover {
     margin: 0px;
