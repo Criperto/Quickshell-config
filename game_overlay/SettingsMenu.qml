@@ -20,6 +20,76 @@ Item {
     property bool animationsEnabled:  false
     property string overlaySide:      "left"
 
+    // ── Detectores de estado al cargar ────
+    Process {
+        id: checkSunsetProc
+        running: true
+        command: ["bash", "-c", "pgrep -x hyprsunset > /dev/null && echo ON || echo OFF"]
+        stdout: SplitParser {
+            onRead: line => {
+                settingsMenu.blueLightEnabled = line.trim() === "ON"
+            }
+        }
+    }
+
+    Process {
+        id: checkBlurProc
+        running: true
+        command: [
+            "bash", "-c",
+            "hyprctl getoption decoration:blur:enabled -j | python3 -c 'import sys,json; print(\"ON\" if json.load(sys.stdin)[\"int\"] else \"OFF\")'"
+        ]
+        stdout: SplitParser {
+            onRead: line => {
+                settingsMenu.blurEnabled = line.trim() === "ON"
+            }
+        }
+    }
+
+    Process {
+        id: checkAnimProc
+        running: true
+        command: [
+            "bash", "-c",
+            "hyprctl getoption animations:enabled -j | python3 -c 'import sys,json; print(\"ON\" if json.load(sys.stdin)[\"int\"] else \"OFF\")'"
+        ]
+        stdout: SplitParser {
+            onRead: line => {
+                settingsMenu.animationsEnabled = line.trim() === "ON"
+            }
+        }
+    }
+
+    // ── Toggles via Process ────
+    Process {
+        id: sunsetToggleProc
+        running: false
+        property bool targetOn: false
+        command: targetOn
+            ? ["bash", "-c", "hyprsunset -t 4500 &"]
+            : ["bash", "-c", "pkill -x hyprsunset; true"]
+    }
+
+    Process {
+        id: blurToggleProc
+        running: false
+        property bool targetOn: false
+        command: [
+            "bash", "-c",
+            "hyprctl keyword decoration:blur:enabled " + (targetOn ? "true" : "false")
+        ]
+    }
+
+    Process {
+        id: animToggleProc
+        running: false
+        property bool targetOn: false
+        command: [
+            "bash", "-c",
+            "hyprctl keyword animations:enabled " + (targetOn ? "true" : "false")
+        ]
+    }
+
     // ── Foco teclado ────
     property int  keyIndex:     0
     property bool inputFocused: true
@@ -53,7 +123,7 @@ Item {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
-                case 2: blueLightEnabled = !blueLightEnabled; break
+                case 2: sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled; sunsetToggleProc.running = true; settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled; break
                 case 3: blurEnabled = !blurEnabled; break
                 case 4: animationsEnabled = !animationsEnabled; break
                 case 5: overlaySide = overlaySide === "left" ? "right" : "left"; break
@@ -226,7 +296,11 @@ Item {
             isOn:       settingsMenu.blueLightEnabled
             iconSource: Theme.iconsPath + "lightbulb.svg"
             labelText:  I18n.t("gameoverlay.settings.blue_light_label", "Filtro de luz azul")
-            onToggled:  settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled
+            onToggled:  {
+                sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled
+                sunsetToggleProc.running = true
+                settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled
+            }
         }
 
         Item { width: parent.width; height: 9 }
