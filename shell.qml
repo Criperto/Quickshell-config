@@ -47,6 +47,11 @@ ShellRoot {
             ConfigAppState.select(moduleId);
         }
 
+        // Uso: qs ipc call shell toggleBlueLightFilter
+        function toggleBlueLightFilter() {
+            DisplaysState.toggleBlueLightFilter();
+        }
+
         target: "shell"
     }
 
