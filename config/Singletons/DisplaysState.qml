@@ -46,6 +46,8 @@ Singleton {
     // Temperatura independiente del filtro azul (modo siempre activo)
     // Separada de sunsetTemp (calibración general)
     property int sunsetFilterTemp: 3500
+    // Temperatura actualmente mostrada por hyprsunset (para transiciones suaves)
+    property int _sunsetDisplayTemp: 6600
     property bool _isParsing: false
     property string _monitorsSnapshot: ""
     property string _workspaceRulesSnapshot: ""
@@ -404,6 +406,10 @@ Singleton {
         root.sunsetEndMin = endMin;
         root.sunsetNightTemp = nightTemp;
         root.sunsetFilterTemp = Math.max(1000, Math.min(filterTemp, temp === 6600 ? 10000 : temp));
+        // Inicializar displayTemp con el estado real al arrancar
+        root._sunsetDisplayTemp = (root.sunsetEnabled && !root.sunsetScheduled)
+            ? root.sunsetFilterTemp
+            : (root.sunsetTemp === 6600 ? 6600 : root.sunsetTemp);
         // Capture all snapshots at the end of parsing
         root._monitorsSnapshot = JSON.stringify(root.monitors);
         root._workspaceRulesSnapshot = JSON.stringify(root.workspaceRules);
@@ -764,6 +770,9 @@ Singleton {
     function updateTempLive(value) {
         value = Math.max(1000, Math.min(10000, Math.round(value / 100) * 100));
         root.sunsetTemp = value;
+        // Si el filtro está off, esta es la temp que hyprsunset muestra
+        if (!root.sunsetEnabled || root.sunsetScheduled)
+            root._sunsetDisplayTemp = value;
         var subcmd = value !== 6600 ? "temperature " + value : "identity";
         var cmd = "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &) && sleep 0.05 && hyprctl hyprsunset " + subcmd;
         sunsetCmdProc.command = ["/bin/sh", "-c", cmd];
@@ -825,6 +834,7 @@ Singleton {
     function updateFilterTempLive(value) {
         value = Math.max(1000, Math.min(root.sunsetTemp, Math.round(value / 100) * 100));
         root.sunsetFilterTemp = value;
+        root._sunsetDisplayTemp = value;  // trackear para transiciones
         if (root.sunsetEnabled && !root.sunsetScheduled) {
             var subcmd = value !== 6600 ? "temperature " + value : "identity";
             _ensureSunsetRunning("hyprctl hyprsunset " + subcmd);
@@ -847,17 +857,33 @@ Singleton {
         root.sunsetEnabled = !root.sunsetEnabled;
     }
 
+    // Transición suave de temperatura al hacer toggle del filtro de luz azul.
+    // Interpola en 12 pasos con ease-in-out desde _sunsetDisplayTemp hasta toTemp.
+    function startSunsetTransition(fromTemp, toTemp) {
+        // Cancelar cualquier transición en curso
+        sunsetTransitionTimer.stop();
+        sunsetTransitionTimer._from = fromTemp;
+        sunsetTransitionTimer._to   = toTemp;
+        sunsetTransitionTimer._step = 0;
+        sunsetTransitionTimer.start();
+    }
+
     onSunsetEnabledChanged: {
         if (!root._isParsing) {
             root._sunsetEnabledSnapshot = String(root.sunsetEnabled);
             writeSunsetConf();
             if (!root.sunsetScheduled) {
-                // Modo siempre activo: toggle via IPC, SIN matar hyprsunset.
-                // Si activamos: aplicar filterTemp. Si desactivamos: volver a sunsetTemp (o identity).
-                var activeTemp = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
-                var subcmd = activeTemp !== 6600 ? "temperature " + activeTemp : "identity";
-                _ensureSunsetRunning("hyprctl hyprsunset " + subcmd
-                    + " && hyprctl hyprsunset gamma " + Math.max(20, root.sunsetGamma));
+                // Modo siempre activo: transición suave SIN matar hyprsunset.
+                var fromTemp = root._sunsetDisplayTemp;
+                var toTemp   = root.sunsetEnabled ? root.sunsetFilterTemp : root.sunsetTemp;
+                // Arrancar hyprsunset si no está corriendo (no bloqueante)
+                var need = root.sunsetEnabled || root.sunsetGamma !== 100 || root.sunsetFilterTemp !== 6600;
+                if (need) {
+                    sunsetCmdProc.command = ["/bin/sh", "-c",
+                        "pgrep -x hyprsunset >/dev/null || hyprsunset >/dev/null 2>&1 &"];
+                    sunsetCmdProc.running = true;
+                }
+                startSunsetTransition(fromTemp, toTemp);
             } else {
                 // Modo scheduled: necesita restart para que hyprsunset aplique el schedule
                 reloadSunset();
@@ -1041,6 +1067,55 @@ Singleton {
 
         command: ["/bin/sh", "-c", "true"]
         running: false
+    }
+
+    // ── Transición suave del filtro de luz azul ────────────────────────
+    // Proceso dedicado para los pasos de interpolación (separado de sunsetCmdProc)
+    Process {
+        id: sunsetTransitionProc
+
+        command: ["/bin/sh", "-c", "true"]
+        running: false
+    }
+
+    // Timer que interpola la temperatura en pasos con ease-in-out cubic.
+    // 12 pasos × 45ms ≈ 540ms de transición suave.
+    Timer {
+        id: sunsetTransitionTimer
+
+        property int _from: 6600
+        property int _to:   3500
+        property int _step: 0
+        readonly property int _totalSteps: 12
+
+        interval: 45
+        repeat: true
+
+        onTriggered: {
+            _step++;
+            var t = _step / _totalSteps;
+            // Ease in-out cubic: suave al principio y al final
+            t = t < 0.5
+                ? 4 * t * t * t
+                : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+            var v = Math.round((_from + (_to - _from) * t) / 100) * 100;
+            v = Math.max(1000, Math.min(10000, v));
+            root._sunsetDisplayTemp = v;
+
+            var ipcArg = v === 6600 ? "identity" : "temperature " + v;
+            sunsetTransitionProc.command = ["/bin/sh", "-c", "hyprctl hyprsunset " + ipcArg];
+            sunsetTransitionProc.running = true;
+
+            if (_step >= _totalSteps) {
+                stop();
+                // Aterrizar exactamente en el valor destino
+                root._sunsetDisplayTemp = _to;
+                var finalArg = _to === 6600 ? "identity" : "temperature " + _to;
+                sunsetTransitionProc.command = ["/bin/sh", "-c", "hyprctl hyprsunset " + finalArg];
+                sunsetTransitionProc.running = true;
+            }
+        }
     }
 
     // FileViews para leer/escribir los .lua e hyprsunset.conf
