@@ -21,76 +21,6 @@ Item {
     property string overlaySide:      "left"
     signal sideChangeRequested(string newSide)
 
-    // ── Detectores de estado al cargar ────
-    Process {
-        id: checkSunsetProc
-        running: true
-        command: ["bash", "-c", "pgrep -x hyprsunset > /dev/null && echo ON || echo OFF"]
-        stdout: SplitParser {
-            onRead: line => {
-                settingsMenu.blueLightEnabled = line.trim() === "ON"
-            }
-        }
-    }
-
-    Process {
-        id: checkBlurProc
-        running: true
-        command: [
-            "bash", "-c",
-            "hyprctl getoption decoration:blur:enabled -j | python3 -c 'import sys,json; print(\"ON\" if json.load(sys.stdin)[\"int\"] else \"OFF\")'"
-        ]
-        stdout: SplitParser {
-            onRead: line => {
-                settingsMenu.blurEnabled = line.trim() === "ON"
-            }
-        }
-    }
-
-    Process {
-        id: checkAnimProc
-        running: true
-        command: [
-            "bash", "-c",
-            "hyprctl getoption animations:enabled -j | python3 -c 'import sys,json; print(\"ON\" if json.load(sys.stdin)[\"int\"] else \"OFF\")'"
-        ]
-        stdout: SplitParser {
-            onRead: line => {
-                settingsMenu.animationsEnabled = line.trim() === "ON"
-            }
-        }
-    }
-
-    // ── Toggles via Process ────
-    Process {
-        id: sunsetToggleProc
-        running: false
-        property bool targetOn: false
-        command: targetOn
-            ? ["bash", "-c", "hyprsunset -t 4500 &"]
-            : ["bash", "-c", "pkill -x hyprsunset; true"]
-    }
-
-    Process {
-        id: blurToggleProc
-        running: false
-        property bool targetOn: false
-        command: [
-            "bash", "-c",
-            "hyprctl keyword decoration:blur:enabled " + (targetOn ? "true" : "false")
-        ]
-    }
-
-    Process {
-        id: animToggleProc
-        running: false
-        property bool targetOn: false
-        command: [
-            "bash", "-c",
-            "hyprctl keyword animations:enabled " + (targetOn ? "true" : "false")
-        ]
-    }
-
     // ── Foco teclado ────
     property int  keyIndex:     0
     property bool inputFocused: true
@@ -124,9 +54,9 @@ Item {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
-                case 2: sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled; sunsetToggleProc.running = true; settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled; break
-                case 3: blurToggleProc.targetOn = !settingsMenu.blurEnabled; blurToggleProc.running = true; settingsMenu.blurEnabled = !settingsMenu.blurEnabled; break
-                case 4: animToggleProc.targetOn = !settingsMenu.animationsEnabled; animToggleProc.running = true; settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled; break
+                case 2: blueLightEnabled = !blueLightEnabled; break
+                case 3: blurEnabled = !blurEnabled; break
+                case 4: animationsEnabled = !animationsEnabled; break
                 case 5: var newSide = overlaySide === "left" ? "right" : "left"; overlaySide = newSide; sideChangeRequested(newSide); break
             }
             event.accepted = true
@@ -297,11 +227,7 @@ Item {
             isOn:       settingsMenu.blueLightEnabled
             iconSource: Theme.iconsPath + "lightbulb.svg"
             labelText:  I18n.t("gameoverlay.settings.blue_light_label", "Filtro de luz azul")
-            onToggled:  {
-                sunsetToggleProc.targetOn = !settingsMenu.blueLightEnabled
-                sunsetToggleProc.running = true
-                settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled
-            }
+            onToggled:  settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled
         }
 
         Item { width: parent.width; height: 9 }
@@ -312,11 +238,7 @@ Item {
             isOn:       settingsMenu.blurEnabled
             iconSource: Theme.iconsPath + "monitor.svg"
             labelText:  I18n.t("gameoverlay.settings.blur_label", "Blur")
-            onToggled:  {
-                blurToggleProc.targetOn = !settingsMenu.blurEnabled
-                blurToggleProc.running = true
-                settingsMenu.blurEnabled = !settingsMenu.blurEnabled
-            }
+            onToggled:  settingsMenu.blurEnabled = !settingsMenu.blurEnabled
         }
 
         Item { width: parent.width; height: 9 }
@@ -327,11 +249,7 @@ Item {
             isOn:       settingsMenu.animationsEnabled
             iconSource: Theme.iconsPath + "rocket-launch.svg"
             labelText:  I18n.t("gameoverlay.settings.animations_label", "Animaciones")
-            onToggled:  {
-                animToggleProc.targetOn = !settingsMenu.animationsEnabled
-                animToggleProc.running = true
-                settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled
-            }
+            onToggled:  settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled
         }
 
         Item { width: parent.width; height: 9 }
