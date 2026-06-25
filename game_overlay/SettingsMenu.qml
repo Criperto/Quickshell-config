@@ -21,6 +21,9 @@ Item {
     property string overlaySide:      "left"
     signal sideChangeRequested(string newSide)
 
+    // ── Temperatura del filtro leída del .conf ────
+    property int _sunsetFilterTemp: 3500
+
     // ── Foco teclado ────
     property int  keyIndex:     0
     property bool inputFocused: true
@@ -42,6 +45,88 @@ Item {
     readonly property color iconOn:         Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
     readonly property color iconOff:        Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.55)
 
+    // ── Backend: Filtro de luz azul ────────────────────────────────────────
+    // Lee el hyprsunset.conf generado por DisplaysState para sincronizar estado inicial.
+    // El conf tiene un perfil único:
+    //   identity = true  → filtro OFF
+    //   temperature = N  → filtro ON  (N también está en "# qs-filter-temp: N")
+    FileView {
+        id: sunsetConfFile
+        path: (Quickshell.env("HOME") || "") + "/.config/hypr/hyprsunset.conf"
+        onTextChanged: {
+            var txt = sunsetConfFile.text() || ""
+            var lines = txt.split("\n")
+            var filterTemp = 3500
+            var hasIdentity = false
+            var hasTemperature = false
+            // Leer el comment "# qs-filter-temp: N" para la temperatura guardada
+            for (var i = 0; i < lines.length; i++) {
+                var raw = lines[i]
+                // Extraer filter-temp del comentario de metadatos
+                var ftMatch = raw.match(/^#\s*qs-filter-temp:\s*(\d+)/)
+                if (ftMatch) {
+                    filterTemp = parseInt(ftMatch[1]) || 3500
+                    continue
+                }
+                var line = raw.replace(/#.*$/, "").trim()
+                if (line === "identity = true") hasIdentity = true
+                if (line.startsWith("temperature")) hasTemperature = true
+            }
+            settingsMenu._sunsetFilterTemp = filterTemp
+            // Filtro activo si hay un perfil con temperature (y no identity)
+            settingsMenu.blueLightEnabled = hasTemperature && !hasIdentity
+        }
+    }
+
+    // Toggle via hyprctl hyprsunset IPC (sin matar/reiniciar hyprsunset)
+    Process {
+        id: sunsetToggleProc
+        running: false
+        property bool targetOn: false
+        command: targetOn
+            ? ["bash", "-c", "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &); hyprctl hyprsunset temperature " + settingsMenu._sunsetFilterTemp]
+            : ["bash", "-c", "hyprctl hyprsunset identity"]
+    }
+
+    // ── Backend: Blur ──────────────────────────────────────────────────────
+    // Lee el estado actual de Hyprland al cargar; el toggle aplica en vivo (no persiste).
+    Process {
+        id: checkBlurProc
+        running: true
+        command: ["bash", "-c",
+            "hyprctl getoption decoration:blur:enabled -j 2>/dev/null | jq -r 'if .int == 1 then \"ON\" else \"OFF\" end' 2>/dev/null || echo OFF"]
+        stdout: SplitParser {
+            onRead: line => { settingsMenu.blurEnabled = line.trim() === "ON" }
+        }
+    }
+
+    Process {
+        id: blurToggleProc
+        running: false
+        property bool targetOn: false
+        command: ["bash", "-c",
+            "hyprctl keyword decoration:blur:enabled " + (blurToggleProc.targetOn ? "true" : "false")]
+    }
+
+    // ── Backend: Animaciones ───────────────────────────────────────────────
+    Process {
+        id: checkAnimProc
+        running: true
+        command: ["bash", "-c",
+            "hyprctl getoption animations:enabled -j 2>/dev/null | jq -r 'if .int == 1 then \"ON\" else \"OFF\" end' 2>/dev/null || echo OFF"]
+        stdout: SplitParser {
+            onRead: line => { settingsMenu.animationsEnabled = line.trim() === "ON" }
+        }
+    }
+
+    Process {
+        id: animToggleProc
+        running: false
+        property bool targetOn: false
+        command: ["bash", "-c",
+            "hyprctl keyword animations:enabled " + (animToggleProc.targetOn ? "true" : "false")]
+    }
+
     // ── Navegación por teclado ────
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Down) {
@@ -54,9 +139,27 @@ Item {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
-                case 2: blueLightEnabled = !blueLightEnabled; break
-                case 3: blurEnabled = !blurEnabled; break
-                case 4: animationsEnabled = !animationsEnabled; break
+                case 2: {
+                    var newBl = !blueLightEnabled
+                    blueLightEnabled = newBl
+                    sunsetToggleProc.targetOn = newBl
+                    sunsetToggleProc.running = true
+                    break
+                }
+                case 3: {
+                    var newBlur = !blurEnabled
+                    blurEnabled = newBlur
+                    blurToggleProc.targetOn = newBlur
+                    blurToggleProc.running = true
+                    break
+                }
+                case 4: {
+                    var newAnim = !animationsEnabled
+                    animationsEnabled = newAnim
+                    animToggleProc.targetOn = newAnim
+                    animToggleProc.running = true
+                    break
+                }
                 case 5: var newSide = overlaySide === "left" ? "right" : "left"; overlaySide = newSide; sideChangeRequested(newSide); break
             }
             event.accepted = true
@@ -227,7 +330,12 @@ Item {
             isOn:       settingsMenu.blueLightEnabled
             iconSource: Theme.iconsPath + "lightbulb.svg"
             labelText:  I18n.t("gameoverlay.settings.blue_light_label", "Filtro de luz azul")
-            onToggled:  settingsMenu.blueLightEnabled = !settingsMenu.blueLightEnabled
+            onToggled:  {
+                var newVal = !settingsMenu.blueLightEnabled
+                settingsMenu.blueLightEnabled = newVal
+                sunsetToggleProc.targetOn = newVal
+                sunsetToggleProc.running = true
+            }
         }
 
         Item { width: parent.width; height: 9 }
@@ -238,7 +346,12 @@ Item {
             isOn:       settingsMenu.blurEnabled
             iconSource: Theme.iconsPath + "monitor.svg"
             labelText:  I18n.t("gameoverlay.settings.blur_label", "Blur")
-            onToggled:  settingsMenu.blurEnabled = !settingsMenu.blurEnabled
+            onToggled:  {
+                var newVal = !settingsMenu.blurEnabled
+                settingsMenu.blurEnabled = newVal
+                blurToggleProc.targetOn = newVal
+                blurToggleProc.running = true
+            }
         }
 
         Item { width: parent.width; height: 9 }
@@ -249,7 +362,12 @@ Item {
             isOn:       settingsMenu.animationsEnabled
             iconSource: Theme.iconsPath + "rocket-launch.svg"
             labelText:  I18n.t("gameoverlay.settings.animations_label", "Animaciones")
-            onToggled:  settingsMenu.animationsEnabled = !settingsMenu.animationsEnabled
+            onToggled:  {
+                var newVal = !settingsMenu.animationsEnabled
+                settingsMenu.animationsEnabled = newVal
+                animToggleProc.targetOn = newVal
+                animToggleProc.running = true
+            }
         }
 
         Item { width: parent.width; height: 9 }
