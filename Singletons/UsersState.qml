@@ -29,6 +29,11 @@ Singleton {
     // y de habilitar la edición. Se resetea al cambiar de usuario seleccionado.
     property bool rootUnlocked: false
 
+    // true si el usuario que ejecuta Quickshell pertenece al grupo wheel (o es root).
+    // Se actualiza en cada refresh(). Usado por ConfigRegistry para decidir
+    // si el módulo "users" es visible en el sidebar.
+    property bool currentUserIsSudoer: false
+
     signal usersRefreshed()
     signal rootUnlockFailed()
 
@@ -108,6 +113,10 @@ Singleton {
             var m = members[k].trim()
             if (m !== "") wheelMembers[m] = true
         }
+
+        // ¿El usuario que corre Quickshell puede escalar privilegios?
+        var _currentUser = Quickshell.env("USER") ?? ""
+        root.currentUserIsSudoer = !!wheelMembers[_currentUser] || _currentUser === "root"
 
         var list = []
         var lines = _passwdBuf.split("\n")
