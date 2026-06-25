@@ -7,6 +7,7 @@
 // del resto de consumidores via FileView.watchChanges.
 
 import "../.."
+import "."
 import QtQuick
 import Quickshell
 pragma Singleton
@@ -60,10 +61,6 @@ QtObject {
                 "title": I18n.t("config.modules.recording"),
                 "singleton": RecordingConfig,
                 "view": "RecordingManager"
-            }, {
-                "id": "users",
-                "title": I18n.t("config.modules.users"),
-                "view": "UsersManager"
             }, {
                 "id": "hyprland",
                 "title": "Hyprland",
@@ -135,6 +132,14 @@ QtObject {
                 "view": "AboutThisPC"
             }]
         }];
+        // Solo mostrar el módulo Usuarios si el usuario actual es sudoer
+        if (UsersState.currentUserIsSudoer)
+            base[1].modules.push({
+                "id": "users",
+                "title": I18n.t("config.modules.users"),
+                "view": "UsersManager"
+            });
+
         if (TestConfig.devModeActive)
             base[4].modules.push({
                 "id": "test",
