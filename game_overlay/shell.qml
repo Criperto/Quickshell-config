@@ -1,7 +1,7 @@
 // Game Overlay — qs -p ~/.config/quickshell/gameoverlay
 // Requiere:
 //   ln -sf ~/.config/quickshell/Theme.qml ~/.config/quickshell/gameoverlay/Theme.qml
-//   side.txt con "left" o "right" (por defecto left)
+//   side.conf con claves side= y order= (por defecto left)
 
 import QtQuick
 import quickshell 1.0
@@ -60,32 +60,58 @@ ShellRoot {
         ]
     }
 
+    // ── Migración one-time: side.txt → side.conf ────────────────────────
+    // Si existe el archivo viejo, lo leemos y volcamos al nuevo formato,
+    // luego lo borramos para que no haya confusión.
+    Process {
+        id: migrateProc
+        running: true
+        command: [
+            "bash", "-c",
+            "OLD=\"" + Qt.resolvedUrl("side.txt").toString().replace("file://", "") + "\"; " +
+            "NEW=\"" + Qt.resolvedUrl("side.conf").toString().replace("file://", "") + "\"; " +
+            "if [ -f \"$OLD\" ] && [ ! -f \"$NEW\" ]; then " +
+            "  SIDE=$(sed -n '1p' \"$OLD\" | tr -d '[:space:]'); " +
+            "  ORDER=$(sed -n '2p' \"$OLD\" | tr -d '[:space:]'); " +
+            "  [ \"$SIDE\" != 'right' ] && SIDE=left; " +
+            "  printf '# Game Overlay config — editá en vivo.\\nside = %s\\norder = %s\\n' \"$SIDE\" \"$ORDER\" > \"$NEW\"; " +
+            "  rm -f \"$OLD\"; " +
+            "fi"
+        ]
+    }
+
     FileView {
         id: sideFile
-        path: Qt.resolvedUrl("side.txt").toString().replace("file://", "")
+        path: Qt.resolvedUrl("side.conf").toString().replace("file://", "")
     }
 
-    readonly property string sideFilePath: Qt.resolvedUrl("side.txt").toString().replace("file://", "")
+    readonly property string sideFilePath: Qt.resolvedUrl("side.conf").toString().replace("file://", "")
 
-    property string side: {
+    // Parser de clave=valor (ignora líneas con # y espacios)
+    function _parseSideConf(text) {
+        var result = { side: "left", order: [] }
         try {
-            var lines = (sideFile.text() || "").split("\n")
-            var t = (lines[0] || "").trim()
-            return t === "right" ? "right" : "left"
-        } catch(e) {
-            return "left"
-        }
-    }
-
-    property var savedOrder: {
-        try {
-            var lines = (sideFile.text() || "").split("\n")
-            if (lines.length >= 2 && lines[1].trim()) {
-                return lines[1].trim().split(",").map(function(s) { return s.trim() }).filter(function(s) { return s.length > 0 })
+            var lines = (text || "").split("\n")
+            for (var i = 0; i < lines.length; i++) {
+                var line = lines[i].replace(/#.*$/, "").trim()
+                if (!line) continue
+                var eq = line.indexOf("=")
+                if (eq < 0) continue
+                var key = line.substring(0, eq).trim()
+                var val = line.substring(eq + 1).trim()
+                if (key === "side") {
+                    result.side = val === "right" ? "right" : "left"
+                } else if (key === "order" && val) {
+                    result.order = val.split(",").map(function(s) { return s.trim() }).filter(function(s) { return s.length > 0 })
+                }
             }
         } catch(e) {}
-        return []
+        return result
     }
+
+    property string side: _parseSideConf(sideFile.text()).side
+
+    property var savedOrder: _parseSideConf(sideFile.text()).order
 
     Variants {
         model: Quickshell.screens
