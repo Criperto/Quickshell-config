@@ -16,13 +16,19 @@ Item {
     property bool wifiEnabled:        Networking.wifiEnabled
     property bool btEnabled:          Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
     property bool blueLightEnabled:   false
-    property bool blurEnabled:        false
-    property bool animationsEnabled:  false
+    property bool blurEnabled:        true
+    property bool animationsEnabled:  true
     property string overlaySide:      "left"
     signal sideChangeRequested(string newSide)
 
-    // ── Temperatura del filtro leída del .conf ────
+    // Temperatura del filtro leída del .conf
     property int _sunsetFilterTemp: 3500
+
+    // Rutas de archivos de hyprland (el overlay corre como proceso separado,
+    // no tiene acceso a HyprlandConfig singleton del shell principal)
+    readonly property string _hyprDir:    (Quickshell.env("HOME") || "") + "/.config/hypr"
+    readonly property string _themeLua:   _hyprDir + "/theme.lua"
+    readonly property string _sunsetConf: _hyprDir + "/hyprsunset.conf"
 
     // ── Foco teclado ────
     property int  keyIndex:     0
@@ -31,100 +37,113 @@ Item {
     readonly property int toggleCount: 6
 
     // ── Colores del tema ────
-    // Fondo de ítem: transparente (hereda el fondo del panel)
     readonly property color rowBg:          "transparent"
     readonly property color rowBgHover:     Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.30)
     readonly property color rowBgFocus:     Qt.rgba(Theme.color0.r, Theme.color0.g, Theme.color0.b, 0.50)
-    // Borde: color1 (accent) al 50% / 80%
     readonly property color rowBorder:      Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 0.50)
     readonly property color rowBorderFocus: Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 0.80)
-    // Toggle on: color1 (accent) / off: color8 tenue
     readonly property color toggleOn:       Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
     readonly property color toggleOff:      Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
-    // Ícono on: color1 (accent) / off: color8 (gris)
     readonly property color iconOn:         Qt.rgba(Theme.color1.r, Theme.color1.g, Theme.color1.b, 1.0)
     readonly property color iconOff:        Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.55)
 
-    // ── Backend: Filtro de luz azul ────────────────────────────────────────
-    // Lee el hyprsunset.conf generado por DisplaysState para sincronizar estado inicial.
-    // El conf tiene un perfil único:
-    //   identity = true  → filtro OFF
-    //   temperature = N  → filtro ON  (N también está en "# qs-filter-temp: N")
+    // ── Backend: Filtro de luz azul (hyprsunset) ──────────────────────────
+    // Lee el hyprsunset.conf generado por DisplaysState para sincronizar el estado.
+    // Perfil con temperature = N → filtro ON.  identity = true → filtro OFF.
     FileView {
         id: sunsetConfFile
-        path: (Quickshell.env("HOME") || "") + "/.config/hypr/hyprsunset.conf"
-        onTextChanged: {
-            var txt = sunsetConfFile.text() || ""
-            var lines = txt.split("\n")
-            var filterTemp = 3500
-            var hasIdentity = false
-            var hasTemperature = false
-            // Leer el comment "# qs-filter-temp: N" para la temperatura guardada
-            for (var i = 0; i < lines.length; i++) {
-                var raw = lines[i]
-                // Extraer filter-temp del comentario de metadatos
-                var ftMatch = raw.match(/^#\s*qs-filter-temp:\s*(\d+)/)
-                if (ftMatch) {
-                    filterTemp = parseInt(ftMatch[1]) || 3500
-                    continue
-                }
-                var line = raw.replace(/#.*$/, "").trim()
-                if (line === "identity = true") hasIdentity = true
-                if (line.startsWith("temperature")) hasTemperature = true
-            }
-            settingsMenu._sunsetFilterTemp = filterTemp
-            // Filtro activo si hay un perfil con temperature (y no identity)
-            settingsMenu.blueLightEnabled = hasTemperature && !hasIdentity
-        }
+        path: settingsMenu._sunsetConf
+        watchChanges: true
+        preload: true
+        onLoaded:      settingsMenu._parseSunsetConf(text())
+        onFileChanged: reload()
     }
 
-    // Toggle via hyprctl hyprsunset IPC (sin matar/reiniciar hyprsunset)
+    function _parseSunsetConf(txt) {
+        var lines      = (txt || "").split("\n")
+        var filterTemp = 3500
+        var hasIdent   = false
+        var hasTemp    = false
+        for (var i = 0; i < lines.length; i++) {
+            var raw = lines[i]
+            var ft  = raw.match(/^#\s*qs-filter-temp:\s*(\d+)/)
+            if (ft) { filterTemp = parseInt(ft[1]) || 3500; continue }
+            var stripped = raw.replace(/#.*$/, "").trim()
+            if (stripped === "identity = true") hasIdent = true
+            if (stripped.startsWith("temperature"))  hasTemp  = true
+        }
+        settingsMenu._sunsetFilterTemp  = filterTemp
+        settingsMenu.blueLightEnabled   = hasTemp && !hasIdent
+    }
+
+    // Toggle via hyprctl hyprsunset IPC (sin matar/reiniciar el proceso)
     Process {
         id: sunsetToggleProc
         running: false
         property bool targetOn: false
         command: targetOn
-            ? ["bash", "-c", "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &); hyprctl hyprsunset temperature " + settingsMenu._sunsetFilterTemp]
+            ? ["bash", "-c",
+               "pgrep -x hyprsunset >/dev/null || (hyprsunset >/dev/null 2>&1 &); " +
+               "sleep 0.05; hyprctl hyprsunset temperature " + settingsMenu._sunsetFilterTemp]
             : ["bash", "-c", "hyprctl hyprsunset identity"]
     }
 
-    // ── Backend: Blur ──────────────────────────────────────────────────────
-    // Lee el estado actual de Hyprland al cargar; el toggle aplica en vivo (no persiste).
-    Process {
-        id: checkBlurProc
-        running: true
-        command: ["bash", "-c",
-            "hyprctl getoption decoration:blur:enabled -j 2>/dev/null | jq -r 'if .int == 1 then \"ON\" else \"OFF\" end' 2>/dev/null || echo OFF"]
-        stdout: SplitParser {
-            onRead: line => { settingsMenu.blurEnabled = line.trim() === "ON" }
-        }
+    // ── Backend: Blur ─────────────────────────────────────────────────────
+    // Lee theme.lua al cargar. Al togglear: edita el Lua con sed + hyprctl keyword
+    // (instantáneo) + hyprctl reload (persiste).
+    FileView {
+        id: themeLuaFile
+        path: settingsMenu._themeLua
+        watchChanges: true
+        preload: true
+        onLoaded:      settingsMenu._parseThemeLua(text())
+        onFileChanged: reload()
     }
 
+    function _parseThemeLua(txt) {
+        if (!txt) return
+        var mBlur = txt.match(/[bB]lur\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mBlur) settingsMenu.blurEnabled = (mBlur[1] === "true")
+
+        var mAnim = txt.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mAnim) settingsMenu.animationsEnabled = (mAnim[1] === "true")
+    }
+
+    // Aplica hyprctl keyword en vivo y recarga hyprland para persistir
     Process {
-        id: blurToggleProc
+        id: hyprThemeProc
         running: false
-        property bool targetOn: false
-        command: ["bash", "-c",
-            "hyprctl keyword decoration:blur:enabled " + (blurToggleProc.targetOn ? "true" : "false")]
+        command: ["bash", "-c", "true"]  // se sobreescribe antes de running = true
     }
 
-    // ── Backend: Animaciones ───────────────────────────────────────────────
-    Process {
-        id: checkAnimProc
-        running: true
-        command: ["bash", "-c",
-            "hyprctl getoption animations:enabled -j 2>/dev/null | jq -r 'if .int == 1 then \"ON\" else \"OFF\" end' 2>/dev/null || echo OFF"]
-        stdout: SplitParser {
-            onRead: line => { settingsMenu.animationsEnabled = line.trim() === "ON" }
-        }
-    }
+    // Escribe theme.lua con el mismo mecanismo que HyprlandConfig.writeTheme():
+    // lee el contenido completo, aplica regex JS (multiline), escribe con setText().
+    // Luego dispara hyprctl keyword (vivo) + hyprctl reload (persistir).
+    function _writeTheme(writeBlur, newBlur, writeAnim, newAnim) {
+        var content = themeLuaFile.text()
+        if (!content) return
 
-    Process {
-        id: animToggleProc
-        running: false
-        property bool targetOn: false
-        command: ["bash", "-c",
-            "hyprctl keyword animations:enabled " + (animToggleProc.targetOn ? "true" : "false")]
+        if (writeBlur)
+            content = content.replace(
+                /([bB]lur\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/,
+                "$1" + (newBlur ? "true" : "false"))
+
+        if (writeAnim)
+            content = content.replace(
+                /(animations\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/,
+                "$1" + (newAnim ? "true" : "false"))
+
+        themeLuaFile.setText(content)
+
+        // Aplicar en vivo + reload persistente (debounce 100ms)
+        var parts = []
+        if (writeBlur)
+            parts.push("hyprctl keyword decoration:blur:enabled " + (newBlur ? "true" : "false"))
+        if (writeAnim)
+            parts.push("hyprctl keyword animations:enabled " + (newAnim ? "true" : "false"))
+        parts.push("sleep 0.1 && hyprctl reload")
+        hyprThemeProc.command = ["bash", "-c", parts.join("; ")]
+        hyprThemeProc.running = true
     }
 
     // ── Navegación por teclado ────
@@ -139,39 +158,46 @@ Item {
             switch (keyIndex) {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
-                case 2: {
-                    var newBl = !blueLightEnabled
-                    blueLightEnabled = newBl
-                    sunsetToggleProc.targetOn = newBl
-                    sunsetToggleProc.running = true
-                    break
-                }
-                case 3: {
-                    var newBlur = !blurEnabled
-                    blurEnabled = newBlur
-                    blurToggleProc.targetOn = newBlur
-                    blurToggleProc.running = true
-                    break
-                }
-                case 4: {
-                    var newAnim = !animationsEnabled
-                    animationsEnabled = newAnim
-                    animToggleProc.targetOn = newAnim
-                    animToggleProc.running = true
-                    break
-                }
-                case 5: var newSide = overlaySide === "left" ? "right" : "left"; overlaySide = newSide; sideChangeRequested(newSide); break
+                case 2: _toggleBlueLight(); break
+                case 3: _toggleBlur(); break
+                case 4: _toggleAnimations(); break
+                case 5: _toggleSide(); break
             }
             event.accepted = true
         }
+    }
+
+    function _toggleBlueLight() {
+        var newVal = !settingsMenu.blueLightEnabled
+        settingsMenu.blueLightEnabled = newVal
+        sunsetToggleProc.targetOn = newVal
+        sunsetToggleProc.running  = true
+    }
+
+    function _toggleBlur() {
+        var newVal = !settingsMenu.blurEnabled
+        settingsMenu.blurEnabled = newVal
+        settingsMenu._writeTheme(true, newVal, false, settingsMenu.animationsEnabled)
+    }
+
+    function _toggleAnimations() {
+        var newVal = !settingsMenu.animationsEnabled
+        settingsMenu.animationsEnabled = newVal
+        settingsMenu._writeTheme(false, settingsMenu.blurEnabled, true, newVal)
+    }
+
+    function _toggleSide() {
+        var newSide = settingsMenu.overlaySide === "left" ? "right" : "left"
+        settingsMenu.overlaySide = newSide
+        settingsMenu.sideChangeRequested(newSide)
     }
 
     // ── Componente reutilizable: fila de toggle ────
     component SettingsRow: Rectangle {
         id: rowRoot
 
-        property int   rowIndex:    0
-        property bool  isOn:        false
+        property int    rowIndex:   0
+        property bool   isOn:       false
         property string iconSource: ""
         property string labelText:  ""
 
@@ -190,8 +216,8 @@ Item {
             : settingsMenu.rowBorder
         border.width: 1
 
-        Behavior on color       { ColorAnimation { duration: 160 } }
-        Behavior on border.color{ ColorAnimation { duration: 160 } }
+        Behavior on color        { ColorAnimation { duration: 160 } }
+        Behavior on border.color { ColorAnimation { duration: 160 } }
 
         // ── Ícono ──
         Item {
@@ -210,9 +236,7 @@ Item {
             MultiEffect {
                 source: iconImg; anchors.fill: parent
                 colorization: 1.0
-                colorizationColor: rowRoot.isOn
-                    ? settingsMenu.iconOn
-                    : settingsMenu.iconOff
+                colorizationColor: rowRoot.isOn ? settingsMenu.iconOn : settingsMenu.iconOff
                 Behavior on colorizationColor { ColorAnimation { duration: 200 } }
             }
         }
@@ -231,7 +255,7 @@ Item {
             Behavior on color { ColorAnimation { duration: 200 } }
         }
 
-        // ── Toggle switch (rectangular) ──
+        // ── Toggle switch ──
         Item {
             id: toggleSlot
             width: 40; height: 20
@@ -239,14 +263,12 @@ Item {
             anchors.right: parent.right; anchors.rightMargin: 14
 
             Rectangle {
-                id: toggleTrack
                 anchors.fill: parent
                 radius: 4
                 color: rowRoot.isOn ? settingsMenu.toggleOn : settingsMenu.toggleOff
                 Behavior on color { ColorAnimation { duration: 200 } }
             }
             Rectangle {
-                id: toggleThumb
                 width: 14; height: 14; radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 x: rowRoot.isOn ? 23 : 3
@@ -274,7 +296,6 @@ Item {
         }
         spacing: 0
 
-        // ── Header ────
         Text {
             width: parent.width
             text: I18n.t("gameoverlay.settings.title", "Configuración")
@@ -330,12 +351,7 @@ Item {
             isOn:       settingsMenu.blueLightEnabled
             iconSource: Theme.iconsPath + "lightbulb.svg"
             labelText:  I18n.t("gameoverlay.settings.blue_light_label", "Filtro de luz azul")
-            onToggled:  {
-                var newVal = !settingsMenu.blueLightEnabled
-                settingsMenu.blueLightEnabled = newVal
-                sunsetToggleProc.targetOn = newVal
-                sunsetToggleProc.running = true
-            }
+            onToggled:  settingsMenu._toggleBlueLight()
         }
 
         Item { width: parent.width; height: 9 }
@@ -346,12 +362,7 @@ Item {
             isOn:       settingsMenu.blurEnabled
             iconSource: Theme.iconsPath + "monitor.svg"
             labelText:  I18n.t("gameoverlay.settings.blur_label", "Blur")
-            onToggled:  {
-                var newVal = !settingsMenu.blurEnabled
-                settingsMenu.blurEnabled = newVal
-                blurToggleProc.targetOn = newVal
-                blurToggleProc.running = true
-            }
+            onToggled:  settingsMenu._toggleBlur()
         }
 
         Item { width: parent.width; height: 9 }
@@ -362,12 +373,7 @@ Item {
             isOn:       settingsMenu.animationsEnabled
             iconSource: Theme.iconsPath + "rocket-launch.svg"
             labelText:  I18n.t("gameoverlay.settings.animations_label", "Animaciones")
-            onToggled:  {
-                var newVal = !settingsMenu.animationsEnabled
-                settingsMenu.animationsEnabled = newVal
-                animToggleProc.targetOn = newVal
-                animToggleProc.running = true
-            }
+            onToggled:  settingsMenu._toggleAnimations()
         }
 
         Item { width: parent.width; height: 9 }
@@ -380,11 +386,7 @@ Item {
             labelText:  overlaySide === "left"
                 ? I18n.t("gameoverlay.settings.side_left_label",  "Posición: Izquierda")
                 : I18n.t("gameoverlay.settings.side_right_label", "Posición: Derecha")
-            onToggled:  {
-                var newSide = settingsMenu.overlaySide === "left" ? "right" : "left"
-                settingsMenu.overlaySide = newSide
-                settingsMenu.sideChangeRequested(newSide)
-            }
+            onToggled:  settingsMenu._toggleSide()
         }
     }
 }
