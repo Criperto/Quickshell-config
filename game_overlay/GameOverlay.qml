@@ -703,44 +703,35 @@ PanelWindow {
                         source: modelData.source
                         visible: index === w.displayedMenu
                         onLoaded: {
-                            if (item && item.hasOwnProperty("inputFocused"))
+                            if (!item) return
+                            // Foco teclado
+                            if (item.hasOwnProperty("inputFocused"))
                                 item.inputFocused = Qt.binding(() => w.inputInChild && w.activeMenu === index)
+                            // Side: conectar señal de cierre del overlay (conexión imperativa,
+                            // siempre confiable a diferencia de Connections con target dinámico)
+                            if (item.hasOwnProperty("overlayCloseRequested"))
+                                item.overlayCloseRequested.connect(function() {
+                                    closeRequested()
+                                })
                         }
+                        // Bindings hacia el item cargado
                         Binding {
                             target: menuLoader.item
                             property: "overlaySide"
                             value: w.side
                             when: menuLoader.item !== null
                         }
+                        Binding {
+                            target: menuLoader.item
+                            property: "sideFilePath"
+                            value: w.sideFilePath
+                            when: menuLoader.item !== null
+                                  && menuLoader.item.hasOwnProperty("sideFilePath")
+                        }
                     }
                 }
 
-                Connections {
-                    target: {
-                        for (var i = 0; i < w.menuItems.length; i++) {
-                            var src = w.menuItems[i].source.toString()
-                            if (src.includes("SettingsMenu.qml")) {
-                                var loader = menuPreloader.itemAt(i)
-                                return loader ? loader.item : null
-                            }
-                        }
-                        return null
-                    }
-                    function onSideChangeRequested(newSide) {
-                        if (!w.isPrimary) return
-                        var orderPart = w.menuItems.map(function(item) {
-                            return item.source.toString().split("/").pop()
-                        }).join(",")
-                        // Escribir en formato side.conf — FileView detecta el cambio
-                        // via inotify y propaga root.side a todos los GameOverlay en vivo.
-                        saveProc.command = [
-                            "bash", "-c",
-                            "printf '# Game Overlay config\\nside = " + newSide
-                            + "\\norder = " + orderPart + "\\n' > '" + w.sideFilePath + "'"
-                        ]
-                        saveProc.running = true
-                    }
-                }
+
             }
         }
     }
