@@ -19,7 +19,10 @@ Item {
     property bool blurEnabled:        true
     property bool animationsEnabled:  true
     property string overlaySide:      "left"
-    signal sideChangeRequested(string newSide)
+    // Ruta del side.conf — inyectada por GameOverlay via Binding
+    property string sideFilePath:     ""
+    signal sideChangeRequested(string newSide)  // solo para UI local
+    signal overlayCloseRequested()              // pide al overlay que se cierre
 
     // Temperatura del filtro leída del .conf
     property int _sunsetFilterTemp: 3500
@@ -186,10 +189,37 @@ Item {
         settingsMenu._writeTheme(false, settingsMenu.blurEnabled, true, newVal)
     }
 
+    // Escribe side.conf con el nuevo lado + orden actual de menús.
+    // SettingsMenu no conoce el orden (lo maneja GameOverlay), así que
+    // solo actualiza la clave `side`; la clave `order` se preserva con sed.
+    Process {
+        id: writeSideProc
+        running: false
+        property string newSide: "left"
+        command: [
+            "bash", "-c",
+            // Si el archivo existe: reemplazar la línea `side = ...` con sed.
+            // Si no existe: crearlo desde cero (fallback seguro).
+            "FILE='" + settingsMenu.sideFilePath + "'; " +
+            "if [ -f \"$FILE\" ]; then " +
+            "  sed -i 's/^side[[:space:]]*=.*/side = " + writeSideProc.newSide + "/' \"$FILE\"; " +
+            "else " +
+            "  printf '# Game Overlay config\\nside = " + writeSideProc.newSide + "\\n' > \"$FILE\"; " +
+            "fi"
+        ]
+    }
+
     function _toggleSide() {
+        if (!settingsMenu.sideFilePath) return
         var newSide = settingsMenu.overlaySide === "left" ? "right" : "left"
         settingsMenu.overlaySide = newSide
+        // 1. Persiste el cambio en side.conf
+        writeSideProc.newSide  = newSide
+        writeSideProc.running  = true
+        // 2. Señal local (para UI reactiva)
         settingsMenu.sideChangeRequested(newSide)
+        // 3. Cierra el overlay — al reabrirse el FileView habrá detectado el cambio
+        settingsMenu.overlayCloseRequested()
     }
 
     // ── Componente reutilizable: fila de toggle ────
