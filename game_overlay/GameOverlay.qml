@@ -45,7 +45,7 @@ PanelWindow {
         }).join(",")
         saveProc.command = [
             "bash", "-c",
-            "printf '%s\\n%s\\n' '" + w.side + "' '" + order + "' > '" + w.sideFilePath + "'"
+            "printf '# Game Overlay config\\nside = " + w.side + "\\norder = " + order + "\\n' > '" + w.sideFilePath + "'"
         ]
         saveProc.running = true
     }
@@ -731,9 +731,12 @@ PanelWindow {
                         var orderPart = w.menuItems.map(function(item) {
                             return item.source.toString().split("/").pop()
                         }).join(",")
+                        // Escribir en formato side.conf — FileView detecta el cambio
+                        // via inotify y propaga root.side a todos los GameOverlay en vivo.
                         saveProc.command = [
                             "bash", "-c",
-                            "printf '%s\\n%s\\n' '" + newSide + "' '" + orderPart + "' > '" + w.sideFilePath + "'"
+                            "printf '# Game Overlay config\\nside = " + newSide
+                            + "\\norder = " + orderPart + "\\n' > '" + w.sideFilePath + "'"
                         ]
                         saveProc.running = true
                     }
