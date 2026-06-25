@@ -27,7 +27,7 @@ Enter  →  abrir primer menú si ninguno está activo
 
 ## Posición del sidebar
 
-Editar `side.txt` y poner `left` o `right` (por defecto `left`).
+Editar `side.conf` y poner `side = left` o `side = right` (por defecto `left`).
 
 ## Íconos requeridos
 
@@ -210,5 +210,5 @@ gameoverlay/
 ├── Theme.qml         ← symlink a ../Theme.qml  ← OBLIGATORIO
 ├── GameOverlay.qml   ← ventana principal (sidebar + panel)
 ├── PowerMenu.qml     ← selector de modo de energía (cpupower)
-└── side.txt          ← "left" o "right"
+└── side.conf         ← side = left | right
 ```
