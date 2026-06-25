@@ -61,8 +61,7 @@ ShellRoot {
     }
 
     // ── Migración one-time: side.txt → side.conf ────────────────────────
-    // Si existe el archivo viejo, lo leemos y volcamos al nuevo formato,
-    // luego lo borramos para que no haya confusión.
+    // Si existe el archivo viejo, lo migramos al nuevo formato y lo borramos.
     Process {
         id: migrateProc
         running: true
@@ -74,24 +73,34 @@ ShellRoot {
             "  SIDE=$(sed -n '1p' \"$OLD\" | tr -d '[:space:]'); " +
             "  ORDER=$(sed -n '2p' \"$OLD\" | tr -d '[:space:]'); " +
             "  [ \"$SIDE\" != 'right' ] && SIDE=left; " +
-            "  printf '# Game Overlay config — editá en vivo.\\nside = %s\\norder = %s\\n' \"$SIDE\" \"$ORDER\" > \"$NEW\"; " +
+            "  printf '# Game Overlay config\\nside = %s\\norder = %s\\n' \"$SIDE\" \"$ORDER\" > \"$NEW\"; " +
             "  rm -f \"$OLD\"; " +
             "fi"
         ]
     }
 
+    // ── Lectura reactiva de side.conf ─────────────────────────────────────
+    // FileView con watchChanges detecta modificaciones vía inotify.
+    // Los datos se parsean en propiedades intermedias para crear bindings reales.
     FileView {
         id: sideFile
         path: Qt.resolvedUrl("side.conf").toString().replace("file://", "")
+        watchChanges: true
+        preload: true
+        onLoaded:      root._applyConf(text())
+        onFileChanged: reload()
     }
 
     readonly property string sideFilePath: Qt.resolvedUrl("side.conf").toString().replace("file://", "")
 
-    // Parser de clave=valor (ignora líneas con # y espacios)
-    function _parseSideConf(text) {
+    // Propiedades intermedias actualizadas por _applyConf — son reactivas
+    property string side:      "left"
+    property var    savedOrder: []
+
+    function _applyConf(txt) {
         var result = { side: "left", order: [] }
         try {
-            var lines = (text || "").split("\n")
+            var lines = (txt || "").split("\n")
             for (var i = 0; i < lines.length; i++) {
                 var line = lines[i].replace(/#.*$/, "").trim()
                 if (!line) continue
@@ -102,25 +111,24 @@ ShellRoot {
                 if (key === "side") {
                     result.side = val === "right" ? "right" : "left"
                 } else if (key === "order" && val) {
-                    result.order = val.split(",").map(function(s) { return s.trim() }).filter(function(s) { return s.length > 0 })
+                    result.order = val.split(",")
+                        .map(function(s) { return s.trim() })
+                        .filter(function(s) { return s.length > 0 })
                 }
             }
         } catch(e) {}
-        return result
+        root.side       = result.side
+        root.savedOrder = result.order
     }
-
-    property string side: _parseSideConf(sideFile.text()).side
-
-    property var savedOrder: _parseSideConf(sideFile.text()).order
 
     Variants {
         model: Quickshell.screens
         GameOverlay {
             property var modelData
-            screen: modelData
-            side: root.side
+            screen:       modelData
+            side:         root.side
             sideFilePath: root.sideFilePath
-            savedOrder: root.savedOrder
+            savedOrder:   root.savedOrder
         }
     }
 }
