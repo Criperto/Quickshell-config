@@ -70,6 +70,7 @@
   "settings": {
     "menu_label": "設定",
     "title": "設定",
-    "subtitle": "クイック設定"
+    "subtitle": "クイック設定",
+    "gamemode_label": "パフォーマンスモード"
   }
 }

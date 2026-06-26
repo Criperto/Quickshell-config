@@ -373,7 +373,10 @@
     "power_mode": "電源モード",
     "battery_history": "バッテリー使用履歴",
     "current_session": "現在のセッション",
-    "gathering_data": "バッテリーデータを収集中…"
+    "gathering_data": "バッテリーデータを収集中…",
+    "gamemode_title": "パフォーマンスモード（最適化）",
+    "gamemode_desc": "パフォーマンス向上のため、ブラー、角丸、シャドウ、アニメーション、およびギャップを無効にします。",
+    "gamemode_locked_desc": "cpupowerの省電力プロファイル（Power-Save）によって有効化およびロックされています。"
   },
   "language": {
     "title": "言語と地域",

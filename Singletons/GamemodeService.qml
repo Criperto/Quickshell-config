@@ -7,9 +7,9 @@ import quickshell 1.0
 Singleton {
     id: root
 
-    readonly property string homeDir: Quickshell.env("HOME") ?? ""
-    readonly property string manualPath: homeDir + "/.cache/hyprland-gamemode-manual"
-    readonly property string activePath: homeDir + "/.cache/hyprland-gamemode"
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") ?? "/tmp"
+    readonly property string manualPath: runtimeDir + "/hyprland-gamemode-manual"
+    readonly property string activePath: runtimeDir + "/hyprland-gamemode"
 
     property bool gamemodeManual: false
     readonly property bool gamemodeActive: gamemodeManual || (CpuPowerService.currentGovernor === "powersave")

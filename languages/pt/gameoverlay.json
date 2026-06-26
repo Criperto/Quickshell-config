@@ -70,6 +70,7 @@
   "settings": {
     "menu_label": "Configurações",
     "title": "Configurações",
-    "subtitle": "Configurações rápidas"
+    "subtitle": "Configurações rápidas",
+    "gamemode_label": "Modo de Desempenho"
   }
 }
