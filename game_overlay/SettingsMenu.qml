@@ -16,8 +16,6 @@ Item {
     property bool wifiEnabled:        Networking.wifiEnabled
     property bool btEnabled:          Bluetooth.defaultAdapter ? Bluetooth.defaultAdapter.enabled : false
     property bool blueLightEnabled:   false
-    property bool blurEnabled:        true
-    property bool animationsEnabled:  true
     property string overlaySide:      "left"
     // Ruta del side.conf — inyectada por GameOverlay via Binding
     property string sideFilePath:     ""
@@ -30,14 +28,13 @@ Item {
     // Rutas de archivos de hyprland (el overlay corre como proceso separado,
     // no tiene acceso a HyprlandConfig singleton del shell principal)
     readonly property string _hyprDir:    (Quickshell.env("HOME") || "") + "/.config/hypr"
-    readonly property string _themeLua:   _hyprDir + "/theme.lua"
     readonly property string _sunsetConf: _hyprDir + "/hyprsunset.conf"
 
     // ── Foco teclado ────
     property int  keyIndex:     0
     property bool inputFocused: true
 
-    readonly property int toggleCount: 6
+    readonly property int toggleCount: 4
 
     // ── Colores del tema ────
     readonly property color rowBg:          "transparent"
@@ -91,63 +88,7 @@ Item {
             : ["bash", "-c", "hyprctl hyprsunset identity"]
     }
 
-    // ── Backend: Blur ─────────────────────────────────────────────────────
-    // Lee theme.lua al cargar. Al togglear: edita el Lua con sed + hyprctl keyword
-    // (instantáneo) + hyprctl reload (persiste).
-    FileView {
-        id: themeLuaFile
-        path: settingsMenu._themeLua
-        watchChanges: true
-        preload: true
-        onLoaded:      settingsMenu._parseThemeLua(text())
-        onFileChanged: reload()
-    }
 
-    function _parseThemeLua(txt) {
-        if (!txt) return
-        var mBlur = txt.match(/[bB]lur\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
-        if (mBlur) settingsMenu.blurEnabled = (mBlur[1] === "true")
-
-        var mAnim = txt.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
-        if (mAnim) settingsMenu.animationsEnabled = (mAnim[1] === "true")
-    }
-
-    // Aplica hyprctl keyword en vivo y recarga hyprland para persistir
-    Process {
-        id: hyprThemeProc
-        running: false
-        command: ["bash", "-c", "true"]  // se sobreescribe antes de running = true
-    }
-
-    // Escribe theme.lua con el mismo mecanismo que HyprlandConfig.writeTheme():
-    // lee el contenido completo, aplica regex JS (multiline), escribe con setText().
-    // Luego dispara hyprctl keyword (vivo) + hyprctl reload (persistir).
-    function _writeTheme(writeBlur, newBlur, writeAnim, newAnim) {
-        var content = themeLuaFile.text()
-        if (!content) return
-
-        if (writeBlur)
-            content = content.replace(
-                /([bB]lur\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/,
-                "$1" + (newBlur ? "true" : "false"))
-
-        if (writeAnim)
-            content = content.replace(
-                /(animations\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/,
-                "$1" + (newAnim ? "true" : "false"))
-
-        themeLuaFile.setText(content)
-
-        // Aplicar en vivo + reload persistente (debounce 100ms)
-        var parts = []
-        if (writeBlur)
-            parts.push("hyprctl keyword decoration:blur:enabled " + (newBlur ? "true" : "false"))
-        if (writeAnim)
-            parts.push("hyprctl keyword animations:enabled " + (newAnim ? "true" : "false"))
-        parts.push("sleep 0.1 && hyprctl reload")
-        hyprThemeProc.command = ["bash", "-c", parts.join("; ")]
-        hyprThemeProc.running = true
-    }
 
     // ── Navegación por teclado ────
     Keys.onPressed: event => {
@@ -162,9 +103,7 @@ Item {
                 case 0: Networking.wifiEnabled = !Networking.wifiEnabled; break
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
                 case 2: _toggleBlueLight(); break
-                case 3: _toggleBlur(); break
-                case 4: _toggleAnimations(); break
-                case 5: _toggleSide(); break
+                case 3: _toggleSide(); break
             }
             event.accepted = true
         }
@@ -177,36 +116,24 @@ Item {
         sunsetToggleProc.running  = true
     }
 
-    function _toggleBlur() {
-        var newVal = !settingsMenu.blurEnabled
-        settingsMenu.blurEnabled = newVal
-        settingsMenu._writeTheme(true, newVal, false, settingsMenu.animationsEnabled)
-    }
-
-    function _toggleAnimations() {
-        var newVal = !settingsMenu.animationsEnabled
-        settingsMenu.animationsEnabled = newVal
-        settingsMenu._writeTheme(false, settingsMenu.blurEnabled, true, newVal)
-    }
-
-    // Escribe side.conf con el nuevo lado + orden actual de menús.
-    // SettingsMenu no conoce el orden (lo maneja GameOverlay), así que
-    // solo actualiza la clave `side`; la clave `order` se preserva con sed.
+    // Escribe side.conf con el nuevo lado.
+    // El comando se asigna imperativamente desde _writeSide() para evitar
+    // race conditions del binding declarativo (el valor podía quedar
+    // desfasado al re-evaluarse antes de running=true).
     Process {
         id: writeSideProc
         running: false
-        property string newSide: "left"
-        command: [
-            "bash", "-c",
-            // Si el archivo existe: reemplazar la línea `side = ...` con sed.
-            // Si no existe: crearlo desde cero (fallback seguro).
-            "FILE='" + settingsMenu.sideFilePath + "'; " +
+    }
+
+    function _writeSide(side) {
+        var cmd = "FILE='" + settingsMenu.sideFilePath + "'; " +
             "if [ -f \"$FILE\" ]; then " +
-            "  sed -i 's/^side[[:space:]]*=.*/side = " + writeSideProc.newSide + "/' \"$FILE\"; " +
+            "  sed -i 's/^side[[:space:]]*=.*/side = " + side + "/' \"$FILE\"; " +
             "else " +
-            "  printf '# Game Overlay config\\nside = " + writeSideProc.newSide + "\\n' > \"$FILE\"; " +
+            "  printf '# Game Overlay config\\nside = " + side + "\\n' > \"$FILE\"; " +
             "fi"
-        ]
+        writeSideProc.command = ["bash", "-c", cmd]
+        writeSideProc.running = true
     }
 
     function _toggleSide() {
@@ -214,8 +141,7 @@ Item {
         var newSide = settingsMenu.overlaySide === "left" ? "right" : "left"
         settingsMenu.overlaySide = newSide
         // 1. Persiste el cambio en side.conf
-        writeSideProc.newSide  = newSide
-        writeSideProc.running  = true
+        settingsMenu._writeSide(newSide)
         // 2. Señal local (para UI reactiva)
         settingsMenu.sideChangeRequested(newSide)
         // 3. Cierra el overlay — al reabrirse el FileView habrá detectado el cambio
@@ -386,31 +312,9 @@ Item {
 
         Item { width: parent.width; height: 9 }
 
-        // ── Blur ────
-        SettingsRow {
-            rowIndex:   3
-            isOn:       settingsMenu.blurEnabled
-            iconSource: Theme.iconsPath + "monitor.svg"
-            labelText:  I18n.t("gameoverlay.settings.blur_label", "Blur")
-            onToggled:  settingsMenu._toggleBlur()
-        }
-
-        Item { width: parent.width; height: 9 }
-
-        // ── Animations ────
-        SettingsRow {
-            rowIndex:   4
-            isOn:       settingsMenu.animationsEnabled
-            iconSource: Theme.iconsPath + "rocket-launch.svg"
-            labelText:  I18n.t("gameoverlay.settings.animations_label", "Animaciones")
-            onToggled:  settingsMenu._toggleAnimations()
-        }
-
-        Item { width: parent.width; height: 9 }
-
         // ── Side position ────
         SettingsRow {
-            rowIndex:   5
+            rowIndex:   3
             isOn:       settingsMenu.overlaySide === "right"
             iconSource: Theme.iconsPath + (overlaySide === "left" ? "chevron-left.svg" : "chevron-right.svg")
             labelText:  overlaySide === "left"
