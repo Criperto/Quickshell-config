@@ -373,7 +373,10 @@
     "power_mode": "功耗模式",
     "battery_history": "电池充放电曲线",
     "current_session": "本次开机",
-    "gathering_data": "正在收集电池数据…"
+    "gathering_data": "正在收集电池数据…",
+    "gamemode_title": "性能模式（优化）",
+    "gamemode_desc": "禁用模糊、圆角、阴影、动画和间距以优化性能。",
+    "gamemode_locked_desc": "已启用并由 cpupower 的省电模式（Power-Save）锁定。"
   },
   "language": {
     "title": "语言与区域",
