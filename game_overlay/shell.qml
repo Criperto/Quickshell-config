@@ -129,6 +129,7 @@ ShellRoot {
             side:         root.side
             sideFilePath: root.sideFilePath
             savedOrder:   root.savedOrder
+            onCloseRequested: Qt.quit()
         }
     }
 }
