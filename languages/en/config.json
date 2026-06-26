@@ -416,7 +416,10 @@
     "power_mode": "POWER MODE",
     "battery_history": "BATTERY HISTORY",
     "current_session": "Current session",
-    "gathering_data": "Gathering battery data…"
+    "gathering_data": "Gathering battery data…",
+    "gamemode_title": "Performance Mode (Optimization)",
+    "gamemode_desc": "Disables blur, rounded corners, shadows, animations, and gaps to optimize performance.",
+    "gamemode_locked_desc": "Activated and locked by the cpupower Power-Save profile."
   },
   "language": {
     "title": "Language & Region",

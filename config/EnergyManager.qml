@@ -24,6 +24,33 @@ Item {
     readonly property string currentGovernor: CpuPowerService.currentGovernor
     function modeForKey(k) { return CpuPowerService.modeForKey(k) }
 
+    component FormSwitch: Rectangle {
+        id: sw
+        property bool checked: false
+        property bool enabled: true
+        signal toggled()
+
+        width: 38; height: 20; radius: 10
+        color: sw.checked
+            ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
+            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+        Behavior on color { ColorAnimation { duration: 200 } }
+
+        Rectangle {
+            width: 14; height: 14; radius: 7; color: Theme.text
+            anchors.verticalCenter: parent.verticalCenter
+            x: sw.checked ? parent.width - width - 3 : 3
+            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: sw.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+            enabled: sw.enabled
+            onClicked: sw.toggled()
+        }
+    }
+
     // El historial vive en BatteryState (persiste aunque ConfigApp esté cerrado)
     // BatteryState.batteryHistory    → array de porcentajes
     // BatteryState.batteryTimestamps → array de timestamps (Date.now())
@@ -312,6 +339,42 @@ Item {
                     }
                 }
             }
+
+            // ── Fila de Modo Rendimiento (Gamemode) ────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 24
+                spacing: 12
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Text {
+                        text: I18n.t("config.energy.gamemode_title", "Modo Rendimiento (Optimización)")
+                        color: Theme.text
+                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                    }
+                    Text {
+                        text: GamemodeService.isLocked
+                            ? I18n.t("config.energy.gamemode_locked_desc", "Activado y bloqueado por el perfil Power-Save de cpupower.")
+                            : I18n.t("config.energy.gamemode_desc", "Desactiva blur, esquinas redondeadas, sombras, animaciones y gaps para optimizar rendimiento.")
+                        color: Theme.muted
+                        font { pixelSize: 10; family: Theme.fontFamily }
+                        Layout.fillWidth: true
+                        wrapMode: Text.WordWrap
+                    }
+                }
+
+                FormSwitch {
+                    id: gamemodeSw
+                    checked: GamemodeService.gamemodeActive
+                    enabled: !GamemodeService.isLocked
+                    opacity: enabled ? 1.0 : 0.5
+                    onToggled: GamemodeService.setGamemodeManual(!GamemodeService.gamemodeActive)
+                }
+            }
+
 
             // ── Separador ─────────────────────────────────────────────────
             Rectangle {
