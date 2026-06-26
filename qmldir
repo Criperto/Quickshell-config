@@ -41,6 +41,8 @@ singleton UsersState             1.0 Singletons/UsersState.qml
 singleton ThemeConfig            1.0 Singletons/ThemeConfig.qml
 singleton HyprlandConfig         1.0 Singletons/HyprlandConfig.qml
 singleton TestConfig            1.0 Singletons/TestConfig.qml
+singleton CpuPowerService       1.0 Singletons/CpuPowerService.qml
+
 
 
 
