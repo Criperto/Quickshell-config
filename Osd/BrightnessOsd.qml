@@ -10,7 +10,8 @@ import ".."
 Scope {
     id: root
 
-    property real brightness:    0.5
+    property bool hasPhysicalBacklight: false
+    property real brightness:    hasPhysicalBacklight ? 0.5 : (DisplaysState.sunsetGamma / 100)
     property real maxBrightness: 255
 
     Process {
@@ -21,6 +22,7 @@ Scope {
             onRead: data => {
                 var path = data.trim()
                 if (path === "") return
+                root.hasPhysicalBacklight = true
                 brightnessFile.path = path
                 maxFile.path        = path.replace("/brightness", "/max_brightness")
                 maxFile.reload()
@@ -49,6 +51,24 @@ Scope {
             var val = parseInt(text().trim())
             if (isNaN(val)) return
             root.brightness = Math.max(0.05, val / root.maxBrightness)
+            OsdManager.show("brightness")
+        }
+    }
+
+    Timer {
+        id: startupTimer
+        property bool ready: false
+        interval: 1500
+        running: true
+        onTriggered: ready = true
+    }
+
+    Connections {
+        target: DisplaysState
+        enabled: !root.hasPhysicalBacklight && startupTimer.ready
+        ignoreUnknownSignals: true
+
+        function onSunsetGammaChanged() {
             OsdManager.show("brightness")
         }
     }
