@@ -1457,10 +1457,12 @@ PanelWindow {
             return OverviewState.getWorkspacesForMonitor(modelData.name)
         }
         readonly property int count: wsList.length
+        readonly property bool animationsEnabled: !GamemodeService.gamemodeActive && HyprlandConfig.animationsEnabled
 
         readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
         property real pillW: targetPillW
         Behavior on pillW {
+            enabled: workspacesRoot.animationsEnabled
             NumberAnimation {
                 duration: 200
                 easing.type: Easing.InOutQuad
@@ -1517,6 +1519,7 @@ PanelWindow {
         // Propiedad animada con resortes para el efecto elástico
         property real animX: targetX
         Behavior on animX {
+            enabled: workspacesRoot.animationsEnabled
             NumberAnimation {
                 duration: 180
                 easing.type: Easing.OutQuint
@@ -1542,7 +1545,10 @@ PanelWindow {
                     ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
                     : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
 
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color {
+                    enabled: workspacesRoot.animationsEnabled
+                    ColorAnimation { duration: 200 }
+                }
 
                 MouseArea {
                     anchors.fill: parent
@@ -1577,6 +1583,7 @@ PanelWindow {
                 opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
                 visible: opacity > 0.0
                 Behavior on opacity {
+                    enabled: workspacesRoot.animationsEnabled
                     NumberAnimation {
                         duration: 150
                         easing.type: Easing.InOutQuad
