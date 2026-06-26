@@ -98,5 +98,10 @@ ln -sfn ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scalable ~/.config/gtk-
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scale-* ~/.config/gtk-3.0/assets/
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/selectionmode-* ~/.config/gtk-3.0/assets/
 
+# ── Configurar permisos sudo para cpupower ───────────────────────────────────
+echo ""
+echo "🔐 Configurando permisos sudo para cpupower..."
+sudo "$SCRIPT_DIR/cpupower-unsudo.sh" "$USER"
+
 echo ""
 echo "✅ Setup completo."
