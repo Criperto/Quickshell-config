@@ -338,13 +338,7 @@ PanelWindow {
             id: clockBox
             anchors.top: parent.top
             anchors.topMargin: 24
-            // side=="left"  → reloj pegado a la derecha.
-            // side=="right" → reloj pegado a la izquierda.
-            // Mismo margen lateral que el margen superior.
-            anchors.right: w.side === "left"  ? parent.right : undefined
-            anchors.left:  w.side === "right" ? parent.left  : undefined
-            anchors.rightMargin: 24
-            anchors.leftMargin:  24
+            x: w.side === "left" ? parent.width - width - 24 : 24
             width: clockText.implicitWidth
             height: clockText.implicitHeight
 
@@ -412,10 +406,7 @@ PanelWindow {
             id: windowTitleClip
             anchors.bottom: parent.bottom
             anchors.bottomMargin: 24
-            anchors.right: w.side === "left"  ? parent.right : undefined
-            anchors.left:  w.side === "right" ? parent.left  : undefined
-            anchors.rightMargin: 24
-            anchors.leftMargin:  24
+            x: w.side === "left" ? parent.width - width - 24 : 24
             width: Math.min(windowTitleA.implicitWidth, parent.width / 2)
             height: windowTitleA.implicitHeight
             clip: true
@@ -459,12 +450,9 @@ PanelWindow {
         // ── Sidebar (barra de íconos) ────
         Rectangle {
             id: sidebar
-            anchors {
-                top:    parent.top
-                bottom: parent.bottom
-                left:   w.side === "left"  ? parent.left  : undefined
-                right:  w.side === "right" ? parent.right : undefined
-            }
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            x: w.side === "left" ? 0 : parent.width - width
             width: w.sidebarW
             color: w.panelColor
 
@@ -653,12 +641,9 @@ PanelWindow {
         // ── Panel de menú (slide desde el sidebar) ────
         // Item exterior con clip para que el slide no se "derrame" sobre el overlay
         Item {
-            anchors {
-                top:    parent.top
-                bottom: parent.bottom
-                left:   w.side === "left"  ? sidebar.right : undefined
-                right:  w.side === "right" ? sidebar.left  : undefined
-            }
+            anchors.top: parent.top
+            anchors.bottom: parent.bottom
+            x: w.side === "left" ? sidebar.width : sidebar.x - width
             width: w.menuPanelW
             clip:  true
 
