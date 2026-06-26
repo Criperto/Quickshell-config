@@ -34,7 +34,7 @@ Item {
     property int  keyIndex:     0
     property bool inputFocused: true
 
-    readonly property int toggleCount: 4
+    readonly property int toggleCount: 5
 
     // ── Colores del tema ────
     readonly property color rowBg:          "transparent"
@@ -104,6 +104,10 @@ Item {
                 case 1: if (Bluetooth.defaultAdapter) Bluetooth.defaultAdapter.enabled = !Bluetooth.defaultAdapter.enabled; break
                 case 2: _toggleBlueLight(); break
                 case 3: _toggleSide(); break
+                case 4:
+                    if (!GamemodeService.isLocked)
+                        GamemodeService.setGamemodeManual(!GamemodeService.gamemodeActive)
+                    break
             }
             event.accepted = true
         }
@@ -321,6 +325,19 @@ Item {
                 ? I18n.t("gameoverlay.settings.side_left_label",  "Posición: Izquierda")
                 : I18n.t("gameoverlay.settings.side_right_label", "Posición: Derecha")
             onToggled:  settingsMenu._toggleSide()
+        }
+
+        Item { width: parent.width; height: 9 }
+
+        // ── Gamemode ────
+        SettingsRow {
+            rowIndex:   4
+            isOn:       GamemodeService.gamemodeActive
+            iconSource: Theme.iconsPath + "rocket-launch.svg"
+            labelText:  I18n.t("gameoverlay.settings.gamemode_label", "Modo Rendimiento")
+            opacity:    GamemodeService.isLocked ? 0.5 : 1.0
+            enabled:    !GamemodeService.isLocked
+            onToggled:  GamemodeService.setGamemodeManual(!GamemodeService.gamemodeActive)
         }
     }
 }
