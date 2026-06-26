@@ -373,7 +373,10 @@
     "power_mode": "ENERGIEMODUS",
     "battery_history": "AKKUVERLAUF",
     "current_session": "Aktuelle Sitzung",
-    "gathering_data": "Akkudaten werden erfasst…"
+    "gathering_data": "Akkudaten werden erfasst…",
+    "gamemode_title": "Leistungsmodus (Optimierung)",
+    "gamemode_desc": "Deaktiviert Blur, abgerundete Ecken, Schatten, Animationen und Gaps zur Leistungsoptimierung.",
+    "gamemode_locked_desc": "Aktiviert und gesperrt durch das cpupower Energiesparprofil (Power-Save)."
   },
   "language": {
     "title": "Sprache & Region",

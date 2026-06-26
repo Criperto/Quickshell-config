@@ -373,7 +373,10 @@
     "power_mode": "MODO DE ENERGIA",
     "battery_history": "HISTÓRICO DE BATERIA",
     "current_session": "Sessão atual",
-    "gathering_data": "Coletando dados da bateria…"
+    "gathering_data": "Coletando dados da bateria…",
+    "gamemode_title": "Modo de Desempenho (Otimização)",
+    "gamemode_desc": "Desativa desfoque (blur), cantos arredondados, sombras, animações e espaçamentos (gaps) para otimizar o desempenho.",
+    "gamemode_locked_desc": "Ativado e bloqueado pelo perfil de economia de energia (Power-Save) do cpupower."
   },
   "language": {
     "title": "Idioma e Região",

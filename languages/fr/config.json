@@ -373,7 +373,10 @@
     "power_mode": "MODE D'ÉNERGIE",
     "battery_history": "HISTORIQUE DE BATTERIE",
     "current_session": "Session actuelle",
-    "gathering_data": "Collecte des données de batterie…"
+    "gathering_data": "Collecte des données de batterie…",
+    "gamemode_title": "Mode Performance (Optimisation)",
+    "gamemode_desc": "Désactive le flou, les coins arrondis, les ombres, les animations et les espaces (gaps) pour optimiser les performances.",
+    "gamemode_locked_desc": "Activé et verrouillé par le profil d'économie d'énergie (Power-Save) de cpupower."
   },
   "language": {
     "title": "Langue & Région",
