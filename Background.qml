@@ -28,6 +28,8 @@ Scope {
     id: bgScope
     required property ShellScreen modelData
 
+    readonly property bool isParallaxEnabled: !GamemodeService.gamemodeActive && WallpaperConfig.enableParallax
+
     readonly property string _cachePath:
         Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
 
@@ -90,7 +92,7 @@ Scope {
     property real _firstLoadOpacity: 0.0
 
     readonly property real workspaceFrac: {
-        if (!WallpaperConfig.enableParallax) return 0
+        if (!bgScope.isParallaxEnabled) return 0
         var f = (_currentWs - 1) / Math.max(1, _totalWs - 1)
         return f - 0.5
     }
@@ -234,9 +236,9 @@ Scope {
             if (_imgW <= 0 || _imgH <= 0) return 1
             return Math.max(parent.parent.width / _imgW, parent.parent.height / _imgH)
         }
-        readonly property real _zoomMul: WallpaperConfig.enableParallax
+        readonly property real _zoomMul: bgScope.isParallaxEnabled
             ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
-        readonly property real _parallaxFactor: WallpaperConfig.enableParallax ? 1.1 : 1.0
+        readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
         width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1
@@ -252,7 +254,7 @@ Scope {
         }
 
         property bool useVertical: {
-            if (!WallpaperConfig.enableParallax) return false
+            if (!bgScope.isParallaxEnabled) return false
             if (WallpaperConfig.autoVertical) {
                 return _imgW > 0 && _imgH > _imgW
             }
@@ -266,12 +268,12 @@ Scope {
         readonly property real _centerY: -(height - parent.parent.height) / 2
 
         property real _parX: {
-            if (!WallpaperConfig.enableParallax || useVertical) return 0
+            if (!bgScope.isParallaxEnabled || useVertical) return 0
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             return sign * workspaceFrac
         }
         property real _parY: {
-            if (!WallpaperConfig.enableParallax || !useVertical) return 0
+            if (!bgScope.isParallaxEnabled || !useVertical) return 0
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             return sign * workspaceFrac
         }
@@ -305,7 +307,7 @@ Scope {
 
         Timer {
             interval: 16
-            running: WallpaperConfig.enableParallax && (bgScope._progress < 1.0 || (img.useVertical ? Math.abs(img._parYTarget - img._parYCurrent) > 0.0001 : Math.abs(img._parXTarget - img._parXCurrent) > 0.0001))
+            running: bgScope.isParallaxEnabled && (bgScope._progress < 1.0 || (img.useVertical ? Math.abs(img._parYTarget - img._parYCurrent) > 0.0001 : Math.abs(img._parXTarget - img._parXCurrent) > 0.0001))
             repeat: true
             onTriggered: {
                 if (bgScope._progress < 1.0) {
