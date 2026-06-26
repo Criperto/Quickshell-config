@@ -14,7 +14,7 @@ echo "📂 Quickshell config dir: $QSDIR"
 
 # ── Instalación de dependencias ──────────────────────────────────────────────
 echo ""
-echo "📦 Instalando dependencias necesarias..."
+echo "📦 Instalando dependencias (meta-paquete + sistema)..."
 yay -S --needed \
     quickshell-git \
     hyprland \
@@ -23,29 +23,14 @@ yay -S --needed \
     playerctl \
     networkmanager \
     bluez-utils \
-    wl-clipboard \
-    grim \
-    slurp \
     wayfreeze-git \
-    cliphist \
-    xdg-utils \
-    xdg-user-dirs \
-    libnotify \
-    glib2 \
-    cpupower \
-    inotify-tools \
-    ffmpeg \
-    gpu-screen-recorder \
-    libqalculate \
     awww \
-    kitty \
     bottom \
-    jq \
-    python \
-    python-evdev \
-    pam \
-    hypridle \
     mpvpaper
+
+echo ""
+echo "📦 Instalando meta-paquete quickshell-deps..."
+(cd "$QSDIR/scripts/quickshell-deps" && makepkg -si --needed --noconfirm)
 
 # ── Directorios de caché ─────────────────────────────────────────────────────
 mkdir -p ~/.cache/qs-wallpaper/thumbs

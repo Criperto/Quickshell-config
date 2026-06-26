@@ -1,0 +1,29 @@
+# Maintainer: Tomas
+pkgname=quickshell-deps
+pkgver=1.0
+pkgrel=1
+pkgdesc="Meta-paquete con todas las dependencias del proyecto quickshell de Tomas"
+arch=('any')
+url="https://github.com/tomas/quickshell-deps"
+license=('GPL3')
+depends=(
+  'wl-clipboard'
+  'grim'
+  'slurp'
+  'cliphist'
+  'xdg-utils'
+  'xdg-user-dirs'
+  'libnotify'
+  'glib2'
+  'cpupower'
+  'inotify-tools'
+  'ffmpeg'
+  'gpu-screen-recorder'
+  'libqalculate'
+  'kitty'
+  'jq'
+  'python'
+  'python-evdev'
+  'pam'
+  'hypridle'
+)

@@ -414,11 +414,11 @@ Scope {
 
                                         radius: 10
                                         // surface ligeramente más claro que el card principal
-                                        color: Qt.hsva(
-                                            Theme.surface.hsvHue,
-                                            Math.min(1.0, Theme.surface.hsvSaturation),
-                                            Math.min(1.0, Theme.surface.hsvValue + 0.07),
-                                            0.75)
+                                        color: Qt.rgba(
+                                            BarStyleConfig.appletBgColor.r,
+                                            BarStyleConfig.appletBgColor.g,
+                                            BarStyleConfig.appletBgColor.b,
+                                            Math.min(1.0, BarStyleConfig.appletOpacity + 0.10))
 
                                         // Borde accent en urgencia crítica (urgency === 2)
                                         border.color: itemUrgency === 2
