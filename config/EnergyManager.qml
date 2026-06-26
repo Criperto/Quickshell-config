@@ -20,46 +20,9 @@ Item {
     id: root
 
     // ── Governor ──────────────────────────────────────────────────────────────
-    property string currentGovernor: "schedutil"
-
-    readonly property var modes: [
-        { key: "powersave",   labelKey: "common.states.powersave",   icon: "power-saver.svg"    },
-        { key: "schedutil",   labelKey: "common.states.standard",    icon: "balance.svg"        },
-        { key: "performance", labelKey: "common.states.performance", icon: "rocket-launch.svg"  }
-    ]
-
-    function modeForKey(k) {
-        for (var i = 0; i < modes.length; i++)
-            if (modes[i].key === k) return modes[i]
-        return modes[1]
-    }
-
-    Process {
-        id: getGovernorProc
-        command: ["cat", "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var t = line.trim()
-                if (t !== "") root.currentGovernor = t
-            }
-        }
-    }
-
-    Process {
-        id: setGovernorProc
-        property string governorArg: ""
-        command: ["sudo", "cpupower", "frequency-set", "-g", governorArg]
-        running: false
-        onExited: getGovernorProc.running = true
-    }
-
-    Timer {
-        interval: 15000; running: true; repeat: true
-        onTriggered: getGovernorProc.running = true
-    }
-
-    Component.onCompleted: getGovernorProc.running = true
+    readonly property var modes: CpuPowerService.modes
+    readonly property string currentGovernor: CpuPowerService.currentGovernor
+    function modeForKey(k) { return CpuPowerService.modeForKey(k) }
 
     // El historial vive en BatteryState (persiste aunque ConfigApp esté cerrado)
     // BatteryState.batteryHistory    → array de porcentajes
@@ -343,11 +306,7 @@ Item {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: {
-                                if (!isCurrent) {
-                                    root.currentGovernor        = modelData.key
-                                    setGovernorProc.governorArg = modelData.key
-                                    setGovernorProc.running     = true
-                                }
+                                CpuPowerService.setGovernor(modelData.key)
                             }
                         }
                     }

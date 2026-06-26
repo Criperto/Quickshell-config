@@ -98,21 +98,5 @@ ln -sfn ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scalable ~/.config/gtk-
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scale-* ~/.config/gtk-3.0/assets/
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/selectionmode-* ~/.config/gtk-3.0/assets/
 
-# ── Sub-script: cpupower sin sudo ────────────────────────────────────────────
-CPUPOWER_SH="$SCRIPT_DIR/cpupower-unsudo.sh"
-
-echo ""
-echo "⚙️  Configurando cpupower NOPASSWD..."
-if [ ! -x "$CPUPOWER_SH" ]; then
-    echo "  ⚠️  $CPUPOWER_SH no existe o no es ejecutable — saltando."
-else
-    if [ "$EUID" -eq 0 ]; then
-        "$CPUPOWER_SH" "${SUDO_USER:-$(whoami)}"
-    else
-        echo "  🔐 Requiere sudo para escribir /etc/sudoers.d/cpupower"
-        sudo "$CPUPOWER_SH" "$(whoami)"
-    fi
-fi
-
 echo ""
 echo "✅ Setup completo."

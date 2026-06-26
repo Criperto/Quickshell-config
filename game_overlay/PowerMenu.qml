@@ -12,7 +12,7 @@ Item {
     readonly property string menuIcon:  "battery"
     readonly property string menuLabel: I18n.t("gameoverlay.power.menu_label", "Energía")
 
-    property string currentGovernor: "schedutil"
+    readonly property string currentGovernor: CpuPowerService.currentGovernor
 
     // ── TDP ──────────────────────────────────────────────────────────────────
     property bool   _hasTdp:         false
@@ -144,8 +144,7 @@ Item {
                 powerMenu.expandedMac = ""
                 powerMenu.btDisconnect(mac)
             } else if (keyIndex < modesEnd) {
-                setGovernorProc.governorArg = modes[keyIndex].key
-                setGovernorProc.running = true
+                CpuPowerService.setGovernor(modes[keyIndex].key)
             } else if (keyIndex < tdpEnd) {
                 // TDP: 0..2 = presets, 3 = slider
                 var ti = keyIndex - modesEnd
@@ -173,30 +172,7 @@ Item {
         { key: "performance", label: I18n.t("gameoverlay.power.performance", "Rendimiento"),       icon: "rocket-launch" }
     ]
 
-    // ── Leer governor actual (sysfs, sin sudo) ────────────────────────────────
-    Process {
-        id: getGovernorProc
-        command: ["cat", "/sys/devices/system/cpu/cpu0/cpufreq/scaling_governor"]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var t = line.trim()
-                if (t !== "") powerMenu.currentGovernor = t
-            }
-        }
-    }
-
-    // ── Aplicar governor (requiere sudo sin contraseña para cpupower) ─────────
-    Process {
-        id: setGovernorProc
-        property string governorArg: ""
-        command: ["sudo", "cpupower", "frequency-set", "-g", governorArg]
-        running: false
-        onExited: getGovernorProc.running = true
-    }
-
     Component.onCompleted: {
-        getGovernorProc.running = true
         if (BatteryState.hasBattery) _hasBattery = true
         btListProc.running = true
         tdpReadProc.running = true
@@ -717,8 +693,7 @@ Item {
                     hoverEnabled: true
                     cursorShape:  Qt.PointingHandCursor
                     onClicked: {
-                        setGovernorProc.governorArg = modelData.key
-                        setGovernorProc.running = true
+                        CpuPowerService.setGovernor(modelData.key)
                     }
                 }
             }
