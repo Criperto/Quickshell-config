@@ -24,11 +24,11 @@ Item {
     ClippingRectangle {
         anchors.fill: parent
         radius: 14
-        color: Qt.hsva(
-            Theme.surface.hsvHue,
-            Math.min(1, Theme.surface.hsvSaturation),
-            Math.min(1, Theme.surface.hsvValue + 0.08),
-            0.6
+        color: Qt.rgba(
+            BarStyleConfig.appletBgColor.r,
+            BarStyleConfig.appletBgColor.g,
+            BarStyleConfig.appletBgColor.b,
+            Math.min(1.0, BarStyleConfig.appletOpacity + 0.10)
         )
     }
 

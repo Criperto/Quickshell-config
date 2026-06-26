@@ -1,2 +1,0 @@
-left
-RecordingMenu.qml,AudioMenu.qml,MultimediaMenu.qml,StatsMenu.qml,PowerMenu.qml
