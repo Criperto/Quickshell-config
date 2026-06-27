@@ -96,7 +96,8 @@ ShellRoot {
     property int    argPosition:   1
     property string customListCmd: Quickshell.env("CUSTOM_LIST_CMD") || ""
     property string customExecCmd: Quickshell.env("CUSTOM_EXEC_CMD") || ""
-    property real   listOpacity:   1.0
+    property real   contentOpacity: 1.0
+    Behavior on contentOpacity { NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
 
@@ -386,7 +387,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 listLoadComplete = true
-                listOpacity = 1.0
+                contentOpacity = 1.0
                 if (autoSelect && filteredItems.length === 1 && customFormat !== "f") {
                     selectedIndex = 0
                     Qt.callLater(launchSelected)
@@ -405,7 +406,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 listLoadComplete = true
-                listOpacity = 1.0
+                contentOpacity = 1.0
             }
         }
     }
@@ -741,7 +742,7 @@ ShellRoot {
                             fillMode:   Image.PreserveAspectFit
                             smooth:     true
                             mipmap:     true
-                            opacity:    0.5
+                            opacity:    0.5 * root.contentOpacity
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization:      1.0
@@ -761,7 +762,7 @@ ShellRoot {
                         text:  placeholder
                         color: Theme.muted
                         font { pixelSize: 15; family: Theme.fontFamily }
-                        opacity: 0.6
+                        opacity: 0.6 * root.contentOpacity
                     }
 
                     TextInput {
@@ -784,7 +785,7 @@ ShellRoot {
                         focus:             true
 
                         // En password mode: invisible pero recibe foco; los dots animados de abajo lo reemplazan visualmente
-                        opacity:           passwordMode ? 0 : 1
+                        opacity:           (passwordMode ? 0 : 1) * root.contentOpacity
                         echoMode:          passwordMode ? TextInput.Password : TextInput.Normal
                         passwordCharacter: "•"
 
@@ -846,6 +847,7 @@ ShellRoot {
                         id: pwdDotsClip
                         visible: passwordMode && searchInput.text.length > 0
                         clip:    true
+                        opacity: root.contentOpacity
                         anchors {
                             left:           customIco.right
                             leftMargin:     customIcon !== "" ? 13 : 20
@@ -907,7 +909,7 @@ ShellRoot {
                             anchors.fill: parent
                             source:     Theme.iconsPath + "send.svg"
                             sourceSize: Qt.size(22, 22)
-                            opacity:    sendIco.active ? 1.0 : 0.30
+                            opacity:    (sendIco.active ? 1.0 : 0.30) * root.contentOpacity
                             Behavior on opacity { NumberAnimation { duration: 160 } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -940,14 +942,14 @@ ShellRoot {
                     font  { pixelSize: 12; family: Theme.fontFamily }
                     elide: Text.ElideRight
                     textFormat: customMarkup ? Text.RichText : Text.PlainText
+                    opacity: root.contentOpacity
                 }
 
                 // ── Separador ──────────────────────────────────────────────
                 Rectangle {
                     id: separator
                     visible: filteredItems.length > 0
-                    opacity: filteredItems.length > 0 ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    opacity: (filteredItems.length > 0 ? 1 : 0) * root.contentOpacity
                     anchors {
                         top:         mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
                         left:        parent.left;  leftMargin:  16
@@ -965,8 +967,7 @@ ShellRoot {
                     visible: filteredItems.length > 0
                     radius: card.radius - 1
                     color: "transparent"
-                    opacity: root.listOpacity
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    opacity: root.contentOpacity
 
                     anchors {
                         top:          mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
@@ -1157,7 +1158,7 @@ ShellRoot {
         target: "custom-launcher"
         function refresh(jsonData: string) {
             var data = JSON.parse(jsonData);
-            listOpacity = 0.0
+            contentOpacity = 0.0
             isFadingOut = true
             fadeOutTimer.pendingData = data
             fadeOutTimer.start()
