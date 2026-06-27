@@ -301,7 +301,7 @@ PanelWindow {
     property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
                                             Math.min(1, Theme.surface.hsvSaturation),
                                             Math.min(1, Theme.surface.hsvValue + 0.1),
-                                            BarStyleConfig.bgOpacity)
+                                            BarStyleConfig.effectiveBgOpacity)
     property color transparentBgColor: Qt.hsva(
         Theme.surface.hsvHue,
         Math.min(1.0, Theme.surface.hsvSaturation),
@@ -603,7 +603,7 @@ PanelWindow {
                                         Theme.surface.hsvHue,
                                         Math.min(1.0, Theme.surface.hsvSaturation),
                                         Math.min(1.0, Theme.surface.hsvValue + 0.2),
-                                        BarStyleConfig.appletOpacity
+                                        BarStyleConfig.effectiveAppletOpacity
                                     )
                     visible:      !mediaRef.hasCover
                 }
