@@ -9,7 +9,7 @@ LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 QS_LAUNCHER="$(dirname "$(dirname "$SCRIPT")")/launcher/custom-launcher.qml"
 OPEN_FOLDER_LABEL="$(qs_t "launcher.file_explorer.open_folder")"
 
-TMPLIST=$(mktemp /tmp/qs-list-XXXXXX.sh)
+TMPLIST=$(mktemp "$XDG_DIR/qs-list-XXXXXX.sh")
 cat > "$TMPLIST" << ENDSCRIPT
 #!/bin/sh
 [ $(printf %q "$EXPLORE_PATH") != / ] && printf '%s\n' $(printf %q "$OPEN_FOLDER_LABEL")
@@ -17,7 +17,7 @@ ls -1ap $(printf %q "$EXPLORE_PATH") | tail -n +2 2>/dev/null
 ENDSCRIPT
 chmod +x "$TMPLIST"
 
-TMPEXEC=$(mktemp /tmp/qs-exec-XXXXXX.sh)
+TMPEXEC=$(mktemp "$XDG_DIR/qs-exec-XXXXXX.sh")
 cat > "$TMPEXEC" << ENDSCRIPT
 #!/bin/sh
 sel=\$(cat)
@@ -58,4 +58,9 @@ export CUSTOM_MESG="$(qs_t "launcher.file_explorer.navigation_hint")"
 #   - &>/dev/null &:  completamente en background
 export CUSTOM_EXEC_CMD="$TMPEXEC"
 
-exec qs -p "$QS_LAUNCHER"
+cleanup() {
+    rm -f "$TMPLIST" "$TMPEXEC"
+}
+trap cleanup EXIT INT TERM
+
+qs -p "$QS_LAUNCHER"
