@@ -481,7 +481,7 @@ ShellRoot {
                     height: 120
                     radius: 12 // Cuadrado con bordes redondeados
                     clip: true // Recorte redondeado perfecto
-                    visible: win.drawing && (Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false")
+                    visible: Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false"
 
                     color: "transparent"
                     border.width: 0 // Sin bordes
