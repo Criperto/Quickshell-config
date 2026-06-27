@@ -592,6 +592,7 @@ ShellRoot {
                 if (t === "exists") {
                     ipcForwarder.running = true
                 } else if (t === "new") {
+                    win.visible = true
                     lockWatcher.running = true
                 }
             }
@@ -616,6 +617,7 @@ ShellRoot {
     // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
         id: win
+        visible: false
 
         WlrLayershell.layer:         WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -625,8 +627,16 @@ ShellRoot {
         anchors { top: true; bottom: true; left: true; right: true }
         color: "transparent"
 
+        onVisibleChanged: {
+            if (visible) {
+                searchInput.forceActiveFocus()
+            }
+        }
+
         Component.onCompleted: {
-            searchInput.forceActiveFocus()
+            if (visible) {
+                searchInput.forceActiveFocus()
+            }
             if (initialQuery !== "") {
                 searchInput.text = initialQuery
                 searchInput.cursorPosition = initialQuery.length
