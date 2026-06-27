@@ -281,6 +281,8 @@ for base_dir in dirs:
     property bool   show_shortcut_hint:  true
     property real   bgOpacity:           0.75
 
+    readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
+
     ConfigBinder { target: root; configName: "applauncher" }
 
     function getActions(appId) {

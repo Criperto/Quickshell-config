@@ -63,10 +63,13 @@ Singleton {
     property int notchSpace: 0
     property bool privacyDot: true
 
+    readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
+    readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : appletOpacity
+
     readonly property color appletBgColor: Qt.hsva(Theme.surface.hsvHue,
                                                    Math.min(1, Theme.surface.hsvSaturation),
                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
-                                                   appletOpacity)
+                                                   effectiveAppletOpacity)
 
     ConfigBinder { target: root; configName: "bar" }
 }

@@ -86,7 +86,7 @@ Scope {
                   ?? Quickshell.screens[0]
                 : Quickshell.screens[0]
 
-            WlrLayershell.namespace: OverviewState.bgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
+            WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
             WlrLayershell.layer: WlrLayer.Overlay
             // Exclusive: roba mouse y teclado al juego/ventana de abajo.
             // Cuando exclusiveFocus = false, suelta el foco temporalmente para que
@@ -174,7 +174,7 @@ Scope {
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
                                    Math.min(1, Theme.surface.hsvValue + 0.1),
-                                   OverviewState.bgOpacity)
+                                   OverviewState.effectiveBgOpacity)
                     border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10)
                     border.width: 1
                 }
