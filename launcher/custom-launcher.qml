@@ -96,8 +96,14 @@ ShellRoot {
     property int    argPosition:   1
     property string customListCmd: Quickshell.env("CUSTOM_LIST_CMD") || ""
     property string customExecCmd: Quickshell.env("CUSTOM_EXEC_CMD") || ""
-    property real   contentOpacity: 1.0
-    Behavior on contentOpacity { NumberAnimation { duration: 150 } }
+    property var    prevItems:     []
+    property string prevPlaceholder: ""
+    property string prevIcon:      ""
+    property string prevMesgText:  ""
+    property real   activeOpacity: 1.0
+    Behavior on activeOpacity { id: activeAnim; NumberAnimation { duration: 150 } }
+    property real   prevOpacity:   0.0
+    Behavior on prevOpacity { id: prevAnim; NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
 
@@ -387,7 +393,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 listLoadComplete = true
-                contentOpacity = 1.0
+                activeOpacity = 1.0
                 if (autoSelect && filteredItems.length === 1 && customFormat !== "f") {
                     selectedIndex = 0
                     Qt.callLater(launchSelected)
@@ -406,7 +412,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 listLoadComplete = true
-                contentOpacity = 1.0
+                activeOpacity = 1.0
             }
         }
     }
@@ -736,13 +742,30 @@ ShellRoot {
                         height: 20
 
                         Image {
+                            // Active icon
                             anchors.fill: parent
                             source:     Theme.iconsPath + customIcon
                             sourceSize: Qt.size(20, 20)
                             fillMode:   Image.PreserveAspectFit
                             smooth:     true
                             mipmap:     true
-                            opacity:    0.5 * root.contentOpacity
+                            opacity:    0.5 * root.activeOpacity
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization:      1.0
+                                colorizationColor: Theme.text
+                            }
+                        }
+
+                        Image {
+                            // Previous icon (cross-fade)
+                            anchors.fill: parent
+                            source:     Theme.iconsPath + prevIcon
+                            sourceSize: Qt.size(20, 20)
+                            fillMode:   Image.PreserveAspectFit
+                            smooth:     true
+                            mipmap:     true
+                            opacity:    0.5 * root.prevOpacity
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization:      1.0
@@ -752,6 +775,7 @@ ShellRoot {
                     }
 
                     Text {
+                        // Active placeholder
                         visible: searchInput.text.length === 0
                         anchors {
                             left:        customIco.right
@@ -762,7 +786,22 @@ ShellRoot {
                         text:  placeholder
                         color: Theme.muted
                         font { pixelSize: 15; family: Theme.fontFamily }
-                        opacity: 0.6 * root.contentOpacity
+                        opacity: 0.6 * root.activeOpacity
+                    }
+
+                    Text {
+                        // Previous placeholder (cross-fade)
+                        visible: searchInput.text.length === 0 && prevPlaceholder !== ""
+                        anchors {
+                            left:        customIco.right
+                            leftMargin:  customIcon !== "" ? 13 : 20
+                            right:       sendIco.left; rightMargin: 13
+                            verticalCenter: parent.verticalCenter
+                        }
+                        text:  prevPlaceholder
+                        color: Theme.muted
+                        font { pixelSize: 15; family: Theme.fontFamily }
+                        opacity: 0.6 * root.prevOpacity
                     }
 
                     TextInput {
@@ -785,7 +824,7 @@ ShellRoot {
                         focus:             true
 
                         // En password mode: invisible pero recibe foco; los dots animados de abajo lo reemplazan visualmente
-                        opacity:           (passwordMode ? 0 : 1) * root.contentOpacity
+                        opacity:           (passwordMode ? 0 : 1) * root.activeOpacity
                         echoMode:          passwordMode ? TextInput.Password : TextInput.Normal
                         passwordCharacter: "•"
 
@@ -847,7 +886,7 @@ ShellRoot {
                         id: pwdDotsClip
                         visible: passwordMode && searchInput.text.length > 0
                         clip:    true
-                        opacity: root.contentOpacity
+                        opacity: root.activeOpacity
                         anchors {
                             left:           customIco.right
                             leftMargin:     customIcon !== "" ? 13 : 20
@@ -909,7 +948,7 @@ ShellRoot {
                             anchors.fill: parent
                             source:     Theme.iconsPath + "send.svg"
                             sourceSize: Qt.size(22, 22)
-                            opacity:    (sendIco.active ? 1.0 : 0.30) * root.contentOpacity
+                            opacity:    (sendIco.active ? 1.0 : 0.30) * root.activeOpacity
                             Behavior on opacity { NumberAnimation { duration: 160 } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -942,14 +981,32 @@ ShellRoot {
                     font  { pixelSize: 12; family: Theme.fontFamily }
                     elide: Text.ElideRight
                     textFormat: customMarkup ? Text.RichText : Text.PlainText
-                    opacity: root.contentOpacity
+                    opacity: root.activeOpacity
+                }
+
+                Text {
+                    id: prevMesgLabel
+                    visible: prevMesgText !== ""
+                    anchors {
+                        top:         searchRow.bottom
+                        left:        parent.left;  leftMargin:  20
+                        right:       parent.right; rightMargin: 20
+                    }
+                    height: card.mesgH
+                    verticalAlignment: Text.AlignVCenter
+                    text:  prevMesgText
+                    color: Theme.muted
+                    font  { pixelSize: 12; family: Theme.fontFamily }
+                    elide: Text.ElideRight
+                    textFormat: customMarkup ? Text.RichText : Text.PlainText
+                    opacity: root.prevOpacity
                 }
 
                 // ── Separador ──────────────────────────────────────────────
                 Rectangle {
                     id: separator
                     visible: filteredItems.length > 0
-                    opacity: (filteredItems.length > 0 ? 1 : 0) * root.contentOpacity
+                    opacity: (filteredItems.length > 0 ? 1 : 0) * root.activeOpacity
                     anchors {
                         top:         mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
                         left:        parent.left;  leftMargin:  16
@@ -960,6 +1017,90 @@ ShellRoot {
                                    Theme.text.hsvValue, 0.10)
                 }
 
+                // ── Lista de resultados previa (cross-fade) ──────────────────
+                ClippingRectangle {
+                    id: prevResultsClipping
+                    visible: prevItems.length > 0
+                    radius: card.radius - 1
+                    color: "transparent"
+                    opacity: root.prevOpacity
+                    enabled: false
+
+                    anchors {
+                        top:          mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
+                        topMargin:    4
+                        left:         parent.left;      leftMargin:   8
+                        right:        parent.right;     rightMargin:  8
+                        bottom:       parent.bottom;    bottomMargin: 4
+                    }
+
+                    ListView {
+                        id: prevResultsList
+                        anchors.fill: parent
+                        clip:    true
+                        model:   prevItems
+                        interactive: false
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isSel:    false
+                            readonly property bool isMarked: false
+                            readonly property bool isImage:  modelData.isImage === true
+
+                            width:  prevResultsList.width
+                            height: isImage ? card.rowImageH : card.itemH
+                            radius: 10
+                            color:  "transparent"
+
+                            Image {
+                                id: rowIconPrev
+                                visible: iconsInRows && !isImage && (modelData.icon || "") !== ""
+                                anchors {
+                                    left:           parent.left;  leftMargin: 16
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                width:  visible ? 18 : 0
+                                height: 18
+                                source: visible ? Theme.iconsPath + modelData.icon : ""
+                                sourceSize: Qt.size(18, 18)
+                                fillMode:   Image.PreserveAspectFit
+                            }
+
+                            ClippingRectangle {
+                                visible: isImage
+                                anchors.centerIn: parent
+                                width:  240
+                                height: 112
+                                radius: 8
+                                color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+
+                                Image {
+                                    anchors.fill: parent
+                                    source:       isImage ? "file://" + modelData.imgPath : ""
+                                    fillMode:     Image.PreserveAspectCrop
+                                }
+                            }
+
+                            Text {
+                                visible: !isImage
+                                anchors {
+                                    left:  parent.left
+                                    leftMargin: rowIconPrev.visible ? 44 : 16
+                                    right: parent.right; rightMargin: 16
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                text:  modelData.display || ""
+                                color: Theme.text
+                                font  { pixelSize: 14; family: Theme.fontFamily }
+                                elide: Text.ElideRight
+                                textFormat: customMarkup ? Text.RichText : Text.PlainText
+                            }
+                        }
+                    }
+                }
+
                 // ── Lista de resultados ────────────────────────────────────
                 // ── Lista de resultados ────────────────────────────────────
                 ClippingRectangle {
@@ -967,7 +1108,7 @@ ShellRoot {
                     visible: filteredItems.length > 0
                     radius: card.radius - 1
                     color: "transparent"
-                    opacity: root.contentOpacity
+                    opacity: root.activeOpacity
 
                     anchors {
                         top:          mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
@@ -1153,12 +1294,30 @@ ShellRoot {
         }
     }
     
-    // ── Recepción de actualización dinámica vía IPC ──────────────────────────
+    // ── Recepción de actualización dinámica vía IPC (Cross-Fade) ─────────────
     IpcHandler {
         target: "custom-launcher"
         function refresh(jsonData: string) {
             var data = JSON.parse(jsonData);
-            contentOpacity = 0.0
+
+            // 1. Capturar el estado actual como "previo"
+            prevItems = filteredItems
+            prevPlaceholder = placeholder
+            prevIcon = customIcon
+            prevMesgText = mesgText
+
+            // Deshabilitar animaciones temporalmente para setear los estados iniciales al instante
+            prevAnim.enabled = false
+            prevOpacity = 1.0
+            prevAnim.enabled = true
+
+            activeAnim.enabled = false
+            activeOpacity = 0.0
+            activeAnim.enabled = true
+
+            // 2. Iniciar transiciones
+            prevOpacity = 0.0 // Desvanece el previo de 1.0 a 0.0
+
             isFadingOut = true
             fadeOutTimer.pendingData = data
             fadeOutTimer.start()
@@ -1171,7 +1330,13 @@ ShellRoot {
         repeat: false
         property var pendingData: null
         onTriggered: {
-            // 1. Limpiar elementos actuales
+            // Limpiar estado previo
+            prevItems = []
+            prevPlaceholder = ""
+            prevIcon = ""
+            prevMesgText = ""
+
+            // Limpiar estado activo
             allItems = []
             filteredItems = []
             _rawLines = []
@@ -1179,7 +1344,7 @@ ShellRoot {
             selectedIndex = 0
             searchInput.text = ""
 
-            // 2. Aplicar configuración
+            // Aplicar configuración nueva
             applyConfigData(pendingData)
             isFadingOut = false
         }
