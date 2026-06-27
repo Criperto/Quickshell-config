@@ -1222,10 +1222,13 @@ ShellRoot {
         // Restart List Loading or Search
         if (execSearchCmd !== "") {
             listProc.running = false
-            filterItems(searchInput.text)
+            Qt.callLater(function() { filterItems(searchInput.text) })
         } else {
             listProc.running = false
-            listProc.running = true
+            listProc.command = ["/bin/sh", "-c",
+                "_f=$(mktemp \"" + _xdgDir + "/qs-list-XXXXXX.sh\"); " +
+                "printf '%s' \"$0\" > \"$_f\"; sh \"$_f\"; rm -f \"$_f\"", customListCmd]
+            Qt.callLater(function() { listProc.running = true })
         }
 
         // Focus back to input
