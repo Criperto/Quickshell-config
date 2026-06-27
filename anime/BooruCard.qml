@@ -49,7 +49,9 @@ Item {
 
     // Animación de Spring Scale en la tarjeta al hacer hover
     scale: hoverArea.hovered ? 1.04 : 1.0
-    Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+    Behavior on scale {
+        enabled: !GamemodeService.gamemodeActive
+         NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
 
     // ── Caching y descarga local de previsualizaciones ─────────────────────────
     property string imageSource: ""
@@ -105,7 +107,9 @@ Item {
 
         // Rebote de escala interactiva en el botón
         scale: btnMa.pressed ? 0.88 : (btnHov.hovered ? 1.12 : 1.0)
-        Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on scale {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         // Backdrop blur (sólo activo en hover del overlay padre, ahorra GPU).
         ShaderEffectSource {
@@ -138,8 +142,12 @@ Item {
                 : btnHov.hovered ? "#66000000" : "#38000000"
             border.color: btnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6) : "#33FFFFFF"
             border.width: 1
-            Behavior on color        { ColorAnimation { duration: 100 } }
-            Behavior on border.color { ColorAnimation { duration: 100 } }
+            Behavior on color        {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 100 } }
+            Behavior on border.color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 100 } }
         }
 
         Image {
@@ -188,7 +196,9 @@ Item {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
-        Behavior on border.color { ColorAnimation { duration: 150 } }
+        Behavior on border.color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 150 } }
 
         Image {
             id: thumb
@@ -219,7 +229,7 @@ Item {
                 property: "rotation"
                 from: 0; to: 360
                 duration: 900
-                loops: Animation.Infinite
+                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                 running: cardSpinner.visible
             }
         }
@@ -295,7 +305,9 @@ Item {
             anchors.fill: parent
             opacity: hoverArea.hovered ? 1 : 0
             visible: opacity > 0.01
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 180 } }
 
             // Tinte oscuro suave para mejorar contraste de los botones flotantes.
             Rectangle {
@@ -354,7 +366,9 @@ Item {
 
         opacity: active && text !== "" ? 1 : 0
         visible: opacity > 0.01
-        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
         width: tipRec.width
         height: tipRec.height + 6

@@ -133,7 +133,9 @@ Variants {
 									radius:  8
 									color:   Theme.foreground
 									opacity: rowHover.containsMouse ? 0.07 : 0.0
-									Behavior on opacity { NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
+									Behavior on opacity {
+									    enabled: !GamemodeService.gamemodeActive
+									     NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 								}
 
 								// Icono + label
@@ -160,7 +162,9 @@ Variants {
 											anchors.fill:      rowIcon
 											colorization:      1.0
 											colorizationColor: rowHover.containsMouse ? Theme.accent : Theme.foreground
-											Behavior on colorizationColor { ColorAnimation { duration: 120 } }
+											Behavior on colorizationColor {
+											    enabled: !GamemodeService.gamemodeActive
+											     ColorAnimation { duration: 120 } }
 										}
 									}
 
@@ -171,7 +175,9 @@ Variants {
 										font.family:    Theme.fontFamily
 										font.pointSize: 13
 										font.weight:    Font.Medium
-										Behavior on color { ColorAnimation { duration: 120 } }
+										Behavior on color {
+										    enabled: !GamemodeService.gamemodeActive
+										     ColorAnimation { duration: 120 } }
 									}
 								}
 

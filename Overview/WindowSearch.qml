@@ -136,7 +136,9 @@ Rectangle {
                 font { family: Theme.fontFamily; pixelSize: 11; bold: true }
             }
 
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 120 } }
         }
 
         Text {

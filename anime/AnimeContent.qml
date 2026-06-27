@@ -72,7 +72,9 @@ Item {
             y: globalMouseTracker.mouseY - 160
             color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
             opacity: globalMouseTracker.containsMouse ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 300 } }
+            Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 300 } }
             layer.enabled: true
             layer.effect: MultiEffect {
                 blurEnabled: true
@@ -144,8 +146,12 @@ Item {
                     
                     scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
                     
-                    Behavior on color { ColorAnimation { duration: 100 } }
-                    Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 100 } }
+                    Behavior on scale {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
 
                     HoverHandler { id: closeHov }
                     Image {

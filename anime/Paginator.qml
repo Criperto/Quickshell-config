@@ -44,9 +44,15 @@ RowLayout {
         // Spring Scale en el botón
         scale: pbMa.pressed ? 0.90 : (pbHov.hovered && enabledBtn ? 1.12 : 1.0)
 
-        Behavior on color   { ColorAnimation { duration: 100 } }
-        Behavior on opacity { NumberAnimation { duration: 120 } }
-        Behavior on scale   { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+        Behavior on color   {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 100 } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 120 } }
+        Behavior on scale   {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         HoverHandler { id: pbHov }
 
@@ -91,7 +97,9 @@ RowLayout {
                 ? I18n.t("common.actions.loading", "Cargando…")
                 : I18n.t("anime.paginator.page", "Página") + " " + BooruService.currentPage
             color: labelHov.hovered ? Theme.accent : Theme.text
-            Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 100 } }
             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
 
             HoverHandler { id: labelHov }
@@ -126,7 +134,9 @@ RowLayout {
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                 border.width: 1
-                Behavior on border.color { ColorAnimation { duration: 150 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 150 } }
 
                 TextInput {
                     id: pageInput
@@ -167,8 +177,12 @@ RowLayout {
                 
                 scale: sendMa.pressed ? 0.90 : (sendHov.hovered ? 1.12 : 1.0)
 
-                Behavior on color { ColorAnimation { duration: 80 } }
-                Behavior on scale { NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 80 } }
+                Behavior on scale {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
                 HoverHandler { id: sendHov }
 

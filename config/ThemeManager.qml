@@ -226,7 +226,9 @@ Item {
                     Rectangle {
                         width: 32; height: 32; radius: 16
                         color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 100 } }
 
                         HoverHandler { id: closeHover }
 
@@ -278,7 +280,9 @@ Item {
                             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 1.0)
                             border.color: hexInputHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
 
                             HoverHandler { id: hexInputHover }
 
@@ -501,7 +505,9 @@ Item {
                     height: 34
                     radius: 8
                     color: acceptHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.05, 1.0) : Theme.accent
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 100 } }
 
                     HoverHandler { id: acceptHover }
 
@@ -602,13 +608,17 @@ Item {
         color: sw.checked
             ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
             : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 200 } }
 
         Rectangle {
             width: 14; height: 14; radius: 7; color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
             x: sw.checked ? parent.width - width - 3 : 3
-            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on x {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         }
 
         MouseArea {
@@ -688,11 +698,11 @@ Item {
             property real idealWidth: activeRef ? activeRef.width : 0
 
             Behavior on idealX {
-                enabled: picker.enableAnimation
+                enabled: !GamemodeService.gamemodeActive && (picker.enableAnimation)
                 NumberAnimation { duration: 240; easing.type: Easing.OutBack }
             }
             Behavior on idealWidth {
-                enabled: picker.enableAnimation
+                enabled: !GamemodeService.gamemodeActive && (picker.enableAnimation)
                 NumberAnimation { duration: 180; easing.type: Easing.OutBack }
             }
 
@@ -767,7 +777,7 @@ Item {
 
                         SequentialAnimation on offset {
                             running: segmentTextClip.overflows
-                            loops: Animation.Infinite
+                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1500 }
                             NumberAnimation {
                                 from: 0; to: -segmentTextClip.stride
@@ -785,7 +795,9 @@ Item {
                                 ? Theme.accent
                                 : Theme.muted
                             font { pixelSize: 11; bold: segmentBtn.selected; family: Theme.fontFamily }
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
                             onTextChanged: segmentTextClip.offset = 0
                         }
 
@@ -866,7 +878,7 @@ Item {
                         source: Theme.iconsPath + "loading.svg"
                         sourceSize: Qt.size(16, 16)
                         NumberAnimation on rotation {
-                            from: 0; to: 360; duration: 1000; loops: Animation.Infinite
+                            from: 0; to: 360; duration: 1000; loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             running: ThemeConfig.applying
                         }
                         layer.enabled: true
@@ -982,10 +994,18 @@ Item {
                             scale: isSelected ? 1.08 : (maCard.pressed ? 0.92 : 1.0)
                             opacity: ThemeConfig.useWallpaperColor ? 0.45 : 1.0
 
-                            Behavior on color { ColorAnimation { duration: 120 } }
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
-                            Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 150 } }
 
                             layer.enabled: ThemeConfig.useWallpaperColor
                             layer.effect: MultiEffect {
@@ -1055,7 +1075,9 @@ Item {
                         source: Theme.iconsPath + "chevron-down.svg"
                         sourceSize: Qt.size(14, 14)
                         rotation: root.advancedOpen ? 180 : 0
-                        Behavior on rotation { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on rotation {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
@@ -1187,7 +1209,9 @@ Item {
                     spacing: 10
                     opacity: ThemeConfig.useWallpaperColor ? 0.45 : 1.0
                     enabled: !ThemeConfig.useWallpaperColor
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 150 } }
 
                     // Presets Section Header
                     RowLayout {
@@ -1267,7 +1291,9 @@ Item {
                             implicitHeight: 36
                             radius: 6
                             color: hovSave.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.05, 1) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1)
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 150 } }
 
                             Text {
                                 anchors.centerIn: parent
@@ -1300,8 +1326,12 @@ Item {
                             implicitHeight: 36
                             radius: 6
                             color: hovDelete.hovered ? "#d32f2f" : "#f44336"
-                            Behavior on color { ColorAnimation { duration: 150 } }
-                            Behavior on implicitWidth { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 150 } }
+                            Behavior on implicitWidth {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                             clip: true
                             visible: implicitWidth > 0.1
 
@@ -1311,7 +1341,9 @@ Item {
                                 color: "#ffffff"
                                 font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                                 opacity: deleteBtn.implicitWidth > 40 ? 1.0 : 0.0
-                                Behavior on opacity { NumberAnimation { duration: 100 } }
+                                Behavior on opacity {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 100 } }
                             }
 
                             HoverHandler { id: hovDelete }
@@ -1352,8 +1384,12 @@ Item {
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.42 : 0.20)
                                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.28 : 0.08)
                                 scale: maTag.pressed ? 0.94 : 1.0
-                                Behavior on color { ColorAnimation { duration: 80 } }
-                                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 80 } }
+                                Behavior on scale {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
                                 HoverHandler { id: hovTag }
 
@@ -1375,7 +1411,9 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     opacity: hovTag.hovered ? 1.0 : 0.0
                                     visible: opacity > 0.01
-                                    Behavior on opacity { NumberAnimation { duration: 100 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 100 } }
 
                                     Image {
                                         anchors.centerIn: parent

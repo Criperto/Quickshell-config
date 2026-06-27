@@ -156,6 +156,8 @@ Rectangle {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 100
                         }
@@ -236,6 +238,8 @@ Rectangle {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 80
                         }
@@ -243,6 +247,8 @@ Rectangle {
                     }
 
                     Behavior on scale {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic

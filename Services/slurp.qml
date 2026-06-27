@@ -250,7 +250,9 @@ ShellRoot {
                                     
                                     // Animación suave individual al activarse/desactivarse
                                     scale: active ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 150 } }
                                 }
                             }
                         }
@@ -277,7 +279,9 @@ ShellRoot {
                                     x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
 
                                     scale: active ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 150 } }
                                 }
                             }
                         }
@@ -304,7 +308,9 @@ ShellRoot {
                                     y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
                                     scale: active ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 150 } }
                                 }
                             }
                         }
@@ -331,7 +337,9 @@ ShellRoot {
                                     y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
                                     scale: active ? 1 : 0
-                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 150 } }
                                 }
                             }
                         }
@@ -459,7 +467,7 @@ ShellRoot {
                     y: targetY
 
                     Behavior on y {
-                        enabled: Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50
+                        enabled: !GamemodeService.gamemodeActive && (Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
@@ -497,12 +505,12 @@ ShellRoot {
                     y: targetY
 
                     Behavior on x {
-                        enabled: Math.abs(magnifier.targetX - magnifier.x) > 50
+                        enabled: !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetX - magnifier.x) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
                     Behavior on y {
-                        enabled: Math.abs(magnifier.targetY - magnifier.y) > 50
+                        enabled: !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetY - magnifier.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 

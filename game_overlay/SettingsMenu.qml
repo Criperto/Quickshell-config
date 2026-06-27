@@ -176,8 +176,12 @@ Item {
             : settingsMenu.rowBorder
         border.width: 1
 
-        Behavior on color        { ColorAnimation { duration: 160 } }
-        Behavior on border.color { ColorAnimation { duration: 160 } }
+        Behavior on color        {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 160 } }
+        Behavior on border.color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 160 } }
 
         // ── Ícono ──
         Item {
@@ -197,7 +201,9 @@ Item {
                 source: iconImg; anchors.fill: parent
                 colorization: 1.0
                 colorizationColor: rowRoot.isOn ? settingsMenu.iconOn : settingsMenu.iconOff
-                Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                Behavior on colorizationColor {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 200 } }
             }
         }
 
@@ -212,7 +218,9 @@ Item {
             font.family: Theme.fontFamily
             font.pointSize: 11
             font.weight: rowRoot.isOn ? Font.Medium : Font.Normal
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200 } }
         }
 
         // ── Toggle switch ──
@@ -226,14 +234,18 @@ Item {
                 anchors.fill: parent
                 radius: 4
                 color: rowRoot.isOn ? settingsMenu.toggleOn : settingsMenu.toggleOff
-                Behavior on color { ColorAnimation { duration: 200 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 200 } }
             }
             Rectangle {
                 width: 14; height: 14; radius: 3
                 anchors.verticalCenter: parent.verticalCenter
                 x: rowRoot.isOn ? 23 : 3
                 color: Theme.text
-                Behavior on x { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on x {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
             }
         }
 
