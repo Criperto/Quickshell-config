@@ -557,6 +557,17 @@ ShellRoot {
         running: false
     }
 
+    readonly property string _launcherPath: (Quickshell.env("HOME") || "") + "/.config/quickshell/launcher/custom-launcher.qml"
+
+    Process {
+        id: ipcForwarder
+        command: ["/bin/sh", "-c",
+            "JSON_DATA=\$(python3 -c 'import json, os; print(json.dumps({k: v for k, v in os.environ.items() if k.startswith(\"CUSTOM_\")}))'); " +
+            "qs ipc -p \"" + _launcherPath + "\" call custom-launcher refresh \"\$JSON_DATA\""]
+        running: false
+        onExited: (code, status) => { Qt.quit() }
+    }
+
     Process {
         id: lockRemove
         command: ["/bin/sh", "-c", "rm -f " + lockFile]
@@ -567,10 +578,23 @@ ShellRoot {
     Process {
         id: lockCheck
         command: ["/bin/sh", "-c",
-            "rm -f " + lockFile + "; touch " + lockFile + "; rm -f " + otherLockFile + "; echo new"]
+            "L='" + lockFile + "'; " +
+            "if [ -f \"\$L\" ] && PID=\$(cat \"\$L\" 2>/dev/null) && [ -n \"\$PID\" ] " +
+            "&& kill -0 \"\$PID\" 2>/dev/null && grep -q 'custom-launcher.qml' \"/proc/\$PID/cmdline\" 2>/dev/null; then " +
+            "  echo exists; " +
+            "else " +
+            "  echo \"\$PPID\" > \"\$L\"; rm -f " + otherLockFile + "; echo new; " +
+            "fi"]
         running: true
         stdout: SplitParser {
-            onRead: line => { if (line.trim() === "new") lockWatcher.running = true }
+            onRead: line => {
+                var t = line.trim();
+                if (t === "exists") {
+                    ipcForwarder.running = true
+                } else if (t === "new") {
+                    lockWatcher.running = true
+                }
+            }
         }
     }
 
