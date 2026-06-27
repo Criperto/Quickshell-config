@@ -90,42 +90,175 @@ ShellRoot {
     property var    allItems:      []
     property var    filteredItems: []
     property int    selectedIndex: 0
-    property string placeholder:   "Selecciona una opción..."
-    property string customIcon:    ""
+    property string placeholder:   Quickshell.env("CUSTOM_PLACEHOLDER") || "Selecciona una opción..."
+    property string customIcon:    Quickshell.env("CUSTOM_ICON") || ""
     property string customFormat:  "s"
     property int    argPosition:   1
 
     // Fase 1
     property int    customLines:    8
-    property string initialQuery:   ""
-    property bool   passwordMode:   false
-    property string mesgText:       ""
-    property bool   noMatchExec:    false
-    property string displaySep:     "|||"
+    property string initialQuery:   Quickshell.env("CUSTOM_INITIAL_QUERY") || ""
+    property bool   passwordMode:   {
+        var v = Quickshell.env("CUSTOM_PASSWORD");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+    property string mesgText:       Quickshell.env("CUSTOM_MESG") || ""
+    property bool   noMatchExec:    {
+        var v = Quickshell.env("CUSTOM_NO_MATCH_EXEC");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+    property string displaySep:     {
+        var v = Quickshell.env("CUSTOM_DISPLAY_SEP");
+        return (v !== null && v !== "") ? v : "|||";
+    }
     property string itemSep:        "\n"
-    property bool   autoSelect:     false
+    property bool   autoSelect:     {
+        var v = Quickshell.env("CUSTOM_AUTO_SELECT");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
     property bool   listLoadComplete: false
 
     // Fase 2
     property int    debounceMs:     0
-    property string execSearchCmd:  ""
-    property bool   tokenize:       false
+    property string execSearchCmd:  Quickshell.env("CUSTOM_EXEC_SEARCH_CMD") || ""
+    property bool   tokenize:       {
+        var v = Quickshell.env("CUSTOM_TOKENIZE");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
     property string matchMode:      "substring"
 
     // Fase 3
-    property bool   multiSelect:    false
-    property string outputSep:      "\n"
+    property bool   multiSelect:    {
+        var v = Quickshell.env("CUSTOM_MULTI_SELECT");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+    property string outputSep:      Quickshell.env("CUSTOM_OUTPUT_SEP") || "\n"
     property var    selectedValues: []
     property var    keyCustom:      ({})
-    property bool   iconsInRows:    false
-    property bool   imagesInRows:   false   // CUSTOM_IMAGES_IN_ROWS=1 → thumbnails grandes con aspect ratio
+    property bool   iconsInRows:    {
+        var v = Quickshell.env("CUSTOM_ICONS_IN_ROWS");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+    property bool   imagesInRows:   {
+        var v = Quickshell.env("CUSTOM_IMAGES_IN_ROWS");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
 
     // Fase 4
     property int    customWidth:    560
     property string customAnchor:   "center"
     property int    marginTop:      80
     property int    marginBottom:   80
-    property bool   customMarkup:   false
+    property bool   customMarkup:   {
+        var v = Quickshell.env("CUSTOM_MARKUP");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+
+    // ── Component.onCompleted ────────────────────────────────────────────────
+    Component.onCompleted: {
+        // Read format
+        var rawFormat = (Quickshell.env("CUSTOM_FORMAT") || "s").trim()
+        if (rawFormat.charAt(0) === "f") {
+            customFormat = "f"
+            selectedIndex = -1
+            var numStr = rawFormat.substring(1)
+            var num = numStr === "" ? 1 : parseInt(numStr, 10)
+            argPosition = (isNaN(num) || num < 1) ? 1 : num
+        } else {
+            customFormat = rawFormat
+        }
+
+        // Read lines
+        var linesEnv = Quickshell.env("CUSTOM_LINES")
+        if (linesEnv) {
+            var n = parseInt(linesEnv.trim(), 10)
+            if (!isNaN(n) && n >= 1) customLines = n
+        }
+
+        // Read itemSep
+        var sepEnv = Quickshell.env("CUSTOM_SEP")
+        if (sepEnv && sepEnv !== "") {
+            if (sepEnv === "\\0" || sepEnv.toUpperCase() === "NUL") {
+                itemSep = "\0"
+            } else {
+                itemSep = sepEnv
+            }
+        }
+
+        // Read debounceMs
+        var dbEnv = Quickshell.env("CUSTOM_DEBOUNCE_MS")
+        if (dbEnv) {
+            var n2 = parseInt(dbEnv.trim(), 10)
+            if (!isNaN(n2) && n2 >= 0) debounceMs = n2
+        }
+
+        // Read matchMode
+        var matchEnv = Quickshell.env("CUSTOM_MATCH")
+        if (matchEnv) {
+            var v = matchEnv.trim().toLowerCase()
+            if (v === "substring" || v === "prefix" || v === "fuzzy") matchMode = v
+        }
+
+        // Read keyCustom (CUSTOM_KEY_CUSTOM_1..9)
+        var keys = {}
+        for (var i = 1; i <= 9; i++) {
+            var val = Quickshell.env("CUSTOM_KEY_CUSTOM_" + i)
+            if (val && val !== "") {
+                keys[i] = val
+            }
+        }
+        keyCustom = keys
+
+        // Read customWidth
+        var wEnv = Quickshell.env("CUSTOM_WIDTH")
+        if (wEnv) {
+            var n3 = parseInt(wEnv.trim(), 10)
+            if (!isNaN(n3) && n3 >= 100) customWidth = n3
+        }
+
+        // Read customAnchor
+        var ancEnv = Quickshell.env("CUSTOM_ANCHOR")
+        if (ancEnv) {
+            var v2 = ancEnv.trim().toLowerCase()
+            if (v2 === "top" || v2 === "center" || v2 === "bottom") customAnchor = v2
+        }
+
+        // Read marginTop
+        var mtEnv = Quickshell.env("CUSTOM_MARGIN_TOP")
+        if (mtEnv) {
+            var n4 = parseInt(mtEnv.trim(), 10)
+            if (!isNaN(n4) && n4 >= 0) marginTop = n4
+        }
+
+        // Read marginBottom
+        var mbEnv = Quickshell.env("CUSTOM_MARGIN_BOTTOM")
+        if (mbEnv) {
+            var n5 = parseInt(mbEnv.trim(), 10)
+            if (!isNaN(n5) && n5 >= 0) marginBottom = n5
+        }
+
+        // Trigger dynamic search if active
+        if (execSearchCmd !== "") {
+            listProc.running = false
+            filterItems("")
+        }
+    }
 
     // ── Helpers ──────────────────────────────────────────────────────────────
     function envBool(s) {
@@ -197,258 +330,6 @@ ShellRoot {
     onIconsInRowsChanged:  reparseAll()
     onDisplaySepChanged:   reparseAll()
 
-    // ── Lectores de env ──────────────────────────────────────────────────────
-    Process {
-        id: placeholderProc
-        command: ["/bin/sh", "-c", "p=\"$CUSTOM_PLACEHOLDER\"; [ -n \"$p\" ] && printf '%s' \"$p\" || printf '%s' 'Selecciona una opción...'"]
-        running: true
-        stdout: SplitParser { onRead: line => { if (line.trim() !== "") placeholder = line.trim() } }
-    }
-
-    Process {
-        id: iconProc
-        command: ["/bin/sh", "-c", "i=\"$CUSTOM_ICON\"; [ -n \"$i\" ] && printf '%s' \"$i\""]
-        running: true
-        stdout: SplitParser { onRead: line => { if (line.trim() !== "") customIcon = line.trim() } }
-    }
-
-    Process {
-        id: formatProc
-        command: ["/bin/sh", "-c", "f=\"$CUSTOM_FORMAT\"; [ -n \"$f\" ] && printf '%s' \"$f\" || printf 's'"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var raw = line.trim()
-                if (raw === "") return
-                if (raw.charAt(0) === "f") {
-                    customFormat = "f"
-                    selectedIndex = -1
-                    var numStr = raw.substring(1)
-                    var num = numStr === "" ? 1 : parseInt(numStr, 10)
-                    argPosition = (isNaN(num) || num < 1) ? 1 : num
-                } else {
-                    customFormat = raw
-                }
-            }
-        }
-    }
-
-    Process {
-        id: linesProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_LINES\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var n = parseInt(line.trim(), 10)
-                if (!isNaN(n) && n >= 1) customLines = n
-            }
-        }
-    }
-
-    Process {
-        id: initialQueryProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_INITIAL_QUERY\""]
-        running: true
-        stdout: SplitParser { onRead: line => { if (line !== "") initialQuery = line } }
-    }
-
-    Process {
-        id: passwordProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_PASSWORD\""]
-        running: true
-        stdout: SplitParser { onRead: line => { passwordMode = envBool(line) } }
-    }
-
-    Process {
-        id: mesgProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MESG\""]
-        running: true
-        stdout: SplitParser { onRead: line => { mesgText = line } }
-    }
-
-    Process {
-        id: noMatchProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_NO_MATCH_EXEC\""]
-        running: true
-        stdout: SplitParser { onRead: line => { noMatchExec = envBool(line) } }
-    }
-
-    Process {
-        id: displaySepProc
-        command: ["/bin/sh", "-c", "v=\"$CUSTOM_DISPLAY_SEP\"; [ -n \"$v\" ] && printf '%s' \"$v\" || printf '%s' '|||'"]
-        running: true
-        stdout: SplitParser { onRead: line => { displaySep = line } }
-    }
-
-    Process {
-        id: itemSepProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_SEP\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var v = line
-                if (v === "" ) return
-                if (v === "\\0" || v.toUpperCase() === "NUL") v = "\0"
-                itemSep = v
-            }
-        }
-    }
-
-    Process {
-        id: autoSelectProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_AUTO_SELECT\""]
-        running: true
-        stdout: SplitParser { onRead: line => { autoSelect = envBool(line) } }
-    }
-
-    Process {
-        id: debounceProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_DEBOUNCE_MS\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var n = parseInt(line.trim(), 10)
-                if (!isNaN(n) && n >= 0) debounceMs = n
-            }
-        }
-    }
-
-    Process {
-        id: execSearchProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_EXEC_SEARCH_CMD\""]
-        running: true
-        stdout: SplitParser { onRead: line => { execSearchCmd = line } }
-        onRunningChanged: {
-            if (!running && execSearchCmd !== "") {
-                listProc.running = false
-                filterItems("")
-            }
-        }
-    }
-
-    Process {
-        id: tokenizeProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_TOKENIZE\""]
-        running: true
-        stdout: SplitParser { onRead: line => { tokenize = envBool(line) } }
-    }
-
-    Process {
-        id: matchModeProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MATCH\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var v = line.trim().toLowerCase()
-                if (v === "substring" || v === "prefix" || v === "fuzzy") matchMode = v
-            }
-        }
-    }
-
-    Process {
-        id: multiSelectProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MULTI_SELECT\""]
-        running: true
-        stdout: SplitParser { onRead: line => { multiSelect = envBool(line) } }
-    }
-
-    Process {
-        id: outputSepProc
-        command: ["/bin/sh", "-c", "v=\"$CUSTOM_OUTPUT_SEP\"; [ -n \"$v\" ] && printf '%s' \"$v\" || printf '\\n'"]
-        running: true
-        stdout: SplitParser { onRead: line => { if (line !== "") outputSep = line } }
-    }
-
-    Process {
-        id: keyCustomProc
-        command: ["/bin/sh", "-c",
-            "for n in 1 2 3 4 5 6 7 8 9; do v=$(eval \"printf '%s' \\\"\\$CUSTOM_KEY_CUSTOM_$n\\\"\"); " +
-            "[ -n \"$v\" ] && printf '%s\\t%s\\n' \"$n\" \"$v\"; done"]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var idx = line.indexOf("\t")
-                if (idx <= 0) return
-                var n = parseInt(line.substring(0, idx), 10)
-                var cmd = line.substring(idx + 1)
-                if (!isNaN(n) && n >= 1 && n <= 9 && cmd !== "") {
-                    var copy = Object.assign({}, keyCustom)
-                    copy[n] = cmd
-                    keyCustom = copy
-                }
-            }
-        }
-    }
-
-    Process {
-        id: iconsRowsProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_ICONS_IN_ROWS\""]
-        running: true
-        stdout: SplitParser { onRead: line => { iconsInRows = envBool(line) } }
-    }
-
-    Process {
-        id: imagesRowsProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_IMAGES_IN_ROWS\""]
-        running: true
-        stdout: SplitParser { onRead: line => { imagesInRows = envBool(line) } }
-    }
-
-    Process {
-        id: widthProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_WIDTH\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var n = parseInt(line.trim(), 10)
-                if (!isNaN(n) && n >= 100) customWidth = n
-            }
-        }
-    }
-
-    Process {
-        id: anchorProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_ANCHOR\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var v = line.trim().toLowerCase()
-                if (v === "top" || v === "center" || v === "bottom") customAnchor = v
-            }
-        }
-    }
-
-    Process {
-        id: marginTopProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MARGIN_TOP\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var n = parseInt(line.trim(), 10)
-                if (!isNaN(n) && n >= 0) marginTop = n
-            }
-        }
-    }
-
-    Process {
-        id: marginBottomProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MARGIN_BOTTOM\""]
-        running: true
-        stdout: SplitParser {
-            onRead: line => {
-                var n = parseInt(line.trim(), 10)
-                if (!isNaN(n) && n >= 0) marginBottom = n
-            }
-        }
-    }
-
-    Process {
-        id: markupProc
-        command: ["/bin/sh", "-c", "printf '%s' \"$CUSTOM_MARKUP\""]
-        running: true
-        stdout: SplitParser { onRead: line => { customMarkup = envBool(line) } }
-    }
-
     // ── Apariencia: leer applauncher.conf directamente ────────────────────────
     // Este ShellRoot corre como proceso aparte de la shell principal, por lo que
     // la instancia local de AppService puede no tener su FileView listo cuando se
@@ -484,9 +365,9 @@ ShellRoot {
     Process {
         id: listProc
         command: ["/bin/sh", "-c",
-            "_f=$(mktemp /tmp/qs-list-XXXXXX.sh); " +
+            "_f=$(mktemp \"" + _xdgDir + "/qs-list-XXXXXX.sh\"); " +
             "printf '%s' \"$CUSTOM_LIST_CMD\" > \"$_f\"; sh \"$_f\"; rm -f \"$_f\""]
-        running: true
+        running: execSearchCmd === ""
         stdout: SplitParser {
             splitMarker: itemSep
             onRead: line => pushItem(line)
