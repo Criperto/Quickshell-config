@@ -94,6 +94,8 @@ ShellRoot {
     property string customIcon:    Quickshell.env("CUSTOM_ICON") || ""
     property string customFormat:  "s"
     property int    argPosition:   1
+    property string customListCmd: Quickshell.env("CUSTOM_LIST_CMD") || ""
+    property string customExecCmd: Quickshell.env("CUSTOM_EXEC_CMD") || ""
 
     // Fase 1
     property int    customLines:    8
@@ -123,6 +125,12 @@ ShellRoot {
         return s === "1" || s === "true" || s === "yes" || s === "on";
     }
     property bool   listLoadComplete: false
+    property bool   closeOnExec:    {
+        var v = Quickshell.env("CUSTOM_CLOSE_ON_EXEC");
+        if (v === null || v === "") return true;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
 
     // Fase 2
     property int    debounceMs:     0
@@ -433,7 +441,7 @@ ShellRoot {
             filteredItems = []
             allItemsChanged()
             filteredItemsChanged()
-            searchProc.command = ["/bin/sh", "-c", "eval \"$CUSTOM_EXEC_SEARCH_CMD\"", "sh", query]
+            searchProc.command = ["/bin/sh", "-c", "eval \"$0\"", execSearchCmd, query]
             searchProc.running = true
             selectedIndex = customFormat === "f" ? -1 : 0
             return
@@ -486,26 +494,16 @@ ShellRoot {
 
     // ── Ejecutar con el ítem seleccionado ────────────────────────────────────
     function launchSelected(execCmdOverride) {
-        var cmdStr = execCmdOverride !== undefined && execCmdOverride !== ""
-                     ? execCmdOverride
-                     : "$CUSTOM_EXEC_CMD"
-        // Para overrides, ya viene literal; para default usamos eval del env var
         var resolved = (execCmdOverride !== undefined && execCmdOverride !== "")
                        ? execCmdOverride
                        : null
 
         if (customFormat === "f") {
             var typed = searchInput.text
-            if (resolved !== null) {
-                execProc.command = buildPosCommand(typed, resolved)
-            } else {
-                execProc.command = ["/bin/sh", "-c",
-                    "eval \"$CUSTOM_EXEC_CMD\"", "sh"]
-                for (var j = 1; j < argPosition; j++) execProc.command.push("")
-                execProc.command.push(typed)
-            }
+            var targetCmd = resolved !== null ? resolved : customExecCmd
+            execProc.command = buildPosCommand(typed, targetCmd)
             execProc.running = true
-            closeLauncher()
+            if (closeOnExec) closeLauncher()
             return
         }
 
@@ -513,11 +511,11 @@ ShellRoot {
         if (multiSelect && selectedValues.length > 0) {
             var joined = selectedValues.join(outputSep)
             var formatted = applyFormat(joined)
-            var realCmd = resolved !== null ? resolved : "eval \"$CUSTOM_EXEC_CMD\""
+            var realCmd = resolved !== null ? resolved : customExecCmd
             execProc.command = ["/bin/sh", "-c",
                 "printf '%s' \"$0\" | sh -c \"$1\"", formatted, realCmd]
             execProc.running = true
-            closeLauncher()
+            if (closeOnExec) closeLauncher()
             return
         }
 
@@ -526,11 +524,11 @@ ShellRoot {
             var typedTxt = searchInput.text
             if (typedTxt === "") return
             var formattedTxt = applyFormat(typedTxt)
-            var realCmd2 = resolved !== null ? resolved : "eval \"$CUSTOM_EXEC_CMD\""
+            var realCmd2 = resolved !== null ? resolved : customExecCmd
             execProc.command = ["/bin/sh", "-c",
                 "printf '%s\\n' \"$0\" | sh -c \"$1\"", formattedTxt, realCmd2]
             execProc.running = true
-            closeLauncher()
+            if (closeOnExec) closeLauncher()
             return
         }
 
@@ -541,11 +539,11 @@ ShellRoot {
         else                            toSend = filteredItems[idx].value
         toSend = applyFormat(toSend)
 
-        var realCmd3 = resolved !== null ? resolved : "eval \"$CUSTOM_EXEC_CMD\""
+        var realCmd3 = resolved !== null ? resolved : customExecCmd
         execProc.command = ["/bin/sh", "-c",
             "printf '%s\\n' \"$0\" | sh -c \"$1\"", toSend, realCmd3]
         execProc.running = true
-        closeLauncher()
+        if (closeOnExec) closeLauncher()
     }
 
     // ── Cerrar el launcher ────────────────────────────────────────────────────
@@ -556,7 +554,6 @@ ShellRoot {
 
     Process {
         id: execProc
-        command: ["/bin/sh", "-c", "eval \"$CUSTOM_EXEC_CMD\"", "sh"]
         running: false
     }
 
@@ -1100,5 +1097,138 @@ ShellRoot {
                 }
             }
         }
+    }
+    
+    // ── Recepción de actualización dinámica vía IPC ──────────────────────────
+    IpcHandler {
+        target: "custom-launcher"
+        function refresh(jsonData: string) {
+            var data = JSON.parse(jsonData);
+            applyConfig(data);
+        }
+    }
+
+    function applyConfig(data) {
+        // Reset list states
+        listLoadComplete = false
+        allItems = []
+        filteredItems = []
+        _rawLines = []
+        selectedValues = []
+        selectedIndex = 0
+        searchInput.text = ""
+
+        // Load values (using defaults if omitted in data)
+        placeholder = data.CUSTOM_PLACEHOLDER !== undefined ? data.CUSTOM_PLACEHOLDER : "Selecciona una opción..."
+        customIcon = data.CUSTOM_ICON !== undefined ? data.CUSTOM_ICON : ""
+        customListCmd = data.CUSTOM_LIST_CMD !== undefined ? data.CUSTOM_LIST_CMD : ""
+        customExecCmd = data.CUSTOM_EXEC_CMD !== undefined ? data.CUSTOM_EXEC_CMD : ""
+        execSearchCmd = data.CUSTOM_EXEC_SEARCH_CMD !== undefined ? data.CUSTOM_EXEC_SEARCH_CMD : ""
+        initialQuery = data.CUSTOM_INITIAL_QUERY !== undefined ? data.CUSTOM_INITIAL_QUERY : ""
+        mesgText = data.CUSTOM_MESG !== undefined ? data.CUSTOM_MESG : ""
+        displaySep = data.displaySep !== undefined ? data.displaySep : (data.CUSTOM_DISPLAY_SEP !== undefined && data.CUSTOM_DISPLAY_SEP !== "" ? data.CUSTOM_DISPLAY_SEP : "|||")
+        outputSep = data.CUSTOM_OUTPUT_SEP !== undefined ? data.CUSTOM_OUTPUT_SEP : "\n"
+
+        // Formato
+        var rawFormat = (data.CUSTOM_FORMAT !== undefined ? data.CUSTOM_FORMAT : "s").trim()
+        if (rawFormat.charAt(0) === "f") {
+            customFormat = "f"
+            selectedIndex = -1
+            var numStr = rawFormat.substring(1)
+            var num = numStr === "" ? 1 : parseInt(numStr, 10)
+            argPosition = (isNaN(num) || num < 1) ? 1 : num
+        } else {
+            customFormat = rawFormat
+            argPosition = 1
+        }
+
+        // Booleans
+        passwordMode = envBool(data.CUSTOM_PASSWORD)
+        noMatchExec = envBool(data.CUSTOM_NO_MATCH_EXEC)
+        autoSelect = envBool(data.CUSTOM_AUTO_SELECT)
+        tokenize = envBool(data.CUSTOM_TOKENIZE)
+        multiSelect = envBool(data.CUSTOM_MULTI_SELECT)
+        iconsInRows = envBool(data.CUSTOM_ICONS_IN_ROWS)
+        imagesInRows = envBool(data.CUSTOM_IMAGES_IN_ROWS)
+        customMarkup = envBool(data.CUSTOM_MARKUP)
+        closeOnExec = envBool(data.CUSTOM_CLOSE_ON_EXEC !== undefined ? data.CUSTOM_CLOSE_ON_EXEC : "1")
+
+        // Numbers/Limits
+        customLines = 8
+        if (data.CUSTOM_LINES !== undefined) {
+            var n = parseInt(String(data.CUSTOM_LINES).trim(), 10)
+            if (!isNaN(n) && n >= 1) customLines = n
+        }
+
+        itemSep = "\n"
+        if (data.CUSTOM_SEP !== undefined && data.CUSTOM_SEP !== "") {
+            var sep = String(data.CUSTOM_SEP)
+            if (sep === "\\0" || sep.toUpperCase() === "NUL") itemSep = "\0"
+            else itemSep = sep
+        }
+
+        debounceMs = 0
+        if (data.CUSTOM_DEBOUNCE_MS !== undefined) {
+            var n2 = parseInt(String(data.CUSTOM_DEBOUNCE_MS).trim(), 10)
+            if (!isNaN(n2) && n2 >= 0) debounceMs = n2
+        }
+
+        matchMode = "substring"
+        if (data.CUSTOM_MATCH !== undefined) {
+            var v = String(data.CUSTOM_MATCH).trim().toLowerCase()
+            if (v === "substring" || v === "prefix" || v === "fuzzy") matchMode = v
+        }
+
+        customWidth = 560
+        if (data.CUSTOM_WIDTH !== undefined) {
+            var n3 = parseInt(String(data.CUSTOM_WIDTH).trim(), 10)
+            if (!isNaN(n3) && n3 >= 100) customWidth = n3
+        }
+
+        customAnchor = "center"
+        if (data.CUSTOM_ANCHOR !== undefined) {
+            var v2 = String(data.CUSTOM_ANCHOR).trim().toLowerCase()
+            if (v2 === "top" || v2 === "center" || v2 === "bottom") customAnchor = v2
+        }
+
+        marginTop = 80
+        if (data.CUSTOM_MARGIN_TOP !== undefined) {
+            var n4 = parseInt(String(data.CUSTOM_MARGIN_TOP).trim(), 10)
+            if (!isNaN(n4) && n4 >= 0) marginTop = n4
+        }
+
+        marginBottom = 80
+        if (data.CUSTOM_MARGIN_BOTTOM !== undefined) {
+            var n5 = parseInt(String(data.CUSTOM_MARGIN_BOTTOM).trim(), 10)
+            if (!isNaN(n5) && n5 >= 0) marginBottom = n5
+        }
+
+        // Keys Custom
+        var keys = {}
+        for (var i = 1; i <= 9; i++) {
+            var val = data["CUSTOM_KEY_CUSTOM_" + i]
+            if (val && val !== "") {
+                keys[i] = val
+            }
+        }
+        keyCustom = keys
+
+        // Apply initialQuery to searchInput if present
+        if (initialQuery !== "") {
+            searchInput.text = initialQuery
+            searchInput.cursorPosition = initialQuery.length
+        }
+
+        // Restart List Loading or Search
+        if (execSearchCmd !== "") {
+            listProc.running = false
+            filterItems(searchInput.text)
+        } else {
+            listProc.running = false
+            listProc.running = true
+        }
+
+        // Focus back to input
+        searchInput.forceActiveFocus()
     }
 }
