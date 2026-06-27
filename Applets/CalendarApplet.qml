@@ -504,7 +504,9 @@ Scope {
                         z: 10
                         visible: opacity > 0
                         opacity: calendarContent._tipVisible ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                         width:  tipLabel.implicitWidth + 16
                         height: tipLabel.implicitHeight + 8

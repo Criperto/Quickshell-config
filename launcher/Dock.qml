@@ -731,6 +731,8 @@ Scope {
             }
 
             Behavior on _animLen {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: screenScope._animSlideResizeDuration; easing.type: Easing.OutCubic }
             }
 
@@ -921,7 +923,9 @@ Scope {
                 // anima desde el valor actual incluso si el binding cambia a mitad.
                 readonly property real _hideTarget: -(_thick + DockConfig.edgeGap + 8)
                 property real _slide: screenScope._shouldShow ? 0 : _hideTarget
-                Behavior on _slide { NumberAnimation { duration: screenScope._animSlideResizeDuration; easing.type: Easing.OutCubic } }
+                Behavior on _slide {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: screenScope._animSlideResizeDuration; easing.type: Easing.OutCubic } }
 
                 // margin incluye edgeGap siempre; _slide empuja fuera cuando oculto.
                 WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? (DockConfig.edgeGap + _slide) : 0
@@ -961,7 +965,9 @@ Scope {
                                    DockConfig.bgOpacity)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                     border.width: 1
-                    Behavior on color { ColorAnimation { duration: screenScope._animDragHoverDuration } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: screenScope._animDragHoverDuration } }
 
                     width:  screenScope.isHorizontal ? screenScope._animLen : dockWin._thick
                     height: screenScope.isHorizontal ? dockWin._thick : screenScope._animLen
@@ -1014,8 +1020,8 @@ Scope {
                                 readonly property int _sepFullH: screenScope.isHorizontal ? DockConfig.iconSize + 8 : screenScope._sepSize
                                 property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
                                 property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
-                                Behavior on _sepAnimW { enabled: isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                Behavior on _sepAnimH { enabled: isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _sepAnimW { enabled: !GamemodeService.gamemodeActive && (isSeparator); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _sepAnimH { enabled: !GamemodeService.gamemodeActive && (isSeparator); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                 Layout.preferredWidth:  _sepAnimW
                                 Layout.preferredHeight: _sepAnimH
@@ -1061,18 +1067,20 @@ Scope {
                                         _reflowOffY = _reflowDelta
                                     }
                                 }
-                                Behavior on _reflowOffX { enabled: !_isDragged; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                Behavior on _reflowOffY { enabled: !_isDragged; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _reflowOffX { enabled: !GamemodeService.gamemodeActive && (!_isDragged); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _reflowOffY { enabled: !GamemodeService.gamemodeActive && (!_isDragged); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                  property real _dragOffX: 0
                                  property real _dragOffY: 0
                                  property bool _snapping: false
-                                 Behavior on _dragOffX { enabled: _snapping; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
-                                 Behavior on _dragOffY { enabled: _snapping; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                 Behavior on _dragOffX { enabled: !GamemodeService.gamemodeActive && (_snapping); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                 Behavior on _dragOffY { enabled: !GamemodeService.gamemodeActive && (_snapping); NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                  z: _isDragged ? 100 : 0
                                  scale: _isDragged ? 1.10 : 1.0
-                                 Behavior on scale { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                 Behavior on scale {
+                                     enabled: !GamemodeService.gamemodeActive
+                                      NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                 // ── Spawn anim (solo non-pinned) ─────────────────────────
                                 // Translación bounce desde el borde hacia el slot.
@@ -1190,7 +1198,9 @@ Scope {
                                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                                     radius: 1
                                     opacity: screenScope._showSep ? 1.0 : 0.0
-                                    Behavior on opacity { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
                                 }
 
                                 // MouseArea invisible para capturar eventos (hover, click, drag)
@@ -1403,11 +1413,15 @@ Scope {
                                         : itemHov.hovered
                                           ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                           : "transparent"
-                                    Behavior on color { ColorAnimation { duration: screenScope._animDragHoverDuration } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: screenScope._animDragHoverDuration } }
 
                                     // Escala hover (crecimiento al pasar el mouse).
                                     scale: itemHov.hovered ? 1.10 : 1.0
-                                    Behavior on scale { NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                     // Opacidad de cierre: fade independiente del slot del layout.
                                     opacity: dockItem._closeOpacity

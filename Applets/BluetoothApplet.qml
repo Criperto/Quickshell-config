@@ -71,11 +71,13 @@ Scope {
 
 
                 opacity: (AppletManager.prevCardWidth === 0 && !btCardContainer.isReady) ? 0.0 : 1.0
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150 } }
 
                 width:  280
                 height: contentCol.implicitHeight + 24
-                Behavior on height { enabled: btCardContainer.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                Behavior on height { enabled: !GamemodeService.gamemodeActive && (btCardContainer.isReady); NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
 
                 radius: 16
@@ -143,14 +145,18 @@ Scope {
                             color: root.btEnabled
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
                                 : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 200 } }
 
                             Rectangle {
                                 width: 12; height: 12; radius: 6
                                 color: Theme.text
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: root.btEnabled ? parent.width - width - 3 : 3
-                                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on x {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                             }
 
                             MouseArea {
@@ -231,7 +237,9 @@ Scope {
                                                 return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, 0.18)
                                             return "transparent"
                                         }
-                                        Behavior on color { ColorAnimation { duration: 120 } }
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 120 } }
 
                                         RowLayout {
                                             anchors { fill: parent; leftMargin: 8; rightMargin: 8; topMargin: 6; bottomMargin: 6 }
@@ -284,7 +292,9 @@ Scope {
                                                 color: disconnBtnHov.containsMouse
                                                     ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
                                                     : "transparent"
-                                                Behavior on color { ColorAnimation { duration: 100 } }
+                                                Behavior on color {
+                                                    enabled: !GamemodeService.gamemodeActive
+                                                     ColorAnimation { duration: 100 } }
 
                                                 Image {
                                                     anchors.centerIn: parent
@@ -381,7 +391,9 @@ Scope {
                                       Math.min(1.0, Theme.color1.hsvValue + 0.05), 0.32)
                             : Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation,
                                       Theme.color1.hsvValue, 0.14)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent

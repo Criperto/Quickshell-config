@@ -388,8 +388,12 @@ ShellRoot {
                                   ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                                   : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                             scale: ma1.pressed ? 0.94 : 1
-                            Behavior on color { ColorAnimation { duration: 80 } }
-                            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                             HoverHandler { id: h1 }
                             Rectangle { id: fl1; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                             SequentialAnimation {
@@ -413,13 +417,17 @@ ShellRoot {
                                 : "transparent"
                             border.color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
                             border.width: 1
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
                             HoverHandler { id: h2 }
                             Text {
                                 id: lbl2; anchors.centerIn: parent; text: I18n.t("designs.buttons.secondary")
                                 color: h2.containsMouse ? Theme.text : Theme.muted
                                 font { pixelSize: 12; family: Theme.fontFamily }
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 100 } }
                             }
                             MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor }
                         }
@@ -433,8 +441,12 @@ ShellRoot {
                                   ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42)
                                   : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
                             scale: ma3.pressed ? 0.94 : 1
-                            Behavior on color { ColorAnimation { duration: 80 } }
-                            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                             HoverHandler { id: h3 }
                             Text {
                                 id: lbl3; anchors.centerIn: parent; text: I18n.t("designs.buttons.destructive")
@@ -450,7 +462,9 @@ ShellRoot {
                             color: h4.containsMouse
                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 : "transparent"
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
                             HoverHandler { id: h4 }
                             Image {
                                 anchors.centerIn: parent; width: 16; height: 16
@@ -473,8 +487,12 @@ ShellRoot {
                                   ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.42)
                                   : Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.28)
                             scale: ma5.pressed ? 0.94 : 1
-                            Behavior on color { ColorAnimation { duration: 80 } }
-                            Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                             HoverHandler { id: h5 }
                             Row {
                                 id: icoTxtRow; anchors.centerIn: parent; spacing: 6
@@ -531,7 +549,9 @@ ShellRoot {
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                             border.width: 1
-                            Behavior on border.color { ColorAnimation { duration: 120 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
 
                             RowLayout {
                                 anchors { fill: parent; leftMargin: 8; rightMargin: 6 }
@@ -602,7 +622,9 @@ ShellRoot {
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 border.width: 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 120 } }
                                 TextInput {
                                     id: simpleF
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
@@ -672,12 +694,16 @@ ShellRoot {
                                 color: swRowA.val
                                     ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                                Behavior on color { ColorAnimation { duration: 200 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 200 } }
                                 Rectangle {
                                     width: 14; height: 14; radius: 7; color: Theme.text
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: swRowA.val ? parent.width - width - 3 : 3
-                                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    Behavior on x {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -691,20 +717,26 @@ ShellRoot {
                             Item {
                                 clip: true
                                 property real _w: swRowA.val ? swA_on.implicitWidth : swA_off.implicitWidth
-                                Behavior on _w { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on _w {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                 Layout.preferredWidth: _w
                                 Layout.preferredHeight: swA_on.implicitHeight
                                 Text {
                                     id: swA_on; text: I18n.t("designs.switches.on"); color: Theme.success
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     opacity: swRowA.val ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 180 } }
                                 }
                                 Text {
                                     id: swA_off; text: I18n.t("designs.switches.off"); color: Theme.muted
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     opacity: swRowA.val ? 0 : 1
-                                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 180 } }
                                 }
                             }
                         }
@@ -716,12 +748,16 @@ ShellRoot {
                                 color: swRowB.val
                                     ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                                Behavior on color { ColorAnimation { duration: 200 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 200 } }
                                 Rectangle {
                                     width: 14; height: 14; radius: 7; color: Theme.text
                                     anchors.verticalCenter: parent.verticalCenter
                                     x: swRowB.val ? parent.width - width - 3 : 3
-                                    Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                    Behavior on x {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                 }
                                 MouseArea {
                                     anchors.fill: parent; cursorShape: Qt.PointingHandCursor
@@ -731,20 +767,26 @@ ShellRoot {
                             Item {
                                 clip: true
                                 property real _w: swRowB.val ? swB_on.implicitWidth : swB_off.implicitWidth
-                                Behavior on _w { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on _w {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                 Layout.preferredWidth: _w
                                 Layout.preferredHeight: swB_on.implicitHeight
                                 Text {
                                     id: swB_on; text: I18n.t("designs.switches.on"); color: Theme.success
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     opacity: swRowB.val ? 1 : 0
-                                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 180 } }
                                 }
                                 Text {
                                     id: swB_off; text: I18n.t("designs.switches.off"); color: Theme.muted
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     opacity: swRowB.val ? 0 : 1
-                                    Behavior on opacity { NumberAnimation { duration: 180 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 180 } }
                                 }
                             }
                         }
@@ -764,8 +806,12 @@ ShellRoot {
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.70)
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
                                 border.width: 1.5
-                                Behavior on color       { ColorAnimation { duration: 150 } }
-                                Behavior on border.color{ ColorAnimation { duration: 150 } }
+                                Behavior on color       {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
+                                Behavior on border.color{
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
                                 Text {
                                     visible: cbRowA.val; anchors.centerIn: parent; text: "✓"
                                     color: Theme.accent; font { pixelSize: 11; bold: true }
@@ -789,8 +835,12 @@ ShellRoot {
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.70)
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
                                 border.width: 1.5
-                                Behavior on color       { ColorAnimation { duration: 150 } }
-                                Behavior on border.color{ ColorAnimation { duration: 150 } }
+                                Behavior on color       {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
+                                Behavior on border.color{
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
                                 Text {
                                     visible: cbRowB.val; anchors.centerIn: parent; text: "✓"
                                     color: Theme.accent; font { pixelSize: 11; bold: true }
@@ -816,7 +866,9 @@ ShellRoot {
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
                                 border.width: 1.5
                                 color: "transparent"
-                                Behavior on border.color { ColorAnimation { duration: 150 } }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 8; height: 8; radius: 4
@@ -840,7 +892,9 @@ ShellRoot {
                                     : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
                                 border.width: 1.5
                                 color: "transparent"
-                                Behavior on border.color { ColorAnimation { duration: 150 } }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
                                 Rectangle {
                                     anchors.centerIn: parent
                                     width: 8; height: 8; radius: 4
@@ -914,7 +968,9 @@ ShellRoot {
                                     x: sliderTrack.vol * sliderTrack.width - 3
                                     color: Theme.text
                                     scale: thumbDrag.active ? 1.25 : 1
-                                    Behavior on scale { NumberAnimation { duration: 100 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 100 } }
 
                                     DragHandler {
                                         id: thumbDrag
@@ -988,7 +1044,7 @@ ShellRoot {
                                     id: indBar; height: parent.height; width: parent.width * 0.35; radius: 3
                                     color: Theme.accent; x: -width
                                     SequentialAnimation on x {
-                                        loops: Animation.Infinite; running: true
+                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite; running: true
                                         NumberAnimation { to: indBar.parent.width; duration: 1400; easing.type: Easing.InOutCubic }
                                         NumberAnimation { to: -indBar.width; duration: 0 }
                                     }
@@ -1163,7 +1219,9 @@ ShellRoot {
                                     : listHov.containsMouse
                                       ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                       : "transparent"
-                                Behavior on color { ColorAnimation { duration: 80 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 80 } }
                                 HoverHandler { id: listHov }
 
                                 RowLayout {
@@ -1196,7 +1254,9 @@ ShellRoot {
                                             color: listItem.sel ? Theme.accent : Theme.text
                                             elide: Text.ElideRight
                                             font { pixelSize: 13; bold: listItem.sel; family: Theme.fontFamily }
-                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                            Behavior on color {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 ColorAnimation { duration: 120 } }
                                         }
                                         Text {
                                             Layout.fillWidth: true
@@ -1213,7 +1273,9 @@ ShellRoot {
                                         sourceSize: Qt.size(12,12)
                                         source: Theme.iconsPath + "chevron-right.svg"
                                         opacity: listHov.containsMouse || listItem.sel ? 0.55 : 0
-                                        Behavior on opacity { NumberAnimation { duration: 120 } }
+                                        Behavior on opacity {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             NumberAnimation { duration: 120 } }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
@@ -1422,7 +1484,9 @@ ShellRoot {
                                 color: icoH.containsMouse
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                     : Qt.hsva(Theme.surface.hsvHue, Math.min(1,Theme.surface.hsvSaturation), Math.min(1,Theme.surface.hsvValue+0.06), 1)
-                                Behavior on color { ColorAnimation { duration: 80 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 80 } }
                                 HoverHandler { id: icoH }
                                 Image {
                                     id: icoImg
@@ -1437,7 +1501,7 @@ ShellRoot {
                                     }
                                     NumberAnimation {
                                         target: icoImg; property: "rotation"; from: 0; to: 360; duration: 900
-                                        loops: Animation.Infinite; running: modelData.spin
+                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite; running: modelData.spin
                                         onStopped: icoImg.rotation = 0
                                     }
                                 }
@@ -1530,7 +1594,9 @@ ShellRoot {
                 z: 9999
                 opacity: root._tipActive && root._tipText !== "" ? 1 : 0
                 visible: opacity > 0
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 x: root._tipX - width / 2
                 y: root._tipY - height - 8
                 width:  _tipBg.width

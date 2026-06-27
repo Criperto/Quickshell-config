@@ -106,7 +106,9 @@ Scope {
 
                 visible: opacity > 0.01
                 opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && trayWindow.hoveredItem !== null) ? 1 : 0
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 z: 100
 
                 // Position it above the hovered item, keeping last position during fade-out
@@ -224,6 +226,8 @@ Scope {
                             }
 
                             Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 ColorAnimation {
                                     duration: 80
                                 }
@@ -357,6 +361,8 @@ Scope {
                                 }
 
                                 Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    
                                     ColorAnimation {
                                         duration: 100
                                     }
@@ -579,6 +585,8 @@ Scope {
                                     }
 
                                     Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        
                                         ColorAnimation {
                                             duration: 80
                                         }
@@ -594,6 +602,8 @@ Scope {
                     }
 
                     Behavior on height {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 160
                             easing.type: Easing.OutCubic
@@ -602,6 +612,8 @@ Scope {
                     }
 
                     Behavior on width {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 160
                             easing.type: Easing.OutCubic

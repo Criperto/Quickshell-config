@@ -276,6 +276,8 @@ Item {
                             }
 
                             Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 ColorAnimation {
                                     duration: 150
                                 }
@@ -372,6 +374,8 @@ Item {
                         }
 
                         Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation {
                                 duration: 100
                             }
@@ -488,6 +492,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 150
                             }
@@ -620,6 +626,8 @@ Item {
                             }
 
                             Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -756,6 +764,8 @@ Item {
                             }
 
                             Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -817,6 +827,8 @@ Item {
                             x: DisplaysState.sunsetEnabled ? parent.width - width - 3 : 3
 
                             Behavior on x {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 200
                                     easing.type: Easing.OutCubic
@@ -833,6 +845,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 200
                             }
@@ -902,7 +916,7 @@ Item {
                             width: Math.max(0, visualRight - visualLeft)
 
                             Behavior on idealX {
-                                enabled: modeSegmentContainer.enableAnimation
+                                enabled: !GamemodeService.gamemodeActive && (modeSegmentContainer.enableAnimation)
 
                                 NumberAnimation {
                                     duration: 240
@@ -912,7 +926,7 @@ Item {
                             }
 
                             Behavior on idealWidth {
-                                enabled: modeSegmentContainer.enableAnimation
+                                enabled: !GamemodeService.gamemodeActive && (modeSegmentContainer.enableAnimation)
 
                                 NumberAnimation {
                                     duration: 180
@@ -1357,6 +1371,8 @@ Item {
                             }
 
                             Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -1506,6 +1522,8 @@ Item {
                             }
 
                             Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -1573,6 +1591,8 @@ Item {
                             layer.enabled: true
 
                             Behavior on rotation {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 280
                                     easing.type: Easing.OutCubic
@@ -1599,6 +1619,8 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 120
                         }
@@ -1719,7 +1741,7 @@ Item {
                                     width: Math.max(0, visualRight - visualLeft)
 
                                     Behavior on idealX {
-                                        enabled: wsEnumContainer.enableAnimation
+                                        enabled: !GamemodeService.gamemodeActive && (wsEnumContainer.enableAnimation)
 
                                         NumberAnimation {
                                             duration: 240
@@ -1729,7 +1751,7 @@ Item {
                                     }
 
                                     Behavior on idealWidth {
-                                        enabled: wsEnumContainer.enableAnimation
+                                        enabled: !GamemodeService.gamemodeActive && (wsEnumContainer.enableAnimation)
 
                                         NumberAnimation {
                                             duration: 180
@@ -1783,6 +1805,8 @@ Item {
                                                 }
 
                                                 Behavior on color {
+                                                    enabled: !GamemodeService.gamemodeActive
+                                                    
                                                     ColorAnimation {
                                                         duration: 120
                                                     }
@@ -1867,6 +1891,8 @@ Item {
                 // Item wsWrapper
 
                 Behavior on implicitHeight {
+                    enabled: !GamemodeService.gamemodeActive
+                    
                     NumberAnimation {
                         duration: 220
                         easing.type: Easing.OutCubic
@@ -1921,6 +1947,8 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 80
                         }
@@ -1928,6 +1956,8 @@ Item {
                     }
 
                     Behavior on scale {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic
@@ -1970,6 +2000,8 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 80
                         }
@@ -1977,6 +2009,8 @@ Item {
                     }
 
                     Behavior on scale {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic
@@ -2058,6 +2092,8 @@ Item {
                         x: (sel && !sel.disabled) ? parent.width - width - 3 : 3
 
                         Behavior on x {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation {
                                 duration: 200
                                 easing.type: Easing.OutCubic
@@ -2078,6 +2114,8 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 200
                         }
@@ -2149,6 +2187,8 @@ Item {
                             layer.enabled: true
 
                             Behavior on rotation {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 150
                                     easing.type: Easing.InOutQuad
@@ -2176,6 +2216,8 @@ Item {
                     }
 
                     Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 100
                         }
@@ -2282,6 +2324,8 @@ Item {
                     }
 
                     Behavior on Layout.preferredHeight {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation {
                             duration: 180
                             easing.type: Easing.OutCubic
@@ -2390,6 +2434,8 @@ Item {
                         }
 
                         Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation {
                                 duration: 120
                                 easing.type: Easing.OutBack
@@ -2482,6 +2528,8 @@ Item {
                     }
 
                     Behavior on border.color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 120
                         }
@@ -2544,6 +2592,8 @@ Item {
                     }
 
                     Behavior on border.color {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         ColorAnimation {
                             duration: 120
                         }
@@ -2621,7 +2671,7 @@ Item {
                         width: Math.max(0, visualRight - visualLeft)
 
                         Behavior on idealX {
-                            enabled: transformEnumContainer.enableAnimation
+                            enabled: !GamemodeService.gamemodeActive && (transformEnumContainer.enableAnimation)
 
                             NumberAnimation {
                                 duration: 240
@@ -2631,7 +2681,7 @@ Item {
                         }
 
                         Behavior on idealWidth {
-                            enabled: transformEnumContainer.enableAnimation
+                            enabled: !GamemodeService.gamemodeActive && (transformEnumContainer.enableAnimation)
 
                             NumberAnimation {
                                 duration: 180
@@ -2704,6 +2754,8 @@ Item {
                                         }
 
                                         Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                            
                                             ColorAnimation {
                                                 duration: 120
                                             }
@@ -2724,7 +2776,7 @@ Item {
 
                                     SequentialAnimation on offset {
                                         running: transformTextClip.overflows
-                                        loops: Animation.Infinite
+                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
 
                                         PauseAnimation {
                                             duration: 1500
@@ -2815,6 +2867,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 80
                             }
@@ -2822,6 +2876,8 @@ Item {
                         }
 
                         Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation {
                                 duration: 80
                                 easing.type: Easing.OutCubic
@@ -2872,6 +2928,8 @@ Item {
                             }
 
                             Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 ColorAnimation {
                                     duration: 80
                                 }
@@ -2879,6 +2937,8 @@ Item {
                             }
 
                             Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 80
                                     easing.type: Easing.OutCubic
@@ -3001,6 +3061,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 120
                             }
@@ -3034,6 +3096,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 120
                             }
@@ -3118,6 +3182,8 @@ Item {
                 x: tp.checked ? tpTrack.width - width - 3 : 3
 
                 Behavior on x {
+                    enabled: !GamemodeService.gamemodeActive
+                    
                     NumberAnimation {
                         duration: 200
                         easing.type: Easing.OutCubic
@@ -3134,6 +3200,8 @@ Item {
             }
 
             Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                
                 ColorAnimation {
                     duration: 200
                 }

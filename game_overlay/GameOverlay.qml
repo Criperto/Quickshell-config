@@ -419,7 +419,7 @@ PanelWindow {
 
             SequentialAnimation on offset {
                 running: windowTitleClip.overflows
-                loops: Animation.Infinite
+                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                 PauseAnimation  { duration: 2000 }
                 NumberAnimation {
                     from: 0; to: -windowTitleClip.stride
@@ -501,12 +501,12 @@ PanelWindow {
 
                     // Reflow suave de los vecinos
                     Behavior on y {
-                        enabled: !btnItem.isDragged
+                        enabled: !GamemodeService.gamemodeActive && (!btnItem.isDragged)
                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                     }
                     // Animación sólo en el snap final (no durante drag)
                     Behavior on dragY {
-                        enabled: btnItem.snapping
+                        enabled: !GamemodeService.gamemodeActive && (btnItem.snapping)
                         NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
                     }
 
@@ -518,7 +518,9 @@ PanelWindow {
                     radius: 10
                     // Ligero lift al arrastrar
                     scale: btnItem.isDragged ? 1.1 : 1.0
-                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
+                    Behavior on scale {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
                     property bool _selected: w.activeMenu >= 0
                     ? (!w.inputInChild && w.activeMenu === index)
@@ -528,14 +530,18 @@ PanelWindow {
                     : (iconHover.containsMouse
                     ? Qt.rgba(1, 1, 1, 0.18)
                     : Qt.rgba(1, 1, 1, 0.08))
-                    Behavior on color { ColorAnimation { duration: 150 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 150 } }
 
                     // Borde: accent normal, foreground en modo reorden para el cursor
                     border.color: (w.reorderMode && w.sidebarCursor === index)
                         ? Theme.foreground
                         : (_selected ? Theme.accent : "transparent")
                     border.width: (w.reorderMode && w.sidebarCursor === index) ? 2 : 1.5
-                    Behavior on border.color { ColorAnimation { duration: 130 } }
+                    Behavior on border.color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 130 } }
 
                     // Ícono SVG con colorización
                     Item {
@@ -661,6 +667,8 @@ PanelWindow {
                     ? 0
                     : (w.side === "left" ? -w.menuPanelW : w.menuPanelW)
                 Behavior on slideX {
+                    enabled: !GamemodeService.gamemodeActive
+                    
                     NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
                 }
                 transform: Translate { x: menuPanel.slideX }

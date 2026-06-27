@@ -317,7 +317,9 @@ Item {
             font.family:    Theme.fontFamily
             font.pointSize: card.valueText.length > 0 ? 9 : 11
             font.weight:    Font.DemiBold
-            Behavior on color { ColorAnimation { duration: 180 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 180 } }
         }
 
         // Subtítulo opcional (ej: "4.2 / 16 GB")

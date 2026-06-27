@@ -323,6 +323,8 @@ Item {
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 100
                             }
@@ -362,12 +364,16 @@ Item {
                         }
 
                         Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation {
                                 duration: 100
                             }
                         }
 
                         Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             ColorAnimation {
                                 duration: 150
                             }

@@ -216,11 +216,13 @@ Scope {
                     id: wifiCard
 
                     opacity: (AppletManager.prevCardWidth === 0 && !root.isReady) ? 0.0 : 1.0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 150 } }
 
                     width:  280
                     height: contentCol.implicitHeight + 24
-                    Behavior on height { enabled: root.isReady; NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on height { enabled: !GamemodeService.gamemodeActive && (root.isReady); NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     radius: 16
                     color:  "transparent"
 
@@ -363,7 +365,9 @@ Scope {
                             color: rescanHov.containsMouse && root.wifiEnabled && !wifiWindow.scanning
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.22)
                                 : "transparent"
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
 
                             Image {
                                 id:          rescanIcon
@@ -373,7 +377,9 @@ Scope {
                                 source:      Theme.iconsPath + "refresh.svg"
                                 sourceSize:  Qt.size(13, 13)
                                 opacity:     (wifiWindow.scanning || !root.wifiEnabled) ? 0.35 : 0.85
-                                Behavior on opacity { NumberAnimation { duration: 200 } }
+                                Behavior on opacity {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 200 } }
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization:      1.0
@@ -387,7 +393,7 @@ Scope {
                                     from:     0
                                     to:       360
                                     duration: 700
-                                    loops:    Animation.Infinite
+                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     running:  wifiWindow.scanning
                                     onStopped: rescanIcon.rotation = 0
                                 }
@@ -419,7 +425,9 @@ Scope {
                             color: root.wifiEnabled
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
                                 : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 200 } }
 
                             Rectangle {
                                 id: switchKnob
@@ -429,7 +437,9 @@ Scope {
                                 color: Theme.text
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: root.wifiEnabled ? parent.width - width - 3 : 3
-                                Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                Behavior on x {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                             }
 
                             MouseArea {
@@ -549,7 +559,9 @@ Scope {
                                             : (rowMa.containsMouse
                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                                : "transparent")
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 120 } }
 
                                     RowLayout {
                                         anchors.fill:        parent
@@ -633,7 +645,9 @@ Scope {
                                       Math.min(1.0, Theme.color1.hsvValue + 0.05), 0.32)
                             : Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation,
                                       Theme.color1.hsvValue, 0.14)
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors.centerIn: parent

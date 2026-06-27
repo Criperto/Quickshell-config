@@ -270,7 +270,9 @@ Rectangle {
 
         // Desaparece con fade cuando se abre el reproductor
         opacity: root.mediaExpanded ? 0 : 1
-        Behavior on opacity { NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
 
         // Capa 1 — wallpaper blureado recortado con esquinas redondeadas.
         // ClippingRectangle es de Quickshell.Widgets y respeta el radius al recortar,
@@ -378,6 +380,8 @@ Rectangle {
                 clip: true
 
                 Behavior on width {
+                    enabled: !GamemodeService.gamemodeActive
+                    
                     NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
                 }
 
@@ -828,7 +832,9 @@ Rectangle {
             artistClip.offset = 0
         }
 
-        Behavior on opacity { NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: box.bottom
@@ -908,7 +914,7 @@ Rectangle {
 
                     SequentialAnimation on offset {
                         running: titleClip.overflows
-                        loops: Animation.Infinite
+                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                         PauseAnimation { duration: 1500 }    // ← pausa antes de deslizar
                         NumberAnimation {
                             from: 0; to: -titleClip.stride
@@ -943,7 +949,7 @@ Rectangle {
 
                     SequentialAnimation on offset {
                         running: artistClip.overflows
-                        loops: Animation.Infinite
+                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                         PauseAnimation { duration: 1500 }
                         NumberAnimation {
                             from: 0; to: -artistClip.stride
@@ -1108,7 +1114,9 @@ Rectangle {
 
         // Solo fade — sin animación de posición ni tamaño para que floatingCover
         // pueda ir directo al destino final sin ambigüedad.
-        Behavior on opacity { NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
         // Fondo blur del panel expandido
         ClippingRectangle {
@@ -1153,7 +1161,9 @@ Rectangle {
             }
             spacing: 4
             opacity: root.mediaExpanded ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 180 } }
 
             // Espacio reservado para floatingCover (panel 600 - 2×28 márgenes = 544)
             Item {
@@ -1177,7 +1187,7 @@ Rectangle {
 
                 SequentialAnimation on offset {
                     running: expandedTitleClip.overflows && root.mediaExpanded
-                    loops: Animation.Infinite
+                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                     PauseAnimation { duration: 1500 }
                     NumberAnimation { from: 0; to: -expandedTitleClip.stride;
                                       duration: expandedTitleClip.stride * 10; easing.type: Easing.Linear }
@@ -1270,7 +1280,9 @@ Rectangle {
                         dragging: scrubDrag.active
                         strokeWidth: 6
                         amplitudeMax: 2.5
-                        Behavior on color { ColorAnimation { duration: 300 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 300 } }
                     }
 
                     // Thumb 6×20
@@ -1280,9 +1292,13 @@ Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         x: progressBar.prog * progressBar.width - 3
                         color: root.mediaAccent
-                        Behavior on color { ColorAnimation { duration: 300 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 300 } }
                         scale: scrubDrag.active ? 1.25 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 100 } }
 
                         DragHandler {
                             id: scrubDrag
@@ -1361,7 +1377,9 @@ Rectangle {
             }
             spacing: 16
             opacity: root.mediaExpanded ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: 180 } }
+            Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 180 } }
             z: 2
 
             // ── Shuffle (más chico) ──────────────────────────────────────────
@@ -1378,15 +1396,21 @@ Rectangle {
                     ? root.mediaAccent
                     : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                 border.width: 1.5
-                Behavior on color        { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 180 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "shuffle.svg"
                     width: 20; height: 20; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: expandedShuffle.active ? root.mediaIconText : root.mediaAccent
-                        Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
@@ -1399,14 +1423,18 @@ Rectangle {
             Rectangle {
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-back.svg"
                     width: 24; height: 24; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
-                        Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
@@ -1419,7 +1447,9 @@ Rectangle {
                     && mediaBox.player.playbackState === MprisPlaybackState.Playing
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent
                     source: expandedPlay.playing
@@ -1428,7 +1458,9 @@ Rectangle {
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
-                        Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
@@ -1438,14 +1470,18 @@ Rectangle {
             Rectangle {
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
-                Behavior on color { ColorAnimation { duration: 180 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-forward.svg"
                     width: 24; height: 24; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
-                        Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
@@ -1469,8 +1505,12 @@ Rectangle {
                     ? root.mediaAccent
                     : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                 border.width: 1.5
-                Behavior on color        { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 180 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent
                     source: expandedRepeat.isTrack
@@ -1480,7 +1520,9 @@ Rectangle {
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: expandedRepeat.active ? root.mediaIconText : root.mediaAccent
-                        Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
                     }
                 }
                 MouseArea { anchors.fill: parent; acceptedButtons: Qt.NoButton; cursorShape: Qt.PointingHandCursor }
@@ -1579,10 +1621,10 @@ Rectangle {
             onTriggered: coverFadeIn.start()
         }
 
-        Behavior on x      { enabled: !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on y      { enabled: !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on width  { enabled: !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on x      { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on y      { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on width  { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
 
         // ClippingRectangle para que la imagen respete el radius redondeado.
         // El radius cambia entre 10 (compacto) y 16 (expandido) con animación.
@@ -1590,7 +1632,9 @@ Rectangle {
         ClippingRectangle {
             anchors.fill: parent
             radius: root.mediaExpanded ? 16 : 10    // ← radio de las esquinas
-            Behavior on radius { NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+            Behavior on radius {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                            Theme.surface.hsvValue, 0.5)
 
@@ -1637,7 +1681,9 @@ Rectangle {
         z: 3
         opacity: root.mediaExpanded ? 0 : 1
         visible: opacity > 0
-        Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
         Repeater {
             model: [
@@ -1653,7 +1699,9 @@ Rectangle {
 
                 HoverHandler { id: powerHov }
                 scale: powerHov.hovered ? 1.08 : 1
-                Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                Behavior on scale {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 // Capa blur — wallpaper recortado al rect del botón
                 ClippingRectangle {
@@ -1722,7 +1770,9 @@ Rectangle {
                     height: tipText.implicitHeight + 8
                     opacity: shown ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                     z: 10
 
                     ClippingRectangle {

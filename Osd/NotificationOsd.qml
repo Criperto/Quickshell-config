@@ -151,8 +151,12 @@ Scope {
                 // lo que garantiza que TODOS los ítems animen aunque se remuevan
                 // varios al mismo tiempo (el Transition del ListView es poco
                 // confiable en ese caso y solo ejecuta la última pill).
-                addDisplaced:    Transition { NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
-                removeDisplaced: Transition { NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
+                addDisplaced:    Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
+                removeDisplaced: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
 
                 // ── Delegate: una píldora por notificación ────────────────────
                 delegate: Item {
@@ -261,10 +265,12 @@ Scope {
                         x: baseCenter + (baseWidth - width) / 2 + dragX + adjX
 
                         Behavior on adjX {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation { duration: 500; easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.6 }
                         }
                         Behavior on dragX {
-                            enabled: typeof dragHandler !== "undefined" && !dragHandler.active
+                            enabled: !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
                             NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
                         }
 
@@ -402,7 +408,9 @@ Scope {
                                     font { family: Theme.fontFamily; pixelSize: 13 }
                                 }
                             }
-                            Behavior on opacity { NumberAnimation { duration: 80 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80 } }
                             }
                         }
 
@@ -500,7 +508,9 @@ Scope {
                                         color: closeHov.containsMouse ? Theme.text : Theme.muted
                                         font.pixelSize: 18
                                         font.family: Theme.fontFamily
-                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 80 } }
                                     }
                                     HoverHandler { id: closeHov }
                                     MouseArea {
@@ -545,7 +555,9 @@ Scope {
                                                 GradientStop { position: 0.0; color: Theme.accent }
                                                 GradientStop { position: 1.0; color: Theme.success }
                                             }
-                                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                            Behavior on width {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                         }
                                     }
                                 }
@@ -571,7 +583,9 @@ Scope {
                                         anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                         onClicked: NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
                                     }
-                                    Behavior on color { ColorAnimation { duration: 80 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 80 } }
                                 }
 
                                 Repeater {
@@ -590,19 +604,29 @@ Scope {
                                             anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                             onClicked: NotificationStore.invokeAction(del.nid, actId)
                                         }
-                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 80 } }
                                     }
                                 }
                             }
 
                             Item { implicitHeight: 2 }
 
-                            Behavior on opacity { NumberAnimation { duration: 80 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80 } }
                         }
 
-                        Behavior on width  { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                        Behavior on height { NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
-                        Behavior on radius { NumberAnimation { duration: 100 } }
+                        Behavior on width  {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                        Behavior on height {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                        Behavior on radius {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 100 } }
                     }
                 }
             }

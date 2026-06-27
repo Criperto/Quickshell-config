@@ -117,7 +117,7 @@ LazyLoader {
             // Ancla de X animada independientemente para guiar el posicionamiento reactivo
             property real animatedAnchorX: AppletManager.anchorX
             Behavior on animatedAnchorX {
-                enabled: !morphBg.skipAnim
+                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
                 NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
             }
 
@@ -176,12 +176,12 @@ LazyLoader {
             }
 
             Behavior on width {
-                enabled: !morphBg.skipAnim
+                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
                 NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
             }
 
             Behavior on height {
-                enabled: !morphBg.skipAnim
+                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
                 NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
             }
 

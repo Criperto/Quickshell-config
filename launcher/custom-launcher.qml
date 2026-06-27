@@ -101,9 +101,13 @@ ShellRoot {
     property string prevIcon:      ""
     property string prevMesgText:  ""
     property real   activeOpacity: 1.0
-    Behavior on activeOpacity { id: activeAnim; NumberAnimation { duration: 150 } }
+    Behavior on activeOpacity {
+        enabled: !GamemodeService.gamemodeActive
+         id: activeAnim; NumberAnimation { duration: 150 } }
     property real   prevOpacity:   0.0
-    Behavior on prevOpacity { id: prevAnim; NumberAnimation { duration: 150 } }
+    Behavior on prevOpacity {
+        enabled: !GamemodeService.gamemodeActive
+         id: prevAnim; NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
 
@@ -703,10 +707,14 @@ ShellRoot {
                 width:  parent.width
                 height: Math.min(pillH + mesgH + root.resultsHeight, maxCardH)
 
-                Behavior on height { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 radius: root.resultsHeight > 0 ? 20 : pillH / 2
-                Behavior on radius { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                Behavior on radius {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
@@ -949,7 +957,9 @@ ShellRoot {
                             source:     Theme.iconsPath + "send.svg"
                             sourceSize: Qt.size(22, 22)
                             opacity:    sendIco.active ? 1.0 : 0.30
-                            Behavior on opacity { NumberAnimation { duration: 160 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 160 } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
                                 colorization:      1.0
@@ -1176,7 +1186,9 @@ ShellRoot {
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: rowHov }
 
@@ -1234,7 +1246,9 @@ ShellRoot {
                                 color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                                                 Theme.surface.hsvValue, 0.5)
 
-                                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                Behavior on width {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                 Image {
                                     id: thumbImg
@@ -1276,7 +1290,9 @@ ShellRoot {
                                 font  { pixelSize: 14; family: Theme.fontFamily }
                                 elide: Text.ElideRight
                                 textFormat: customMarkup ? Text.RichText : Text.PlainText
-                                Behavior on color { ColorAnimation { duration: 100 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 100 } }
                             }
 
                             MouseArea {

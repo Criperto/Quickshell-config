@@ -190,7 +190,9 @@ Item {
                                 : rowMA.containsMouse
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                     : "transparent"
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -455,8 +457,12 @@ Item {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                 scale: applyMA.pressed ? 0.94 : 1.0
-                Behavior on color { ColorAnimation { duration: 80 } }
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 80 } }
+                Behavior on scale {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                 HoverHandler { id: applyHov }
                 Text {
                     id: applyTxt
@@ -514,7 +520,9 @@ Item {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 100 } }
 
         Text {
             anchors.centerIn: parent
@@ -549,7 +557,9 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
         border.width: 1
         HoverHandler { id: stpHov }
-        Behavior on color { ColorAnimation { duration: 80 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 80 } }
 
         // Hold-repeat: 400ms pausa inicial → dispara cada 80ms mientras se mantiene
         Timer {

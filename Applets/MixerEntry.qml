@@ -74,7 +74,7 @@ Item {
 
                 SequentialAnimation on offset {
                     running: nameClip.overflows
-                    loops:   Animation.Infinite
+                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                     PauseAnimation { duration: 1500 }
                     NumberAnimation {
                         from: 0; to: -nameClip.stride
@@ -90,7 +90,9 @@ Item {
                     color: Theme.text
                     font { pixelSize: 13; family: Theme.fontFamily }
                     opacity: (root.node && root.node.audio) ? (root.node.audio.muted ? 0.4 : 1.0) : 1.0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 150 } }
                 }
 
                 Text {
@@ -117,7 +119,9 @@ Item {
                 opacity: (root.node && root.node.audio && root.node.audio.muted) ? 0.25 : 0.5
                 font { pixelSize: 11; family: Theme.fontFamily }
                 elide: Text.ElideRight
-                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150 } }
             }
 
             RowLayout {
@@ -163,7 +167,9 @@ Item {
                         color: (root.node && root.node.audio && root.node.audio.muted)
                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
                                : Theme.accent
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 150 } }
                     }
 
                     Rectangle {
@@ -174,7 +180,9 @@ Item {
                         x: sliderTrack.displayRatio * sliderTrack.width - 3
                         color: Theme.color2
                         scale: dragHandler.active ? 1.25 : 1
-                        Behavior on scale { NumberAnimation { duration: 100 } }
+                        Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 100 } }
 
                         DragHandler {
                             id: dragHandler
@@ -224,7 +232,9 @@ Item {
                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                              Math.min(1, Theme.surface.hsvValue + 0.15), 0.6)
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 150 } }
 
             Image {
                 anchors.centerIn: parent

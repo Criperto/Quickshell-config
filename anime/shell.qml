@@ -189,8 +189,12 @@ ShellRoot {
                 anchors.rightMargin: AnimeConfig.animeWindowMode === "panel-right"
                     ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
 
-                Behavior on anchors.leftMargin  { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-                Behavior on anchors.rightMargin { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on anchors.leftMargin  {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                Behavior on anchors.rightMargin {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
                 // Absorbe clics para que no lleguen al backdrop
                 MouseArea { anchors.fill: parent; z: -1 }

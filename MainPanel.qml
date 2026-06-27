@@ -211,7 +211,9 @@ Scope {
             radius: 4
             anchors.centerIn: parent
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200 } }
         }
     }
 
@@ -241,6 +243,8 @@ PanelWindow {
 
     property int _slideMargin: BarStyleConfig.autoHide && !screenScope._barShown ? -implicitHeight : 0
     Behavior on _slideMargin {
+        enabled: !GamemodeService.gamemodeActive
+        
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
 
@@ -309,7 +313,9 @@ PanelWindow {
         ? "transparent"
         : (singleBar ? computedBgColor : transparentBgColor)
 
-    Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+    Behavior on color {
+        enabled: !GamemodeService.gamemodeActive
+         ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
 
     HoverHandler {
         onHoveredChanged: {
@@ -498,7 +504,9 @@ PanelWindow {
             anchors.leftMargin: -15
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
 
@@ -557,6 +565,8 @@ PanelWindow {
             clip:   true
 
             Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
             }
 
@@ -607,7 +617,9 @@ PanelWindow {
                     opacity: (MediaColors.adaptiveOnAccent.r
                             + MediaColors.adaptiveOnAccent.g
                             + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 200 } }
 
 
                 }
@@ -675,7 +687,7 @@ PanelWindow {
 
                     SequentialAnimation on offset {
                         running: pillTextClip.overflows
-                        loops:   Animation.Infinite
+                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                         PauseAnimation { duration: 1500 }
                         NumberAnimation {
                             from: 0; to: -pillTextClip.stride
@@ -739,7 +751,9 @@ PanelWindow {
             anchors.rightMargin: -15
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
 
@@ -771,7 +785,9 @@ PanelWindow {
             color: RecordingState.paused
                 ? Qt.rgba(1.0, 0.75, 0.10, 1.0)
                 : Qt.rgba(0.92, 0.15, 0.15, 1.0)
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200 } }
 
             // dot(8) + spacing(6) + text + padding lateral(9*2)
             readonly property int targetW: RecordingState.recording
@@ -780,11 +796,15 @@ PanelWindow {
 
             width: targetW
             Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
             }
 
             opacity: RecordingState.recording ? 1 : 0
             Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
 
@@ -800,7 +820,7 @@ PanelWindow {
 
                     SequentialAnimation on opacity {
                         running: RecordingState.recording && !RecordingState.paused
-                        loops:   Animation.Infinite
+                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                         NumberAnimation { to: 0.25; duration: 500 }
                         NumberAnimation { to: 1.00; duration: 500 }
                         onStopped: recPillDot.opacity = 1.0
@@ -838,7 +858,9 @@ PanelWindow {
         Item {
             width:  RecordingState.recording ? 4 : 0
             height: 1
-            Behavior on width { NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
+            Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
         }
 
         // ── ÍCONO SYSTEM TRAY (flecha abajo) ──────────────────────────────────
@@ -978,7 +1000,9 @@ PanelWindow {
                 if (NotificationStore.unreadCount > 0) return Theme.accent
                 return Theme.text
             }
-            Behavior on iconColor { ColorAnimation { duration: 120 } }
+            Behavior on iconColor {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 120 } }
 
             Image {
                 id:               notifIcon
@@ -1195,7 +1219,9 @@ PanelWindow {
                 color: BatteryState.state === 1
                     ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
                     : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 400 } }
             }
 
             // Relleno izquierda → derecha según porcentaje
@@ -1204,8 +1230,12 @@ PanelWindow {
                 height:       parent.height
                 anchors.left: parent.left
                 color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                Behavior on color { ColorAnimation { duration: 400 } }
+                Behavior on width {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 400 } }
             }
 
             // Número centrado — contraste por píxel
@@ -1220,7 +1250,9 @@ PanelWindow {
                 // Ancho animado del relleno, sincronizado con el Rectangle de relleno
                 property real fillW: Math.max(0, Math.min(parent.width,
                                         parent.width * (BatteryState.percentage / 100)))
-                Behavior on fillW { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+                Behavior on fillW {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
 
                 // Colores de fondo en cada zona
                 property color fillColor:  BatteryState.state === 1 ? Theme.color1 : Theme.color15
@@ -1247,7 +1279,9 @@ PanelWindow {
                         text: Math.round(BatteryState.percentage)
                         color: parent.parent.colorOnFill
                         font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
-                        Behavior on color { ColorAnimation { duration: 400 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 400 } }
                     }
                 }
 
@@ -1265,7 +1299,9 @@ PanelWindow {
                         text: Math.round(BatteryState.percentage)
                         color: parent.parent.colorOnEmpty
                         font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
-                        Behavior on color { ColorAnimation { duration: 400 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 400 } }
                     }
                 }
             }
@@ -1317,6 +1353,8 @@ PanelWindow {
             width: PrivacyState.iconCount > 0 ? 7 : 0
             height: 1
             Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
         }
@@ -1333,16 +1371,22 @@ PanelWindow {
 
             width: PrivacyState.iconCount > 0 ? (4 + PrivacyState.iconCount * 24) : 0
             Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
 
             opacity: PrivacyState.iconCount > 0 ? 1 : 0
             Behavior on opacity {
+                enabled: !GamemodeService.gamemodeActive
+                
                 NumberAnimation { duration: 120; easing.type: Easing.InOutQuad }
             }
 
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
-            Behavior on color { ColorAnimation { duration: 200 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200 } }
 
             Row {
                 anchors.centerIn: parent
@@ -1441,7 +1485,9 @@ PanelWindow {
             anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
-            Behavior on color { ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
 
@@ -1462,7 +1508,7 @@ PanelWindow {
         readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
         property real pillW: targetPillW
         Behavior on pillW {
-            enabled: workspacesRoot.animationsEnabled
+            enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
             NumberAnimation {
                 duration: 200
                 easing.type: Easing.InOutQuad
@@ -1519,7 +1565,7 @@ PanelWindow {
         // Propiedad animada con resortes para el efecto elástico
         property real animX: targetX
         Behavior on animX {
-            enabled: workspacesRoot.animationsEnabled
+            enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
             NumberAnimation {
                 duration: 180
                 easing.type: Easing.OutQuint
@@ -1546,7 +1592,7 @@ PanelWindow {
                     : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
 
                 Behavior on color {
-                    enabled: workspacesRoot.animationsEnabled
+                    enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
                     ColorAnimation { duration: 200 }
                 }
 
@@ -1583,7 +1629,7 @@ PanelWindow {
                 opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
                 visible: opacity > 0.0
                 Behavior on opacity {
-                    enabled: workspacesRoot.animationsEnabled
+                    enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
                     NumberAnimation {
                         duration: 150
                         easing.type: Easing.InOutQuad

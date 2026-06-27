@@ -148,7 +148,9 @@ Scope {
                                     color: BatteryState.state === 1
                                         ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
                                         : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                                    Behavior on color { ColorAnimation { duration: 400 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 400 } }
                                 }
 
                                 Rectangle {
@@ -157,8 +159,12 @@ Scope {
                                     height:       parent.height
                                     anchors.left: parent.left
                                     color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                                    Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                                    Behavior on color { ColorAnimation { duration: 400 } }
+                                    Behavior on width {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 400 } }
                                 }
 
                                 // Split-zone: misma técnica que workspaces en MainPanel.qml
@@ -188,7 +194,9 @@ Scope {
                                             source: Theme.iconsPath + "bolt.svg"
                                             opacity: pillItem._isCharging && !batteryCard.showHealth ? 1 : 0
                                             visible: opacity > 0
-                                            Behavior on opacity { NumberAnimation { duration: 300 } }
+                                            Behavior on opacity {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 NumberAnimation { duration: 300 } }
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
@@ -203,7 +211,9 @@ Scope {
                                             spacing: 2
                                             opacity: pillItem._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                                             visible: opacity > 0
-                                            Behavior on opacity { NumberAnimation { duration: 300 } }
+                                            Behavior on opacity {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 NumberAnimation { duration: 300 } }
 
                                             Image {
                                                 width: 10; height: 10; sourceSize: Qt.size(10, 10)
@@ -237,7 +247,9 @@ Scope {
                                             source: Theme.iconsPath + "bolt.svg"
                                             opacity: pillItem._isCharging && !batteryCard.showHealth ? 1 : 0
                                             visible: opacity > 0
-                                            Behavior on opacity { NumberAnimation { duration: 300 } }
+                                            Behavior on opacity {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 NumberAnimation { duration: 300 } }
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
@@ -251,7 +263,9 @@ Scope {
                                             spacing: 2
                                             opacity: pillItem._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                                             visible: opacity > 0
-                                            Behavior on opacity { NumberAnimation { duration: 300 } }
+                                            Behavior on opacity {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 NumberAnimation { duration: 300 } }
 
                                             Image {
                                                 width: 10; height: 10; sourceSize: Qt.size(10, 10)
@@ -323,7 +337,9 @@ Scope {
                         color: modeHdrHov.containsMouse
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 100 } }
 
                         HoverHandler { id: modeHdrHov }
 
@@ -373,7 +389,9 @@ Scope {
                         Layout.preferredHeight: 0
                         clip: true
 
-                        Behavior on Layout.preferredHeight { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+                        Behavior on Layout.preferredHeight {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                         states: State {
                             name: "open"
@@ -382,7 +400,9 @@ Scope {
                         }
 
                         opacity: batteryCard.modeMenuVisible ? 1 : 0
-                        Behavior on opacity { NumberAnimation { duration: 80 } }
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 80 } }
 
                         ColumnLayout {
                             id:      modeListCol
@@ -406,7 +426,9 @@ Scope {
                                         : modeItemHov.containsMouse
                                           ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                           : "transparent"
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 100 } }
 
                                     HoverHandler { id: modeItemHov }
 

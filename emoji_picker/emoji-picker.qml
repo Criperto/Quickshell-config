@@ -564,6 +564,8 @@ ShellRoot {
                     blurEnabled: true
                     blur: variantPopupEmoji !== "" ? 1.0 : 0.0
                     Behavior on blur {
+                        enabled: !GamemodeService.gamemodeActive
+                        
                         NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                     }
                 }
@@ -628,7 +630,9 @@ ShellRoot {
                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.10)
                         border.width: 1
-                        Behavior on border.color { ColorAnimation { duration: 120 } }
+                        Behavior on border.color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 120 } }
 
                         RowLayout {
                             anchors { fill: parent; leftMargin: 8; rightMargin: 6 }
@@ -745,7 +749,9 @@ ShellRoot {
                         radius: 8
                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
                                        Theme.accent.hsvValue, 0.22)
-                        Behavior on x { NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
+                        Behavior on x {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     }
 
                     Row {
@@ -773,7 +779,9 @@ ShellRoot {
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                               Theme.text.hsvValue, 0.08)
                                     : "transparent"
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 120 } }
 
                                 HoverHandler { id: catHov }
 
@@ -909,7 +917,9 @@ ShellRoot {
                               ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                         Theme.text.hsvValue, 0.10)
                               : "transparent"
-                        Behavior on color { ColorAnimation { duration: 80 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 80 } }
 
                         HoverHandler { id: cellHov }
 
@@ -1090,7 +1100,9 @@ ShellRoot {
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.10)
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 80 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 80 } }
                         HoverHandler { id: vbHov }
                         Text {
                             anchors.centerIn: parent
@@ -1131,7 +1143,9 @@ ShellRoot {
                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                           Theme.text.hsvValue, 0.10)
                                 : "transparent"
-                            Behavior on color { ColorAnimation { duration: 80 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
                             HoverHandler { id: vtHov }
                             Text {
                                 anchors.centerIn: parent

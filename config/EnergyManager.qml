@@ -34,13 +34,17 @@ Item {
         color: sw.checked
             ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
             : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 200 } }
 
         Rectangle {
             width: 14; height: 14; radius: 7; color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
             x: sw.checked ? parent.width - width - 3 : 3
-            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on x {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         }
 
         MouseArea {
@@ -154,7 +158,9 @@ Item {
                             color: BatteryState.state === 1
                                 ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
                                 : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                            Behavior on color { ColorAnimation { duration: 400 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 400 } }
                         }
 
                         Rectangle {
@@ -163,8 +169,12 @@ Item {
                             height: parent.height
                             anchors.left: parent.left
                             color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                            Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                            Behavior on color { ColorAnimation { duration: 400 } }
+                            Behavior on width {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 400 } }
                         }
 
                         // Split-zone: mismo patrón que BatteryApplet (splitZone)
@@ -189,7 +199,9 @@ Item {
                                     source: Theme.iconsPath + "bolt.svg"
                                     opacity: BatteryState.state === 1 ? 1 : 0
                                     visible: opacity > 0
-                                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 300 } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
@@ -209,7 +221,9 @@ Item {
                                     source: Theme.iconsPath + "bolt.svg"
                                     opacity: BatteryState.state === 1 ? 1 : 0
                                     visible: opacity > 0
-                                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                                    Behavior on opacity {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 300 } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
@@ -300,8 +314,12 @@ Item {
                             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                         border.width: isCurrent ? 1.5 : 1
 
-                        Behavior on color       { ColorAnimation { duration: 150 } }
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
+                        Behavior on color       {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 150 } }
+                        Behavior on border.color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 150 } }
 
                         HoverHandler { id: modeBtn }
 
@@ -325,7 +343,9 @@ Item {
                                 text: I18n.t(modelData.labelKey)
                                 color: isCurrent ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 10; bold: isCurrent }
-                                Behavior on color { ColorAnimation { duration: 150 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 150 } }
                             }
                         }
 

@@ -90,7 +90,9 @@ Scope {
                                 width: 8; height: 8; radius: 4
                                 visible: !recWindow.paused
                                 color: recWindow.recording ? "#ff3333" : Theme.muted
-                                Behavior on color { ColorAnimation { duration: 300 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 300 } }
                             }
 
                             Image {
@@ -111,7 +113,7 @@ Scope {
 
                             SequentialAnimation on opacity {
                                 running: recWindow.recording
-                                loops:   Animation.Infinite
+                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                 NumberAnimation { to: 0.25; duration: 500 }
                                 NumberAnimation { to: 1.0;  duration: 500 }
                                 onStopped: statusIndicator.opacity = 1.0
@@ -130,7 +132,9 @@ Scope {
                                 : (recWindow.recording ? "#ff4444" : Theme.muted)
                             font.family:    Theme.fontFamily
                             font.pointSize: 10
-                            Behavior on color { ColorAnimation { duration: 300 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 300 } }
                         }
                     }
 
@@ -152,9 +156,13 @@ Scope {
                                 ? (recMa.containsMouse ? Qt.rgba(1.0, 0.50, 0.50, 0.70) : Qt.rgba(1.0, 0.35, 0.35, 0.50))
                                 : (recMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                             border.width: 1.5
-                            Behavior on color        { ColorAnimation { duration: 220 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
-                            Behavior on width        { enabled: recWindow.settled; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 220 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
+                            Behavior on width        { enabled: !GamemodeService.gamemodeActive && (recWindow.settled); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                             Row {
                                 anchors.centerIn: parent
@@ -173,7 +181,7 @@ Scope {
 
                                         SequentialAnimation on opacity {
                                             running: recWindow.recording && !recWindow.paused
-                                            loops:   Animation.Infinite
+                                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                             NumberAnimation { to: 0.25; duration: 500 }
                                             NumberAnimation { to: 1.00; duration: 500 }
                                             onStopped: recDot.opacity = 1.0
@@ -204,7 +212,9 @@ Scope {
                                     font.family:    Theme.fontFamily
                                     font.pointSize: 11
                                     font.weight:    Font.Medium
-                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 200 } }
                                 }
                             }
 
@@ -240,8 +250,12 @@ Scope {
                                 ? (pauseMa.containsMouse ? Qt.rgba(1.0, 0.90, 0.40, 0.85) : Qt.rgba(1.0, 0.85, 0.30, 0.70))
                                 : (pauseMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45))
                             border.width: 1.5
-                            Behavior on color        { ColorAnimation { duration: 220 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 220 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: pauseIconImg
@@ -296,8 +310,12 @@ Scope {
                                 : (highMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : parent.inactiveBorder)
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: highIcon
@@ -338,8 +356,12 @@ Scope {
                                 : (naMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : parent.inactiveBorder)
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: naIcon
@@ -380,8 +402,12 @@ Scope {
                                 : (micMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : parent.inactiveBorder)
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: micIcon

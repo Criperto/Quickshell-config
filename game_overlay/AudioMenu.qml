@@ -496,8 +496,12 @@ Item {
                         : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.05))
                 border.color: kbFocused ? Theme.accent : "transparent"
                 border.width: 1.5
-                Behavior on color       { ColorAnimation { duration: 120 } }
-                Behavior on border.color{ ColorAnimation { duration: 120 } }
+                Behavior on color       {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 120 } }
+                Behavior on border.color{
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 120 } }
 
                 HoverHandler { id: sinkSelHov }
 
@@ -519,6 +523,8 @@ Item {
                         source: Theme.iconsPath + "chevron-down.svg"
                         rotation: audioMenu.sinkMenuOpen ? 180 : 0
                         Behavior on rotation {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                         }
                         layer.enabled: true
@@ -556,7 +562,9 @@ Item {
                 border.color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.10)
                 border.width: 1
                 height: audioMenu.sinkMenuOpen ? sinkDropdownInner.implicitHeight : 0
-                Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Column {
                     id: sinkDropdownInner
@@ -592,7 +600,9 @@ Item {
                                         : "transparent"))
                             border.color: kbFocused ? Theme.accent : "transparent"
                             border.width: 1.5
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: sinkItemHov }
 
@@ -692,7 +702,9 @@ Item {
                             color: sinkSliderTrack.muted
                                 ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.3)
                                 : Theme.accent
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 150 } }
                         }
                         // Thumb
                         Rectangle {
@@ -704,8 +716,12 @@ Item {
                                 ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
                                 : Theme.color2
                             scale: sinkDrag.active ? 1.25 : 1
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
 
                             DragHandler {
                                 id: sinkDrag
@@ -767,8 +783,12 @@ Item {
                                 ? Theme.color2
                                 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                         border.width: kbFocused ? 2 : 1.5
-                        Behavior on color       { ColorAnimation { duration: 180 } }
-                        Behavior on border.color{ ColorAnimation { duration: 130 } }
+                        Behavior on color       {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
+                        Behavior on border.color{
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 130 } }
 
                         Image {
                             anchors.centerIn: parent
@@ -867,8 +887,12 @@ Item {
                         : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.05))
                 border.color: kbFocused ? Theme.accent : "transparent"
                 border.width: 1.5
-                Behavior on color       { ColorAnimation { duration: 120 } }
-                Behavior on border.color{ ColorAnimation { duration: 120 } }
+                Behavior on color       {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 120 } }
+                Behavior on border.color{
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 120 } }
 
                 HoverHandler { id: micSelHov }
 
@@ -890,6 +914,8 @@ Item {
                         source: Theme.iconsPath + "chevron-down.svg"
                         rotation: audioMenu.micMenuOpen ? 180 : 0
                         Behavior on rotation {
+                            enabled: !GamemodeService.gamemodeActive
+                            
                             NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                         }
                         layer.enabled: true
@@ -927,7 +953,9 @@ Item {
                 border.color: Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.10)
                 border.width: 1
                 height: audioMenu.micMenuOpen ? micDropdownInner.implicitHeight : 0
-                Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Column {
                     id: micDropdownInner
@@ -963,7 +991,9 @@ Item {
                                         : "transparent"))
                             border.color: kbFocused ? Theme.accent : "transparent"
                             border.width: 1.5
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: micItemHov }
 
@@ -1059,7 +1089,9 @@ Item {
                             color: micSliderTrack.muted
                                 ? Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.12)
                                 : Theme.accent
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 150 } }
                         }
                         Rectangle {
                             id: micThumb
@@ -1070,8 +1102,12 @@ Item {
                                 ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
                                 : Theme.color2
                             scale: micDrag.active ? 1.25 : 1
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
 
                             DragHandler {
                                 id: micDrag
@@ -1123,8 +1159,12 @@ Item {
                                 ? Theme.color2
                                 : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                         border.width: kbFocused ? 2 : 1.5
-                        Behavior on color       { ColorAnimation { duration: 180 } }
-                        Behavior on border.color{ ColorAnimation { duration: 130 } }
+                        Behavior on color       {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 180 } }
+                        Behavior on border.color{
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 130 } }
 
                         Image {
                             anchors.centerIn: parent
@@ -1350,7 +1390,9 @@ Item {
                             font.letterSpacing: 0.8
                             elide:              Text.ElideRight
                             width:              parent.width - 40
-                            Behavior on opacity { NumberAnimation { duration: 150 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 150 } }
                         }
                     }
 
@@ -1403,7 +1445,9 @@ Item {
                                         ? Qt.rgba(Theme.foreground.r, Theme.foreground.g,
                                                   Theme.foreground.b, 0.3)
                                         : Theme.accent
-                                    Behavior on color { ColorAnimation { duration: 150 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 150 } }
                                 }
                                 // Thumb — color idéntico al de sink/mic según kbFocused
                                 Rectangle {
@@ -1415,8 +1459,12 @@ Item {
                                         ? (audioMenu.sliderActive ? Theme.color2 : Theme.accent)
                                         : Theme.color2
                                     scale: appDrag.active ? 1.25 : 1
-                                    Behavior on scale { NumberAnimation { duration: 100 } }
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 100 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 120 } }
 
                                     DragHandler {
                                         id: appDrag
@@ -1465,8 +1513,12 @@ Item {
                                     : Qt.rgba(Theme.accent.r, Theme.accent.g,
                                               Theme.accent.b, 0.35)
                                 border.width: 1.5
-                                Behavior on color       { ColorAnimation { duration: 180 } }
-                                Behavior on border.color{ ColorAnimation { duration: 130 } }
+                                Behavior on color       {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 180 } }
+                                Behavior on border.color{
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 130 } }
 
                                 Image {
                                     anchors.centerIn: parent

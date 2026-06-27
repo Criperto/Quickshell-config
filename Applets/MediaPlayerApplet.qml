@@ -219,7 +219,9 @@ Scope {
                     opacity: (MediaColors.adaptiveOnAccent.r
                             + MediaColors.adaptiveOnAccent.g
                             + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
-                    Behavior on opacity { NumberAnimation { duration: 200 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 200 } }
                 }
 
                 // Viñeta: oscurece bordes, centro transparente
@@ -343,7 +345,7 @@ Scope {
 
                                 SequentialAnimation on offset {
                                     running: popupTitleClip.overflows && AppletManager.isOpen("mediaplayer")
-                                    loops:   Animation.Infinite
+                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
                                         from: 0; to: -popupTitleClip.stride
@@ -381,7 +383,9 @@ Scope {
                                        : Qt.hsva(Theme.accent.hsvHue,
                                                  Theme.accent.hsvSaturation,
                                                  Theme.accent.hsvValue, 0.85)
-                                Behavior on color { ColorAnimation { duration: 300 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 300 } }
 
                                 readonly property color iconColor: MediaColors.textOn(color)
 
@@ -397,7 +401,9 @@ Scope {
                                     layer.effect: MultiEffect {
                                         colorization:      1
                                         colorizationColor: playPauseBtn.iconColor
-                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                        Behavior on colorizationColor {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 200 } }
                                     }
                                 }
                                 MouseArea {
@@ -589,7 +595,9 @@ Scope {
                                         dragging: popupScrubDrag.active
                                         strokeWidth: 6
                                         amplitudeMax: 2
-                                        Behavior on color { ColorAnimation { duration: 300 } }
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 300 } }
                                     }
 
                                     // Pildora vertical (scrubber)
@@ -605,8 +613,12 @@ Scope {
                                                : Theme.accent
                                         visible: popupProgressBar.progress > 0
                                         scale: popupScrubDrag.active ? 1.3 : 1.0
-                                        Behavior on scale { NumberAnimation { duration: 120 } }
-                                        Behavior on color { ColorAnimation { duration: 300 } }
+                                        Behavior on scale {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             NumberAnimation { duration: 120 } }
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 300 } }
 
                                         DragHandler {
                                             id: popupScrubDrag
@@ -728,7 +740,9 @@ Scope {
                                         colorization:      1
                                         colorizationColor: shuffleBtn.active
                                             ? shuffleBtn.activeColor : shuffleBtn.mutedColor
-                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                        Behavior on colorizationColor {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 200 } }
                                     }
                                 }
                                 MouseArea {
@@ -771,7 +785,9 @@ Scope {
                                         colorization:      1
                                         colorizationColor: repeatBtn.active
                                             ? repeatBtn.activeColor : repeatBtn.mutedColor
-                                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                                        Behavior on colorizationColor {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 200 } }
                                     }
                                 }
                                 MouseArea {
@@ -848,7 +864,9 @@ Scope {
                 // → borde derecho queda fijo en popup.morphX + 350 durante toda la animación.
                 property real chipWAnim: chipWClosed
                 onChipWChanged: chipWAnim = chipW
-                Behavior on chipWAnim { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
+                Behavior on chipWAnim {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
                 onChipWAnimChanged: root.mprisChipW = chipWAnim
 
                 x: popup.morphX + ((popup.cardItem ? popup.cardItem.width : 360) - 10) - chipWAnim
@@ -856,7 +874,9 @@ Scope {
                 width:  chipWAnim
                 height: chipH + (root.selectorOpen ? listH : 0)
                 clip:   true
-                Behavior on height { NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
 
                 // Absorbe todos los clicks — evita que pasen al playPauseBtn de abajo.
                 MouseArea { anchors.fill: parent }
@@ -865,7 +885,9 @@ Scope {
                 Rectangle {
                     anchors.fill: parent; radius: 8
                     color: chipOverlay.chipColor
-                    Behavior on color { ColorAnimation { duration: 300 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 300 } }
                 }
 
                 // ── Header del chip (primera fila: texto + chevron) ───────────
@@ -885,7 +907,9 @@ Scope {
                             font { pixelSize: 11; family: Theme.fontFamilyRounded }
                             elide: Text.ElideRight
                             width: implicitWidth
-                            Behavior on color { ColorAnimation { duration: 200 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 200 } }
                         }
 
                         Image {
@@ -895,6 +919,8 @@ Scope {
                             width: 12; height: 12; sourceSize: Qt.size(24, 24)
                             rotation: root.selectorOpen ? 180 : 0
                             Behavior on rotation {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                             }
                             layer.enabled: true
@@ -924,7 +950,9 @@ Scope {
                     anchors.horizontalCenter: parent.horizontalCenter
                     color: Qt.rgba(1, 1, 1, 0.18)
                     opacity: root.selectorOpen ? 1 : 0
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 150 } }
                 }
 
                 // ── Lista de players ─────────────────────────────────────────
@@ -942,7 +970,9 @@ Scope {
                             radius: 6
                             readonly property bool isCurrent: modelData === root.player
                             color: isCurrent ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
-                            Behavior on color { ColorAnimation { duration: 150 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 150 } }
 
                             Text {
                                 anchors {

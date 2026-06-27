@@ -94,7 +94,9 @@ Scope {
                     width:  320
                     // Alto: mínimo entre el contenido real y 480px (evita salirse de pantalla)
                     height: Math.min(contentLayout.implicitHeight + 36, 880)
-                    Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                    Behavior on height {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                     radius: 16
                     color:  "transparent"
@@ -168,7 +170,9 @@ Scope {
                                     text: I18n.t("applets.notifications.dnd")
                                     color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
                                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 200 } }
                                 }
 
                                 Rectangle {
@@ -176,14 +180,18 @@ Scope {
                                     color: NotificationStore.doNotDisturb
                                         ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
                                         : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
-                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 200 } }
 
                                     Rectangle {
                                         width: 12; height: 12; radius: 6
                                         color: Theme.text
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
-                                        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                        Behavior on x {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                     }
 
                                     MouseArea {
@@ -201,13 +209,17 @@ Scope {
                                 width:   clearLabel.implicitWidth + 16
                                 radius:  8
                                 scale: clearMa.pressed ? 0.94 : 1
-                                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                                Behavior on scale {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                                 color: clearMa.pressed
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
                                     : clearHov.containsMouse
                                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                                       : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                                Behavior on color { ColorAnimation { duration: 80 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 80 } }
 
                                 Rectangle {
                                     id: clearFlash
@@ -323,10 +335,18 @@ Scope {
                                     if (NotificationStore.model.count === 1)
                                         listArea._oneNotifHeight = contentHeight + 4
                                 }
-                                add: Transition { NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } }
-                                remove: Transition { NumberAnimation { property: "opacity"; to: 0; duration: 250 } }
-                                addDisplaced: Transition { NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
-                                removeDisplaced: Transition { NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
+                                add: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } }
+                                remove: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "opacity"; to: 0; duration: 250 } }
+                                addDisplaced: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
+                                removeDisplaced: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
 
                                 ScrollBar.vertical: ScrollBar {
                                     id: notifSb
@@ -377,10 +397,12 @@ Scope {
                                         }
                                         
                                         Behavior on adjX {
+                                            enabled: !GamemodeService.gamemodeActive
+                                            
                                             NumberAnimation { duration: 500; easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.6 }
                                         }
                                         Behavior on dragX {
-                                            enabled: typeof dragHandler !== "undefined" && !dragHandler.active
+                                            enabled: !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
                                             NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
                                         }
 
@@ -619,7 +641,9 @@ Scope {
                                                         text:  "×";  font.pixelSize: 16
                                                         font.family: Theme.fontFamily
                                                         color: xHov.containsMouse ? Theme.text : Theme.muted
-                                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                                        Behavior on color {
+                                                            enabled: !GamemodeService.gamemodeActive
+                                                             ColorAnimation { duration: 80 } }
                                                     }
                                                     HoverHandler { id: xHov }
                                                     MouseArea {
@@ -682,7 +706,9 @@ Scope {
                                                                 GradientStop { position: 0.0; color: Theme.accent }
                                                                 GradientStop { position: 1.0; color: Theme.success }
                                                             }
-                                                            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                                            Behavior on width {
+                                                                enabled: !GamemodeService.gamemodeActive
+                                                                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                                         }
                                                     }
                                                 }
@@ -726,7 +752,9 @@ Scope {
                                                         : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
                                                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
                                                     border.width: 1
-                                                    Behavior on color { ColorAnimation { duration: 80 } }
+                                                    Behavior on color {
+                                                        enabled: !GamemodeService.gamemodeActive
+                                                         ColorAnimation { duration: 80 } }
                                                     Text {
                                                         id: openLabel;  anchors.centerIn: parent
                                                         text: I18n.t("common.actions.open");  color: Theme.text
@@ -751,7 +779,9 @@ Scope {
                                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
                                                         border.color: Theme.accent;  border.width: 1
-                                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                                        Behavior on color {
+                                                            enabled: !GamemodeService.gamemodeActive
+                                                             ColorAnimation { duration: 80 } }
                                                         Text {
                                                             id: extraLabel;  anchors.centerIn: parent
                                                             text:  modelData.text || ""

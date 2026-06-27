@@ -306,7 +306,9 @@ Item {
                     width:  8; height: 8; radius: 4
                     visible: !recordMenu.paused
                     color:   recordMenu.recording ? "#ff3333" : Theme.muted
-                    Behavior on color { ColorAnimation { duration: 300 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 300 } }
                 }
 
                 Image {
@@ -327,7 +329,7 @@ Item {
 
                 SequentialAnimation on opacity {
                     running:   recordMenu.recording
-                    loops:     Animation.Infinite
+                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                     NumberAnimation { to: 0.2; duration: 500 }
                     NumberAnimation { to: 1.0; duration: 500 }
                     onStopped: statusIndicator.opacity = 1.0
@@ -346,7 +348,9 @@ Item {
                     : (recordMenu.recording ? "#ff4444" : Theme.muted)
                 font.family:    Theme.fontFamily
                 font.pointSize: 10
-                Behavior on color { ColorAnimation { duration: 300 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 300 } }
             }
         }
 
@@ -370,9 +374,15 @@ Item {
                         ? Theme.accent
                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 0) ? 2 : 1.5
-                Behavior on color        { ColorAnimation { duration: 220 } }
-                Behavior on border.color { ColorAnimation { duration: 130 } }
-                Behavior on width        { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 220 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
+                Behavior on width        {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                 Row {
                     anchors.centerIn: parent
@@ -391,7 +401,7 @@ Item {
 
                             SequentialAnimation on opacity {
                                 running:   recordMenu.recording && !recordMenu.paused
-                                loops:     Animation.Infinite
+                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                 NumberAnimation { to: 0.25; duration: 500 }
                                 NumberAnimation { to: 1.00; duration: 500 }
                                 onStopped: recDot.opacity = 1.0
@@ -424,7 +434,9 @@ Item {
                         font.family:    Theme.fontFamily
                         font.pointSize: 12
                         font.weight:    Font.Medium
-                        Behavior on color { ColorAnimation { duration: 200 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 200 } }
                     }
                 }
 
@@ -465,8 +477,12 @@ Item {
                         ? Qt.rgba(1.0, 0.85, 0.30, 0.70)
                         : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45))
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === -1) ? 2 : 1.5
-                Behavior on color        { ColorAnimation { duration: 220 } }
-                Behavior on border.color { ColorAnimation { duration: 130 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 220 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
 
                 Image {
                     id:           pauseIconImg
@@ -523,8 +539,12 @@ Item {
                     : (active ? Theme.color2 : parent.inactiveBorder)
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 1) ? 2 : 1.5
                 opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 130 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
 
                 Image {
                     id: highIcon
@@ -564,8 +584,12 @@ Item {
                     : (active ? Theme.color2 : parent.inactiveBorder)
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 2) ? 2 : 1.5
                 opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 130 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
 
                 Image {
                     id: naIcon
@@ -605,8 +629,12 @@ Item {
                     : (active ? Theme.color2 : parent.inactiveBorder)
                 border.width: (recordMenu.inputFocused && recordMenu.keyIndex === 3) ? 2 : 1.5
                 opacity: recordMenu.recording ? 0.55 : 1.0
-                Behavior on color        { ColorAnimation { duration: 180 } }
-                Behavior on border.color { ColorAnimation { duration: 130 } }
+                Behavior on color        {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 180 } }
+                Behavior on border.color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
 
                 Image {
                     id: micIcon
@@ -694,7 +722,9 @@ Item {
                     : "transparent")
             border.color: _kbSelected ? Theme.accent : "transparent"
             border.width: 1.5
-            Behavior on color { ColorAnimation { duration: 120 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 120 } }
 
             Row {
                 anchors {
