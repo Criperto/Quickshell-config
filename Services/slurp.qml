@@ -342,14 +342,21 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.top: parent.top; anchors.left: parent.left
-                        clip: true
+                        // Horizontal segment
                         Rectangle {
-                            width: 48; height: 48
-                            radius: 12
-                            color: "transparent"
-                            border.color: selectionRect.borderColor
-                            border.width: selectionRect.bracketThick
-                            anchors.top: parent.top; anchors.left: parent.left
+                            height: selectionRect.bracketThick
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            color: selectionRect.borderColor
+                        }
+                        // Vertical segment
+                        Rectangle {
+                            width: selectionRect.bracketThick
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            color: selectionRect.borderColor
                         }
                     }
 
@@ -357,14 +364,21 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.top: parent.top; anchors.right: parent.right
-                        clip: true
+                        // Horizontal segment
                         Rectangle {
-                            width: 48; height: 48
-                            radius: 12
-                            color: "transparent"
-                            border.color: selectionRect.borderColor
-                            border.width: selectionRect.bracketThick
-                            anchors.top: parent.top; anchors.right: parent.right
+                            height: selectionRect.bracketThick
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            color: selectionRect.borderColor
+                        }
+                        // Vertical segment
+                        Rectangle {
+                            width: selectionRect.bracketThick
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            color: selectionRect.borderColor
                         }
                     }
 
@@ -372,14 +386,21 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.bottom: parent.bottom; anchors.left: parent.left
-                        clip: true
+                        // Horizontal segment
                         Rectangle {
-                            width: 48; height: 48
-                            radius: 12
-                            color: "transparent"
-                            border.color: selectionRect.borderColor
-                            border.width: selectionRect.bracketThick
-                            anchors.bottom: parent.bottom; anchors.left: parent.left
+                            height: selectionRect.bracketThick
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            color: selectionRect.borderColor
+                        }
+                        // Vertical segment
+                        Rectangle {
+                            width: selectionRect.bracketThick
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            color: selectionRect.borderColor
                         }
                     }
 
@@ -387,14 +408,21 @@ ShellRoot {
                     Item {
                         width: selectionRect.bracketSize; height: selectionRect.bracketSize
                         anchors.bottom: parent.bottom; anchors.right: parent.right
-                        clip: true
+                        // Horizontal segment
                         Rectangle {
-                            width: 48; height: 48
-                            radius: 12
-                            color: "transparent"
-                            border.color: selectionRect.borderColor
-                            border.width: selectionRect.bracketThick
-                            anchors.bottom: parent.bottom; anchors.right: parent.right
+                            height: selectionRect.bracketThick
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.right: parent.right
+                            color: selectionRect.borderColor
+                        }
+                        // Vertical segment
+                        Rectangle {
+                            width: selectionRect.bracketThick
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            color: selectionRect.borderColor
                         }
                     }
                     }
