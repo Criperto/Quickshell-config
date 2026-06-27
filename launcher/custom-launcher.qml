@@ -948,7 +948,7 @@ ShellRoot {
                             anchors.fill: parent
                             source:     Theme.iconsPath + "send.svg"
                             sourceSize: Qt.size(22, 22)
-                            opacity:    (sendIco.active ? 1.0 : 0.30) * root.activeOpacity
+                            opacity:    sendIco.active ? 1.0 : 0.30
                             Behavior on opacity { NumberAnimation { duration: 160 } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -1006,7 +1006,7 @@ ShellRoot {
                 Rectangle {
                     id: separator
                     visible: filteredItems.length > 0
-                    opacity: (filteredItems.length > 0 ? 1 : 0) * root.activeOpacity
+                    opacity: filteredItems.length > 0 ? 1 : 0
                     anchors {
                         top:         mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
                         left:        parent.left;  leftMargin:  16
