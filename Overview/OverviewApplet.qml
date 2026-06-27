@@ -156,9 +156,15 @@ Scope {
                 scale:   animOpen ? 1.0 : 0.0
                 transformOrigin: AppletManager.barAtBottom ? Item.Bottom : Item.Top
 
-                Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
-                Behavior on scale   { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
-                Behavior on y       { NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                Behavior on scale   {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                Behavior on y       {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
 
                 // Fondo translúcido del stage (no cubre toda la pantalla)
                 Rectangle {
@@ -246,8 +252,12 @@ Scope {
                 border.color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.15)
                 border.width: 1
 
-                Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                Behavior on width   { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on width   {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 Text {
                     id: tipLabel

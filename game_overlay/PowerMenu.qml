@@ -462,7 +462,9 @@ Item {
                         color: BatteryState.state === 1
                             ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
                             : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
-                        Behavior on color { ColorAnimation { duration: 400 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 400 } }
                     }
 
                     Rectangle {
@@ -470,8 +472,12 @@ Item {
                         height:       parent.height
                         anchors.left: parent.left
                         color:        BatteryState.state === 1 ? Theme.color1 : Theme.color15
-                        Behavior on width { NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
-                        Behavior on color { ColorAnimation { duration: 400 } }
+                        Behavior on width {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 400 } }
                     }
                 }
 
@@ -483,7 +489,9 @@ Item {
                     source:           Theme.iconsPath + "bolt.svg"
                     opacity:          pmPill._isCharging && !pmPill._pmShowHealth ? 1 : 0
                     visible:          opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 300 } }
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization:      1.0
@@ -499,7 +507,9 @@ Item {
                     spacing: 2
                     opacity: pmPill._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                     visible: opacity > 0
-                    Behavior on opacity { NumberAnimation { duration: 300 } }
+                    Behavior on opacity {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 300 } }
 
                     Image {
                         width:      10
@@ -626,7 +636,9 @@ Item {
                         ? Theme.accent
                         : "transparent")
                 border.width: (powerMenu.inputFocused && powerMenu.keyIndex === index) ? 2 : 1.5
-                Behavior on color { ColorAnimation { duration: 130 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 130 } }
 
                 Row {
                     anchors {
@@ -656,7 +668,9 @@ Item {
                             colorization:      1.0
                             colorizationColor: powerMenu.currentGovernor === modelData.key
                                 ? Theme.accent : Theme.muted
-                            Behavior on colorizationColor { ColorAnimation { duration: 130 } }
+                            Behavior on colorizationColor {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
                         }
                     }
 
@@ -669,7 +683,9 @@ Item {
                         font.family:    Theme.fontFamily
                         font.pointSize: 12
                         font.weight:    Font.Medium
-                        Behavior on color { ColorAnimation { duration: 130 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 130 } }
                     }
                 }
 
@@ -772,8 +788,12 @@ Item {
                                 ? Theme.accent
                                 : (active ? Theme.accent : tdpPresetRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
-                            Behavior on color        { ColorAnimation { duration: 130 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             // Etiqueta con marquee si overflow (ej. "Balanceado")
                             Item {
@@ -790,7 +810,7 @@ Item {
 
                                 SequentialAnimation on offset {
                                     running: btnTextClip.overflows
-                                    loops:   Animation.Infinite
+                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     PauseAnimation  { duration: 1500 }
                                     NumberAnimation {
                                         from: 0; to: -btnTextClip.stride
@@ -812,7 +832,9 @@ Item {
                                     font.family:    Theme.fontFamily
                                     font.pointSize: 11
                                     font.weight:    Font.Medium
-                                    Behavior on color { ColorAnimation { duration: 130 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 130 } }
                                 }
                                 Text {
                                     anchors.verticalCenter: parent.verticalCenter
@@ -856,7 +878,9 @@ Item {
                         color:          tdpSliderRow.kbFocused ? Theme.accent : Theme.muted
                         font.family:    Theme.fontFamily
                         font.pointSize: 10
-                        Behavior on color { ColorAnimation { duration: 130 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 130 } }
                     }
 
                     Text {
@@ -893,7 +917,9 @@ Item {
                             anchors.verticalCenter: parent.verticalCenter
                             radius: 3
                             color:  Theme.accent
-                            Behavior on width { NumberAnimation { duration: 80 } }
+                            Behavior on width {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80 } }
                         }
                         // Thumb
                         Rectangle {
@@ -905,9 +931,15 @@ Item {
                                 ? (powerMenu.tdpSliderActive ? Theme.color2 : Theme.accent)
                                 : Theme.color2
                             scale:  powerMenu.tdpSliderActive ? 1.25 : 1
-                            Behavior on x     { NumberAnimation { duration: 80 } }
-                            Behavior on scale { NumberAnimation { duration: 100 } }
-                            Behavior on color { ColorAnimation  { duration: 120 } }
+                            Behavior on x     {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation  { duration: 120 } }
                         }
 
                         MouseArea {
@@ -1022,7 +1054,9 @@ Item {
                             : "transparent")
                     border.color: kbSelected ? Theme.accent : "transparent"
                     border.width: 1.5
-                    Behavior on color { ColorAnimation { duration: 130 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 130 } }
 
                     Row {
                         anchors {
@@ -1080,7 +1114,7 @@ Item {
 
                                     SequentialAnimation on x {
                                         running:  btNameText.needsScroll
-                                        loops:    Animation.Infinite
+                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                         PauseAnimation   { duration: 1200 }
                                         NumberAnimation  {
                                             to:          -(btNameText.implicitWidth - nameClip.width + 8)
@@ -1146,7 +1180,9 @@ Item {
                     width:  parent.width
                     height: powerMenu.expandedMac === modelData.mac ? 46 : 0
                     clip:   true
-                    Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on height {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                     Rectangle {
                         id: disconnRect
@@ -1168,7 +1204,9 @@ Item {
                             : Qt.rgba(Theme.foreground.r, Theme.foreground.g, Theme.foreground.b, 0.06)
                         border.color: kbOnDisconn ? Theme.accent : "transparent"
                         border.width: 1.5
-                        Behavior on color { ColorAnimation { duration: 120 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 120 } }
 
                         Row {
                             anchors.centerIn: parent
@@ -1191,7 +1229,9 @@ Item {
                                     anchors.fill:      disconnIcon
                                     colorization:      1.0
                                     colorizationColor: (disconnArea.containsMouse || disconnRect.kbOnDisconn) ? Theme.warning : Theme.muted
-                                    Behavior on colorizationColor { ColorAnimation { duration: 120 } }
+                                    Behavior on colorizationColor {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 120 } }
                                 }
                             }
 
@@ -1202,7 +1242,9 @@ Item {
                                 font.family:    Theme.fontFamily
                                 font.pointSize: 11
                                 font.weight:    Font.Medium
-                                Behavior on color { ColorAnimation { duration: 120 } }
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 120 } }
                             }
                         }
 

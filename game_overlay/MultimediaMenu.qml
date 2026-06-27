@@ -445,7 +445,9 @@ Item {
                 height:  multimediaMenu.hasPlayer ? 0 : noPlayerLabel.implicitHeight + 24
                 visible: !multimediaMenu.hasPlayer
                 clip:    true
-                Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Text {
                     id: noPlayerLabel
@@ -464,7 +466,9 @@ Item {
                 height:  multimediaMenu.hasPlayer ? mediaCardCol.implicitHeight : 0
                 visible: multimediaMenu.hasPlayer
                 clip:    true
-                Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                Behavior on height {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Column {
                     id: mediaCardCol
@@ -554,7 +558,7 @@ Item {
 
                                 SequentialAnimation on offset {
                                     running: mpTitleClip.overflows && multimediaMenu.hasPlayer
-                                    loops:   Animation.Infinite
+                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
                                         from: 0; to: -mpTitleClip.stride
@@ -636,7 +640,9 @@ Item {
                                     dragging: mpScrubDrag.active || multimediaMenu.sliderActive
                                     strokeWidth: 6
                                     amplitudeMax: 2.5
-                                    Behavior on color { ColorAnimation { duration: 300 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 300 } }
                                 }
                                 // Thumb
                                 Rectangle {
@@ -654,8 +660,12 @@ Item {
                                         return mpSliderTrack.kbFocused ? Theme.accent : Theme.color2
                                     }
                                     scale: mpScrubDrag.active ? 1.25 : 1
-                                    Behavior on scale { NumberAnimation { duration: 100 } }
-                                    Behavior on color { ColorAnimation { duration: 120 } }
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 100 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 120 } }
 
                                     DragHandler {
                                         id: mpScrubDrag
@@ -746,7 +756,9 @@ Item {
                         property color accent: multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent
                         property color inactiveColor:  Qt.rgba(accent.r, accent.g, accent.b, 0.14)
                         property color inactiveBorder: Qt.rgba(accent.r, accent.g, accent.b, 0.35)
-                        Behavior on accent { ColorAnimation { duration: 300 } }
+                        Behavior on accent {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 300 } }
 
                         // ── Anterior ─────────────────────────────────────────
                         Rectangle {
@@ -764,8 +776,12 @@ Item {
                             border.color: kbFocused ? mpButtonsRow.accent : mpButtonsRow.inactiveBorder
                             border.width: kbFocused ? 2 : 1.5
                             opacity: canGo ? 1.0 : 0.45
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: mpPrevIcon
@@ -780,7 +796,9 @@ Item {
                                 anchors.fill:      mpPrevIcon
                                 colorization:      1.0
                                 colorizationColor: mpButtonsRow.accent
-                                Behavior on colorizationColor { ColorAnimation { duration: 300 } }
+                                Behavior on colorizationColor {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 300 } }
                             }
 
                             MouseArea {
@@ -817,8 +835,12 @@ Item {
                                 ? mpButtonsRow.accent
                                 : (playing ? mpButtonsRow.accent : mpButtonsRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: mpPlayIcon
@@ -837,7 +859,9 @@ Item {
                                 colorizationColor: mpPlayPauseBtn.playing
                                     ? MediaColors.textOn(mpButtonsRow.accent)
                                     : mpButtonsRow.accent
-                                Behavior on colorizationColor { ColorAnimation { duration: 300 } }
+                                Behavior on colorizationColor {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 300 } }
                             }
 
                             MouseArea {
@@ -868,8 +892,12 @@ Item {
                             border.color: kbFocused ? mpButtonsRow.accent : mpButtonsRow.inactiveBorder
                             border.width: kbFocused ? 2 : 1.5
                             opacity: canGo ? 1.0 : 0.45
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: mpNextIcon
@@ -884,7 +912,9 @@ Item {
                                 anchors.fill:      mpNextIcon
                                 colorization:      1.0
                                 colorizationColor: mpButtonsRow.accent
-                                Behavior on colorizationColor { ColorAnimation { duration: 300 } }
+                                Behavior on colorizationColor {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 300 } }
                             }
 
                             MouseArea {
@@ -916,7 +946,9 @@ Item {
                         property color accent: multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent
                         property color inactiveColor:  Qt.rgba(accent.r, accent.g, accent.b, 0.14)
                         property color inactiveBorder: Qt.rgba(accent.r, accent.g, accent.b, 0.35)
-                        Behavior on accent { ColorAnimation { duration: 300 } }
+                        Behavior on accent {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 300 } }
 
                         // ── Shuffle ───────────────────────────────────────────
                         Rectangle {
@@ -941,14 +973,20 @@ Item {
                             readonly property bool kbFocused: multimediaMenu.inputFocused && multimediaMenu.keyIndex === 4
 
                             opacity: nativeSupported ? 1.0 : 0.45
-                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 180 } }
 
                             color: active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveColor
                             border.color: kbFocused ? mpSecondaryRow.accent
                                 : (active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: shuffleIcon
@@ -963,7 +1001,9 @@ Item {
                                 anchors.fill:      shuffleIcon
                                 colorization:      1.0
                                 colorizationColor: shuffleBtn.active ? MediaColors.textOn(mpSecondaryRow.accent) : mpSecondaryRow.accent
-                                Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                                Behavior on colorizationColor {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 180 } }
                             }
 
                             MouseArea {
@@ -1001,14 +1041,20 @@ Item {
                             readonly property bool kbFocused: multimediaMenu.inputFocused && multimediaMenu.keyIndex === 5
 
                             opacity: nativeSupported ? 1.0 : 0.45
-                            Behavior on opacity { NumberAnimation { duration: 180 } }
+                            Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 180 } }
 
                             color: active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveColor
                             border.color: kbFocused ? mpSecondaryRow.accent
                                 : (active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
-                            Behavior on color        { ColorAnimation { duration: 180 } }
-                            Behavior on border.color { ColorAnimation { duration: 130 } }
+                            Behavior on color        {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 180 } }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 130 } }
 
                             Image {
                                 id: repeatIcon
@@ -1025,7 +1071,9 @@ Item {
                                 anchors.fill:      repeatIcon
                                 colorization:      1.0
                                 colorizationColor: repeatBtn.active ? MediaColors.textOn(mpSecondaryRow.accent) : mpSecondaryRow.accent
-                                Behavior on colorizationColor { ColorAnimation { duration: 180 } }
+                                Behavior on colorizationColor {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 180 } }
                             }
 
                             MouseArea {
@@ -1047,7 +1095,9 @@ Item {
             anchors.horizontalCenter: parent.horizontalCenter
             visible: multimediaMenu.hasPlayer && LyricsService.state !== "idle"
             height:  visible ? lyricsHeaderText.implicitHeight + 12 : 0
-            Behavior on height { NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on height {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             Text {
                 id: lyricsHeaderText
@@ -1126,9 +1176,15 @@ Item {
                             ? (multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent)
                             : Theme.foreground
                         opacity: isCurrent ? 1.0 : (isPast ? 0.30 : 0.55)
-                        Behavior on opacity         { NumberAnimation { duration: 200 } }
-                        Behavior on font.pointSize  { NumberAnimation { duration: 150 } }
-                        Behavior on color           { ColorAnimation  { duration: 200 } }
+                        Behavior on opacity         {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 200 } }
+                        Behavior on font.pointSize  {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 150 } }
+                        Behavior on color           {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation  { duration: 200 } }
                     }
 
                     Image {
@@ -1140,7 +1196,9 @@ Item {
                         sourceSize: Qt.size(20, 20)
                         smooth: true
                         scale: isCurrent ? 1.25 : 1.0
-                        Behavior on scale { NumberAnimation { duration: 150 } }
+                        Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 150 } }
                     }
 
                     MultiEffect {
@@ -1152,8 +1210,12 @@ Item {
                             ? (multimediaMenu.hasCover ? MediaColors.accentColor : Theme.accent)
                             : Theme.foreground
                         opacity: isCurrent ? 1.0 : (isPast ? 0.30 : 0.55)
-                        Behavior on opacity { NumberAnimation { duration: 200 } }
-                        Behavior on colorizationColor { ColorAnimation { duration: 200 } }
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 200 } }
+                        Behavior on colorizationColor {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 200 } }
                     }
 
                     MouseArea {
@@ -1229,10 +1291,18 @@ Item {
         border.color: kbFocused ? Theme.foreground : accent
         border.width: kbFocused ? 2 : 1.5
 
-        Behavior on opacity { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-        Behavior on scale { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-        Behavior on color { ColorAnimation { duration: 150 } }
-        Behavior on border.color { ColorAnimation { duration: 150 } }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 150 } }
+        Behavior on border.color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 150 } }
 
         Image {
             id: syncScrollIcon
@@ -1248,7 +1318,9 @@ Item {
             anchors.fill: syncScrollIcon
             colorization: 1.0
             colorizationColor: MediaColors.textOn(syncScrollBtn.accent)
-            Behavior on colorizationColor { ColorAnimation { duration: 150 } }
+            Behavior on colorizationColor {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 150 } }
         }
 
         MouseArea {

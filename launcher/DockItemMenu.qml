@@ -257,7 +257,9 @@ Scope {
                         color: actHov.hovered
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 100 } }
                         HoverHandler { id: actHov }
 
                         Text {
@@ -303,7 +305,9 @@ Scope {
                     color: pinHov.hovered
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 100 } }
                     HoverHandler { id: pinHov }
                     Text {
                         anchors.fill: parent
@@ -338,7 +342,9 @@ Scope {
                     color: killHov.hovered
                         ? Qt.rgba(_dangerColor.r, _dangerColor.g, _dangerColor.b, 0.22)
                         : "transparent"
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 100 } }
                     HoverHandler { id: killHov }
                     Text {
                         anchors.fill: parent
@@ -408,7 +414,9 @@ Scope {
                         color: winHov.hovered
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 100 } }
                         HoverHandler { id: winHov }
                         Text {
                             anchors.fill: parent
@@ -468,7 +476,9 @@ Scope {
                     color: launchHov.hovered
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
-                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                         ColorAnimation { duration: 100 } }
                     HoverHandler { id: launchHov }
                     Text {
                         anchors.fill: parent

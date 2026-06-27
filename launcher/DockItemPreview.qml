@@ -162,10 +162,10 @@ Scope {
             z: 1
             clip: true
 
-            Behavior on x { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: root.animateTransition; NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
 
             readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
             readonly property int tileH: Math.round(tileW * 180 / 280)
@@ -322,7 +322,9 @@ Scope {
                                         ? Qt.rgba(0.9, 0.3, 0.3, 1.0)
                                         : Theme.text
                                     font { pixelSize: 18; bold: true; family: Theme.fontFamily }
-                                    Behavior on color { ColorAnimation { duration: 100 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 100 } }
                                 }
                                 onClicked: {
                                     var addr = tileClip.modelData.address
@@ -359,6 +361,8 @@ Scope {
 
                                 opacity: 0
                                 Behavior on opacity {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    
                                     NumberAnimation {
                                         duration: Math.max(120, root._transitionDuration * 2.5)
                                         easing.type: Easing.OutCubic
@@ -440,7 +444,9 @@ Scope {
                             color: tileHov.hovered
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                                 : "transparent"
-                            Behavior on color { ColorAnimation { duration: 120 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 120 } }
                             z: 1
                             HoverHandler { id: tileHov }
                         }

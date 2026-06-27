@@ -120,13 +120,17 @@ Item {
         color: sw.checked
             ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
             : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-        Behavior on color { ColorAnimation { duration: 200 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 200 } }
 
         Rectangle {
             width: 14; height: 14; radius: 7; color: Theme.text
             anchors.verticalCenter: parent.verticalCenter
             x: sw.checked ? parent.width - width - 3 : 3
-            Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+            Behavior on x {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         }
 
         MouseArea {

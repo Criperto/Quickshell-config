@@ -31,8 +31,12 @@ Rectangle {
             : Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.10))
     border.width: isDragTarget ? 3 : (isActive ? 2 : 1)
 
-    Behavior on color        { ColorAnimation { duration: 150 } }
-    Behavior on border.color { ColorAnimation { duration: 150 } }
+    Behavior on color        {
+        enabled: !GamemodeService.gamemodeActive
+         ColorAnimation { duration: 150 } }
+    Behavior on border.color {
+        enabled: !GamemodeService.gamemodeActive
+         ColorAnimation { duration: 150 } }
 
     // Número workspace (background, debajo de las ventanas en z)
     Text {

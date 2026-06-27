@@ -66,10 +66,10 @@ Item {
     width:  initW
     height: initH
 
-    Behavior on x      { enabled: !dragArea.drag.active && !root.isResizing; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on y      { enabled: !dragArea.drag.active && !root.isResizing; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on width  { enabled: !dragArea.drag.active && !root.isResizing; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: !dragArea.drag.active && !root.isResizing; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on x      { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on y      { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on width  { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on height { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
     readonly property var ipc: toplevel?.lastIpcObject ?? ({})
     readonly property var freshInfo: {
@@ -86,7 +86,9 @@ Item {
         OverviewState.matchTokens(lowerTitle + " " + lowerClass, OverviewState.searchQuery)
 
     opacity: matchesQuery ? 1.0 : 0.25
-    Behavior on opacity { NumberAnimation { duration: 150 } }
+    Behavior on opacity {
+        enabled: !GamemodeService.gamemodeActive
+         NumberAnimation { duration: 150 } }
 
     Drag.active: dragArea.drag.active
     Drag.keys: ["overview-window"]
@@ -434,7 +436,9 @@ Item {
             GradientStop { position: 1.0; color: Theme.color2 }
         }
 
-        Behavior on color { ColorAnimation { duration: 150 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 150 } }
     }
 
     // Capa interior: contenido del thumb (preview + logo)

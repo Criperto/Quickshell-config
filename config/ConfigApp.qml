@@ -308,7 +308,7 @@ Scope {
                                             }
                                         }
                                         Behavior on y {
-                                            enabled: sidebarHighlight.animate
+                                            enabled: !GamemodeService.gamemodeActive && (sidebarHighlight.animate)
                                             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                                         }
                                     }
@@ -374,7 +374,9 @@ Scope {
                                                         color: !modItem.sel && modHover.containsMouse
                                                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                                             : "transparent"
-                                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                                        Behavior on color {
+                                                            enabled: !GamemodeService.gamemodeActive
+                                                             ColorAnimation { duration: 80 } }
                                                         HoverHandler { id: modHover }
 
                                                         onSelChanged: {
@@ -404,7 +406,9 @@ Scope {
                                                                     bold: modItem.sel
                                                                     family: Theme.fontFamily
                                                                 }
-                                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                                                Behavior on color {
+                                                                    enabled: !GamemodeService.gamemodeActive
+                                                                     ColorAnimation { duration: 120 } }
                                                             }
 
                                                             Image {
@@ -412,7 +416,9 @@ Scope {
                                                                 sourceSize: Qt.size(10,10)
                                                                 source: Theme.iconsPath + "chevron-right.svg"
                                                                 opacity: modItem.sel || modHover.containsMouse ? 0.55 : 0
-                                                                Behavior on opacity { NumberAnimation { duration: 120 } }
+                                                                Behavior on opacity {
+                                                                    enabled: !GamemodeService.gamemodeActive
+                                                                     NumberAnimation { duration: 120 } }
                                                                 layer.enabled: true
                                                                 layer.effect: MultiEffect {
                                                                     colorization: 1.0

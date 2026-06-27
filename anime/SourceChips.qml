@@ -49,8 +49,12 @@ RowLayout {
                : 0
             width: activeRef ? activeRef.width : 0
 
-            Behavior on x     { NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
-            Behavior on width { NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+            Behavior on x     {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
+            Behavior on width {
+                enabled: !GamemodeService.gamemodeActive
+                 NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         }
 
         RowLayout {
@@ -85,7 +89,9 @@ RowLayout {
                             bold: chipItem.active
                             family: Theme.fontFamily
                         }
-                        Behavior on color { ColorAnimation { duration: 150 } }
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                             ColorAnimation { duration: 150 } }
                     }
 
                     MouseArea {
@@ -120,7 +126,9 @@ RowLayout {
                 letterSpacing: 0.8
                 capitalization: Font.AllUppercase
             }
-            Behavior on color { ColorAnimation { duration: 150 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 150 } }
         }
 
         Rectangle {
@@ -129,7 +137,9 @@ RowLayout {
             color: BooruService.allowNsfw
                 ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.70)
                 : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
-            Behavior on color { ColorAnimation { duration: 220 } }
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 220 } }
 
             // Thumb con Squash & Stretch
             Rectangle {
@@ -139,8 +149,12 @@ RowLayout {
                 anchors.verticalCenter: parent.verticalCenter
                 x: BooruService.allowNsfw ? parent.width - width - 3 : 3
 
-                Behavior on x { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-                Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                Behavior on x {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                Behavior on width {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
 
             MouseArea {

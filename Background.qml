@@ -224,6 +224,8 @@ Scope {
 
         opacity: 1
         Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+            
             NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
         }
 
@@ -245,11 +247,11 @@ Scope {
         height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
 
         Behavior on width {
-            enabled: bgScope._progress === 1.0
+            enabled: !GamemodeService.gamemodeActive && (bgScope._progress === 1.0)
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: bgScope._progress === 1.0
+            enabled: !GamemodeService.gamemodeActive && (bgScope._progress === 1.0)
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 

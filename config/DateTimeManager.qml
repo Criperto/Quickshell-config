@@ -418,7 +418,9 @@ Item {
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 border.width: 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 120 } }
 
                                 TextInput {
                                     id: dateInput
@@ -522,7 +524,9 @@ Item {
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 border.width: 1
-                                Behavior on border.color { ColorAnimation { duration: 120 } }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                     ColorAnimation { duration: 120 } }
 
                                 TextInput {
                                     id: timeInput
@@ -593,12 +597,16 @@ Item {
                                     color: root.pendingNtp
                                         ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
                                         : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                                    Behavior on color { ColorAnimation { duration: 200 } }
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         ColorAnimation { duration: 200 } }
                                     Rectangle {
                                         width: 14; height: 14; radius: 7; color: Theme.text
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: root.pendingNtp ? parent.width - width - 3 : 3
-                                        Behavior on x { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                                        Behavior on x {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                     }
                                     MouseArea {
                                         anchors.fill: parent
@@ -697,8 +705,12 @@ Item {
                             sourceSize: Qt.size(22, 22)
                             x: mapTransform.imgX + (mapBox.coords ? (mapBox.coords.lng + 180) / 360 * worldMap.paintedWidth  - width  / 2 : 0)
                             y: mapTransform.imgY + (mapBox.coords ? (90 - mapBox.coords.lat) / 180 * worldMap.paintedHeight - height      : 0)
-                            Behavior on x { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-                            Behavior on y { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Behavior on x {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                            Behavior on y {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                             layer.enabled: true
                             layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                         }
@@ -1040,7 +1052,9 @@ Item {
                         : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 border.width: 1
-                Behavior on color { ColorAnimation { duration: 80 } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 80 } }
                 HoverHandler { id: cancelHov }
                 Text {
                     id: cancelTxt
@@ -1072,8 +1086,12 @@ Item {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                 scale: applyMA.pressed ? 0.94 : 1.0
-                Behavior on color { ColorAnimation { duration: 80 } }
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 80 } }
+                Behavior on scale {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                 HoverHandler { id: applyHov }
                 Text {
                     id: applyTxt
@@ -1113,7 +1131,9 @@ Item {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 100 } }
 
         Text {
             anchors.centerIn: parent
@@ -1146,7 +1166,9 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
         border.width: 1
         HoverHandler { id: stpHov }
-        Behavior on color { ColorAnimation { duration: 80 } }
+        Behavior on color {
+            enabled: !GamemodeService.gamemodeActive
+             ColorAnimation { duration: 80 } }
 
         Timer {
             id: holdDelayTimer
@@ -1197,7 +1219,9 @@ Item {
                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
             border.width: 1
-            Behavior on border.color { ColorAnimation { duration: 120 } }
+            Behavior on border.color {
+                enabled: !GamemodeService.gamemodeActive
+                 ColorAnimation { duration: 120 } }
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
@@ -1214,7 +1238,9 @@ Item {
                     source: Theme.iconsPath + "chevron-down.svg"
                     sourceSize: Qt.size(12, 12)
                     rotation: listPopup.visible ? 0 : 180
-                    Behavior on rotation { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+                    Behavior on rotation {
+                        enabled: !GamemodeService.gamemodeActive
+                         NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
                     layer.enabled: true
                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
                 }
@@ -1234,8 +1260,12 @@ Item {
             padding: 4
             closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
-            enter: Transition { NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 140; easing.type: Easing.OutCubic } }
-            exit:  Transition { NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 110 } }
+            enter: Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "opacity"; from: 0.0; to: 1.0; duration: 140; easing.type: Easing.OutCubic } }
+            exit:  Transition {
+    enabled: !GamemodeService.gamemodeActive
+     NumberAnimation { property: "opacity"; from: 1.0; to: 0.0; duration: 110 } }
 
             background: Rectangle {
                 radius: 8
@@ -1274,7 +1304,9 @@ Item {
                                 : itemHov.containsMouse
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                     : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-                            Behavior on color { ColorAnimation { duration: 80 } }
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
                             HoverHandler { id: itemHov }
                             Text {
                                 anchors { verticalCenter: parent.verticalCenter; left: parent.left; leftMargin: 8; right: parent.right; rightMargin: 8 }

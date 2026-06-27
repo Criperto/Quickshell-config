@@ -231,6 +231,8 @@ Scope {
                                                 }
 
                                                 Behavior on color {
+                                                    enabled: !GamemodeService.gamemodeActive
+                                                    
                                                     ColorAnimation {
                                                         duration: 150
                                                     }
@@ -274,6 +276,8 @@ Scope {
                                                 }
 
                                                 Behavior on scale {
+                                                    enabled: !GamemodeService.gamemodeActive
+                                                    
                                                     NumberAnimation {
                                                         duration: 100
                                                     }
@@ -344,6 +348,8 @@ Scope {
                                     }
 
                                     Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        
                                         ColorAnimation {
                                             duration: 150
                                         }
@@ -393,6 +399,8 @@ Scope {
                             }
 
                             Behavior on Layout.preferredHeight {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 220
                                     easing.type: Easing.OutCubic
@@ -477,6 +485,8 @@ Scope {
                             }
 
                             Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 ColorAnimation {
                                     duration: 120
                                 }
@@ -562,6 +572,8 @@ Scope {
                             }
 
                             Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 ColorAnimation {
                                     duration: 100
                                 }
@@ -650,7 +662,7 @@ Scope {
 
                                                     SequentialAnimation on x {
                                                         running: sinkNameText.needsMarquee
-                                                        loops: Animation.Infinite
+                                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
 
                                                         PauseAnimation {
                                                             duration: 1200
@@ -693,6 +705,8 @@ Scope {
                                         }
 
                                         Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                            
                                             ColorAnimation {
                                                 duration: 100
                                             }
@@ -706,6 +720,8 @@ Scope {
                             }
 
                             Behavior on Layout.preferredHeight {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 260
                                     easing.type: Easing.OutCubic
@@ -725,6 +741,8 @@ Scope {
                             }
 
                             Behavior on opacity {
+                                enabled: !GamemodeService.gamemodeActive
+                                
                                 NumberAnimation {
                                     duration: 80
                                 }
