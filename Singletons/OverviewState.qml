@@ -84,6 +84,8 @@ Singleton {
     property bool tabCycleRestoreCursor: false
     property real bgOpacity: 0.78
 
+    readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
+
     // ── Cache hyprctl (runtime) ──────────────────────────────────────────
     property var clientsByAddr: ({})
 

@@ -410,7 +410,7 @@ done
         // Overlay: siempre encima de todo, visible en todos los workspaces
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace: AppService.bgOpacity < 0.49 ? "qsf-app-launcher" : "qs-app-launcher"
+        WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.49 ? "qsf-app-launcher" : "qs-app-launcher"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         // Focus al input cada vez que se muestra
@@ -465,7 +465,7 @@ done
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Math.min(1, Theme.surface.hsvValue + 0.07),
-                               AppService.bgOpacity)
+                               AppService.effectiveBgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
                 border.width: 1
                 layer.enabled: true
@@ -1005,7 +1005,7 @@ done
                 }
 
                 layer.effect: MultiEffect {
-                    shadowEnabled: AppService.bgOpacity > 0.49
+                    shadowEnabled: AppService.effectiveBgOpacity > 0.49
                     shadowColor: "#B0000000"
                     shadowBlur: 0.7
                     shadowVerticalOffset: 10
@@ -1053,12 +1053,12 @@ done
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Math.min(1, Theme.surface.hsvValue + 0.07),
-                           Math.min(1.0, AppService.bgOpacity + 0.15))
+                           Math.min(1.0, AppService.effectiveBgOpacity + 0.15))
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
             layer.enabled: true
             layer.effect: MultiEffect {
-                shadowEnabled: AppService.bgOpacity > 0.49; shadowColor: "#C0000000"
+                shadowEnabled: AppService.effectiveBgOpacity > 0.49; shadowColor: "#C0000000"
                 shadowBlur: 0.75; shadowVerticalOffset: 10; shadowHorizontalOffset: 0
             }
             Image {

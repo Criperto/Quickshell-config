@@ -170,7 +170,7 @@ Scope {
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Math.min(1, Theme.surface.hsvValue + 0.1),
-                           DockConfig.bgOpacity)
+                           DockConfig.effectiveBgOpacity)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
 

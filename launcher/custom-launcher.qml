@@ -358,6 +358,7 @@ ShellRoot {
     // evalúa el binding del card. Leemos el .conf una vez con watchChanges=true
     // para tener el control total sin depender del singleton.
     property real   _bgOpacity:   0.75
+    readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : _bgOpacity
 
     FileView {
         id: _appConf
@@ -641,7 +642,7 @@ ShellRoot {
 
         WlrLayershell.layer:         WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-        WlrLayershell.namespace:     _bgOpacity < 0.49 ? "qsf-custom-launcher" : "qs-custom-launcher"
+        WlrLayershell.namespace:     effectiveBgOpacity < 0.49 ? "qsf-custom-launcher" : "qs-custom-launcher"
         exclusionMode:               ExclusionMode.Ignore
 
         anchors { top: true; bottom: true; left: true; right: true }
@@ -719,14 +720,14 @@ ShellRoot {
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Math.min(1, Theme.surface.hsvValue + 0.07),
-                               _bgOpacity)
+                               effectiveBgOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.13)
                 border.width: 1
 
                 layer.enabled: true
                 layer.effect: MultiEffect {
-                    shadowEnabled:          _bgOpacity > 0.49
+                    shadowEnabled:          effectiveBgOpacity > 0.49
                     shadowColor:            "#B0000000"
                     shadowBlur:             0.7
                     shadowVerticalOffset:   10

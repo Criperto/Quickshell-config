@@ -121,6 +121,7 @@ Singleton {
     property bool focusRestoreCursor: false
     property string scope: "all_workspaces"
     property real bgOpacity: 0.25
+    readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     property int radius: 20
     property int iconSize: 40
     property int iconRadius: 45

@@ -440,7 +440,7 @@ Scope {
                                             BarStyleConfig.appletBgColor.r,
                                             BarStyleConfig.appletBgColor.g,
                                             BarStyleConfig.appletBgColor.b,
-                                            Math.min(1.0, BarStyleConfig.appletOpacity + 0.10))
+                                            Math.min(1.0, BarStyleConfig.effectiveAppletOpacity + 0.10))
 
                                         // Borde accent en urgencia crítica (urgency === 2)
                                         border.color: itemUrgency === 2
