@@ -227,114 +227,114 @@ ShellRoot {
                         anchors.fill: parent
                         visible: !win.isSmall
 
-                        // Borde Superior (con márgenes de 24px para no pisar las esquinas)
-                    Item {
-                        height: selectionRect.pillThickness
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.leftMargin: 24
-                        anchors.right: parent.right
-                        anchors.rightMargin: 24
-                        clip: true
-                        Repeater {
-                            model: 200 // Modelo fijo para evitar la recreación de items y el molesto parpadeo
-                            Rectangle {
-                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
+                        // Borde Superior (con margen para no pisar las esquinas)
+                        Item {
+                            height: selectionRect.pillThickness
+                            anchors.top: parent.top
+                            anchors.left: parent.left
+                            anchors.leftMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            anchors.right: parent.right
+                            anchors.rightMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            clip: true
+                            Repeater {
+                                model: 200 // Modelo fijo para evitar la recreación de items y el molesto parpadeo
+                                Rectangle {
+                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
 
-                                width: selectionRect.pillLen
-                                height: parent.height
-                                radius: height / 2
-                                color: selectionRect.borderColor
-                                x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
-                                
-                                // Animación suave individual al activarse/desactivarse
-                                scale: active ? 1 : 0
-                                Behavior on scale { NumberAnimation { duration: 150 } }
+                                    width: selectionRect.pillLen
+                                    height: parent.height
+                                    radius: height / 2
+                                    color: selectionRect.borderColor
+                                    x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
+                                    
+                                    // Animación suave individual al activarse/desactivarse
+                                    scale: active ? 1 : 0
+                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                }
                             }
                         }
-                    }
 
-                    // Borde Inferior (con márgenes de 24px)
-                    Item {
-                        height: selectionRect.pillThickness
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
-                        anchors.leftMargin: 24
-                        anchors.right: parent.right
-                        anchors.rightMargin: 24
-                        clip: true
-                        Repeater {
-                            model: 200
-                            Rectangle {
-                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
+                        // Borde Inferior (con margen para no pisar las esquinas)
+                        Item {
+                            height: selectionRect.pillThickness
+                            anchors.bottom: parent.bottom
+                            anchors.left: parent.left
+                            anchors.leftMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            anchors.right: parent.right
+                            anchors.rightMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            clip: true
+                            Repeater {
+                                model: 200
+                                Rectangle {
+                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
 
-                                width: selectionRect.pillLen
-                                height: parent.height
-                                radius: height / 2
-                                color: selectionRect.borderColor
-                                x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
+                                    width: selectionRect.pillLen
+                                    height: parent.height
+                                    radius: height / 2
+                                    color: selectionRect.borderColor
+                                    x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
 
-                                scale: active ? 1 : 0
-                                Behavior on scale { NumberAnimation { duration: 150 } }
+                                    scale: active ? 1 : 0
+                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                }
                             }
                         }
-                    }
 
-                    // Borde Izquierdo (con márgenes de 24px)
-                    Item {
-                        width: selectionRect.pillThickness
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.topMargin: 24
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 24
-                        clip: true
-                        Repeater {
-                            model: 150
-                            Rectangle {
-                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
+                        // Borde Izquierdo (con margen para no pisar las esquinas)
+                        Item {
+                            width: selectionRect.pillThickness
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.topMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            clip: true
+                            Repeater {
+                                model: 150
+                                Rectangle {
+                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
 
-                                width: parent.width
-                                height: selectionRect.pillLen
-                                radius: width / 2
-                                color: selectionRect.borderColor
-                                y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
+                                    width: parent.width
+                                    height: selectionRect.pillLen
+                                    radius: width / 2
+                                    color: selectionRect.borderColor
+                                    y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
-                                scale: active ? 1 : 0
-                                Behavior on scale { NumberAnimation { duration: 150 } }
+                                    scale: active ? 1 : 0
+                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                }
                             }
                         }
-                    }
 
-                    // Borde Derecho (con márgenes de 24px)
-                    Item {
-                        width: selectionRect.pillThickness
-                        anchors.right: parent.right
-                        anchors.top: parent.top
-                        anchors.topMargin: 24
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 24
-                        clip: true
-                        Repeater {
-                            model: 150
-                            Rectangle {
-                                readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
+                        // Borde Derecho (con margen para no pisar las esquinas)
+                        Item {
+                            width: selectionRect.pillThickness
+                            anchors.right: parent.right
+                            anchors.top: parent.top
+                            anchors.topMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            anchors.bottom: parent.bottom
+                            anchors.bottomMargin: selectionRect.bracketSize + selectionRect.pillSpacing
+                            clip: true
+                            Repeater {
+                                model: 150
+                                Rectangle {
+                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
+                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
 
-                                width: parent.width
-                                height: selectionRect.pillLen
-                                radius: width / 2
-                                color: selectionRect.borderColor
-                                y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
+                                    width: parent.width
+                                    height: selectionRect.pillLen
+                                    radius: width / 2
+                                    color: selectionRect.borderColor
+                                    y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
 
-                                scale: active ? 1 : 0
-                                Behavior on scale { NumberAnimation { duration: 150 } }
+                                    scale: active ? 1 : 0
+                                    Behavior on scale { NumberAnimation { duration: 150 } }
+                                }
                             }
                         }
-                    }
 
                     // ── Corchetes de Esquina (Clipped Rounded Rectangles para radio de 12 exacto) ──
 
