@@ -96,6 +96,9 @@ ShellRoot {
     property int    argPosition:   1
     property string customListCmd: Quickshell.env("CUSTOM_LIST_CMD") || ""
     property string customExecCmd: Quickshell.env("CUSTOM_EXEC_CMD") || ""
+    property real   listOpacity:   1.0
+    property int    resultsHeight: 0
+    property bool   isFadingOut:   false
 
     // Fase 1
     property int    customLines:    8
@@ -383,6 +386,7 @@ ShellRoot {
         onRunningChanged: {
             if (!running) {
                 listLoadComplete = true
+                listOpacity = 1.0
                 if (autoSelect && filteredItems.length === 1 && customFormat !== "f") {
                     selectedIndex = 0
                     Qt.callLater(launchSelected)
@@ -391,13 +395,18 @@ ShellRoot {
         }
     }
 
-    // ── Búsqueda dinámica (modo exec-search) ─────────────────────────────────
     Process {
         id: searchProc
         running: false
         stdout: SplitParser {
             splitMarker: itemSep
             onRead: line => pushItem(line)
+        }
+        onRunningChanged: {
+            if (!running) {
+                listLoadComplete = true
+                listOpacity = 1.0
+            }
         }
     }
 
@@ -685,11 +694,11 @@ ShellRoot {
                 readonly property int maxCardH:    Math.max(200, win.height - 2 * verticalGap)
 
                 width:  parent.width
-                height: Math.min(pillH + mesgH + resultsH, maxCardH)
+                height: Math.min(pillH + mesgH + root.resultsHeight, maxCardH)
 
                 Behavior on height { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
-                radius: filteredItems.length > 0 ? 20 : pillH / 2
+                radius: root.resultsHeight > 0 ? 20 : pillH / 2
                 Behavior on radius { NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 color: Qt.hsva(Theme.surface.hsvHue,
@@ -950,10 +959,14 @@ ShellRoot {
                 }
 
                 // ── Lista de resultados ────────────────────────────────────
-                ListView {
-                    id: resultsList
+                // ── Lista de resultados ────────────────────────────────────
+                ClippingRectangle {
+                    id: resultsClipping
                     visible: filteredItems.length > 0
-                    clip:    true
+                    radius: card.radius - 1
+                    color: "transparent"
+                    opacity: root.listOpacity
+                    Behavior on opacity { NumberAnimation { duration: 150 } }
 
                     anchors {
                         top:          mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
@@ -963,168 +976,174 @@ ShellRoot {
                         bottom:       parent.bottom;    bottomMargin: 4
                     }
 
-                    model:        filteredItems
-                    currentIndex: selectedIndex
-                    interactive:  false
+                    ListView {
+                        id: resultsList
+                        anchors.fill: parent
+                        clip:    true
 
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                    onModelChanged:        positionViewAtBeginning()
+                        model:        filteredItems
+                        currentIndex: selectedIndex
+                        interactive:  false
 
-                    ScrollBar.vertical: ScrollBar {
-                        policy: filteredItems.length > 6 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
-                        interactive: false
-                        contentItem: Rectangle {
-                            implicitWidth:  3
-                            implicitHeight: 40
-                            radius:         1.5
-                            color: Qt.hsva(Theme.accent.hsvHue,
-                                           Theme.accent.hsvSaturation,
-                                           Theme.accent.hsvValue, 0.65)
-                        }
-                    }
+                        onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                        onModelChanged:        positionViewAtBeginning()
 
-                    MouseArea {
-                        anchors.fill:            parent
-                        propagateComposedEvents: true
-                        onWheel: wheel => {
-                            if (filteredItems.length === 0) return
-                            if (wheel.angleDelta.y < 0)
-                                selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
-                            else if (wheel.angleDelta.y > 0)
-                                selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
-                        }
-                        onClicked: mouse => mouse.accepted = false
-                    }
-
-                    delegate: Rectangle {
-                        required property var modelData
-                        required property int index
-
-                        readonly property bool isSel:    index === selectedIndex
-                        readonly property bool isMarked: multiSelect && selectedValues.indexOf(modelData.value) !== -1
-                        readonly property bool isImage:  modelData.isImage === true
-
-                        width:  resultsList.width - (resultsList.contentHeight > resultsList.height ? 6 : 0)
-                        height: isImage ? card.rowImageH : card.itemH
-                        radius: 10
-
-                        color: isSel
-                            ? Qt.hsva(Theme.accent.hsvHue,
-                                      Math.min(1, Theme.accent.hsvSaturation),
-                                      Math.min(1, Theme.accent.hsvValue), 0.18)
-                            : rowHov.containsMouse
-                              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
-                                        Theme.text.hsvValue, 0.07)
-                              : "transparent"
-                        Behavior on color { ColorAnimation { duration: 100 } }
-
-                        HoverHandler { id: rowHov }
-
-                        // Barra lateral de selección
-                        Rectangle {
-                            visible: isSel
-                            anchors { left: parent.left; leftMargin: 3
-                                      verticalCenter: parent.verticalCenter }
-                            width: 3; height: 22; radius: 2
-                            color: Theme.accent
-                        }
-
-                        // Indicador de marcado (multi-select)
-                        Rectangle {
-                            visible: isMarked
-                            anchors { right: parent.right; rightMargin: 12
-                                      verticalCenter: parent.verticalCenter }
-                            width: 8; height: 8; radius: 4
-                            color: Theme.accent
-                        }
-
-                        // Ícono por fila (CUSTOM_ICONS_IN_ROWS) — pequeño, a la izquierda
-                        Image {
-                            id: rowIcon
-                            visible: iconsInRows && !isImage && (modelData.icon || "") !== ""
-                            anchors {
-                                left:           parent.left;  leftMargin: 16
-                                verticalCenter: parent.verticalCenter
+                        ScrollBar.vertical: ScrollBar {
+                            policy: filteredItems.length > 6 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                            interactive: false
+                            contentItem: Rectangle {
+                                implicitWidth:  3
+                                implicitHeight: 40
+                                radius:         1.5
+                                color: Qt.hsva(Theme.accent.hsvHue,
+                                               Theme.accent.hsvSaturation,
+                                               Theme.accent.hsvValue, 0.65)
                             }
-                            width:  visible ? 18 : 0
-                            height: 18
-                            source: visible ? Theme.iconsPath + modelData.icon : ""
-                            sourceSize: Qt.size(18, 18)
-                            fillMode:   Image.PreserveAspectFit
-                            smooth:     true
-                            mipmap:     true
-                        }
-
-                        // Thumbnail grande (CUSTOM_IMAGES_IN_ROWS) — centrado, aspect ratio
-                        ClippingRectangle {
-                            id: thumbBox
-                            visible: isImage
-
-                            readonly property int  thumbH:    112
-                            readonly property int  thumbMaxW: 240
-                            readonly property real imgRatio:
-                                thumbImg.implicitHeight > 0
-                                    ? thumbImg.implicitWidth / thumbImg.implicitHeight
-                                    : 1
-
-                            anchors.centerIn: parent
-                            width:  Math.min(thumbMaxW, Math.max(thumbH, Math.round(thumbH * imgRatio)))
-                            height: thumbH
-                            radius: 8
-                            color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
-                                            Theme.surface.hsvValue, 0.5)
-
-                            Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                            Image {
-                                id: thumbImg
-                                anchors.fill: parent
-                                source:       isImage ? "file://" + modelData.imgPath : ""
-                                fillMode:     Image.PreserveAspectCrop
-                                smooth:       true
-                                mipmap:       true
-                                asynchronous: true
-                                visible:      status === Image.Ready
-                            }
-
-                            Image {
-                                anchors.centerIn: parent
-                                visible:    isImage && thumbImg.status !== Image.Ready
-                                width:      48; height: 48
-                                source:     Theme.iconsPath + "image.svg"
-                                sourceSize: Qt.size(48, 48)
-                                opacity:    0.5
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization:      1.0
-                                    colorizationColor: Theme.text
-                                }
-                            }
-                        }
-
-                        // Texto principal (oculto en filas con imagen)
-                        Text {
-                            visible: !isImage
-                            anchors {
-                                left:  parent.left
-                                leftMargin: rowIcon.visible ? 44 : 16
-                                right: parent.right; rightMargin: isMarked ? 30 : 16
-                                verticalCenter: parent.verticalCenter
-                            }
-                            text:  modelData.display || ""
-                            color: isSel ? Theme.accent : Theme.text
-                            font  { pixelSize: 14; family: Theme.fontFamily }
-                            elide: Text.ElideRight
-                            textFormat: customMarkup ? Text.RichText : Text.PlainText
-                            Behavior on color { ColorAnimation { duration: 100 } }
                         }
 
                         MouseArea {
-                            anchors.fill: parent
-                            cursorShape:  Qt.PointingHandCursor
-                            onClicked: {
-                                selectedIndex = index
-                                launchSelected()
+                            anchors.fill:            parent
+                            propagateComposedEvents: true
+                            onWheel: wheel => {
+                                if (filteredItems.length === 0) return
+                                if (wheel.angleDelta.y < 0)
+                                    selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
+                                else if (wheel.angleDelta.y > 0)
+                                    selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
+                            }
+                            onClicked: mouse => mouse.accepted = false
+                        }
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            required property int index
+
+                            readonly property bool isSel:    index === selectedIndex
+                            readonly property bool isMarked: multiSelect && selectedValues.indexOf(modelData.value) !== -1
+                            readonly property bool isImage:  modelData.isImage === true
+
+                            width:  resultsList.width - (resultsList.contentHeight > resultsList.height ? 6 : 0)
+                            height: isImage ? card.rowImageH : card.itemH
+                            radius: 10
+
+                            color: isSel
+                                ? Qt.hsva(Theme.accent.hsvHue,
+                                          Math.min(1, Theme.accent.hsvSaturation),
+                                          Math.min(1, Theme.accent.hsvValue), 0.18)
+                                : rowHov.containsMouse
+                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
+                                            Theme.text.hsvValue, 0.07)
+                                  : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            HoverHandler { id: rowHov }
+
+                            // Barra lateral de selección
+                            Rectangle {
+                                visible: isSel
+                                anchors { left: parent.left; leftMargin: 3
+                                          verticalCenter: parent.verticalCenter }
+                                width: 3; height: 22; radius: 2
+                                color: Theme.accent
+                            }
+
+                            // Indicador de marcado (multi-select)
+                            Rectangle {
+                                visible: isMarked
+                                anchors { right: parent.right; rightMargin: 12
+                                          verticalCenter: parent.verticalCenter }
+                                width: 8; height: 8; radius: 4
+                                color: Theme.accent
+                            }
+
+                            // Ícono por fila (CUSTOM_ICONS_IN_ROWS) — pequeño, a la izquierda
+                            Image {
+                                id: rowIcon
+                                visible: iconsInRows && !isImage && (modelData.icon || "") !== ""
+                                anchors {
+                                    left:           parent.left;  leftMargin: 16
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                width:  visible ? 18 : 0
+                                height: 18
+                                source: visible ? Theme.iconsPath + modelData.icon : ""
+                                sourceSize: Qt.size(18, 18)
+                                fillMode:   Image.PreserveAspectFit
+                                smooth:     true
+                                mipmap:     true
+                            }
+
+                            // Thumbnail grande (CUSTOM_IMAGES_IN_ROWS) — centrado, aspect ratio
+                            ClippingRectangle {
+                                id: thumbBox
+                                visible: isImage
+
+                                readonly property int  thumbH:    112
+                                readonly property int  thumbMaxW: 240
+                                readonly property real imgRatio:
+                                    thumbImg.implicitHeight > 0
+                                        ? thumbImg.implicitWidth / thumbImg.implicitHeight
+                                        : 1
+
+                                anchors.centerIn: parent
+                                width:  Math.min(thumbMaxW, Math.max(thumbH, Math.round(thumbH * imgRatio)))
+                                height: thumbH
+                                radius: 8
+                                color:  Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
+                                                Theme.surface.hsvValue, 0.5)
+
+                                Behavior on width { NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+
+                                Image {
+                                    id: thumbImg
+                                    anchors.fill: parent
+                                    source:       isImage ? "file://" + modelData.imgPath : ""
+                                    fillMode:     Image.PreserveAspectCrop
+                                    smooth:       true
+                                    mipmap:       true
+                                    asynchronous: true
+                                    visible:      status === Image.Ready
+                                }
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    visible:    isImage && thumbImg.status !== Image.Ready
+                                    width:      48; height: 48
+                                    source:     Theme.iconsPath + "image.svg"
+                                    sourceSize: Qt.size(48, 48)
+                                    opacity:    0.5
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization:      1.0
+                                        colorizationColor: Theme.text
+                                    }
+                                }
+                            }
+
+                            // Texto principal (oculto en filas con imagen)
+                            Text {
+                                visible: !isImage
+                                anchors {
+                                    left:  parent.left
+                                    leftMargin: rowIcon.visible ? 44 : 16
+                                    right: parent.right; rightMargin: isMarked ? 30 : 16
+                                    verticalCenter: parent.verticalCenter
+                                }
+                                text:  modelData.display || ""
+                                color: isSel ? Theme.accent : Theme.text
+                                font  { pixelSize: 14; family: Theme.fontFamily }
+                                elide: Text.ElideRight
+                                textFormat: customMarkup ? Text.RichText : Text.PlainText
+                                Behavior on color { ColorAnimation { duration: 100 } }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape:  Qt.PointingHandCursor
+                                onClicked: {
+                                    selectedIndex = index
+                                    launchSelected()
+                                }
                             }
                         }
                     }
@@ -1138,19 +1157,58 @@ ShellRoot {
         target: "custom-launcher"
         function refresh(jsonData: string) {
             var data = JSON.parse(jsonData);
-            applyConfig(data);
+            listOpacity = 0.0
+            isFadingOut = true
+            fadeOutTimer.pendingData = data
+            fadeOutTimer.start()
         }
     }
 
-    function applyConfig(data) {
-        // Reset list states
+    Timer {
+        id: fadeOutTimer
+        interval: 150
+        repeat: false
+        property var pendingData: null
+        onTriggered: {
+            // 1. Limpiar elementos actuales
+            allItems = []
+            filteredItems = []
+            _rawLines = []
+            selectedValues = []
+            selectedIndex = 0
+            searchInput.text = ""
+
+            // 2. Aplicar configuración
+            applyConfigData(pendingData)
+            isFadingOut = false
+        }
+    }
+
+    function calculateResultsHeight() {
+        var items = filteredItems
+        if (items.length === 0) return 0
+        var n = Math.min(items.length, customLines)
+        var h = 0
+        for (var i = 0; i < n; i++) {
+            h += items[i].isImage ? 132 : 44
+        }
+        return h + 8
+    }
+
+    onFilteredItemsChanged: {
+        if (listLoadComplete && !isFadingOut) {
+            resultsHeight = calculateResultsHeight()
+        }
+    }
+
+    onListLoadCompleteChanged: {
+        if (listLoadComplete && !isFadingOut) {
+            resultsHeight = calculateResultsHeight()
+        }
+    }
+
+    function applyConfigData(data) {
         listLoadComplete = false
-        allItems = []
-        filteredItems = []
-        _rawLines = []
-        selectedValues = []
-        selectedIndex = 0
-        searchInput.text = ""
 
         // Load values (using defaults if omitted in data)
         placeholder = data.CUSTOM_PLACEHOLDER !== undefined ? data.CUSTOM_PLACEHOLDER : "Selecciona una opción..."
