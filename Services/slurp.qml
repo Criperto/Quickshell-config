@@ -120,7 +120,7 @@ ShellRoot {
                 readonly property real rectH: Math.abs(curY - startY)
 
                 readonly property bool isSmall: rectW <= 47 || rectH <= 47
-                readonly property real currentRadius: isSmall ? 6 : 12
+                readonly property real currentRadius: isSmall ? 0 : 12
 
                 function checkAndStartFadeIn() {
                     if (screenshotBuffer.status === Image.Ready && brightScreenshot.status === Image.Ready) {
