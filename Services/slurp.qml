@@ -474,13 +474,13 @@ ShellRoot {
                     }
                 }
 
-                // ── Lupa (Magnifier) Circular sin Bordes usando ClippingRectangle ──
+                // ── Lupa (Magnifier) Redondeada sin Bordes usando ClippingRectangle ──
                 ClippingRectangle {
                     id: magnifier
                     width: 120
                     height: 120
-                    radius: width / 2 // Circular
-                    clip: true // Recorte circular perfecto
+                    radius: 12 // Cuadrado con bordes redondeados
+                    clip: true // Recorte redondeado perfecto
                     visible: win.drawing && (Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false")
 
                     color: "transparent"
