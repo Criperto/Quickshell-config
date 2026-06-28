@@ -723,6 +723,25 @@ ShellRoot {
                                             if (k === "click r") {
                                                 return shellRoot.shellRootPath + "/shortcuts_viewer/assets/mouse_r.svg";
                                             }
+                                            
+                                            // Mapeo de teclas de hardware XF86 a íconos vectoriales
+                                            var xf86Map = {
+                                                "xf86audioraisevolume": "audio-volume-high.svg",
+                                                "xf86audiolowervolume": "audio-volume-low.svg",
+                                                "xf86audiomute": "audio-volume-muted.svg",
+                                                "xf86audiostop": "stop.svg",
+                                                "xf86audionext": "skip-forward.svg",
+                                                "xf86audiopause": "pause.svg",
+                                                "xf86audioplay": "play.svg",
+                                                "xf86audioprev": "skip-back.svg",
+                                                "xf86calculator": "calculate.svg",
+                                                "xf86explorer": "folder.svg",
+                                                "xf86mail": "mail.svg",
+                                                "xf86tools": "tools.svg"
+                                            };
+                                            if (xf86Map[k] !== undefined) {
+                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/" + xf86Map[k];
+                                            }
                                             return "";
                                         }
                                         visible: source !== ""
@@ -735,7 +754,7 @@ ShellRoot {
                                             if (k === "up") return 180;
                                             if (k === "left") return 90;
                                             if (k === "right") return 270;
-                                            return 0; // down, super, win, click l, click r, etc.
+                                            return 0; // down, super, win, click l, click r, xf86, etc.
                                         }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
@@ -748,7 +767,9 @@ ShellRoot {
                                         text: {
                                             if (!modelData) return "";
                                             var k = modelData.toString().toLowerCase();
-                                            if (k === "super" || k === "win" || k === "up" || k === "down" || k === "left" || k === "right" || k === "click l" || k === "click r") {
+                                            if (k === "super" || k === "win" || k === "up" || k === "down" || 
+                                                k === "left" || k === "right" || k === "click l" || k === "click r" || 
+                                                k.indexOf("xf86") === 0) {
                                                 return "";
                                             }
                                             return modelData.toString();
