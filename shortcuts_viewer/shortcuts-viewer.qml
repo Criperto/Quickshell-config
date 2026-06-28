@@ -536,7 +536,7 @@ ShellRoot {
                 Text {
                     id: actionText
                     Layout.fillWidth: true
-                    text: itemData.action
+                    text: I18n.t(itemData.action, itemData.action)
                     color: Theme.text
                     elide: Text.ElideRight
                     font { pixelSize: 14; family: Theme.fontFamily }
