@@ -333,10 +333,14 @@ ShellRoot {
                 }
 
                 // ── LISTA DE SHORTCUTS ────────────────────────────────────
-                ScrollView {
+                ListView {
+                    id: shortcutsList
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
+                    model: mainContainer.filteredShortcutsList
+                    spacing: 8
+                    boundsBehavior: Flickable.StopAtBounds
 
                     // Estilo de ScrollBar idéntico a Config
                     ScrollBar.vertical: ScrollBar {
@@ -348,20 +352,13 @@ ShellRoot {
                         }
                     }
 
-                    ListView {
-                        id: shortcutsList
-                        model: mainContainer.filteredShortcutsList
-                        spacing: 8
-                        boundsBehavior: Flickable.StopAtBounds
-
-                        delegate: Loader {
-                            id: delegateLoader
-                            width: shortcutsList.width - 12
-                            sourceComponent: modelData.isHeader ? categoryHeaderDelegate : shortcutItemDelegate
-                            
-                            // Propiedad del modelo de solo lectura accesible para componentes hijos
-                            readonly property var itemData: modelData
-                        }
+                    delegate: Loader {
+                        id: delegateLoader
+                        width: shortcutsList.width - 12
+                        sourceComponent: modelData.isHeader ? categoryHeaderDelegate : shortcutItemDelegate
+                        
+                        // Propiedad del modelo de solo lectura accesible para componentes hijos
+                        readonly property var itemData: modelData
                     }
                 }
             }
@@ -446,7 +443,7 @@ ShellRoot {
                                 id: shadowLayer
                                 anchors.fill: parent
                                 source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
-                                border { left: 14; top: 14; right: 14; bottom: 22 }
+                                border { left: 6; top: 6; right: 6; bottom: 9 }
                                 horizontalTileMode: BorderImage.Stretch
                                 verticalTileMode: BorderImage.Stretch
                                 
@@ -462,7 +459,7 @@ ShellRoot {
                                 id: bodyLayer
                                 anchors.fill: parent
                                 source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
-                                border { left: 14; top: 14; right: 14; bottom: 22 }
+                                border { left: 6; top: 6; right: 6; bottom: 9 }
                                 horizontalTileMode: BorderImage.Stretch
                                 verticalTileMode: BorderImage.Stretch
                                 
@@ -476,11 +473,11 @@ ShellRoot {
                             // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
                             Rectangle {
                                 anchors.fill: parent
-                                anchors.leftMargin: 6
-                                anchors.rightMargin: 6
+                                anchors.leftMargin: 5
+                                anchors.rightMargin: 5
                                 anchors.topMargin: 5
-                                anchors.bottomMargin: 9
-                                radius: 4
+                                anchors.bottomMargin: 13
+                                radius: 3
                                 color: Theme.surface
                             }
 
