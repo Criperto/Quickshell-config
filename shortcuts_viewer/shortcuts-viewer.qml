@@ -399,7 +399,7 @@ ShellRoot {
         }
     }
 
-    // 2. Fila del Atajo
+    // 2. Fila del Atajo (Keycaps inline para evitar ReferenceError de ámbitos dinámicos)
     Component {
         id: shortcutItemDelegate
         Rectangle {
@@ -435,13 +435,73 @@ ShellRoot {
                     Repeater {
                         model: itemData.keys
                         delegate: Item {
-                            id: repeaterDelegateItem
-                            readonly property int repIndex: index
-                            width: childKeycap.width
-                            height: childKeycap.height
-                            Keycap {
-                                id: childKeycap
-                                keyLabel: (itemData && itemData.keys && repeaterDelegateItem.repIndex < itemData.keys.length) ? itemData.keys[repeaterDelegateItem.repIndex] : ""
+                            id: kcp
+                            
+                            // Ancho adaptativo automático basado en el contenido real
+                            width: Math.max(50, keyContent.width + 24)
+                            height: 38
+
+                            // 1. Capa inferior (Sombra/Base 3D) colorizada dinámicamente con color15 más oscuro
+                            Rectangle {
+                                id: shadowLayer
+                                anchors.fill: parent
+                                anchors.topMargin: 5 // Desplazamiento hacia abajo para el efecto 3D
+                                radius: 8
+                                color: Qt.darker(Theme.color15, 1.5)
+                            }
+
+                            // 2. Capa intermedia (Bisel 3D) para suavizar la pendiente
+                            Rectangle {
+                                id: bevelLayer
+                                anchors.fill: parent
+                                anchors.topMargin: 3
+                                anchors.bottomMargin: 2
+                                radius: 8
+                                color: Qt.darker(Theme.color15, 1.25)
+                            }
+
+                            // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro en color de superficie
+                            Rectangle {
+                                id: bodyLayer
+                                anchors.fill: parent
+                                anchors.bottomMargin: 5 // Deja ver la sombra y el bisel abajo
+                                radius: 8
+                                color: Theme.surface
+                                border.color: Theme.color15
+                                border.width: 4.5 // Grosor del marco para emular la maqueta de Figma
+                            }
+
+                            // Contenido de la tecla (usando modelData del Repeater)
+                            Row {
+                                id: keyContent
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
+                                spacing: 5
+
+                                // Icono SVG opcional para teclas específicas
+                                Image {
+                                    id: iconPlaceholder
+                                    source: (modelData && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win"))
+                                        ? shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg"
+                                        : ""
+                                    visible: source !== ""
+                                    sourceSize.width: 14
+                                    sourceSize.height: 14
+                                    fillMode: Image.PreserveAspectFit
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.color15
+                                    }
+                                }
+
+                                Text {
+                                    text: (modelData && iconPlaceholder.visible && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win")) 
+                                        ? "" 
+                                        : (modelData ? modelData.toString() : "")
+                                    color: Theme.color15
+                                    font { pixelSize: 11; bold: true; family: "monospace" }
+                                }
                             }
                         }
                     }
@@ -478,86 +538,6 @@ ShellRoot {
                     }
                 }
             }
-        }
-    }
-
-    // ── COMPONENTE KEYCAP FISICO (3D con 9-Slice BorderImage y Colores Dinámicos) ──────────────────
-    component Keycap: Item {
-        id: kcp
-        required property string keyLabel
-        
-        // Ancho adaptativo automático basado en el contenido real
-        width: Math.max(50, keyContent.width + 24)
-        height: 38
-
-        // 1. Capa inferior (Sombra/Base 3D) colorizada dinámicamente con color15 más oscuro
-        Rectangle {
-            id: shadowLayer
-            anchors.fill: parent
-            anchors.topMargin: 5 // Desplazamiento hacia abajo para el efecto 3D
-            radius: 8
-            color: Qt.darker(Theme.color15, 1.5)
-        }
-
-        // 2. Capa intermedia (Bisel 3D) para suavizar la pendiente
-        Rectangle {
-            id: bevelLayer
-            anchors.fill: parent
-            anchors.topMargin: 3
-            anchors.bottomMargin: 2
-            radius: 8
-            color: Qt.darker(Theme.color15, 1.25)
-        }
-
-        // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro en color de superficie
-        Rectangle {
-            id: bodyLayer
-            anchors.fill: parent
-            anchors.bottomMargin: 5 // Deja ver la sombra y el bisel abajo
-            radius: 8
-            color: Theme.surface
-            border.color: Theme.color15
-            border.width: 4.5 // Grosor del marco para emular la maqueta de Figma
-        }
-
-        // Contenido de la tecla
-        Row {
-            id: keyContent
-            anchors.centerIn: parent
-            anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
-            spacing: 5
-
-            // Icono SVG opcional para teclas específicas
-            Image {
-                id: iconPlaceholder
-                source: kcp.getSvgIcon(kcp.keyLabel)
-                visible: source !== ""
-                sourceSize.width: 14
-                sourceSize.height: 14
-                fillMode: Image.PreserveAspectFit
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: Theme.color15
-                }
-            }
-
-            Text {
-                text: iconPlaceholder.visible && (kcp.keyLabel.toLowerCase() === "super" || kcp.keyLabel.toLowerCase() === "win") 
-                    ? "" 
-                    : kcp.keyLabel
-                color: Theme.color15
-                font { pixelSize: 11; bold: true; family: "monospace" }
-            }
-        }
-
-        // Mapeo automático de etiquetas de teclas a iconos
-        function getSvgIcon(label) {
-            var l = label.toLowerCase();
-            if (l === "win" || l === "super") {
-                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg";
-            }
-            return "";
         }
     }
 }
