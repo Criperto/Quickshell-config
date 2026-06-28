@@ -118,7 +118,7 @@ ShellRoot {
                 parserProcess.running = true; // Forzamos escaneo dinámico al abrir
                 mainContainer.focus = true;   // Enfocamos el contenedor para recibir atajos de teclado
             } else {
-                mainContainer.clearModifiers();
+                mainContainer.clearAllPhysicalKeys();
             }
         }
 
@@ -126,15 +126,26 @@ ShellRoot {
             id: mainContainer
             anchors.fill: parent
             focus: true
-            onActiveFocusChanged: if (!activeFocus) clearModifiers()
+            onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
 
-            // Detectamos y actualizamos modificadores físicos de manera nativa y libre de bugs
+            // Señales de broadcast de teclado físico de alto rendimiento
+            signal keyPhysicalStateChanged(string keyName, bool isPressed)
+            signal clearAllPhysicalKeys()
+
+            onClearAllPhysicalKeys: {
+                physicalSuper = false;
+                physicalShift = false;
+                physicalAlt = false;
+                physicalCtrl = false;
+            }
+
+            // Atrapamos eventos de teclado globales y modificadores
             Keys.onPressed: event => {
-                updateModifiers(event);
+                updateKeyPhysicalState(event, true);
             }
             Keys.onReleased: event => {
-                updateModifiers(event);
+                updateKeyPhysicalState(event, false);
             }
 
             // Modificadores activos
@@ -143,19 +154,69 @@ ShellRoot {
             property bool physicalAlt: false
             property bool physicalCtrl: false
 
-            function clearModifiers() {
-                physicalSuper = false;
-                physicalShift = false;
-                physicalAlt = false;
-                physicalCtrl = false;
-            }
-
-            function updateModifiers(event) {
-                var mods = event.modifiers;
+            function updateKeyPhysicalState(keyEvent, isPressed) {
+                var key = keyEvent.key;
+                
+                // Actualizar modificadores lógicos locales
+                var mods = keyEvent.modifiers;
                 physicalSuper = (mods & Qt.MetaModifier) !== 0;
                 physicalShift = (mods & Qt.ShiftModifier) !== 0;
                 physicalAlt   = (mods & Qt.AltModifier) !== 0;
                 physicalCtrl  = (mods & Qt.ControlModifier) !== 0;
+
+                // Emitir señales de modificadores
+                if (key === Qt.Key_Super_L || key === Qt.Key_Super_R) {
+                    keyPhysicalStateChanged("SUPER", isPressed);
+                    keyPhysicalStateChanged("WIN", isPressed);
+                } else if (key === Qt.Key_Alt) {
+                    keyPhysicalStateChanged("ALT", isPressed);
+                } else if (key === Qt.Key_Control) {
+                    keyPhysicalStateChanged("CTRL", isPressed);
+                } else if (key === Qt.Key_Shift) {
+                    keyPhysicalStateChanged("SHIFT", isPressed);
+                } else if (key === Qt.Key_Space) {
+                    keyPhysicalStateChanged("SPACE", isPressed);
+                    keyPhysicalStateChanged("ESPACIO", isPressed);
+                } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+                    keyPhysicalStateChanged("ENTER", isPressed);
+                } else if (key === Qt.Key_Tab) {
+                    keyPhysicalStateChanged("TAB", isPressed);
+                } else if (key === Qt.Key_Escape) {
+                    keyPhysicalStateChanged("ESCAPE", isPressed);
+                    keyPhysicalStateChanged("ESC", isPressed);
+                } else if (key === Qt.Key_Up) {
+                    keyPhysicalStateChanged("UP", isPressed);
+                } else if (key === Qt.Key_Down) {
+                    keyPhysicalStateChanged("DOWN", isPressed);
+                } else if (key === Qt.Key_Left) {
+                    keyPhysicalStateChanged("LEFT", isPressed);
+                } else if (key === Qt.Key_Right) {
+                    keyPhysicalStateChanged("RIGHT", isPressed);
+                } else if (key === Qt.Key_Slash) {
+                    keyPhysicalStateChanged("/", isPressed);
+                    keyPhysicalStateChanged("SLASH", isPressed);
+                } else if (key === Qt.Key_Comma) {
+                    keyPhysicalStateChanged(",", isPressed);
+                } else if (key === Qt.Key_Period) {
+                    keyPhysicalStateChanged(".", isPressed);
+                } else if (key === Qt.Key_Minus) {
+                    keyPhysicalStateChanged("-", isPressed);
+                } else if (key === Qt.Key_Equal) {
+                    keyPhysicalStateChanged("=", isPressed);
+                } else if (key >= Qt.Key_A && key <= Qt.Key_Z) {
+                    var ch = String.fromCharCode(key);
+                    keyPhysicalStateChanged(ch, isPressed);
+                } else if (key >= Qt.Key_0 && key <= Qt.Key_9) {
+                    var num = (key - Qt.Key_0).toString();
+                    keyPhysicalStateChanged(num, isPressed);
+                } else if (key >= Qt.Key_F1 && key <= Qt.Key_F12) {
+                    var fNum = "F" + (key - Qt.Key_F1 + 1);
+                    keyPhysicalStateChanged(fNum, isPressed);
+                } else {
+                    if (keyEvent.text) {
+                        keyPhysicalStateChanged(keyEvent.text.toUpperCase(), isPressed);
+                    }
+                }
             }
 
             // Estado de datos (Usamos arrays puros de JS para evitar mutación de ListModel)
@@ -369,6 +430,15 @@ ShellRoot {
                                 activeFocusOnTab: true
                                 focus: true
 
+                                Keys.onPressed: event => {
+                                    mainContainer.updateKeyPhysicalState(event, true);
+                                    event.accepted = false; // Permitir que la búsqueda escriba
+                                }
+                                Keys.onReleased: event => {
+                                    mainContainer.updateKeyPhysicalState(event, false);
+                                    event.accepted = false;
+                                }
+
                                 onTextChanged: mainContainer.filterModel(text)
                             }
                         }
@@ -515,13 +585,20 @@ ShellRoot {
                                 id: kcp
                                 width: Math.max(44, keyContent.width + 16)
                                 height: 32
-                                readonly property bool isKeycapPressed: {
-                                    var k = modelData ? modelData.toString().toUpperCase() : "";
-                                    if (k === "SUPER" || k === "WIN") return keyPressArea.pressed || mainContainer.physicalSuper;
-                                    if (k === "SHIFT") return keyPressArea.pressed || mainContainer.physicalShift;
-                                    if (k === "ALT") return keyPressArea.pressed || mainContainer.physicalAlt;
-                                    if (k === "CTRL") return keyPressArea.pressed || mainContainer.physicalCtrl;
-                                    return keyPressArea.pressed;
+                                 
+                                property bool isKeyPhysicalPressed: false
+                                readonly property bool isKeycapPressed: keyPressArea.pressed || isKeyPhysicalPressed
+
+                                Connections {
+                                    target: mainContainer
+                                    function onKeyPhysicalStateChanged(keyName, isPressed) {
+                                        if (keyName === modelData.toString().toUpperCase()) {
+                                            kcp.isKeyPhysicalPressed = isPressed;
+                                        }
+                                    }
+                                    function onClearAllPhysicalKeys() {
+                                        kcp.isKeyPhysicalPressed = false;
+                                    }
                                 }
 
                                 MouseArea {
