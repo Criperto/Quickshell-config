@@ -434,8 +434,15 @@ ShellRoot {
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {
                         model: itemData.keys
-                        delegate: Keycap {
-                            keyLabel: itemData.keys[index]
+                        delegate: Item {
+                            id: repeaterDelegateItem
+                            readonly property int repIndex: index
+                            width: childKeycap.width
+                            height: childKeycap.height
+                            Keycap {
+                                id: childKeycap
+                                keyLabel: (itemData && itemData.keys && repeaterDelegateItem.repIndex < itemData.keys.length) ? itemData.keys[repeaterDelegateItem.repIndex] : ""
+                            }
                         }
                     }
                 }
