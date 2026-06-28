@@ -27,24 +27,18 @@ ShellRoot {
     // Monitor activo
     readonly property var activeMonitor: Hyprland.focusedMonitor ?? null
 
-    // LÓGICA DE INSTANCIA ÚNICA (Lockfile PID-aware con Toggle, Movimiento de Workspace y control de loops de carga)
+    // LÓGICA DE INSTANCIA ÚNICA (Copiada idéntica de emoji-picker)
     Process {
         id: lockCheck
         command: ["/bin/sh", "-c",
             "L='" + lockFile + "'; " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
-            "&& kill -0 \"$PID\" 2>/dev/null && tr '\\0' '\\n' < \"/proc/$PID/cmdline\" 2>/dev/null | grep -q '" + widgetName + "' 2>/dev/null; then " +
+            "&& kill -0 \"$PID\" 2>/dev/null && grep -q '" + widgetName + "' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
             "  WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
             "    '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
             "  if [ -z \"$WIN\" ]; then " +
-            "    ELAPSED=$(ps -p \"$PID\" -o etimes= 2>/dev/null | tr -d ' ' || echo 0); " +
-            "    if [ -n \"$ELAPSED\" ] && [ \"$ELAPSED\" -lt 3 ]; then " +
-            "      kill -TERM \"$PID\" 2>/dev/null; " +
-            "      echo exists; " +
-            "    else " +
-            "      kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; " +
-            "      echo \"$PPID\" > \"$L\"; echo new; " +
-            "    fi; " +
+            "    kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; " +
+            "    echo \"$PPID\" > \"$L\"; echo new; " +
             "  else " +
             "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
             "    WW=$(echo \"$WIN\" | awk '{print $2}'); " +
@@ -73,10 +67,6 @@ ShellRoot {
         command: ["/bin/sh", "-c", "rm -f '" + lockFile + "'"]
         running: false
         onRunningChanged: if (!running) Qt.quit()
-    }
-
-    Component.onDestruction: {
-        lockRemove.running = true;
     }
 
     // Centrado dinámico de la ventana flotante en el monitor activo
