@@ -326,42 +326,41 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             description = ""
             command_str = action_expr
 
+            # Reemplazar variables prog.variable y sys_prog.variable por sus comandos reales de programs.lua / system.lua
+            for var_name, prog_info in programs.items():
+                pattern = r"(?<!sys_)prog\." + var_name
+                if re.search(pattern, command_str):
+                    command_str = re.sub(pattern, prog_info.get("cmd", ""), command_str)
+                    if not description:
+                        description = prog_info.get("desc", "")
+
+            for var_name, prog_info in system_programs.items():
+                pattern = r"sys_prog\." + var_name
+                if re.search(pattern, command_str):
+                    command_str = re.sub(pattern, prog_info.get("cmd", ""), command_str)
+                    if not description:
+                        description = prog_info.get("desc", "")
+
             # Prioridad 1: --Name: comentario
             if inline_name:
                 description = inline_name
             elif last_name_comment:
                 description = last_name_comment
 
-            # Si no hay --Name:, proceder con el resto
+            # Si no hay --Name: ni descripción de variable, proceder con el resto
             if not description:
-                # 2. Ver si es una llamada a programas genéricos
-                match_sys_var = re.search(r"sys_prog\.(\w+)", action_expr)
-                match_prog_var = re.search(r"(?<!sys_)prog\.(\w+)", action_expr)
-
-                if match_sys_var:
-                    var_name = match_sys_var.group(1)
-                    prog_info = system_programs.get(var_name, {})
-                    description = prog_info.get("desc", "")
-                    command_str = prog_info.get("cmd", action_expr)
-                elif match_prog_var:
-                    var_name = match_prog_var.group(1)
-                    prog_info = programs.get(var_name, {})
-                    description = prog_info.get("desc", "")
-                    command_str = prog_info.get("cmd", action_expr)
-
                 # 3. Buscar en el mapeo de built-ins
+                for builtin_key, desc in BUILTIN_DESCRIPTIONS.items():
+                    if builtin_key in action_expr:
+                        description = desc
+                        break
+                
                 if not description:
-                    for builtin_key, desc in BUILTIN_DESCRIPTIONS.items():
-                        if builtin_key in action_expr:
+                    resolved_action = resolve_lua_concat(action_expr)
+                    for key_builtin, desc in BUILTIN_DESCRIPTIONS.items():
+                        if key_builtin in resolved_action:
                             description = desc
                             break
-                    
-                    if not description:
-                        resolved_action = resolve_lua_concat(action_expr)
-                        for key_builtin, desc in BUILTIN_DESCRIPTIONS.items():
-                            if key_builtin in resolved_action:
-                                description = desc
-                                break
 
                 # 4. Comentario de la misma línea
                 if inline_desc:
