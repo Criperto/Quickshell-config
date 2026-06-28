@@ -138,11 +138,19 @@ ShellRoot {
                     var listDragging = (typeof categoriesListView !== "undefined" && categoriesListView && (categoriesListView.dragging || categoriesListView.flicking));
                     mainContainer.keyPhysicalStateChanged("CLICK L", point.pressed || scrollPressed || listDragging);
 
-                    // Si se hace click y es fuera del buscador, quitarle el foco
+                    // Si se hace click y es fuera del buscador, quitarle el foco. Si es dentro, asegurar que tiene el foco.
                     if (point.pressed && typeof searchContainer !== "undefined" && searchContainer) {
                         var localPos = mainContainer.mapToItem(searchContainer, point.position.x, point.position.y);
                         if (!searchContainer.contains(localPos)) {
+                            if (typeof searchField !== "undefined" && searchField) {
+                                searchField.focus = false;
+                            }
                             mainContainer.forceActiveFocus();
+                        } else {
+                            if (typeof searchField !== "undefined" && searchField) {
+                                searchField.focus = true;
+                                searchField.forceActiveFocus();
+                            }
                         }
                     }
                 }
