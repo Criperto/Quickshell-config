@@ -422,9 +422,10 @@ ShellRoot {
                 anchors.rightMargin: 12
                 spacing: 16
 
-                // Sección izquierda: Combinación de Teclas (Keycaps)
-                RowLayout {
+                // Sección izquierda: Combinación de Teclas (Keycaps en Row nativo para evitar estiramiento)
+                Row {
                     spacing: 6
+                    anchors.verticalCenter: parent.verticalCenter
                     Repeater {
                         model: itemData.keys
                         delegate: Keycap {
@@ -479,11 +480,12 @@ ShellRoot {
         horizontalTileMode: BorderImage.Stretch
         verticalTileMode: BorderImage.Stretch
 
-        // Ancho adaptativo automático basado en el contenido
+        // Ancho adaptativo automático basado en el contenido real
         width: Math.max(50, keyContent.width + 24)
         height: 38
 
-        RowLayout {
+        // Row estándar (no RowLayout) para medir el tamaño físico exacto sin estirar
+        Row {
             id: keyContent
             anchors.centerIn: parent
             anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
