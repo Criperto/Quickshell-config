@@ -1,0 +1,13 @@
+require("monitors")
+require("workspaces")
+require("programs")
+require("autostart")
+require("env")
+require("perm")
+require("theme")
+require("input")
+require("keybind")
+require("windows")
+require("devices")
+require("gamemode")
+
