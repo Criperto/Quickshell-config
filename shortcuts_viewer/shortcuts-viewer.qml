@@ -129,17 +129,21 @@ ShellRoot {
             onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
 
-            // Espías globales de clics de mouse de manera no intrusiva (PointHandlers nativos)
+            // Espías globales de clics de mouse de alto rendimiento (Monitoreo pasivo de HandlerPoint)
             PointHandler {
                 id: leftClickTracker
                 acceptedButtons: Qt.LeftButton
-                onActiveChanged: mainContainer.keyPhysicalStateChanged("CLICK L", active)
+                onPointChanged: {
+                    var scrollPressed = (typeof hScrollBar !== "undefined" && hScrollBar && hScrollBar.pressed);
+                    var listDragging = (typeof categoriesListView !== "undefined" && categoriesListView && (categoriesListView.dragging || categoriesListView.flicking));
+                    mainContainer.keyPhysicalStateChanged("CLICK L", point.pressed || scrollPressed || listDragging);
+                }
             }
 
             PointHandler {
                 id: rightClickTracker
                 acceptedButtons: Qt.RightButton
-                onActiveChanged: mainContainer.keyPhysicalStateChanged("CLICK R", active)
+                onPointChanged: mainContainer.keyPhysicalStateChanged("CLICK R", point.pressed)
             }
 
             // Señales de broadcast de teclado físico de alto rendimiento
@@ -487,6 +491,7 @@ ShellRoot {
 
                     // ScrollBar horizontal premium
                     ScrollBar.horizontal: ScrollBar {
+                        id: hScrollBar
                         policy: ScrollBar.AsNeeded
                         visible: size < 1.0
                         contentItem: Rectangle {
