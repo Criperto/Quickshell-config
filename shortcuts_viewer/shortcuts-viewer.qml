@@ -122,7 +122,7 @@ ShellRoot {
             }
         }
 
-        FocusScope {
+        Item {
             id: mainContainer
             anchors.fill: parent
             focus: true
