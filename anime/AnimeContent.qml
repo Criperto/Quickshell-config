@@ -32,7 +32,7 @@ Item {
     Keys.onEscapePressed: root.closeRequested()
 
     TapHandler {
-        onTapped: if (paginator.editing) paginator.editing = false
+        onTapped: if (bottomPillLayout.editing) bottomPillLayout.editing = false
     }
 
     // ── Fondo de Card con Glow Dinámico y Efecto Vidrio (kitchen-sink-v2 style) ──
@@ -93,121 +93,161 @@ Item {
         color: "transparent"
         clip: true
 
-        ColumnLayout {
-            anchors {
-                fill: parent
-                margins: 16
+        BooruGrid {
+            id: booruGrid
+            anchors.fill: parent
+            topPadding: topFloatingPill.height + 24
+            bottomPadding: bottomFloatingPill.height + 24
+            leftPadding: 16
+            rightPadding: 16
+        }
+
+        // Panel superior flotante (píldora)
+        Rectangle {
+            id: topFloatingPill
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.margins: 16
+            height: topPillLayout.implicitHeight + 24
+            radius: 16
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.05), 0.88)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor:   "#80000000"
+                shadowBlur:    0.6
+                shadowVerticalOffset: 8
             }
-            spacing: 12
 
-            // Header Premium (Estilo kitchen-sink-v2.qml)
-            RowLayout {
-                Layout.fillWidth: true
-                Layout.topMargin: 4
-                spacing: 10
+            ColumnLayout {
+                id: topPillLayout
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.margins: 12
+                spacing: 8
 
-                Image {
-                    width: 24; height: 24
-                    source: Theme.iconsPath + "image.svg"
-                    sourceSize: Qt.size(24, 24)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1.0
-                        colorizationColor: Theme.accent
-                    }
-                }
+                // Header Premium (Estilo kitchen-sink-v2.qml)
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    spacing: 10
 
-                ColumnLayout {
-                    spacing: 0
-                    Text {
-                        text: I18n.t("anime.header.title", "ANIME BROWSER")
-                        color: Theme.text
-                        font { pixelSize: 14; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.5 }
-                    }
-                    Text {
-                        text: I18n.t("anime.header.subtitle", "Interactive Booru Artwork Explorer")
-                        color: Theme.muted
-                        font { pixelSize: 9; family: Theme.fontFamily }
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Botón Cerrar con Rebote de Escala
-                Rectangle {
-                    id: closeBtn
-                    implicitWidth: 32; implicitHeight: 32
-                    radius: 9
-                    color: closeMa.pressed
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                        : closeHov.hovered
-                          ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                          : "transparent"
-                    
-                    scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
-                    
-                    Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
-                         ColorAnimation { duration: 100 } }
-                    Behavior on scale {
-                        enabled: !GamemodeService.gamemodeActive
-                         NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
-
-                    HoverHandler { id: closeHov }
                     Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + "close.svg"
-                        sourceSize.width: 18; sourceSize.height: 18
-                        width: 18; height: 18
+                        width: 24; height: 24
+                        source: Theme.iconsPath + "image.svg"
+                        sourceSize: Qt.size(24, 24)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: closeHov.hovered ? Theme.text : Theme.muted
+                            colorizationColor: Theme.accent
                         }
                     }
-                    MouseArea {
-                        id: closeMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.closeRequested()
+
+                    ColumnLayout {
+                        spacing: 0
+                        Text {
+                            text: I18n.t("anime.header.title", "ANIME BROWSER")
+                            color: Theme.text
+                            font { pixelSize: 14; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.5 }
+                        }
+                        Text {
+                            text: I18n.t("anime.header.subtitle", "Interactive Booru Artwork Explorer")
+                            color: Theme.muted
+                            font { pixelSize: 9; family: Theme.fontFamily }
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    // Botón Cerrar con Rebote de Escala
+                    Rectangle {
+                        id: closeBtn
+                        implicitWidth: 32; implicitHeight: 32
+                        radius: 9
+                        color: closeMa.pressed
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                            : closeHov.hovered
+                              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                              : "transparent"
+                        
+                        scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
+                        
+                        Behavior on color {
+                            enabled: !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 100 } }
+                        Behavior on scale {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
+
+                        HoverHandler { id: closeHov }
+                        Image {
+                            anchors.centerIn: parent
+                            source: Theme.iconsPath + "close.svg"
+                            sourceSize.width: 18; sourceSize.height: 18
+                            width: 18; height: 18
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: closeHov.hovered ? Theme.text : Theme.muted
+                            }
+                        }
+                        MouseArea {
+                            id: closeMa
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.closeRequested()
+                        }
                     }
                 }
-            }
 
-            // Chips de fuente + toggle NSFW
-            SourceChips {
-                Layout.fillWidth: true
-                onProviderChanged: BooruService.makeRequest(BooruService.currentTags, 1)
-                onNsfwChanged:     BooruService.makeRequest(BooruService.currentTags, 1)
-            }
-
-            SearchInput {
-                Layout.fillWidth: true
-                Layout.preferredHeight: 40
-                z: 50
-            }
-
-            // Contenedor principal de la grilla
-            ClippingRectangle {
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Math.max(0, Theme.surface.hsvValue - 0.02), 0.45)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-
-                BooruGrid {
-                    anchors.fill: parent
-                    anchors.margins: 4
+                // Chips de fuente + toggle NSFW
+                SourceChips {
+                    Layout.fillWidth: true
+                    onProviderChanged: BooruService.makeRequest(BooruService.currentTags, 1)
+                    onNsfwChanged:     BooruService.makeRequest(BooruService.currentTags, 1)
                 }
+
+                SearchInput {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 40
+                    z: 50
+                }
+            }
+        }
+
+        // Panel inferior flotante (píldora)
+        Rectangle {
+            id: bottomFloatingPill
+            anchors.bottom: parent.bottom
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottomMargin: 16
+            width: bottomPillLayout.implicitWidth + 32
+            height: bottomPillLayout.implicitHeight + 16
+            radius: 20
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Math.min(1, Theme.surface.hsvValue + 0.05), 0.88)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor:   "#80000000"
+                shadowBlur:    0.6
+                shadowVerticalOffset: 8
             }
 
             Paginator {
-                id: paginator
-                Layout.fillWidth: true
-                Layout.bottomMargin: 4
+                id: bottomPillLayout
+                anchors.centerIn: parent
             }
         }
     }
