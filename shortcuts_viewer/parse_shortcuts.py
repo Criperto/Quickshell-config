@@ -58,6 +58,12 @@ def clean_key(k):
     k = k.strip().lower()
     return KEY_TRANSLATIONS.get(k, k.upper())
 
+def extract_name(line):
+    match = re.search(r"--\s*Name:\s*(?:\"([^\"]*)\"|'([^']*)'|([^\s\-\+\#]+))", line, re.IGNORECASE)
+    if match:
+        return match.group(1) or match.group(2) or match.group(3)
+    return None
+
 def resolve_lua_concat(expr):
     """
     Resuelve concatenaciones de strings en Lua (..) y variables de entorno como os.getenv("HOME").
@@ -153,8 +159,12 @@ def parse_programs(filepath):
         line_strip = line.strip()
         if line_strip.startswith("--"):
             if not line_strip.lower().startswith("--title"):
-                comment_text = re.sub(r"^--\s*", "", line_strip)
-                last_comment = comment_text if not last_comment else last_comment + " " + comment_text
+                name_val = extract_name(line_strip)
+                if name_val:
+                    last_comment = name_val
+                else:
+                    comment_text = re.sub(r"^--\s*", "", line_strip)
+                    last_comment = comment_text if not last_comment else last_comment + " " + comment_text
             continue
 
         match_simple = re.match(r"^M\.(\w+)\s*=\s*([\"'])(.*?)\2", line_strip)
@@ -198,8 +208,12 @@ def parse_system_programs(filepath):
     for line in lines:
         line_strip = line.strip()
         if line_strip.startswith("--"):
-            comment_text = re.sub(r"^--\s*", "", line_strip)
-            last_comment = comment_text if not last_comment else last_comment + " " + comment_text
+            name_val = extract_name(line_strip)
+            if name_val:
+                last_comment = name_val
+            else:
+                comment_text = re.sub(r"^--\s*", "", line_strip)
+                last_comment = comment_text if not last_comment else last_comment + " " + comment_text
             continue
 
         match_simple = re.match(r"^(\w+)\s*=\s*([\"'])(.*?)\2,?", line_strip)
@@ -234,6 +248,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
     current_category = default_category
     mainMod = "SUPER"
     in_workspace_loop = False
+    last_name_comment = None
 
     for line in lines:
         line_strip = line.strip()
@@ -242,16 +257,22 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
         match_title = re.match(r"^--\s*Title:\s*([\w\.\-]+)", line_strip, re.IGNORECASE)
         if match_title:
             current_category = match_title.group(1)
+            last_name_comment = None
             continue
 
         if line_strip.startswith("--"):
+            name_val = extract_name(line_strip)
+            if name_val:
+                last_name_comment = name_val
             continue
 
         if "for i = 1, 10 do" in line_strip:
             in_workspace_loop = True
+            last_name_comment = None
             continue
         if in_workspace_loop and line_strip == "end":
             in_workspace_loop = False
+            last_name_comment = None
             continue
 
         if in_workspace_loop:
@@ -278,16 +299,22 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
         if "hl.bind" in line_strip:
             args = extract_bind_args(line_strip)
             if not args or len(args) < 2:
+                last_name_comment = None
                 continue
 
             key_expr = args[0]
             action_expr = args[1]
 
-            # Extraer comentario de la misma línea
+            # Detección de --Name: inline
+            inline_name = None
+            if "--" in line_strip:
+                inline_name = extract_name(line_strip.split("--", 1)[1])
+
+            # Extraer comentario de la misma línea (excluyendo Title y Name)
             inline_desc = ""
             if "--" in line_strip:
                 inline_desc = line_strip.split("--", 1)[1].strip()
-                if inline_desc.lower().startswith("title"):
+                if inline_desc.lower().startswith("title") or inline_desc.lower().startswith("name"):
                     inline_desc = ""
 
             # Resolver la cadena de teclas
@@ -299,42 +326,48 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             description = ""
             command_str = action_expr
 
-            # 1. Ver si es una llamada a programas genéricos
-            # Utilizar negative lookbehind (?<!sys_) para que prog. no coincida con sys_prog.
-            match_sys_var = re.search(r"sys_prog\.(\w+)", action_expr)
-            match_prog_var = re.search(r"(?<!sys_)prog\.(\w+)", action_expr)
+            # Prioridad 1: --Name: comentario
+            if inline_name:
+                description = inline_name
+            elif last_name_comment:
+                description = last_name_comment
 
-            if match_sys_var:
-                var_name = match_sys_var.group(1)
-                prog_info = system_programs.get(var_name, {})
-                description = prog_info.get("desc", "")
-                command_str = prog_info.get("cmd", action_expr)
-            elif match_prog_var:
-                var_name = match_prog_var.group(1)
-                prog_info = programs.get(var_name, {})
-                description = prog_info.get("desc", "")
-                command_str = prog_info.get("cmd", action_expr)
-
-            # 2. Si no hay descripción por variables, buscar en el mapeo de built-ins
+            # Si no hay --Name:, proceder con el resto
             if not description:
-                for builtin_key, desc in BUILTIN_DESCRIPTIONS.items():
-                    if builtin_key in action_expr:
-                        description = desc
-                        break
-                
+                # 2. Ver si es una llamada a programas genéricos
+                match_sys_var = re.search(r"sys_prog\.(\w+)", action_expr)
+                match_prog_var = re.search(r"(?<!sys_)prog\.(\w+)", action_expr)
+
+                if match_sys_var:
+                    var_name = match_sys_var.group(1)
+                    prog_info = system_programs.get(var_name, {})
+                    description = prog_info.get("desc", "")
+                    command_str = prog_info.get("cmd", action_expr)
+                elif match_prog_var:
+                    var_name = match_prog_var.group(1)
+                    prog_info = programs.get(var_name, {})
+                    description = prog_info.get("desc", "")
+                    command_str = prog_info.get("cmd", action_expr)
+
+                # 3. Buscar en el mapeo de built-ins
                 if not description:
-                    # Intentar buscar scripts conocidos resolviendo concatenaciones primero
-                    resolved_action = resolve_lua_concat(action_expr)
-                    for key_builtin, desc in BUILTIN_DESCRIPTIONS.items():
-                        if key_builtin in resolved_action:
+                    for builtin_key, desc in BUILTIN_DESCRIPTIONS.items():
+                        if builtin_key in action_expr:
                             description = desc
                             break
+                    
+                    if not description:
+                        resolved_action = resolve_lua_concat(action_expr)
+                        for key_builtin, desc in BUILTIN_DESCRIPTIONS.items():
+                            if key_builtin in resolved_action:
+                                description = desc
+                                break
 
-            # 3. Si hay un comentario en la misma línea, tiene prioridad absoluta
-            if inline_desc:
-                description = inline_desc
+                # 4. Comentario de la misma línea
+                if inline_desc:
+                    description = inline_desc
 
-            # 4. Fallback final si queda vacío
+            # 5. Fallback final si queda vacío
             if not description:
                 description = f"Ejecutar comando: {command_str}"
 
@@ -353,6 +386,8 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
                 "command": command_clean,
                 "category": current_category
             })
+
+            last_name_comment = None
 
     return binds
 
