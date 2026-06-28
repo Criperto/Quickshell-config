@@ -129,6 +129,34 @@ ShellRoot {
             onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
 
+            // Espía global de clics de mouse de manera no intrusiva
+            MouseArea {
+                id: globalClickTracker
+                anchors.fill: parent
+                z: 99
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                propagateComposedEvents: true
+                hoverEnabled: false
+                
+                onPressed: event => {
+                    if (event.button === Qt.LeftButton) {
+                        mainContainer.keyPhysicalStateChanged("CLICK L", true);
+                    } else if (event.button === Qt.RightButton) {
+                        mainContainer.keyPhysicalStateChanged("CLICK R", true);
+                    }
+                    event.accepted = false; // Propagar click a los elementos de abajo
+                }
+                
+                onReleased: event => {
+                    if (event.button === Qt.LeftButton) {
+                        mainContainer.keyPhysicalStateChanged("CLICK L", false);
+                    } else if (event.button === Qt.RightButton) {
+                        mainContainer.keyPhysicalStateChanged("CLICK R", false);
+                    }
+                    event.accepted = false; // Propagar click a los elementos de abajo
+                }
+            }
+
             // Señales de broadcast de teclado físico de alto rendimiento
             signal keyPhysicalStateChanged(string keyName, bool isPressed)
             signal clearAllPhysicalKeys()
@@ -138,6 +166,8 @@ ShellRoot {
                 physicalShift = false;
                 physicalAlt = false;
                 physicalCtrl = false;
+                keyPhysicalStateChanged("CLICK L", false);
+                keyPhysicalStateChanged("CLICK R", false);
             }
 
             // Atrapamos eventos de teclado globales y modificadores
@@ -601,6 +631,10 @@ ShellRoot {
                                     target: mainContainer
                                     function onKeyPhysicalStateChanged(keyName, isPressed) {
                                         if (keyName === modelData.toString().toUpperCase()) {
+                                            // No activar el click físico global si el cursor está sobre este keycap
+                                            if (keyName === "CLICK L" || keyName === "CLICK R") {
+                                                if (keyPressArea.containsMouse) return;
+                                            }
                                             kcp.isKeyPhysicalPressed = isPressed;
                                         }
                                     }
@@ -612,6 +646,7 @@ ShellRoot {
                                 MouseArea {
                                     id: keyPressArea
                                     anchors.fill: parent
+                                    hoverEnabled: true
                                 }
 
                                 BorderImage {
