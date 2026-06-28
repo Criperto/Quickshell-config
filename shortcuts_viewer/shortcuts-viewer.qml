@@ -157,24 +157,32 @@ ShellRoot {
             function updateKeyPhysicalState(keyEvent, isPressed) {
                 var key = keyEvent.key;
                 
-                // Actualizar modificadores lógicos locales
+                // Sincronizar modificadores lógicos locales y emitir señales según la máscara del evento
                 var mods = keyEvent.modifiers;
+                
                 physicalSuper = (mods & Qt.MetaModifier) !== 0;
+                keyPhysicalStateChanged("SUPER", physicalSuper);
+                keyPhysicalStateChanged("WIN", physicalSuper);
+                
                 physicalShift = (mods & Qt.ShiftModifier) !== 0;
+                keyPhysicalStateChanged("SHIFT", physicalShift);
+                
                 physicalAlt   = (mods & Qt.AltModifier) !== 0;
+                keyPhysicalStateChanged("ALT", physicalAlt);
+                
                 physicalCtrl  = (mods & Qt.ControlModifier) !== 0;
+                keyPhysicalStateChanged("CTRL", physicalCtrl);
 
-                // Emitir señales de modificadores
-                if (key === Qt.Key_Super_L || key === Qt.Key_Super_R) {
-                    keyPhysicalStateChanged("SUPER", isPressed);
-                    keyPhysicalStateChanged("WIN", isPressed);
-                } else if (key === Qt.Key_Alt) {
-                    keyPhysicalStateChanged("ALT", isPressed);
-                } else if (key === Qt.Key_Control) {
-                    keyPhysicalStateChanged("CTRL", isPressed);
-                } else if (key === Qt.Key_Shift) {
-                    keyPhysicalStateChanged("SHIFT", isPressed);
-                } else if (key === Qt.Key_Space) {
+                // Si la tecla física es un modificador, ya lo manejamos arriba, no emitir doble
+                if (key === Qt.Key_Super_L || key === Qt.Key_Super_R || 
+                    key === Qt.Key_Shift || 
+                    key === Qt.Key_Alt || 
+                    key === Qt.Key_Control) {
+                    return;
+                }
+
+                // Emitir señales para las demás teclas individuales
+                if (key === Qt.Key_Space) {
                     keyPhysicalStateChanged("SPACE", isPressed);
                     keyPhysicalStateChanged("ESPACIO", isPressed);
                 } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
