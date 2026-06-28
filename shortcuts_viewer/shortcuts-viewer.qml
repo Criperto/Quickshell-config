@@ -129,32 +129,17 @@ ShellRoot {
             onActiveFocusChanged: if (!activeFocus) clearAllPhysicalKeys()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
 
-            // Espía global de clics de mouse de manera no intrusiva
-            MouseArea {
-                id: globalClickTracker
-                anchors.fill: parent
-                z: 99
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                propagateComposedEvents: true
-                hoverEnabled: false
-                
-                onPressed: event => {
-                    if (event.button === Qt.LeftButton) {
-                        mainContainer.keyPhysicalStateChanged("CLICK L", true);
-                    } else if (event.button === Qt.RightButton) {
-                        mainContainer.keyPhysicalStateChanged("CLICK R", true);
-                    }
-                    event.accepted = false; // Propagar click a los elementos de abajo
-                }
-                
-                onReleased: event => {
-                    if (event.button === Qt.LeftButton) {
-                        mainContainer.keyPhysicalStateChanged("CLICK L", false);
-                    } else if (event.button === Qt.RightButton) {
-                        mainContainer.keyPhysicalStateChanged("CLICK R", false);
-                    }
-                    event.accepted = false; // Propagar click a los elementos de abajo
-                }
+            // Espías globales de clics de mouse de manera no intrusiva (PointHandlers nativos)
+            PointHandler {
+                id: leftClickTracker
+                acceptedButtons: Qt.LeftButton
+                onActiveChanged: mainContainer.keyPhysicalStateChanged("CLICK L", active)
+            }
+
+            PointHandler {
+                id: rightClickTracker
+                acceptedButtons: Qt.RightButton
+                onActiveChanged: mainContainer.keyPhysicalStateChanged("CLICK R", active)
             }
 
             // Señales de broadcast de teclado físico de alto rendimiento
