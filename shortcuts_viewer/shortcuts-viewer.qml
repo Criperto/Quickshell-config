@@ -8,6 +8,7 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick.Effects
 import Quickshell.Widgets
+import "../Singletons"
 
 ShellRoot {
     id: shellRoot
@@ -421,7 +422,7 @@ ShellRoot {
         Rectangle {
             id: rowWrapper
             width: parent.width
-            implicitHeight: cmdText.visible ? 56 : 46
+            height: hoverHandler.hovered ? 56 : 46
             radius: 8
             color: hoverHandler.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
@@ -433,6 +434,10 @@ ShellRoot {
             border.width: 1
 
             Behavior on color { ColorAnimation { duration: 100 } }
+            Behavior on height {
+                enabled: !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+            }
 
             HoverHandler {
                 id: hoverHandler
@@ -446,33 +451,7 @@ ShellRoot {
                 anchors.rightMargin: 10
                 spacing: 12
 
-                ColumnLayout {
-                    Layout.fillWidth: true
-                    spacing: 2
-                    Layout.alignment: Qt.AlignVCenter
-
-                    Text {
-                        id: actionText
-                        Layout.fillWidth: true
-                        text: I18n.t(shortcutData.action, shortcutData.action)
-                        color: Theme.text
-                        elide: Text.ElideRight
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 2
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                    }
-
-                    Text {
-                        id: cmdText
-                        text: shortcutData.command
-                        color: Theme.muted
-                        elide: Text.ElideRight
-                        Layout.fillWidth: true
-                        font { pixelSize: 10; family: "monospace" }
-                        visible: hoverHandler.hovered
-                    }
-                }
-
+                // Columna izquierda: Combinación de Teclas (Keycaps con BorderImage SVG de altura 32)
                 Row {
                     spacing: 4
                     Layout.alignment: Qt.AlignVCenter
@@ -569,6 +548,40 @@ ShellRoot {
                                 anchors.verticalCenterOffset: -2
                                 visible: index < (shortcutData.keys.length - 1)
                             }
+                        }
+                    }
+                }
+
+                // Columna derecha: Acción / Descripción e Ipc Comando al hover
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Text {
+                        id: actionText
+                        Layout.fillWidth: true
+                        text: I18n.t(shortcutData.action, shortcutData.action)
+                        color: Theme.text
+                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+
+                    Text {
+                        id: cmdText
+                        text: shortcutData.command
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        font { pixelSize: 10; family: "monospace" }
+                        opacity: hoverHandler.hovered ? 0.8 : 0.0
+                        visible: opacity > 0.0
+
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150 }
                         }
                     }
                 }
