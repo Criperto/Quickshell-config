@@ -122,14 +122,14 @@ ShellRoot {
             focus: true
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
 
-            // Estado de datos
+            // Estado de datos (Usamos arrays puros de JS para evitar mutación de ListModel)
             property var rawShortcutsList: []
+            property var filteredShortcutsList: []
             
             // Función de filtrado interactivo
             function filterModel(searchTxt) {
-                shortcutsModel.clear();
                 var query = searchTxt.toLowerCase().trim();
-                
+                var tempFiltered = [];
                 var currentCatHeader = "";
 
                 for (var i = 0; i < rawShortcutsList.length; i++) {
@@ -142,10 +142,10 @@ ShellRoot {
                         || I18n.t(item.category).toLowerCase().indexOf(query) !== -1;
 
                     if (matchSearch) {
-                        // Insertamos cabecera si cambia de categoría en el listado filtrado
+                        // Insertamos cabecera si cambia de categoría
                         if (item.category !== currentCatHeader) {
                             currentCatHeader = item.category;
-                            shortcutsModel.append({
+                            tempFiltered.push({
                                 "isHeader": true,
                                 "categoryKey": currentCatHeader,
                                 "keys": [],
@@ -155,7 +155,7 @@ ShellRoot {
                             });
                         }
                         
-                        shortcutsModel.append({
+                        tempFiltered.push({
                             "isHeader": false,
                             "categoryKey": "",
                             "keys": item.keys,
@@ -165,6 +165,7 @@ ShellRoot {
                         });
                     }
                 }
+                filteredShortcutsList = tempFiltered;
             }
 
             // PROCESO PARSER (Llamada al script Python)
@@ -332,35 +333,34 @@ ShellRoot {
                 }
 
                 // ── LISTA DE SHORTCUTS ────────────────────────────────────
-                ListModel {
-                    id: shortcutsModel
-                }
-
                 ScrollView {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
 
+                    // Estilo de ScrollBar idéntico a Config
+                    ScrollBar.vertical: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        visible: size < 1.0
+                        contentItem: Rectangle {
+                            implicitWidth: 4; radius: 2
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                        }
+                    }
+
                     ListView {
                         id: shortcutsList
-                        model: shortcutsModel
+                        model: mainContainer.filteredShortcutsList
                         spacing: 8
                         boundsBehavior: Flickable.StopAtBounds
 
                         delegate: Loader {
                             id: delegateLoader
                             width: shortcutsList.width - 12
-                            sourceComponent: model.isHeader ? categoryHeaderDelegate : shortcutItemDelegate
+                            sourceComponent: modelData.isHeader ? categoryHeaderDelegate : shortcutItemDelegate
                             
-                            // Pasamos los datos del modelo de forma segura a través de una propiedad
-                            readonly property var itemData: ({
-                                isHeader: model.isHeader,
-                                categoryKey: model.categoryKey,
-                                keys: model.keys,
-                                action: model.action,
-                                command: model.command,
-                                category: model.category
-                            })
+                            // Propiedad del modelo de solo lectura accesible para componentes hijos
+                            readonly property var itemData: modelData
                         }
                     }
                 }
@@ -399,7 +399,7 @@ ShellRoot {
         }
     }
 
-    // 2. Fila del Atajo (Keycaps inline para evitar ReferenceError de ámbitos dinámicos)
+    // 2. Fila del Atajo (Keycaps con BorderImage SVG y texto/iconos overlay forzados por encima con z: 2)
     Component {
         id: shortcutItemDelegate
         Rectangle {
@@ -441,39 +441,53 @@ ShellRoot {
                             width: Math.max(50, keyContent.width + 24)
                             height: 38
 
-                            // 1. Capa inferior (Sombra/Base 3D) colorizada dinámicamente con color15 más oscuro
-                            Rectangle {
+                            // 1. Capa inferior (Sombra/Base 3D de SVG) - Margen bottom mayor para 9-slice seguro
+                            BorderImage {
                                 id: shadowLayer
                                 anchors.fill: parent
-                                anchors.topMargin: 5 // Desplazamiento hacia abajo para el efecto 3D
-                                radius: 8
-                                color: Qt.darker(Theme.color15, 1.5)
+                                source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
+                                border { left: 14; top: 14; right: 14; bottom: 22 }
+                                horizontalTileMode: BorderImage.Stretch
+                                verticalTileMode: BorderImage.Stretch
+                                
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Qt.darker(Theme.color15, 1.45)
+                                }
                             }
 
-                            // 2. Capa intermedia (Bisel 3D) para suavizar la pendiente
-                            Rectangle {
-                                id: bevelLayer
-                                anchors.fill: parent
-                                anchors.topMargin: 3
-                                anchors.bottomMargin: 2
-                                radius: 8
-                                color: Qt.darker(Theme.color15, 1.25)
-                            }
-
-                            // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro en color de superficie
-                            Rectangle {
+                            // 2. Capa superior (Cuerpo del Keycap de SVG)
+                            BorderImage {
                                 id: bodyLayer
                                 anchors.fill: parent
-                                anchors.bottomMargin: 5 // Deja ver la sombra y el bisel abajo
-                                radius: 8
-                                color: Theme.surface
-                                border.color: Theme.color15
-                                border.width: 4.5 // Grosor del marco para emular la maqueta de Figma
+                                source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
+                                border { left: 14; top: 14; right: 14; bottom: 22 }
+                                horizontalTileMode: BorderImage.Stretch
+                                verticalTileMode: BorderImage.Stretch
+                                
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.color15
+                                }
                             }
 
-                            // Contenido de la tecla (usando modelData del Repeater)
+                            // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.leftMargin: 6
+                                anchors.rightMargin: 6
+                                anchors.topMargin: 5
+                                anchors.bottomMargin: 9
+                                radius: 4
+                                color: Theme.surface
+                            }
+
+                            // Contenido de la tecla (Usa z: 2 para obligar a dibujarse POR ENCIMA de los FBO de las capas SVGs)
                             Row {
                                 id: keyContent
+                                z: 2
                                 anchors.centerIn: parent
                                 anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
                                 spacing: 5
