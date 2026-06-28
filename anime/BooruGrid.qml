@@ -15,9 +15,14 @@ import QtQuick.Effects
 Item {
     id: root
 
+    property real topPadding: 4
+    property real bottomPadding: 4
+    property real leftPadding: 16
+    property real rightPadding: 16
+
     readonly property int cellGap: 8
-    readonly property int cols: Math.max(2, Math.floor(width / 220))
-    readonly property real cellW: (width - 24 - (cols - 1) * cellGap) / cols
+    readonly property int cols: Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+    readonly property real cellW: (width - leftPadding - rightPadding - (cols - 1) * cellGap) / cols
 
     // ── Banner de error ───────────────────────────────────────────────────────
     Rectangle {
@@ -25,7 +30,7 @@ Item {
         visible: BooruService.errorMessage !== "" && BooruService.posts.length === 0 && !BooruService.loading
         anchors {
             left: parent.left; right: parent.right; top: parent.top
-            margins: 12
+            leftMargin: 12; rightMargin: 12; topMargin: root.topPadding + 12
         }
         radius: 8
         color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.18)
@@ -96,11 +101,11 @@ Item {
     Flickable {
         id: flick
         anchors.fill: parent
-        anchors.leftMargin: 8
-        anchors.rightMargin: 8
-        anchors.topMargin: 4
-        anchors.bottomMargin: 4
-        contentWidth: width
+        leftMargin: root.leftPadding
+        rightMargin: root.rightPadding
+        topMargin: root.topPadding
+        bottomMargin: root.bottomPadding
+        contentWidth: width - (root.leftPadding + root.rightPadding)
         contentHeight: gridFlow.implicitHeight + 8
         clip: true
         boundsBehavior: Flickable.StopAtBounds
@@ -113,8 +118,8 @@ Item {
             target: null
             onWheel: event => {
                 var dy = -event.angleDelta.y * 0.5
-                flick.contentY = Math.max(0, Math.min(
-                    flick.contentHeight - flick.height,
+                flick.contentY = Math.max(-flick.topMargin, Math.min(
+                    flick.contentHeight - flick.height + flick.bottomMargin,
                     flick.contentY + dy))
             }
         }
@@ -131,7 +136,7 @@ Item {
 
         Flow {
             id: gridFlow
-            width: flick.width - 4
+            width: flick.contentWidth
             spacing: root.cellGap
 
             Repeater {
@@ -148,7 +153,7 @@ Item {
         // Reset scroll al cambiar de página/búsqueda
         Connections {
             target: BooruService
-            function onPostsChanged() { flick.contentY = 0 }
+            function onPostsChanged() { flick.contentY = -flick.topMargin }
         }
     }
 }
