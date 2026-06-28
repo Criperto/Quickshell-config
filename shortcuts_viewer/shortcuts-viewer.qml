@@ -265,14 +265,13 @@ ShellRoot {
                     }
                 }
 
-                // Ordenar explícitamente las categorías para que lo de system.lua salga primero, seguido de programas y keybinds
                 var categoryPriority = [
                     "common.categories.system",
                     "common.categories.window_management",
                     "common.categories.focus_management",
                     "common.categories.workspace_management",
-                    "common.categories.apps",
-                    "common.categories.media"
+                    "common.categories.media",
+                    "common.categories.apps"
                 ];
 
                 allCats.sort(function(a, b) {
