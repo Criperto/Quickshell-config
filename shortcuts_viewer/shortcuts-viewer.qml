@@ -490,36 +490,34 @@ ShellRoot {
         width: Math.max(50, keyContent.width + 24)
         height: 38
 
-        // Capa inferior (Sombra/Base) colorizada dinámicamente con color15 más oscuro
-        BorderImage {
+        // 1. Capa inferior (Sombra/Base 3D) colorizada dinámicamente con color15 más oscuro
+        Rectangle {
             id: shadowLayer
             anchors.fill: parent
-            source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
-            border { left: 24; top: 24; right: 24; bottom: 32 }
-            horizontalTileMode: BorderImage.Stretch
-            verticalTileMode: BorderImage.Stretch
-            
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: Qt.darker(Theme.color15, 1.45)
-            }
+            anchors.topMargin: 5 // Desplazamiento hacia abajo para el efecto 3D
+            radius: 8
+            color: Qt.darker(Theme.color15, 1.5)
         }
 
-        // Capa superior (Cuerpo de la tecla) colorizada dinámicamente con color15
-        BorderImage {
+        // 2. Capa intermedia (Bisel 3D) para suavizar la pendiente
+        Rectangle {
+            id: bevelLayer
+            anchors.fill: parent
+            anchors.topMargin: 3
+            anchors.bottomMargin: 2
+            radius: 8
+            color: Qt.darker(Theme.color15, 1.25)
+        }
+
+        // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro transparente
+        Rectangle {
             id: bodyLayer
             anchors.fill: parent
-            source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
-            border { left: 24; top: 24; right: 24; bottom: 32 }
-            horizontalTileMode: BorderImage.Stretch
-            verticalTileMode: BorderImage.Stretch
-            
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: Theme.color15
-            }
+            anchors.bottomMargin: 5 // Deja ver la sombra y el bisel abajo
+            radius: 8
+            color: "transparent"
+            border.color: Theme.color15
+            border.width: 4.5 // Grosor del marco para emular la maqueta de Figma
         }
 
         // Contenido de la tecla
