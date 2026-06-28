@@ -131,9 +131,23 @@ ShellRoot {
             // Función de filtrado interactivo
             function filterModel(searchTxt) {
                 var query = searchTxt.toLowerCase().trim();
-                var tempCategories = [];
                 var tempMap = {};
 
+                // 1. Obtener la lista estática completa de categorías únicas presentes en la base de datos
+                var allCats = [];
+                for (var i = 0; i < rawShortcutsList.length; i++) {
+                    var cat = rawShortcutsList[i].category;
+                    if (allCats.indexOf(cat) === -1) {
+                        allCats.push(cat);
+                    }
+                }
+
+                // 2. Inicializar el mapa para todas las categorías encontradas
+                for (var i = 0; i < allCats.length; i++) {
+                    tempMap[allCats[i]] = [];
+                }
+
+                // 3. Rellenar el mapa sólo con los atajos que coinciden con la búsqueda
                 for (var i = 0; i < rawShortcutsList.length; i++) {
                     var item = rawShortcutsList[i];
                     
@@ -144,15 +158,11 @@ ShellRoot {
                         || I18n.t(item.category).toLowerCase().indexOf(query) !== -1;
 
                     if (matchSearch) {
-                        var cat = item.category;
-                        if (!tempMap[cat]) {
-                            tempMap[cat] = [];
-                            tempCategories.push(cat);
-                        }
-                        tempMap[cat].push(item);
+                        tempMap[item.category].push(item);
                     }
                 }
-                categoriesList = tempCategories;
+
+                categoriesList = allCats;
                 shortcutsByCategory = tempMap;
             }
 
