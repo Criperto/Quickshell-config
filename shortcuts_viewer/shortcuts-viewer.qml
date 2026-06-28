@@ -509,13 +509,13 @@ ShellRoot {
             color: Qt.darker(Theme.color15, 1.25)
         }
 
-        // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro transparente
+        // 3. Capa superior (Cuerpo de la tecla) colorizada con color15 y centro en color de superficie
         Rectangle {
             id: bodyLayer
             anchors.fill: parent
             anchors.bottomMargin: 5 // Deja ver la sombra y el bisel abajo
             radius: 8
-            color: "transparent"
+            color: Theme.surface
             border.color: Theme.color15
             border.width: 4.5 // Grosor del marco para emular la maqueta de Figma
         }
