@@ -1,0 +1,9 @@
+<svg width="120" height="96" viewBox="0 0 120 96" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Capa 3D inferior (Profundidad) -->
+  <rect x="2" y="16" width="116" height="76" rx="14" fill="#9F9F9F" />
+  <rect x="2" y="12" width="116" height="76" rx="14" fill="#B0B0B0" />
+  <!-- Capa superior (Cuerpo principal de la tecla) -->
+  <rect x="2" y="4" width="116" height="76" rx="14" fill="#DCDCDC" />
+  <!-- Placa central interna (Carbón) -->
+  <rect x="12" y="12" width="96" height="52" rx="8" fill="#1C1C1C" />
+</svg>

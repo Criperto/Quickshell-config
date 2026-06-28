@@ -1,0 +1,382 @@
+#!/usr/bin/env python3
+import os
+import re
+import json
+import sys
+
+HOME = os.getenv("HOME")
+HYPR_DIR = os.path.join(HOME, ".config/hypr")
+
+# Mapeo de acciones integradas de Hyprland/Scripts a descripciones por defecto en español
+BUILTIN_DESCRIPTIONS = {
+    "hl.dsp.window.close()": "Cerrar ventana activa",
+    "hl.dsp.window.kill()": "Forzar cierre de ventana (Kill)",
+    "hl.dsp.window.float({ action = \"toggle\" })": "Alternar modo flotante",
+    "hl.dsp.layout(\"togglesplit\")": "Alternar división de ventanas (split)",
+    "hl.dsp.window.pseudo()": "Alternar modo pseudo-tiled",
+    "hl.dsp.focus({ direction = \"down\" })": "Mover foco hacia abajo",
+    "hl.dsp.focus({ direction = \"up\" })": "Mover foco hacia arriba",
+    "hl.dsp.focus({ direction = \"left\" })": "Mover foco hacia la izquierda",
+    "hl.dsp.focus({ direction = \"right\" })": "Mover foco hacia la derecha",
+    "hl.dsp.focus({ workspace = \"e+1\" })": "Siguiente Workspace",
+    "hl.dsp.focus({ workspace = \"e-1\" })": "Workspace anterior",
+    "qs ipc call tabcycle next": "Siguiente ventana (Alt+Tab)",
+    "qs ipc call tabcycle prev": "Ventana anterior (Alt+Tab)",
+    "audio-step.sh down": "Bajar volumen de audio",
+    "audio-step.sh up": "Subir volumen de audio",
+    "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle": "Alternar silencio (Mute)",
+    "playerctl next": "Siguiente canción / pista",
+    "playerctl play-pause": "Reproducir / Pausar",
+    "playerctl previous": "Canción / pista anterior",
+    "playerctl stop": "Detener reproducción multimedia",
+    "razer-dpi-cycle.py": "Ciclo de DPI del mouse Razer",
+    "razer-scroll-toggle.py": "Alternar modo de scroll Razer"
+}
+
+# Normalización estandarizada de los nombres de las teclas
+KEY_TRANSLATIONS = {
+    "super": "WIN",
+    "mainmod": "WIN",
+    "shift": "SHIFT",
+    "ctrl": "CTRL",
+    "control": "CTRL",
+    "alt": "ALT",
+    "space": "ESPACIO",
+    "return": "ENTER",
+    "period": ".",
+    "comma": ",",
+    "slash": "/",
+    "escape": "ESC",
+    "print": "PRINT",
+    "mouse:272": "CLICK L",
+    "mouse:273": "CLICK R",
+    "mouse_down": "SCROLL 🠗",
+    "mouse_up": "SCROLL 🠕"
+}
+
+def clean_key(k):
+    k = k.strip().lower()
+    return KEY_TRANSLATIONS.get(k, k.upper())
+
+def resolve_lua_concat(expr):
+    """
+    Resuelve concatenaciones de strings en Lua (..) y variables de entorno como os.getenv("HOME").
+    Ej: os.getenv("HOME") .. "/.config/hypr" -> /home/tomas/.config/hypr
+    """
+    expr = expr.replace('os.getenv("HOME")', HOME).replace("os.getenv('HOME')", HOME)
+    parts = expr.split("..")
+    resolved_parts = []
+    for part in parts:
+        part = part.strip()
+        if (part.startswith('"') and part.endswith('"')) or (part.startswith("'") and part.endswith("'")):
+            resolved_parts.append(part[1:-1])
+        else:
+            resolved_parts.append(part)
+    return "".join(resolved_parts)
+
+def extract_bind_args(line):
+    """
+    Parsea de forma segura hl.bind(keys, action, options) contando paréntesis balanceados.
+    Retorna una lista de argumentos en formato string.
+    """
+    idx = line.find("hl.bind(")
+    if idx == -1:
+        return None
+    start = idx + 8
+    paren_count = 1
+    end = start
+    while end < len(line) and paren_count > 0:
+        if line[end] == '(':
+            paren_count += 1
+        elif line[end] == ')':
+            paren_count -= 1
+        end += 1
+    if paren_count > 0:
+        return None
+    args_str = line[start:end-1]
+    
+    # Separación por comas respetando comillas y paréntesis
+    args = []
+    current = []
+    p_count = 0
+    in_quotes = False
+    quote_char = None
+    escape = False
+    for char in args_str:
+        if escape:
+            current.append(char)
+            escape = False
+            continue
+        if char == '\\':
+            current.append(char)
+            escape = True
+            continue
+        if char in ('"', "'"):
+            if not in_quotes:
+                in_quotes = True
+                quote_char = char
+            elif char == quote_char:
+                in_quotes = False
+            current.append(char)
+            continue
+        if not in_quotes:
+            if char == '(':
+                p_count += 1
+            elif char == ')':
+                p_count -= 1
+            elif char == ',' and p_count == 0:
+                args.append("".join(current).strip())
+                current = []
+                continue
+        current.append(char)
+    if current:
+        args.append("".join(current).strip())
+    
+    return args
+
+def parse_programs(filepath):
+    """
+    Parsea programs.lua y extrae un diccionario de M.variable -> {cmd, desc}
+    """
+    programs = {}
+    if not os.path.exists(filepath):
+        return programs
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Primero buscamos comentarios previos a M.variable
+    lines = content.splitlines()
+    last_comment = ""
+    
+    for line in lines:
+        line_strip = line.strip()
+        if line_strip.startswith("--"):
+            if not line_strip.lower().startswith("--title"):
+                comment_text = re.sub(r"^--\s*", "", line_strip)
+                last_comment = comment_text if not last_comment else last_comment + " " + comment_text
+            continue
+
+        match_simple = re.match(r"^M\.(\w+)\s*=\s*([\"'])(.*?)\2", line_strip)
+        match_block = re.match(r"^M\.(\w+)\s*=\s*\[\[([\s\S]*?)\]\]", line_strip)
+        
+        if match_simple:
+            name, _, val = match_simple.groups()
+            programs[name] = {"cmd": val.strip(), "desc": last_comment.strip()}
+            last_comment = ""
+        elif match_block:
+            name, val = match_block.groups()
+            programs[name] = {"cmd": val.strip(), "desc": last_comment.strip()}
+            last_comment = ""
+        elif line_strip == "":
+            pass
+        else:
+            last_comment = ""
+            
+    return programs
+
+def parse_system_programs(filepath):
+    """
+    Parsea el bloque local sys_prog en system.lua
+    """
+    programs = {}
+    if not os.path.exists(filepath):
+        return programs
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        content = f.read()
+
+    # Buscamos el bloque local sys_prog = { ... }
+    match_table = re.search(r"local\s+sys_prog\s*=\s*\{([\s\S]*?)\}", content)
+    if not match_table:
+        return programs
+
+    table_content = match_table.group(1)
+    lines = table_content.splitlines()
+    last_comment = ""
+
+    for line in lines:
+        line_strip = line.strip()
+        if line_strip.startswith("--"):
+            comment_text = re.sub(r"^--\s*", "", line_strip)
+            last_comment = comment_text if not last_comment else last_comment + " " + comment_text
+            continue
+
+        match_simple = re.match(r"^(\w+)\s*=\s*([\"'])(.*?)\2,?", line_strip)
+        match_block = re.match(r"^(\w+)\s*=\s*\[\[([\s\S]*?)\]\],?", line_strip)
+
+        if match_simple:
+            name, _, val = match_simple.groups()
+            programs[name] = {"cmd": val.strip(), "desc": last_comment.strip()}
+            last_comment = ""
+        elif match_block:
+            name, val = match_block.groups()
+            programs[name] = {"cmd": val.strip(), "desc": last_comment.strip()}
+            last_comment = ""
+        elif line_strip == "":
+            pass
+        else:
+            last_comment = ""
+
+    return programs
+
+def parse_keybinds(filepath, programs, system_programs, default_category="common.categories.system"):
+    """
+    Parsea las vinculaciones hl.bind de un archivo Lua
+    """
+    binds = []
+    if not os.path.exists(filepath):
+        return binds
+
+    with open(filepath, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+
+    current_category = default_category
+    mainMod = "SUPER"
+    in_workspace_loop = False
+
+    for line in lines:
+        line_strip = line.strip()
+
+        # Detección de títulos de categoría internacionales
+        match_title = re.match(r"^--\s*Title:\s*([\w\.\-]+)", line_strip, re.IGNORECASE)
+        if match_title:
+            current_category = match_title.group(1)
+            continue
+
+        if line_strip.startswith("--"):
+            continue
+
+        if "for i = 1, 10 do" in line_strip:
+            in_workspace_loop = True
+            continue
+        if in_workspace_loop and line_strip == "end":
+            in_workspace_loop = False
+            continue
+
+        if in_workspace_loop:
+            if "hl.dsp.focus" in line_strip and "workspace = i" in line_strip:
+                for idx in range(1, 11):
+                    key = str(idx % 10)
+                    binds.append({
+                        "keys": ["WIN", key],
+                        "action": f"Cambiar al Workspace {idx}",
+                        "command": f"hl.dsp.focus({{ workspace = {idx} }})",
+                        "category": current_category
+                    })
+            elif "hl.dsp.window.move" in line_strip and "workspace = i" in line_strip:
+                for idx in range(1, 11):
+                    key = str(idx % 10)
+                    binds.append({
+                        "keys": ["WIN", "SHIFT", key],
+                        "action": f"Mover ventana activa al Workspace {idx}",
+                        "command": f"hl.dsp.window.move({{ workspace = {idx} }})",
+                        "category": current_category
+                    })
+            continue
+
+        if "hl.bind" in line_strip:
+            args = extract_bind_args(line_strip)
+            if not args or len(args) < 2:
+                continue
+
+            key_expr = args[0]
+            action_expr = args[1]
+
+            # Extraer comentario de la misma línea
+            inline_desc = ""
+            if "--" in line_strip:
+                inline_desc = line_strip.split("--", 1)[1].strip()
+                if inline_desc.lower().startswith("title"):
+                    inline_desc = ""
+
+            # Resolver la cadena de teclas
+            key_expr_resolved = key_expr.replace("mainMod", '"SUPER"').replace("..", "+").replace('"', '').replace("'", "")
+            key_expr_clean = re.sub(r"\s*\+\s*", "+", key_expr_resolved)
+            keys = [clean_key(k) for k in key_expr_clean.split("+") if k.strip() != ""]
+
+            # Resolver descripción
+            description = ""
+            command_str = action_expr
+
+            # 1. Ver si es una llamada a programas genéricos
+            match_prog_var = re.search(r"prog\.(\w+)", action_expr)
+            match_sys_var = re.search(r"sys_prog\.(\w+)", action_expr)
+
+            if match_prog_var:
+                var_name = match_prog_var.group(1)
+                prog_info = programs.get(var_name, {})
+                description = prog_info.get("desc", "")
+                command_str = prog_info.get("cmd", action_expr)
+            elif match_sys_var:
+                var_name = match_sys_var.group(1)
+                prog_info = system_programs.get(var_name, {})
+                description = prog_info.get("desc", "")
+                command_str = prog_info.get("cmd", action_expr)
+
+            # 2. Si no hay descripción por variables, buscar en el mapeo de built-ins
+            if not description:
+                for builtin_key, desc in BUILTIN_DESCRIPTIONS.items():
+                    if builtin_key in action_expr:
+                        description = desc
+                        break
+                
+                if not description:
+                    # Intentar buscar scripts conocidos resolviendo concatenaciones primero
+                    resolved_action = resolve_lua_concat(action_expr)
+                    for key_builtin, desc in BUILTIN_DESCRIPTIONS.items():
+                        if key_builtin in resolved_action:
+                            description = desc
+                            break
+
+            # 3. Si hay un comentario en la misma línea, tiene prioridad absoluta
+            if inline_desc:
+                description = inline_desc
+
+            # 4. Fallback final si queda vacío
+            if not description:
+                description = f"Ejecutar comando: {command_str}"
+
+            # Limpiar envolturas de comandos de Hyprland
+            command_clean = command_str.replace('hl.dsp.exec_cmd(', '').rstrip(')')
+            
+            # Resolver concatenación de strings en el comando
+            command_clean = resolve_lua_concat(command_clean)
+            
+            # Limpiar comillas iniciales y finales residuales si las hay
+            command_clean = re.sub(r'^["\'](.*)["\']$', r'\1', command_clean)
+
+            binds.append({
+                "keys": keys,
+                "action": description,
+                "command": command_clean,
+                "category": current_category
+            })
+
+    return binds
+
+def main():
+    programs_file = os.path.join(HYPR_DIR, "programs.lua")
+    keybinds_file = os.path.join(HYPR_DIR, "keybind.lua")
+    system_file = os.path.join(HYPR_DIR, "system.lua")
+
+    # 1. Parsear diccionarios de programas
+    programs = parse_programs(programs_file)
+    system_programs = parse_system_programs(system_file)
+
+    # 2. Parsear keybinds
+    all_binds = []
+    
+    # Atajos del sistema (primero para mantener orden arriba)
+    system_binds = parse_keybinds(system_file, programs, system_programs, default_category="common.categories.system")
+    all_binds.extend(system_binds)
+
+    # Atajos genéricos
+    generic_binds = parse_keybinds(keybinds_file, programs, system_programs, default_category="common.categories.apps")
+    all_binds.extend(generic_binds)
+
+    # Output JSON estructurado
+    print(json.dumps(all_binds, ensure_ascii=False, indent=2))
+
+if __name__ == "__main__":
+    main()
