@@ -137,6 +137,14 @@ ShellRoot {
                     var scrollPressed = (typeof hScrollBar !== "undefined" && hScrollBar && hScrollBar.pressed);
                     var listDragging = (typeof categoriesListView !== "undefined" && categoriesListView && (categoriesListView.dragging || categoriesListView.flicking));
                     mainContainer.keyPhysicalStateChanged("CLICK L", point.pressed || scrollPressed || listDragging);
+
+                    // Si se hace click y es fuera del buscador, quitarle el foco
+                    if (point.pressed && typeof searchContainer !== "undefined" && searchContainer) {
+                        var localPos = mainContainer.mapToItem(searchContainer, point.position.x, point.position.y);
+                        if (!searchContainer.contains(localPos)) {
+                            mainContainer.forceActiveFocus();
+                        }
+                    }
                 }
             }
 
@@ -432,6 +440,7 @@ ShellRoot {
 
                     // Barra de búsqueda Premium
                     Rectangle {
+                        id: searchContainer
                         Layout.preferredWidth: 320
                         Layout.preferredHeight: 38
                         radius: 10
