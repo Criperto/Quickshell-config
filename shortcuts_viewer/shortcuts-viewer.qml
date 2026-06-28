@@ -514,6 +514,7 @@ ShellRoot {
                             Item {
                                 id: kcp
                                 width: Math.max(44, keyContent.width + 16)
+                                height: 32
                                 readonly property bool isKeycapPressed: {
                                     var k = modelData ? modelData.toString().toUpperCase() : "";
                                     if (k === "SUPER" || k === "WIN") return keyPressArea.pressed || mainContainer.physicalSuper;
