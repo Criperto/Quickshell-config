@@ -418,6 +418,15 @@ ShellRoot {
                                 activeFocusOnTab: true
                                 focus: true
 
+                                Keys.onPressed: event => {
+                                    mainContainer.updateKeyPhysicalState(event, true);
+                                    event.accepted = false; // Permite que el buscador reciba el carácter para filtrar
+                                }
+                                Keys.onReleased: event => {
+                                    mainContainer.updateKeyPhysicalState(event, false);
+                                    event.accepted = false;
+                                }
+
                                 onTextChanged: mainContainer.filterModel(text)
                             }
                         }
