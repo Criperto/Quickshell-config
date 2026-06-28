@@ -111,22 +111,106 @@ ShellRoot {
                         ? Qt.size(Math.round(shellRoot.activeMonitor.width * 0.60), Math.round(shellRoot.activeMonitor.height * 0.60)) 
                         : Qt.size(750, 550)
 
-        onVisibleChanged: if (visible) {
-            centerTimer.tries = 0;
-            centerTimer.running = true;
-            parserProcess.running = true; // Forzamos escaneo dinámico al abrir
+        onVisibleChanged: {
+            if (visible) {
+                centerTimer.tries = 0;
+                centerTimer.running = true;
+                parserProcess.running = true; // Forzamos escaneo dinámico al abrir
+                mainContainer.focus = true;   // Forzamos focus del contenedor de teclado
+            } else {
+                mainContainer.clearPhysicalKeys();
+            }
         }
 
         Item {
             id: mainContainer
             anchors.fill: parent
             focus: true
+            onActiveFocusChanged: if (!activeFocus) clearPhysicalKeys()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
+
+            // Atrapamos eventos físicos del teclado
+            Keys.onPressed: event => {
+                updateKeyPhysicalState(event, true);
+                event.accepted = false; // Permitir que la búsqueda escriba en el TextField
+            }
+            Keys.onReleased: event => {
+                updateKeyPhysicalState(event, false);
+                event.accepted = false;
+            }
 
             // Estado de datos (Usamos arrays puros de JS para evitar mutación de ListModel)
             property var rawShortcutsList: []
             property var categoriesList: []
             property var shortcutsByCategory: ({})
+
+            // Mapa de teclas actualmente presionadas físicamente
+            property var pressedPhysicalKeys: ({})
+
+            function clearPhysicalKeys() {
+                pressedPhysicalKeys = ({});
+            }
+
+            function updateKeyPhysicalState(keyEvent, isPressed) {
+                var key = keyEvent.key;
+                
+                // Mapear modificadores individuales
+                if (key === Qt.Key_Super_L || key === Qt.Key_Super_R) {
+                    setPhysicalKey("SUPER", isPressed);
+                    setPhysicalKey("WIN", isPressed);
+                } else if (key === Qt.Key_Alt) {
+                    setPhysicalKey("ALT", isPressed);
+                } else if (key === Qt.Key_Control) {
+                    setPhysicalKey("CTRL", isPressed);
+                } else if (key === Qt.Key_Shift) {
+                    setPhysicalKey("SHIFT", isPressed);
+                } else if (key === Qt.Key_Space) {
+                    setPhysicalKey("SPACE", isPressed);
+                    setPhysicalKey("ESPACIO", isPressed);
+                } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+                    setPhysicalKey("ENTER", isPressed);
+                } else if (key === Qt.Key_Tab) {
+                    setPhysicalKey("TAB", isPressed);
+                } else if (key === Qt.Key_Escape) {
+                    setPhysicalKey("ESCAPE", isPressed);
+                    setPhysicalKey("ESC", isPressed);
+                } else if (key === Qt.Key_Up) {
+                    setPhysicalKey("UP", isPressed);
+                } else if (key === Qt.Key_Down) {
+                    setPhysicalKey("DOWN", isPressed);
+                } else if (key === Qt.Key_Left) {
+                    setPhysicalKey("LEFT", isPressed);
+                } else if (key === Qt.Key_Right) {
+                    setPhysicalKey("RIGHT", isPressed);
+                } else if (key >= Qt.Key_A && key <= Qt.Key_Z) {
+                    var ch = String.fromCharCode(key);
+                    setPhysicalKey(ch, isPressed);
+                } else if (key >= Qt.Key_0 && key <= Qt.Key_9) {
+                    var num = (key - Qt.Key_0).toString();
+                    setPhysicalKey(num, isPressed);
+                } else if (key >= Qt.Key_F1 && key <= Qt.Key_F12) {
+                    var fNum = "F" + (key - Qt.Key_F1 + 1);
+                    setPhysicalKey(fNum, isPressed);
+                } else {
+                    if (keyEvent.text) {
+                        setPhysicalKey(keyEvent.text.toUpperCase(), isPressed);
+                    }
+                }
+
+                // Sincronizar modificadores basados en la máscara de modificadores del evento
+                var mods = keyEvent.modifiers;
+                setPhysicalKey("SUPER", (mods & Qt.MetaModifier) !== 0 || (key === Qt.Key_Super_L || key === Qt.Key_Super_R ? isPressed : pressedPhysicalKeys["SUPER"]));
+                setPhysicalKey("WIN", (mods & Qt.MetaModifier) !== 0 || (key === Qt.Key_Super_L || key === Qt.Key_Super_R ? isPressed : pressedPhysicalKeys["WIN"]));
+                setPhysicalKey("ALT", (mods & Qt.AltModifier) !== 0 || (key === Qt.Key_Alt ? isPressed : pressedPhysicalKeys["ALT"]));
+                setPhysicalKey("CTRL", (mods & Qt.ControlModifier) !== 0 || (key === Qt.Key_Control ? isPressed : pressedPhysicalKeys["CTRL"]));
+                setPhysicalKey("SHIFT", (mods & Qt.ShiftModifier) !== 0 || (key === Qt.Key_Shift ? isPressed : pressedPhysicalKeys["SHIFT"]));
+            }
+
+            function setPhysicalKey(keyName, isPressed) {
+                var temp = pressedPhysicalKeys;
+                temp[keyName] = isPressed;
+                pressedPhysicalKeys = temp;
+            }
             
             // Función de filtrado interactivo
             function filterModel(searchTxt) {
@@ -486,6 +570,8 @@ ShellRoot {
                                     anchors.fill: parent
                                 }
 
+                                readonly property bool isKeycapPressed: keyPressArea.pressed || (mainContainer.pressedPhysicalKeys[modelData.toString().toUpperCase()] === true)
+
                                 BorderImage {
                                     id: shadowLayer
                                     anchors.fill: parent
@@ -493,7 +579,7 @@ ShellRoot {
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
-                                    visible: !keyPressArea.pressed
+                                    visible: !kcp.isKeycapPressed
                                     
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
@@ -505,8 +591,8 @@ ShellRoot {
                                 BorderImage {
                                     id: bodyLayer
                                     anchors.fill: parent
-                                    anchors.topMargin: keyPressArea.pressed ? 3 : 0
-                                    anchors.bottomMargin: keyPressArea.pressed ? -3 : 0
+                                    anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
+                                    anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
@@ -523,8 +609,8 @@ ShellRoot {
                                     anchors.fill: parent
                                     anchors.leftMargin: 5
                                     anchors.rightMargin: 5
-                                    anchors.topMargin: keyPressArea.pressed ? 8 : 5
-                                    anchors.bottomMargin: keyPressArea.pressed ? 8 : 11
+                                    anchors.topMargin: kcp.isKeycapPressed ? 8 : 5
+                                    anchors.bottomMargin: kcp.isKeycapPressed ? 8 : 11
                                     radius: 2.5
                                     color: Theme.surface
                                 }
@@ -533,7 +619,7 @@ ShellRoot {
                                     id: keyContent
                                     z: 2
                                     anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: keyPressArea.pressed ? 0 : -3
+                                    anchors.verticalCenterOffset: kcp.isKeycapPressed ? 0 : -3
                                     spacing: 4
 
                                     Image {
