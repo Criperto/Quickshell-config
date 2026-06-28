@@ -143,9 +143,15 @@ ShellRoot {
                         var localPos = mainContainer.mapToItem(searchContainer, point.position.x, point.position.y);
                         if (!searchContainer.contains(localPos)) {
                             if (typeof searchField !== "undefined" && searchField) {
-                                searchField.focus = false;
+                                if (searchField.focus) {
+                                    searchField.focus = false;
+                                    mainContainer.forceActiveFocus();
+                                } else {
+                                    shellRoot.lockRemove.running = true;
+                                }
+                            } else {
+                                shellRoot.lockRemove.running = true;
                             }
-                            mainContainer.forceActiveFocus();
                         } else {
                             if (typeof searchField !== "undefined" && searchField) {
                                 searchField.focus = true;
