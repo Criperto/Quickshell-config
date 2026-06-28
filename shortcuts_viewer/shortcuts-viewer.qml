@@ -675,6 +675,12 @@ ShellRoot {
                                             if (k === "up" || k === "down" || k === "left" || k === "right") {
                                                 return Theme.iconsPath + "chevron-down.svg";
                                             }
+                                            if (k === "click l") {
+                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/mouse_l.svg";
+                                            }
+                                            if (k === "click r") {
+                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/mouse_r.svg";
+                                            }
                                             return "";
                                         }
                                         visible: source !== ""
@@ -687,7 +693,7 @@ ShellRoot {
                                             if (k === "up") return 180;
                                             if (k === "left") return 90;
                                             if (k === "right") return 270;
-                                            return 0; // down, super, win, etc.
+                                            return 0; // down, super, win, click l, click r, etc.
                                         }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
@@ -700,7 +706,7 @@ ShellRoot {
                                         text: {
                                             if (!modelData) return "";
                                             var k = modelData.toString().toLowerCase();
-                                            if (k === "super" || k === "win" || k === "up" || k === "down" || k === "left" || k === "right") {
+                                            if (k === "super" || k === "win" || k === "up" || k === "down" || k === "left" || k === "right" || k === "click l" || k === "click r") {
                                                 return "";
                                             }
                                             return modelData.toString();
