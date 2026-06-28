@@ -431,74 +431,42 @@ ShellRoot {
                     Layout.alignment: Qt.AlignVCenter
                     Repeater {
                         model: itemData.keys
-                        delegate: Item {
-                            id: kcp
-                            
-                            // Ancho adaptativo automático basado en el contenido real
-                            width: Math.max(50, keyContent.width + 24)
-                            height: 38
+                        delegate: Row {
+                            spacing: 6
+                            anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
-                            // 1. Capa inferior (Sombra/Base 3D de SVG) - Margen bottom mayor para 9-slice seguro
-                            BorderImage {
-                                id: shadowLayer
-                                anchors.fill: parent
-                                source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
-                                border { left: 6; top: 6; right: 6; bottom: 9 }
-                                horizontalTileMode: BorderImage.Stretch
-                                verticalTileMode: BorderImage.Stretch
+                            Item {
+                                id: kcp
                                 
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Qt.darker(Theme.color15, 1.45)
+                                // Ancho adaptativo automático basado en el contenido real
+                                width: Math.max(50, keyContent.width + 24)
+                                height: 38
+
+                                // 1. Capa inferior (Sombra/Base 3D de SVG) - Margen bottom mayor para 9-slice seguro
+                                BorderImage {
+                                    id: shadowLayer
+                                    anchors.fill: parent
+                                    source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
+                                    border { left: 6; top: 6; right: 6; bottom: 9 }
+                                    horizontalTileMode: BorderImage.Stretch
+                                    verticalTileMode: BorderImage.Stretch
+                                    
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Qt.darker(Theme.color15, 1.45)
+                                    }
                                 }
-                            }
 
-                            // 2. Capa superior (Cuerpo del Keycap de SVG)
-                            BorderImage {
-                                id: bodyLayer
-                                anchors.fill: parent
-                                source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
-                                border { left: 6; top: 6; right: 6; bottom: 9 }
-                                horizontalTileMode: BorderImage.Stretch
-                                verticalTileMode: BorderImage.Stretch
-                                
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.color15
-                                }
-                            }
-
-                            // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
-                            Rectangle {
-                                anchors.fill: parent
-                                anchors.leftMargin: 5
-                                anchors.rightMargin: 5
-                                anchors.topMargin: 5
-                                anchors.bottomMargin: 13
-                                radius: 3
-                                color: Theme.surface
-                            }
-
-                            // Contenido de la tecla (Usa z: 2 para obligar a dibujarse POR ENCIMA de los FBO de las capas SVGs)
-                            Row {
-                                id: keyContent
-                                z: 2
-                                anchors.centerIn: parent
-                                anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
-                                spacing: 5
-
-                                // Icono SVG opcional para teclas específicas
-                                Image {
-                                    id: iconPlaceholder
-                                    source: (modelData && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win"))
-                                        ? shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg"
-                                        : ""
-                                    visible: source !== ""
-                                    sourceSize.width: 14
-                                    sourceSize.height: 14
-                                    fillMode: Image.PreserveAspectFit
+                                // 2. Capa superior (Cuerpo del Keycap de SVG)
+                                BorderImage {
+                                    id: bodyLayer
+                                    anchors.fill: parent
+                                    source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
+                                    border { left: 6; top: 6; right: 6; bottom: 9 }
+                                    horizontalTileMode: BorderImage.Stretch
+                                    verticalTileMode: BorderImage.Stretch
+                                    
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
@@ -506,13 +474,59 @@ ShellRoot {
                                     }
                                 }
 
-                                Text {
-                                    text: (modelData && iconPlaceholder.visible && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win")) 
-                                        ? "" 
-                                        : (modelData ? modelData.toString() : "")
-                                    color: Theme.color15
-                                    font { pixelSize: 11; bold: true; family: "monospace" }
+                                // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
+                                Rectangle {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 5
+                                    anchors.rightMargin: 5
+                                    anchors.topMargin: 5
+                                    anchors.bottomMargin: 13
+                                    radius: 3
+                                    color: Theme.surface
                                 }
+
+                                // Contenido de la tecla (Usa z: 2 para obligar a dibujarse POR ENCIMA de los FBO de las capas SVGs)
+                                Row {
+                                    id: keyContent
+                                    z: 2
+                                    anchors.centerIn: parent
+                                    anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
+                                    spacing: 5
+
+                                    // Icono SVG opcional para teclas específicas
+                                    Image {
+                                        id: iconPlaceholder
+                                        source: (modelData && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win"))
+                                            ? shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg"
+                                            : ""
+                                        visible: source !== ""
+                                        sourceSize.width: 14
+                                        sourceSize.height: 14
+                                        fillMode: Image.PreserveAspectFit
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.color15
+                                        }
+                                    }
+
+                                    Text {
+                                        text: (modelData && iconPlaceholder.visible && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win")) 
+                                            ? "" 
+                                            : (modelData ? modelData.toString() : "")
+                                        color: Theme.color15
+                                        font { pixelSize: 11; bold: true; family: "monospace" }
+                                    }
+                                }
+                            }
+
+                            Text {
+                                text: "+"
+                                color: Theme.muted
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -3 // Alineado con la elevación de las teclas
+                                visible: index < (itemData.keys.length - 1)
                             }
                         }
                     }
