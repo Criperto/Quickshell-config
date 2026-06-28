@@ -523,7 +523,7 @@ ShellRoot {
                             Text {
                                 text: "+"
                                 color: Theme.muted
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                font { pixelSize: 16; bold: true; family: Theme.fontFamilyDisplay }
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.verticalCenterOffset: -3 // Alineado con la elevación de las teclas
                                 visible: index < (itemData.keys.length - 1)
@@ -539,7 +539,7 @@ ShellRoot {
                     text: itemData.action
                     color: Theme.text
                     elide: Text.ElideRight
-                    font { pixelSize: 13; family: Theme.fontFamily }
+                    font { pixelSize: 14; family: Theme.fontFamily }
                 }
 
                 // Sección derecha: Comando real ejecutado (Código pill visible al pasar el mouse)
