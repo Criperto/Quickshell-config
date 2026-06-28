@@ -300,17 +300,18 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             command_str = action_expr
 
             # 1. Ver si es una llamada a programas genéricos
-            match_prog_var = re.search(r"prog\.(\w+)", action_expr)
+            # Utilizar negative lookbehind (?<!sys_) para que prog. no coincida con sys_prog.
             match_sys_var = re.search(r"sys_prog\.(\w+)", action_expr)
+            match_prog_var = re.search(r"(?<!sys_)prog\.(\w+)", action_expr)
 
-            if match_prog_var:
-                var_name = match_prog_var.group(1)
-                prog_info = programs.get(var_name, {})
-                description = prog_info.get("desc", "")
-                command_str = prog_info.get("cmd", action_expr)
-            elif match_sys_var:
+            if match_sys_var:
                 var_name = match_sys_var.group(1)
                 prog_info = system_programs.get(var_name, {})
+                description = prog_info.get("desc", "")
+                command_str = prog_info.get("cmd", action_expr)
+            elif match_prog_var:
+                var_name = match_prog_var.group(1)
+                prog_info = programs.get(var_name, {})
                 description = prog_info.get("desc", "")
                 command_str = prog_info.get("cmd", action_expr)
 
