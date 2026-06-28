@@ -27,23 +27,33 @@ ShellRoot {
     // Monitor activo
     readonly property var activeMonitor: Hyprland.focusedMonitor ?? null
 
-    // LÓGICA DE INSTANCIA ÚNICA (Lockfile PID-aware con Toggle)
+    // LÓGICA DE INSTANCIA ÚNICA (Lockfile PID-aware con Toggle y movimiento al workspace activo)
     Process {
         id: lockCheck
         command: ["/bin/sh", "-c",
             "L='" + lockFile + "'; " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
             "&& kill -0 \"$PID\" 2>/dev/null && grep -q '" + widgetName + "' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
-            "  echo exists; " +
-            "else " +
-            "  echo \"$PPID\" > \"$L\"; echo new; " +
-            "fi"]
+            "  WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
+            "    '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
+            "  if [ -z \"$WIN\" ]; then " +
+            "    kill -TERM \"$PID\" 2>/dev/null; sleep 0.1; " +
+            "    echo \"$PPID\" > \"$L\"; echo new; " +
+            "  else " +
+            "    WA=$(echo \"$WIN\" | awk '{print $1}'); " +
+            "    WW=$(echo \"$WIN\" | awk '{print $2}'); " +
+            "    AW=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); " +
+            "    if [ \"$WW\" = \"$AW\" ]; then kill -TERM \"$PID\"; " +
+            "    else hyprctl dispatch \"hl.dsp.window.move({workspace=$AW,window=\\\"address:$WA\\\"})\" >/dev/null; " +
+            "      hyprctl dispatch \"hl.dsp.focus({window=\\\"address:$WA\\\"})\" >/dev/null; fi; " +
+            "    echo exists; " +
+            "  fi; " +
+            "else echo \"$PPID\" > \"$L\"; echo new; fi"]
         running: true
         stdout: SplitParser {
             onRead: line => {
                 var t = line.trim();
                 if (t === "exists") {
-                    // Si ya existe, nos cerramos (Toggle)
                     Qt.quit();
                 } else if (t === "new") {
                     win.visible = true;
@@ -468,23 +478,48 @@ ShellRoot {
         }
     }
 
-    // ── COMPONENTE KEYCAP FISICO (3D con 9-Slice BorderImage) ──────────────────
-    component Keycap: BorderImage {
+    // ── COMPONENTE KEYCAP FISICO (3D con 9-Slice BorderImage y Colores Dinámicos) ──────────────────
+    component Keycap: Item {
         id: kcp
         required property string keyLabel
         
-        source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_base.svg"
-        
-        // 9-slice slice margins: conserva las esquinas y la profundidad 3D
-        border { left: 24; top: 24; right: 24; bottom: 32 }
-        horizontalTileMode: BorderImage.Stretch
-        verticalTileMode: BorderImage.Stretch
-
         // Ancho adaptativo automático basado en el contenido real
         width: Math.max(50, keyContent.width + 24)
         height: 38
 
-        // Row estándar (no RowLayout) para medir el tamaño físico exacto sin estirar
+        // Capa inferior (Sombra/Base) colorizada dinámicamente con color15 más oscuro
+        BorderImage {
+            id: shadowLayer
+            anchors.fill: parent
+            source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
+            border { left: 24; top: 24; right: 24; bottom: 32 }
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Qt.darker(Theme.color15, 1.45)
+            }
+        }
+
+        // Capa superior (Cuerpo de la tecla) colorizada dinámicamente con color15
+        BorderImage {
+            id: bodyLayer
+            anchors.fill: parent
+            source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
+            border { left: 24; top: 24; right: 24; bottom: 32 }
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Theme.color15
+            }
+        }
+
+        // Contenido de la tecla
         Row {
             id: keyContent
             anchors.centerIn: parent
@@ -502,7 +537,7 @@ ShellRoot {
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
-                    colorizationColor: "#FFFFFF"
+                    colorizationColor: Theme.color15
                 }
             }
 
@@ -510,7 +545,7 @@ ShellRoot {
                 text: iconPlaceholder.visible && (kcp.keyLabel.toLowerCase() === "super" || kcp.keyLabel.toLowerCase() === "win") 
                     ? "" 
                     : kcp.keyLabel
-                color: "#FFFFFF"
+                color: Theme.color15
                 font { pixelSize: 11; bold: true; family: "monospace" }
             }
         }
