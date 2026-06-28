@@ -472,6 +472,13 @@ ShellRoot {
                                 selectedTextColor: Theme.color15
                                 font { pixelSize: 13; family: Theme.fontFamily }
                                 background: Item {} // Remove default background
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 3
+                                        radius: 1.5
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    }
+                                }
                                 selectByMouse: true
                                 activeFocusOnTab: true
                                 focus: true
