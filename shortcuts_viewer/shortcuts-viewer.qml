@@ -666,13 +666,29 @@ ShellRoot {
 
                                     Image {
                                         id: iconPlaceholder
-                                        source: (modelData && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win"))
-                                            ? shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg"
-                                            : ""
+                                        source: {
+                                            if (!modelData) return "";
+                                            var k = modelData.toString().toLowerCase();
+                                            if (k === "super" || k === "win") {
+                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg";
+                                            }
+                                            if (k === "up" || k === "down" || k === "left" || k === "right") {
+                                                return Theme.iconsPath + "chevron-down.svg";
+                                            }
+                                            return "";
+                                        }
                                         visible: source !== ""
                                         sourceSize.width: 12
                                         sourceSize.height: 12
                                         fillMode: Image.PreserveAspectFit
+                                        rotation: {
+                                            if (!modelData) return 0;
+                                            var k = modelData.toString().toLowerCase();
+                                            if (k === "up") return 180;
+                                            if (k === "left") return 90;
+                                            if (k === "right") return 270;
+                                            return 0; // down, super, win, etc.
+                                        }
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
@@ -681,9 +697,14 @@ ShellRoot {
                                     }
 
                                     Text {
-                                        text: (modelData && iconPlaceholder.visible && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win")) 
-                                            ? "" 
-                                            : (modelData ? modelData.toString() : "")
+                                        text: {
+                                            if (!modelData) return "";
+                                            var k = modelData.toString().toLowerCase();
+                                            if (k === "super" || k === "win" || k === "up" || k === "down" || k === "left" || k === "right") {
+                                                return "";
+                                            }
+                                            return modelData.toString();
+                                        }
                                         color: Theme.color15
                                         font { pixelSize: 10; bold: true; family: "monospace" }
                                     }
