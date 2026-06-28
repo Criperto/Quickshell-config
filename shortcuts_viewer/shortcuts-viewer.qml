@@ -439,15 +439,15 @@ ShellRoot {
                                 id: kcp
                                 
                                 // Ancho adaptativo automático basado en el contenido real
-                                width: Math.max(50, keyContent.width + 24)
-                                height: 38
+                                width: Math.max(56, keyContent.width + 24)
+                                height: 42
 
                                 // 1. Capa inferior (Sombra/Base 3D de SVG) - Margen bottom mayor para 9-slice seguro
                                 BorderImage {
                                     id: shadowLayer
                                     anchors.fill: parent
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
-                                    border { left: 6; top: 6; right: 6; bottom: 9 }
+                                    border { left: 6; top: 6; right: 6; bottom: 10 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
                                     
@@ -463,7 +463,7 @@ ShellRoot {
                                     id: bodyLayer
                                     anchors.fill: parent
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
-                                    border { left: 6; top: 6; right: 6; bottom: 9 }
+                                    border { left: 6; top: 6; right: 6; bottom: 10 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
                                     
@@ -477,10 +477,10 @@ ShellRoot {
                                 // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
                                 Rectangle {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 5
-                                    anchors.rightMargin: 5
-                                    anchors.topMargin: 5
-                                    anchors.bottomMargin: 13
+                                    anchors.leftMargin: 6
+                                    anchors.rightMargin: 6
+                                    anchors.topMargin: 6
+                                    anchors.bottomMargin: 14
                                     radius: 3
                                     color: Theme.surface
                                 }
@@ -490,7 +490,7 @@ ShellRoot {
                                     id: keyContent
                                     z: 2
                                     anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: -3 // Eleva el texto para centrarlo visualmente en la cara superior
+                                    anchors.verticalCenterOffset: -4 // Eleva el texto para centrarlo visualmente en la cara superior
                                     spacing: 5
 
                                     // Icono SVG opcional para teclas específicas
