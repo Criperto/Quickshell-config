@@ -265,6 +265,24 @@ ShellRoot {
                     }
                 }
 
+                // Ordenar explícitamente las categorías para que lo de system.lua salga primero, seguido de programas y keybinds
+                var categoryPriority = [
+                    "common.categories.system",
+                    "common.categories.window_management",
+                    "common.categories.focus_management",
+                    "common.categories.workspace_management",
+                    "common.categories.apps",
+                    "common.categories.media"
+                ];
+
+                allCats.sort(function(a, b) {
+                    var idxA = categoryPriority.indexOf(a);
+                    var idxB = categoryPriority.indexOf(b);
+                    if (idxA === -1) idxA = 999;
+                    if (idxB === -1) idxB = 999;
+                    return idxA - idxB;
+                });
+
                 // 2. Inicializar el mapa para todas las categorías encontradas
                 for (var i = 0; i < allCats.length; i++) {
                     tempMap[allCats[i]] = [];
