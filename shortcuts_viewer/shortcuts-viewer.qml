@@ -122,7 +122,7 @@ ShellRoot {
             }
         }
 
-        Item {
+        FocusScope {
             id: mainContainer
             anchors.fill: parent
             focus: true
@@ -504,17 +504,26 @@ ShellRoot {
                                 MouseArea {
                                     anchors.fill: parent
                                     acceptedButtons: Qt.RightButton
-                                    hoverEnabled: false
                                 }
 
                                 Keys.onPressed: event => {
-                                    mainContainer.updateKeyPhysicalState(event, true);
-                                    event.accepted = false; // Permitir que la búsqueda escriba
-                                }
-                                Keys.onReleased: event => {
-                                    mainContainer.updateKeyPhysicalState(event, false);
-                                    event.accepted = false;
-                                }
+                                     if (event.key === Qt.Key_Escape) {
+                                         searchField.focus = false;
+                                         mainContainer.forceActiveFocus();
+                                         event.accepted = true;
+                                     } else {
+                                         mainContainer.updateKeyPhysicalState(event, true);
+                                         event.accepted = false; // Permitir que la búsqueda escriba
+                                     }
+                                 }
+                                 Keys.onReleased: event => {
+                                     if (event.key === Qt.Key_Escape) {
+                                         event.accepted = true;
+                                     } else {
+                                         mainContainer.updateKeyPhysicalState(event, false);
+                                         event.accepted = false;
+                                     }
+                                 }
 
                                 onTextChanged: mainContainer.filterModel(text)
                             }
