@@ -124,48 +124,35 @@ ShellRoot {
 
             // Estado de datos (Usamos arrays puros de JS para evitar mutación de ListModel)
             property var rawShortcutsList: []
-            property var filteredShortcutsList: []
+            property var categoriesList: []
+            property var shortcutsByCategory: ({})
             
             // Función de filtrado interactivo
             function filterModel(searchTxt) {
                 var query = searchTxt.toLowerCase().trim();
-                var tempFiltered = [];
-                var currentCatHeader = "";
+                var tempCategories = [];
+                var tempMap = {};
 
                 for (var i = 0; i < rawShortcutsList.length; i++) {
                     var item = rawShortcutsList[i];
                     
                     var matchSearch = (query === "") 
-                        || item.action.toLowerCase().indexOf(query) !== -1 
+                        || I18n.t(item.action, item.action).toLowerCase().indexOf(query) !== -1 
                         || item.command.toLowerCase().indexOf(query) !== -1
                         || item.keys.join(" ").toLowerCase().indexOf(query) !== -1
                         || I18n.t(item.category).toLowerCase().indexOf(query) !== -1;
 
                     if (matchSearch) {
-                        // Insertamos cabecera si cambia de categoría
-                        if (item.category !== currentCatHeader) {
-                            currentCatHeader = item.category;
-                            tempFiltered.push({
-                                "isHeader": true,
-                                "categoryKey": currentCatHeader,
-                                "keys": [],
-                                "action": "",
-                                "command": "",
-                                "category": ""
-                            });
+                        var cat = item.category;
+                        if (!tempMap[cat]) {
+                            tempMap[cat] = [];
+                            tempCategories.push(cat);
                         }
-                        
-                        tempFiltered.push({
-                            "isHeader": false,
-                            "categoryKey": "",
-                            "keys": item.keys,
-                            "action": item.action,
-                            "command": item.command,
-                            "category": item.category
-                        });
+                        tempMap[cat].push(item);
                     }
                 }
-                filteredShortcutsList = tempFiltered;
+                categoriesList = tempCategories;
+                shortcutsByCategory = tempMap;
             }
 
             // PROCESO PARSER (Llamada al script Python)
@@ -332,17 +319,78 @@ ShellRoot {
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 }
 
-                // ── LISTA DE SHORTCUTS ────────────────────────────────────
+                // ── VISTA HORIZONTAL DE CATEGORÍAS (KANBAN STYLE) ─────────
                 ListView {
-                    id: shortcutsList
+                    id: categoriesListView
                     Layout.fillWidth: true
                     Layout.fillHeight: true
+                    orientation: ListView.Horizontal
+                    spacing: 20
                     clip: true
-                    model: mainContainer.filteredShortcutsList
-                    spacing: 8
+                    model: mainContainer.categoriesList
                     boundsBehavior: Flickable.StopAtBounds
 
-                    // Estilo de ScrollBar idéntico a Config
+                    // ScrollBar horizontal premium
+                    ScrollBar.horizontal: ScrollBar {
+                        policy: ScrollBar.AsNeeded
+                        visible: size < 1.0
+                        contentItem: Rectangle {
+                            implicitHeight: 4; radius: 2
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                        }
+                    }
+
+                    delegate: categoryCardDelegate
+                }
+            }
+        }
+    }
+
+    // ── DELEGADOS DE LA LISTA ───────────────────────────────────────────────
+
+    // 1. Delegado para cada columna/tarjeta de categoría
+    Component {
+        id: categoryCardDelegate
+        Rectangle {
+            id: cardCol
+            width: 380
+            height: categoriesListView.height - 12
+            radius: 12
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.01, 0.25)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+            border.width: 1
+
+            readonly property string categoryKey: modelData
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: 16
+                spacing: 12
+
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+                    
+                    Text {
+                        text: I18n.t(categoryKey).toUpperCase()
+                        color: Theme.accent
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.5 }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true; height: 1
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                    }
+                }
+
+                Flickable {
+                    id: shortcutsFlickable
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    contentHeight: shortcutsCol.implicitHeight
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+
                     ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: size < 1.0
@@ -352,63 +400,34 @@ ShellRoot {
                         }
                     }
 
-                    delegate: Loader {
-                        id: delegateLoader
-                        width: shortcutsList.width - 12
-                        sourceComponent: modelData.isHeader ? categoryHeaderDelegate : shortcutItemDelegate
-                        
-                        // Propiedad del modelo de solo lectura accesible para componentes hijos
-                        readonly property var itemData: modelData
+                    ColumnLayout {
+                        id: shortcutsCol
+                        width: parent.width - 6
+                        spacing: 6
+
+                        Repeater {
+                            model: mainContainer.shortcutsByCategory[categoryKey] ?? []
+                            delegate: shortcutItemDelegate
+                        }
                     }
                 }
             }
         }
     }
 
-    // ── DELEGADOS DE LA LISTA ───────────────────────────────────────────────
-
-    // 1. Cabecera de Categorías
-    Component {
-        id: categoryHeaderDelegate
-        ColumnLayout {
-            width: parent.width
-            spacing: 4
-            
-            // Margen superior para separar categorías
-            Item { Layout.preferredHeight: 8 }
-
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 8
-                
-                Text {
-                    text: I18n.t(itemData.categoryKey).toUpperCase()
-                    color: Theme.accent
-                    font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.5 }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true; height: 1
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                }
-            }
-            Item { Layout.preferredHeight: 4 }
-        }
-    }
-
-    // 2. Fila del Atajo (Keycaps con BorderImage SVG y texto/iconos overlay forzados por encima con z: 2)
+    // 2. Delegado para cada fila de atajo dentro de la columna
     Component {
         id: shortcutItemDelegate
         Rectangle {
             id: rowWrapper
             width: parent.width
-            height: 48
-            radius: 10
-            color: hoverHandler.containsMouse
+            implicitHeight: cmdText.visible ? 56 : 46
+            radius: 8
+            color: hoverHandler.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
                 : "transparent"
 
-            border.color: hoverHandler.containsMouse
+            border.color: hoverHandler.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
                 : "transparent"
             border.width: 1
@@ -419,35 +438,61 @@ ShellRoot {
                 id: hoverHandler
             }
 
+            readonly property var shortcutData: modelData
+
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 12
-                anchors.rightMargin: 12
-                spacing: 16
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 12
 
-                // Sección izquierda: Combinación de Teclas (Keycaps en Row nativo para evitar estiramiento)
-                Row {
-                    spacing: 6
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
                     Layout.alignment: Qt.AlignVCenter
+
+                    Text {
+                        id: actionText
+                        Layout.fillWidth: true
+                        text: I18n.t(shortcutData.action, shortcutData.action)
+                        color: Theme.text
+                        elide: Text.ElideRight
+                        wrapMode: Text.WordWrap
+                        maximumLineCount: 2
+                        font { pixelSize: 13; family: Theme.fontFamily }
+                    }
+
+                    Text {
+                        id: cmdText
+                        text: shortcutData.command
+                        color: Theme.muted
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                        font { pixelSize: 10; family: "monospace" }
+                        visible: hoverHandler.hovered
+                    }
+                }
+
+                Row {
+                    spacing: 4
+                    Layout.alignment: Qt.AlignVCenter
+
                     Repeater {
-                        model: itemData.keys
+                        model: shortcutData.keys
                         delegate: Row {
-                            spacing: 6
+                            spacing: 4
                             anchors.verticalCenter: parent ? parent.verticalCenter : undefined
 
                             Item {
                                 id: kcp
-                                
-                                // Ancho adaptativo automático basado en el contenido real
-                                width: Math.max(56, keyContent.width + 24)
-                                height: 42
+                                width: Math.max(44, keyContent.width + 16)
+                                height: 32
 
-                                // 1. Capa inferior (Sombra/Base 3D de SVG) - Margen bottom mayor para 9-slice seguro
                                 BorderImage {
                                     id: shadowLayer
                                     anchors.fill: parent
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_shadow.svg"
-                                    border { left: 6; top: 6; right: 6; bottom: 10 }
+                                    border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
                                     
@@ -458,12 +503,11 @@ ShellRoot {
                                     }
                                 }
 
-                                // 2. Capa superior (Cuerpo del Keycap de SVG)
                                 BorderImage {
                                     id: bodyLayer
                                     anchors.fill: parent
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
-                                    border { left: 6; top: 6; right: 6; bottom: 10 }
+                                    border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
                                     
@@ -474,34 +518,31 @@ ShellRoot {
                                     }
                                 }
 
-                                // 3. Plato de relleno oscuro del centro (opcional para ocultar capas traseras y contrastar)
                                 Rectangle {
                                     anchors.fill: parent
-                                    anchors.leftMargin: 6
-                                    anchors.rightMargin: 6
-                                    anchors.topMargin: 6
-                                    anchors.bottomMargin: 14
-                                    radius: 3
+                                    anchors.leftMargin: 5
+                                    anchors.rightMargin: 5
+                                    anchors.topMargin: 5
+                                    anchors.bottomMargin: 11
+                                    radius: 2.5
                                     color: Theme.surface
                                 }
 
-                                // Contenido de la tecla (Usa z: 2 para obligar a dibujarse POR ENCIMA de los FBO de las capas SVGs)
                                 Row {
                                     id: keyContent
                                     z: 2
                                     anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: -4 // Eleva el texto para centrarlo visualmente en la cara superior
-                                    spacing: 5
+                                    anchors.verticalCenterOffset: -3
+                                    spacing: 4
 
-                                    // Icono SVG opcional para teclas específicas
                                     Image {
                                         id: iconPlaceholder
                                         source: (modelData && (modelData.toString().toLowerCase() === "super" || modelData.toString().toLowerCase() === "win"))
                                             ? shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg"
                                             : ""
                                         visible: source !== ""
-                                        sourceSize.width: 14
-                                        sourceSize.height: 14
+                                        sourceSize.width: 12
+                                        sourceSize.height: 12
                                         fillMode: Image.PreserveAspectFit
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
@@ -515,7 +556,7 @@ ShellRoot {
                                             ? "" 
                                             : (modelData ? modelData.toString() : "")
                                         color: Theme.color15
-                                        font { pixelSize: 11; bold: true; family: "monospace" }
+                                        font { pixelSize: 10; bold: true; family: "monospace" }
                                     }
                                 }
                             }
@@ -523,43 +564,12 @@ ShellRoot {
                             Text {
                                 text: "+"
                                 color: Theme.muted
-                                font { pixelSize: 16; bold: true; family: Theme.fontFamilyDisplay }
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
                                 anchors.verticalCenter: parent.verticalCenter
-                                anchors.verticalCenterOffset: -3 // Alineado con la elevación de las teclas
-                                visible: index < (itemData.keys.length - 1)
+                                anchors.verticalCenterOffset: -2
+                                visible: index < (shortcutData.keys.length - 1)
                             }
                         }
-                    }
-                }
-
-                // Sección central: Acción / Descripción
-                Text {
-                    id: actionText
-                    Layout.fillWidth: true
-                    text: I18n.t(itemData.action, itemData.action)
-                    color: Theme.text
-                    elide: Text.ElideRight
-                    font { pixelSize: 14; family: Theme.fontFamily }
-                }
-
-                // Sección derecha: Comando real ejecutado (Código pill visible al pasar el mouse)
-                Rectangle {
-                    Layout.preferredHeight: 24
-                    Layout.preferredWidth: cmdText.implicitWidth + 16
-                    radius: 6
-                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.15)
-                    border.color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.25)
-                    border.width: 1
-                    opacity: hoverHandler.containsMouse ? 0.8 : 0.0
-                    
-                    Behavior on opacity { NumberAnimation { duration: 150 } }
-
-                    Text {
-                        id: cmdText
-                        anchors.centerIn: parent
-                        text: itemData.command
-                        color: Theme.muted
-                        font { pixelSize: 10; family: "monospace" }
                     }
                 }
             }
