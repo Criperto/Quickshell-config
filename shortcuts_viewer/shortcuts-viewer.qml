@@ -354,7 +354,9 @@ ShellRoot {
         id: categoryCardDelegate
         Rectangle {
             id: cardCol
-            width: 380
+            
+            // El ancho se calcula dinámicamente según el número de columnas del Flow
+            width: Math.max(380, shortcutsFlow.childrenRect.width) + 32
             height: categoriesListView.height - 12
             radius: 12
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.01, 0.25)
@@ -369,6 +371,7 @@ ShellRoot {
                 spacing: 12
 
                 RowLayout {
+                    id: headerLayout
                     Layout.fillWidth: true
                     spacing: 8
                     
@@ -384,27 +387,16 @@ ShellRoot {
                     }
                 }
 
-                Flickable {
-                    id: shortcutsFlickable
+                // Contenedor que permite al Flow crecer a lo ancho libremente
+                Item {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    contentHeight: shortcutsCol.implicitHeight
-                    clip: true
-                    boundsBehavior: Flickable.StopAtBounds
 
-                    ScrollBar.vertical: ScrollBar {
-                        policy: ScrollBar.AsNeeded
-                        visible: size < 1.0
-                        contentItem: Rectangle {
-                            implicitWidth: 4; radius: 2
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                        }
-                    }
-
-                    ColumnLayout {
-                        id: shortcutsCol
-                        width: parent.width - 6
-                        spacing: 6
+                    Flow {
+                        id: shortcutsFlow
+                        height: parent.height
+                        flow: Flow.TopToBottom
+                        spacing: 10 // Separación de filas y columnas
 
                         Repeater {
                             model: mainContainer.shortcutsByCategory[categoryKey] ?? []
@@ -421,8 +413,8 @@ ShellRoot {
         id: shortcutItemDelegate
         Rectangle {
             id: rowWrapper
-            width: parent.width
-            height: hoverHandler.hovered ? 56 : 46
+            width: 380 // Ancho de columna fijo para evitar bucles de binding en el Flow
+            height: 48 // Altura fija y estable para evitar que re-ajuste el Flow al hacer hover
             radius: 8
             color: hoverHandler.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.03)
@@ -434,10 +426,6 @@ ShellRoot {
             border.width: 1
 
             Behavior on color { ColorAnimation { duration: 100 } }
-            Behavior on height {
-                enabled: !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-            }
 
             HoverHandler {
                 id: hoverHandler
