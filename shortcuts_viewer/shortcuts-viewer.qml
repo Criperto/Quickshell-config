@@ -166,6 +166,22 @@ ShellRoot {
                 shortcutsByCategory = tempMap;
             }
 
+            // Función de cálculo de ancho de tarjeta estable para evitar recursión de layout y fugas de memoria
+            function calculateCardWidth(categoryKey, cardHeight) {
+                var items = shortcutsByCategory[categoryKey] ?? [];
+                var totalItems = items.length;
+                if (totalItems === 0) return 380 + 32;
+
+                var availableHeight = cardHeight - 32 - 25 - 12; // margins (32) + header (~25) + spacing (12)
+                var itemsPerCol = Math.floor((availableHeight + 10) / 58); // (avail + spacing) / (itemHeight + spacing)
+                if (itemsPerCol < 1) itemsPerCol = 1;
+
+                var cols = Math.ceil(totalItems / itemsPerCol);
+                if (cols < 1) cols = 1;
+
+                return cols * 380 + (cols - 1) * 10 + 32;
+            }
+
             // PROCESO PARSER (Llamada al script Python)
             property string parserAccumulator: ""
             Process {
@@ -365,8 +381,8 @@ ShellRoot {
         Rectangle {
             id: cardCol
             
-            // El ancho se calcula dinámicamente según el número de columnas del Flow
-            width: Math.max(380, shortcutsFlow.childrenRect.width) + 32
+            // El ancho se calcula de manera estática y matemática para evitar bucles de renderizado y OOM
+            width: mainContainer.calculateCardWidth(categoryKey, height)
             height: categoriesListView.height - 12
             radius: 12
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.01, 0.25)
