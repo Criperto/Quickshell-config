@@ -481,6 +481,11 @@ ShellRoot {
                                 width: Math.max(44, keyContent.width + 16)
                                 height: 32
 
+                                MouseArea {
+                                    id: keyPressArea
+                                    anchors.fill: parent
+                                }
+
                                 BorderImage {
                                     id: shadowLayer
                                     anchors.fill: parent
@@ -488,6 +493,7 @@ ShellRoot {
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
+                                    visible: !keyPressArea.pressed
                                     
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
@@ -499,6 +505,8 @@ ShellRoot {
                                 BorderImage {
                                     id: bodyLayer
                                     anchors.fill: parent
+                                    anchors.topMargin: keyPressArea.pressed ? 3 : 0
+                                    anchors.bottomMargin: keyPressArea.pressed ? -3 : 0
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
@@ -515,8 +523,8 @@ ShellRoot {
                                     anchors.fill: parent
                                     anchors.leftMargin: 5
                                     anchors.rightMargin: 5
-                                    anchors.topMargin: 5
-                                    anchors.bottomMargin: 11
+                                    anchors.topMargin: keyPressArea.pressed ? 8 : 5
+                                    anchors.bottomMargin: keyPressArea.pressed ? 8 : 11
                                     radius: 2.5
                                     color: Theme.surface
                                 }
@@ -525,7 +533,7 @@ ShellRoot {
                                     id: keyContent
                                     z: 2
                                     anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: -3
+                                    anchors.verticalCenterOffset: keyPressArea.pressed ? 0 : -3
                                     spacing: 4
 
                                     Image {
