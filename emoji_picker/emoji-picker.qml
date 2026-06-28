@@ -666,6 +666,9 @@ ShellRoot {
                                     anchors.fill: parent
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.text
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                    selectedTextColor: Theme.text
+                                    selectByMouse: true
                                     font { pixelSize: 12; family: Theme.fontFamily }
                                     clip: true
                                     onTextChanged: searchText = text

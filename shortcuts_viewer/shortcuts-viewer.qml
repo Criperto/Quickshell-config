@@ -468,11 +468,20 @@ ShellRoot {
                                 Layout.fillWidth: true
                                 placeholderText: I18n.t("common.actions.search", "Buscar...")
                                 color: Theme.text
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
+                                selectedTextColor: Theme.color15
                                 font { pixelSize: 13; family: Theme.fontFamily }
                                 background: Item {} // Remove default background
                                 selectByMouse: true
                                 activeFocusOnTab: true
                                 focus: true
+
+                                // Bloquear menú de click derecho nativo
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    hoverEnabled: false
+                                }
 
                                 Keys.onPressed: event => {
                                     mainContainer.updateKeyPhysicalState(event, true);
