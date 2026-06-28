@@ -85,9 +85,23 @@ En lugar de escribir títulos literales en el código Lua, las categorías se de
 * **Fondo**: Un `Rectangle` negro translúcido (`color: "#d0000000"`) con **Blur** habilitado (aprovechando que su namespace `qs-shortcuts-viewer` coincide con la regla de desenfoque unificada de tu [windows.lua](file:///home/tomas/.config/hypr/windows.lua)).
 * **Cierre Rápido**: Se cerrará al presionar `Escape` o al hacer click en el fondo oscuro (fuera de la tarjeta central).
 
-### B. Tarjeta Central (Contenedor Principal)
-* Centrado en pantalla, con esquinas redondeadas (`radius: 12`) y un degradado sutil en los bordes usando `Theme.border` y `Theme.surface`.
-* **Dimensiones**: Ancho de `800px`, Altura de `600px`.
+### B. Tamaño Dinámico y Centrado (Inspirado en `Designs/kitchen-sink-v2.qml`)
+Para adaptarnos a las dimensiones de cualquier monitor en el que se abra, la ventana flotante y su contenedor se calcularán dinámicamente basándose en la resolución de pantalla activa obtenida de `focusedMonitor` en Quickshell:
+
+1. **Tamaño por Defecto**:
+   * Ocupará la pantalla completa pero dejando un **10% de margen libre** en cada lado (es decir, el tamaño del visor será el **80% del ancho y alto del monitor activo**).
+   * Fórmulas:
+     * `width = focusedMonitor.width * 0.8`
+     * `height = focusedMonitor.height * 0.8`
+2. **Tamaño Mínimo**:
+   * Permitirá reducir el tamaño de la ventana (para resoluciones pequeñas o redimensionado manual) pero aumentando el espacio libre en pantalla (dejando un mayor margen, ej: **40% de margen libre**, equivalente al **60% del tamaño del monitor**).
+   * Fórmulas de Tamaño Mínimo:
+     * `minimumWidth = focusedMonitor.width * 0.6`
+     * `minimumHeight = focusedMonitor.height * 0.6`
+3. **Centrado Dinámico**:
+   * Implementará el despachador de centrado dinámico tras abrirse y detectar el foco:
+     * `x = (focusedMonitor.width - width) / 2`
+     * `y = (focusedMonitor.height - height) / 2`
 
 ### C. Elementos de la UI
 1. **Buscador (Search Input)**:
@@ -187,4 +201,3 @@ El atajo global para invocar este visor de atajos se ubicará en el nuevo archiv
 ```lua
 hl.bind(mainMod .. " + slash", hl.dsp.exec_cmd("qs -p ~/.config/quickshell/shortcuts_viewer/shortcuts-viewer.qml"))
 ```
-*(Usamos `SUPER + slash` ya que es una tecla rápida de ayuda clásica e intuitiva para invocar la lista de comandos/shortcuts).*
