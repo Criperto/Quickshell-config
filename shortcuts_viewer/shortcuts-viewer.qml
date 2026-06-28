@@ -111,17 +111,52 @@ ShellRoot {
                         ? Qt.size(Math.round(shellRoot.activeMonitor.width * 0.60), Math.round(shellRoot.activeMonitor.height * 0.60)) 
                         : Qt.size(750, 550)
 
-        onVisibleChanged: if (visible) {
-            centerTimer.tries = 0;
-            centerTimer.running = true;
-            parserProcess.running = true; // Forzamos escaneo dinámico al abrir
+        onVisibleChanged: {
+            if (visible) {
+                centerTimer.tries = 0;
+                centerTimer.running = true;
+                parserProcess.running = true; // Forzamos escaneo dinámico al abrir
+                mainContainer.focus = true;   // Enfocamos el contenedor para recibir atajos de teclado
+            } else {
+                mainContainer.clearModifiers();
+            }
         }
 
         Item {
             id: mainContainer
             anchors.fill: parent
             focus: true
+            onActiveFocusChanged: if (!activeFocus) clearModifiers()
             Keys.onEscapePressed: shellRoot.lockRemove.running = true
+
+            // Detectamos y actualizamos modificadores físicos de manera nativa y libre de bugs
+            Keys.onPressed: event => {
+                updateModifiers(event);
+            }
+            Keys.onReleased: event => {
+                updateModifiers(event);
+            }
+
+            // Modificadores activos
+            property bool physicalSuper: false
+            property bool physicalShift: false
+            property bool physicalAlt: false
+            property bool physicalCtrl: false
+
+            function clearModifiers() {
+                physicalSuper = false;
+                physicalShift = false;
+                physicalAlt = false;
+                physicalCtrl = false;
+            }
+
+            function updateModifiers(event) {
+                var mods = event.modifiers;
+                physicalSuper = (mods & Qt.MetaModifier) !== 0;
+                physicalShift = (mods & Qt.ShiftModifier) !== 0;
+                physicalAlt   = (mods & Qt.AltModifier) !== 0;
+                physicalCtrl  = (mods & Qt.ControlModifier) !== 0;
+            }
 
             // Estado de datos (Usamos arrays puros de JS para evitar mutación de ListModel)
             property var rawShortcutsList: []
@@ -479,7 +514,14 @@ ShellRoot {
                             Item {
                                 id: kcp
                                 width: Math.max(44, keyContent.width + 16)
-                                height: 32
+                                readonly property bool isKeycapPressed: {
+                                    var k = modelData ? modelData.toString().toUpperCase() : "";
+                                    if (k === "SUPER" || k === "WIN") return keyPressArea.pressed || mainContainer.physicalSuper;
+                                    if (k === "SHIFT") return keyPressArea.pressed || mainContainer.physicalShift;
+                                    if (k === "ALT") return keyPressArea.pressed || mainContainer.physicalAlt;
+                                    if (k === "CTRL") return keyPressArea.pressed || mainContainer.physicalCtrl;
+                                    return keyPressArea.pressed;
+                                }
 
                                 MouseArea {
                                     id: keyPressArea
@@ -493,7 +535,7 @@ ShellRoot {
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
                                     verticalTileMode: BorderImage.Stretch
-                                    visible: !keyPressArea.pressed
+                                    visible: !kcp.isKeycapPressed
                                     
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
@@ -505,8 +547,8 @@ ShellRoot {
                                 BorderImage {
                                     id: bodyLayer
                                     anchors.fill: parent
-                                    anchors.topMargin: keyPressArea.pressed ? 3 : 0
-                                    anchors.bottomMargin: keyPressArea.pressed ? -3 : 0
+                                    anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
+                                    anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
                                     source: shellRoot.shellRootPath + "/shortcuts_viewer/assets/keycap_body.svg"
                                     border { left: 5; top: 5; right: 5; bottom: 8 }
                                     horizontalTileMode: BorderImage.Stretch
@@ -523,8 +565,8 @@ ShellRoot {
                                     anchors.fill: parent
                                     anchors.leftMargin: 5
                                     anchors.rightMargin: 5
-                                    anchors.topMargin: keyPressArea.pressed ? 8 : 5
-                                    anchors.bottomMargin: keyPressArea.pressed ? 8 : 11
+                                    anchors.topMargin: kcp.isKeycapPressed ? 8 : 5
+                                    anchors.bottomMargin: kcp.isKeycapPressed ? 8 : 11
                                     radius: 2.5
                                     color: Theme.surface
                                 }
@@ -533,7 +575,7 @@ ShellRoot {
                                     id: keyContent
                                     z: 2
                                     anchors.centerIn: parent
-                                    anchors.verticalCenterOffset: keyPressArea.pressed ? 0 : -3
+                                    anchors.verticalCenterOffset: kcp.isKeycapPressed ? 0 : -3
                                     spacing: 4
 
                                     Image {
