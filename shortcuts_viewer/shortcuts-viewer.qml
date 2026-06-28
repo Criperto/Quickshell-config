@@ -611,8 +611,8 @@ ShellRoot {
 
                             Item {
                                 id: kcp
-                                width: Math.max(32, keyContent.width + 16)
-                                height: 32
+                                width: Math.max(36, keyContent.width + 20)
+                                height: 36
                                  
                                 property bool isKeyPhysicalPressed: false
                                 readonly property bool isKeycapPressed: keyPressArea.pressed || isKeyPhysicalPressed
