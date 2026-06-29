@@ -7,11 +7,38 @@ import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import Quickshell.Services.Mpris
+import Quickshell.Hyprland
 
 Rectangle {
     id: root
 
     required property LockContext context
+    property var screen: null
+
+    readonly property var _monitor: {
+        if (!screen) return null
+        var mons = Hyprland.monitors?.values ?? []
+        for (var i = 0; i < mons.length; i++)
+            if (mons[i].name === screen.name) return mons[i]
+        return null
+    }
+    readonly property int _currentWs: _monitor?.activeWorkspace?.id ?? 1
+
+    readonly property int _totalWs: {
+        var ws = Hyprland.workspaces?.values ?? []
+        var m = 0
+        for (var i = 0; i < ws.length; i++)
+            if ((ws[i].id ?? 0) > m) m = ws[i].id
+        return Math.max(m, 10)
+    }
+
+    readonly property bool isParallaxEnabled: !GamemodeService.gamemodeActive && WallpaperConfig.enableParallax
+
+    readonly property real workspaceFrac: {
+        if (!isParallaxEnabled) return 0
+        var f = (_currentWs - 1) / Math.max(1, _totalWs - 1)
+        return f - 0.5
+    }
 
     color:   "transparent"
     opacity: 1
@@ -201,11 +228,55 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Image {
         id: wallpaper
-        anchors.fill: parent
         source: root.context.wallpaperPath
         fillMode: Image.PreserveAspectCrop
         smooth: true
         asynchronous: false
+
+        readonly property real _imgW: sourceSize.width  > 0
+            ? sourceSize.width  : (implicitWidth  > 0 ? implicitWidth  : 0)
+        readonly property real _imgH: sourceSize.height > 0
+            ? sourceSize.height : (implicitHeight > 0 ? implicitHeight : 0)
+
+        readonly property real _minScale: {
+            if (_imgW <= 0 || _imgH <= 0) return 1
+            return Math.max(root.width / _imgW, root.height / _imgH)
+        }
+        readonly property real _zoomMul: root.isParallaxEnabled
+            ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
+        readonly property real _parallaxFactor: root.isParallaxEnabled ? 1.1 : 1.0
+        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+
+        width:  _imgW > 0 ? _imgW * _finalScale : root.width  * 1.1
+        height: _imgH > 0 ? _imgH * _finalScale : root.height * 1.1
+
+        property bool useVertical: {
+            if (!root.isParallaxEnabled) return false
+            if (WallpaperConfig.autoVertical) {
+                return _imgW > 0 && _imgH > _imgW
+            }
+            return WallpaperConfig.direction === "vertical"
+        }
+
+        readonly property real _totalPxX: Math.max(0, width  - root.width)
+        readonly property real _totalPxY: Math.max(0, height - root.height)
+
+        readonly property real _centerX: -(width - root.width) / 2
+        readonly property real _centerY: -(height - root.height) / 2
+
+        property real _parX: {
+            if (!root.isParallaxEnabled || useVertical) return 0
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * root.workspaceFrac
+        }
+        property real _parY: {
+            if (!root.isParallaxEnabled || !useVertical) return 0
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * root.workspaceFrac
+        }
+
+        x: _centerX + _parX * _totalPxX
+        y: _centerY + _parY * _totalPxY
     }
 
     // Fallback: si wallpaperPath llega vacío y el wallpaper nunca emite
@@ -237,8 +308,8 @@ Rectangle {
         anchors.fill: parent
         source: wallpaper
         blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-        blur: 1.0               // 1.0 = radio máximo, controlado por blurMax
-        blurMax: Math.max(16, Math.min(80, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 2.0))
+        blur: 1.0
+        blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
         maskEnabled: true
         maskSource: blurMask
         maskThresholdMin: 0.45
@@ -287,17 +358,16 @@ Rectangle {
                 source: root.context.wallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                // Offset para alinear píxeles con el wallpaper base:
-                // el box está centrado, así que restamos la mitad del margen
-                x: -((root.width  - parent.width)  / 2)
-                y: -((root.height - parent.height) / 2)
-                width:  root.width
-                height: root.height
+                // Offset para alinear píxeles con el wallpaper base
+                x: wallpaper.x - box.x
+                y: wallpaper.y - box.y
+                width:  wallpaper.width
+                height: wallpaper.height
                 layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1
-                    blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                    blur: 1.0
+                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                 }
             }
         }
@@ -853,15 +923,15 @@ Rectangle {
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 // Offset para alinear píxeles con el wallpaper base
-                x: -(mediaBox.x + (mediaBox.width  - (mediaBox.width  - 12)) / 2)
-                y: -(mediaBox.y + (mediaBox.height - (mediaBox.height - 12)) / 2)
-                width:  root.width
-                height: root.height
+                x: wallpaper.x - mediaBox.x
+                y: wallpaper.y - mediaBox.y
+                width:  wallpaper.width
+                height: wallpaper.height
                 layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1
-                    blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                    blur: 1.0
+                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                 }
             }
         }
@@ -1129,14 +1199,15 @@ Rectangle {
                 source: root.context.wallpaperPath
                 fillMode: Image.PreserveAspectCrop; smooth: true
                 // Restar posición del panel para alinear con el wallpaper base
-                x: -expandedPanel.x
-                y: -expandedPanel.y
-                width: root.width; height: root.height
+                x: wallpaper.x - expandedPanel.x
+                y: wallpaper.y - expandedPanel.y
+                width:  wallpaper.width
+                height: wallpaper.height
                 layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1
-                    blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                    blur: 1.0
+                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                 }
             }
         }
@@ -1720,15 +1791,15 @@ Rectangle {
                         source: root.context.wallpaperPath
                         fillMode: Image.PreserveAspectCrop
                         smooth: true
-                        x: -(powerButtons.x + btn.x)
-                        y: -(powerButtons.y + btn.y)
-                        width:  root.width
-                        height: root.height
+                        x: wallpaper.x - (powerButtons.x + btn.x)
+                        y: wallpaper.y - (powerButtons.y + btn.y)
+                        width:  wallpaper.width
+                        height: wallpaper.height
                         layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                         layer.effect: MultiEffect {
                             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                             blur: 1
-                            blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                            blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                         }
                     }
                 }
@@ -1795,15 +1866,15 @@ Rectangle {
                             source: root.context.wallpaperPath
                             fillMode: Image.PreserveAspectCrop
                             smooth: true
-                            x: -(powerButtons.x + btn.x + tip.x)
-                            y: -(powerButtons.y + btn.y + tip.y)
-                            width:  root.width
-                            height: root.height
+                            x: wallpaper.x - (powerButtons.x + btn.x + tip.x)
+                            y: wallpaper.y - (powerButtons.y + btn.y + tip.y)
+                            width:  wallpaper.width
+                            height: wallpaper.height
                             layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                             layer.effect: MultiEffect {
                                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                                 blur: 1
-                                blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                                blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                             }
                         }
                     }
