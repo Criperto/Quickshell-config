@@ -559,10 +559,11 @@ ShellRoot {
                 id: pickerContent
                 anchors.fill: parent
 
-                layer.enabled: true
+                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: true
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: variantPopupEmoji !== "" ? 1.0 : 0.0
+                    blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
                     Behavior on blur {
                         enabled: !GamemodeService.gamemodeActive
                         

@@ -406,9 +406,9 @@ ShellRoot {
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: mouseTracker.containsMouse ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 250 } }
-                    layer.enabled: true
+                    layer.enabled: !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: true
+                        blurEnabled: !GamemodeService.gamemodeActive
                         blur: 0.85
                     }
                 }
