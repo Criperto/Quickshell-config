@@ -150,6 +150,8 @@ Item {
             bottomRightRadius: 16
             color: "white"
             visible: false
+            layer.enabled: true
+            layer.smooth: true
         }
 
         // 1. Capa de Blur recortada a las esquinas redondeadas
@@ -334,6 +336,8 @@ Item {
             radius: 20
             color: "white"
             visible: false
+            layer.enabled: true
+            layer.smooth: true
         }
 
         // 1. Capa de Blur recortada a las esquinas redondeadas
