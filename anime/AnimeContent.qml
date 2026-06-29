@@ -140,15 +140,26 @@ Item {
         height: topPillLayout.implicitHeight + 24
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas redondeadas
+        // Mask shape for rounded corners
         Rectangle {
+            id: topBlurMask
             anchors.fill: parent
             topLeftRadius:     root._tl
             topRightRadius:    root._tr
             bottomLeftRadius:  16
             bottomRightRadius: 16
-            color: "transparent"
+            color: "white"
+            visible: false
+        }
+
+        // 1. Capa de Blur recortada a las esquinas redondeadas
+        Item {
+            anchors.fill: parent
             layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: topBlurMask
+            }
 
             Item {
                 anchors.fill: parent
@@ -316,12 +327,23 @@ Item {
         height: bottomPillLayout.implicitHeight + 16
         z: 100
 
-        // 1. Capa de Blur recortada a las esquinas redondeadas
+        // Mask shape for rounded corners
         Rectangle {
+            id: bottomBlurMask
             anchors.fill: parent
             radius: 20
-            color: "transparent"
+            color: "white"
+            visible: false
+        }
+
+        // 1. Capa de Blur recortada a las esquinas redondeadas
+        Item {
+            anchors.fill: parent
             layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: bottomBlurMask
+            }
 
             Item {
                 anchors.fill: parent
