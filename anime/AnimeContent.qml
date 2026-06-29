@@ -147,12 +147,12 @@ Item {
             sourceItem: underLayer
             sourceRect: Qt.rect(topFloatingPill.x, topFloatingPill.y, topFloatingPill.width, topFloatingPill.height)
             live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-            visible: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             hideSource: false
-            layer.enabled: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && !root.isResizing
+                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 blur: 1.0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 saturation: 0.2
@@ -166,7 +166,7 @@ Item {
             topRightRadius:    root._tr
             bottomLeftRadius:  16
             bottomRightRadius: 16
-            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled || root.isResizing)
+            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
                 ? Qt.hsva(Theme.surface.hsvHue,
                           Math.min(1, Theme.surface.hsvSaturation),
                           Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
@@ -299,12 +299,12 @@ Item {
             sourceItem: underLayer
             sourceRect: Qt.rect(bottomFloatingPill.x, bottomFloatingPill.y, bottomFloatingPill.width, bottomFloatingPill.height)
             live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-            visible: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             hideSource: false
-            layer.enabled: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && !root.isResizing
+                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 blur: 1.0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 saturation: 0.2
@@ -315,7 +315,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 20
-            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled || root.isResizing)
+            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
                 ? Qt.hsva(Theme.surface.hsvHue,
                           Math.min(1, Theme.surface.hsvSaturation),
                           Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
