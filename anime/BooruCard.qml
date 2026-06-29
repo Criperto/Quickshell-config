@@ -129,7 +129,7 @@ Item {
             layer.effect: MultiEffect {
                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 blur: 1.0
-                blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                blurMax: HyprlandConfig.quickshellBlurMax
                 saturation: 0.2
             }
         }
