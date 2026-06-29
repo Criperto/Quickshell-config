@@ -309,7 +309,7 @@ Rectangle {
         source: wallpaper
         blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
         blur: 1.0
-        blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+        blurMax: HyprlandConfig.quickshellBlurMax
         maskEnabled: true
         maskSource: blurMask
         maskThresholdMin: 0.45
@@ -367,7 +367,7 @@ Rectangle {
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
-                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                    blurMax: HyprlandConfig.quickshellBlurMax
                 }
             }
         }
@@ -931,7 +931,7 @@ Rectangle {
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
-                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                    blurMax: HyprlandConfig.quickshellBlurMax
                 }
             }
         }
@@ -1207,7 +1207,7 @@ Rectangle {
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: 1.0
-                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                    blurMax: HyprlandConfig.quickshellBlurMax
                 }
             }
         }
@@ -1799,7 +1799,7 @@ Rectangle {
                         layer.effect: MultiEffect {
                             blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                             blur: 1
-                            blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                            blurMax: HyprlandConfig.quickshellBlurMax
                         }
                     }
                 }
@@ -1874,7 +1874,7 @@ Rectangle {
                             layer.effect: MultiEffect {
                                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                                 blur: 1
-                                blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                                blurMax: HyprlandConfig.quickshellBlurMax
                             }
                         }
                     }

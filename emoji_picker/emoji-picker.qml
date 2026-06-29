@@ -563,7 +563,7 @@ ShellRoot {
                 layer.effect: MultiEffect {
                     blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                     blur: variantPopupEmoji !== "" ? 1.0 : 0.0
-                    blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
+                    blurMax: HyprlandConfig.quickshellBlurMax
                     Behavior on blur {
                         enabled: !GamemodeService.gamemodeActive
                         

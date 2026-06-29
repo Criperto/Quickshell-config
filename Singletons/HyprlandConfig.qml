@@ -100,6 +100,7 @@ Singleton {
     property bool blurEnabled: true
     property int blurSize: 4
     property int blurPasses: 4
+    readonly property int quickshellBlurMax: Math.max(16, Math.min(96, blurSize * blurPasses * 4.5))
     property bool animationsEnabled: true
     property bool preserveSplit: true
     property bool smartSplit: false
