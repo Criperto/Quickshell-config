@@ -93,6 +93,32 @@ Text {
 }
 ```
 
+### 🛈 REGLA 5: Sincronización del Efecto Blur (`MultiEffect`)
+Para asegurar la coherencia estética en todo el escritorio y optimizar el rendimiento de la GPU (especialmente en modo juego), todos los componentes que usen desenfoques de fondo (`MultiEffect` o `ShaderEffectSource`) deben usar la propiedad unificada de `HyprlandConfig`:
+
+* **`blurEnabled`**: Controla si el desenfoque está activo. Debe enlazarse a `HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive`.
+* **`blurMax`**: Controla el radio máximo en píxeles. Debe enlazarse a `HyprlandConfig.quickshellBlurMax` (el cual adapta automáticamente el radio de Qt al algoritmo Kawase de Hyprland).
+
+**Ejemplo de uso correcto:**
+```qml
+import quickshell 1.0 // <--- IMPORTANTE para acceder a HyprlandConfig y GamemodeService
+
+ShaderEffectSource {
+    id: blurBackground
+    anchors.fill: parent
+    // Desactivar renderizado/captura de texturas si el blur está inactivo o en modo juego
+    live: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+    visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+    layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+    layer.smooth: true
+    layer.effect: MultiEffect {
+        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+        blur: 1.0 // Fuerza de mezcla máxima (100% de blurMax)
+        blurMax: HyprlandConfig.quickshellBlurMax // <--- Radio dinámico unificado
+    }
+}
+```
+
 ---
 
 ## 3. Estructuración de Subcarpetas Modulares
