@@ -1136,7 +1136,7 @@ ShellRoot {
 
                         NumberAnimation on rotation {
                             from: 0; to: 360; duration: 900
-                            loops: Animation.Infinite
+                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             running: applyOverlay.visible
                             easing.type: Easing.Linear
                         }

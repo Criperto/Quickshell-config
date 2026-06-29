@@ -317,6 +317,7 @@ Item {
                                             visible: !iconImg.visible
                                             color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.14)
                                             Text {
+                                                font.family: Theme.fontFamilyDisplay
                                                 anchors.centerIn: parent
                                                 text: "?"
                                                 color: Theme.muted

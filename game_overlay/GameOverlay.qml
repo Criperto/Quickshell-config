@@ -713,6 +713,7 @@ PanelWindow {
                             property: "overlaySide"
                             value: w.side
                             when: menuLoader.item !== null
+                                  && menuLoader.item.hasOwnProperty("overlaySide")
                         }
                         Binding {
                             target: menuLoader.item

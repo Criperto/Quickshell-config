@@ -296,7 +296,11 @@ ShellRoot {
                         Layout.fillWidth: true
                         Layout.topMargin: 10
                         spacing: 8
-                        Text { text: "🎨"; font.pixelSize: 22 }
+                        Text {
+                            font.family: Theme.fontFamilyDisplay
+                            text: "🎨"
+                            font.pixelSize: 22
+                        }
                         Text {
                             text: I18n.t("designs.title")
                             color: Theme.text
@@ -598,7 +602,13 @@ ShellRoot {
                                         ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                                         : "transparent"
                                     HoverHandler { id: xHov }
-                                    Text { anchors.centerIn: parent; text: "✕"; color: Theme.muted; font.pixelSize: 10 }
+                                    Text {
+                                        font.family: Theme.fontFamily
+                                        anchors.centerIn: parent
+                                        text: "✕"
+                                        color: Theme.muted
+                                        font.pixelSize: 10
+                                    }
                                     MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: searchF.text = "" }
                                 }
                             }
@@ -814,6 +824,7 @@ ShellRoot {
                                      ColorAnimation { duration: 150 } }
                                 Text {
                                     visible: cbRowA.val; anchors.centerIn: parent; text: "✓"
+                                    font.family: Theme.fontFamily
                                     color: Theme.accent; font { pixelSize: 11; bold: true }
                                 }
                                 MouseArea {
@@ -843,6 +854,7 @@ ShellRoot {
                                      ColorAnimation { duration: 150 } }
                                 Text {
                                     visible: cbRowB.val; anchors.centerIn: parent; text: "✓"
+                                    font.family: Theme.fontFamily
                                     color: Theme.accent; font { pixelSize: 11; bold: true }
                                 }
                                 MouseArea {
@@ -1148,6 +1160,7 @@ ShellRoot {
                                 Item { Layout.fillWidth: true }
                                 Rectangle {
                                     width: 18; height: 18; radius: 9; color: Theme.accent
+ font.family: Theme.fontFamily
                                     Text { anchors.centerIn: parent; text: "3"; color: Theme.surface; font { pixelSize: 10; bold: true } }
                                 }
                             }
@@ -1389,6 +1402,7 @@ ShellRoot {
                                 id: banS
                                 anchors { fill: parent; margins: 8 }
                                 spacing: 8
+ font.family: Theme.fontFamily
                                 Text { text: "✓"; color: Theme.success; font { pixelSize: 14; bold: true } }
                                 Text {
                                     Layout.fillWidth: true; text: I18n.t("designs.banners.success")

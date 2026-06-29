@@ -20,6 +20,7 @@ Singleton {
         path: root.manualPath
         watchChanges: true
         preload: true
+        printErrors: false
         onLoaded: {
             var t = text() ? text().trim() : "false"
             root.gamemodeManual = (t === "true")
@@ -30,6 +31,7 @@ Singleton {
     FileView {
         id: activeFile
         path: root.activePath
+        printErrors: false
     }
 
     Process {

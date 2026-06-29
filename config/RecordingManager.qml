@@ -501,7 +501,7 @@ Item {
 
                         SequentialAnimation on offset {
                             running: segmentTextClip.overflows
-                            loops: Animation.Infinite
+                            loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                             PauseAnimation { duration: 1500 }
                             NumberAnimation {
                                 from: 0; to: -segmentTextClip.stride
