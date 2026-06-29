@@ -1156,7 +1156,7 @@ Item {
                                         from: 0
                                         to: 360
                                         duration: 900
-                                        loops: Animation.Infinite
+                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
                                         running: root.isScanning
                                         onStopped: scanIcon.rotation = 0
                                     }

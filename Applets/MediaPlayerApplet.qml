@@ -62,14 +62,15 @@ Scope {
     // no-vacía Y distinta a la actual, para evitar recargas innecesarias.
     property string stableArtUrl: ""
     onPlayerChanged: {
-        Qt.callLater(function() { var u = hasPlayer ? (player.trackArtUrl||"") : ""; if (u && u !== stableArtUrl) stableArtUrl = u })
-        _gPosSnapshot  = hasPlayer ? (player.position || 0) : 0
+        Qt.callLater(function() { var u = player !== null ? (player.trackArtUrl||"") : ""; if (u && u !== stableArtUrl) stableArtUrl = u })
+        _gPosSnapshot  = player !== null ? (player.position || 0) : 0
         _gTimeSnapshot = Date.now() / 1000.0
         _gBlockUntil   = 0
     }
     Connections {
         target:  root.player
         enabled: root.hasPlayer
+        ignoreUnknownSignals: true
         function onTrackArtUrlChanged() { var u = root.player.trackArtUrl || ""; if (u && u !== root.stableArtUrl) root.stableArtUrl = u }
     }
 
@@ -157,6 +158,7 @@ Scope {
         id:      globalPlayerConn
         target:  root.player
         enabled: root.hasPlayer
+        ignoreUnknownSignals: true
 
         function onPositionChanged() {
             var now = Date.now() / 1000.0
@@ -532,6 +534,7 @@ Scope {
                                     Connections {
                                         target:  root.player
                                         enabled: root.hasPlayer
+                                        ignoreUnknownSignals: true
                                         function onPositionChanged()      { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
                                         function onPlaybackStateChanged() { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }
                                         function onLengthChanged()        { popupProgressBar.takeSnapshot(); popupProgressBar.tick() }

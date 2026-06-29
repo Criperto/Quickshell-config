@@ -142,6 +142,7 @@ Rectangle {
         }
 
         Text {
+            font.family: Theme.fontFamily
             visible: input.text.length > 0
             text: "✕"
             color: Theme.muted

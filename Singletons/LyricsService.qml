@@ -194,6 +194,7 @@ Singleton {
     Connections {
         target:  root.player
         enabled: root.player !== null
+        ignoreUnknownSignals: true
         function onTrackTitleChanged()  { root._sync() }
         function onTrackArtistChanged() { root._sync() }
         function onTrackAlbumChanged()  { root._sync() }

@@ -698,7 +698,7 @@ ShellRoot {
                                                 anchors.centerIn: parent
                                                 text: "✓"
                                                 color: Theme.accent
-                                                font { pixelSize: 11; bold: true }
+                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true}
                                                 scale: cbRowA.val ? 1.0 : 0.0
                                                 Behavior on scale {
                                                     enabled: !GamemodeService.gamemodeActive
@@ -740,7 +740,7 @@ ShellRoot {
                                                 anchors.centerIn: parent
                                                 text: "✓"
                                                 color: Theme.accent
-                                                font { pixelSize: 11; bold: true }
+                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true}
                                                 scale: cbRowB.val ? 1.0 : 0.0
                                                 Behavior on scale {
                                                     enabled: !GamemodeService.gamemodeActive
@@ -1067,6 +1067,7 @@ ShellRoot {
                                             Item { Layout.fillWidth: true }
                                             Rectangle {
                                                 width: 16; height: 16; radius: 8; color: Theme.accent
+ font.family: Theme.fontFamily
                                                 Text { anchors.centerIn: parent; text: "1"; color: Theme.surface; font { pixelSize: 9; bold: true } }
                                             }
                                         }
@@ -1213,7 +1214,13 @@ ShellRoot {
                                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                                                     : "transparent"
                                                 HoverHandler { id: xHov }
-                                                Text { anchors.centerIn: parent; text: "✕"; color: Theme.muted; font.pixelSize: 10 }
+                                                Text {
+                                                    font.family: Theme.fontFamily
+                                                    anchors.centerIn: parent
+                                                    text: "✕"
+                                                    color: Theme.muted
+                                                    font.pixelSize: 10
+                                                }
                                                 MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: searchF.text = "" }
                                             }
                                         }
@@ -1271,6 +1278,7 @@ ShellRoot {
                                             id: rowSuccess
                                             anchors { fill: parent; margins: 10 }
                                             spacing: 10
+ font.family: Theme.fontFamily
                                             Text { text: "✓"; color: Theme.success; font { pixelSize: 15; bold: true } }
                                             Text {
                                                 Layout.fillWidth: true; text: I18n.t("designs.banners.success_v2", "Task completed successfully. All telemetry packets verified.")

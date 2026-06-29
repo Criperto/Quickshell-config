@@ -606,6 +606,7 @@ ShellRoot {
                     spacing: 8
 
                     Text {
+                        font.family: Theme.fontFamilyDisplay
                         text:           headerEmoji
                         font.pixelSize: 22
                     }
@@ -718,6 +719,7 @@ ShellRoot {
                                 HoverHandler { id: clearHov }
 
                                 Text {
+                                    font.family: Theme.fontFamily
                                     anchors.centerIn: parent
                                     text:  "✕"
                                     color: Theme.muted
@@ -928,6 +930,7 @@ ShellRoot {
                         HoverHandler { id: cellHov }
 
                         Text {
+                            font.family: Theme.fontFamilyDisplay
                             anchors.centerIn: parent
                             text:             modelData
                             font.pixelSize:   22
@@ -1109,6 +1112,7 @@ ShellRoot {
                              ColorAnimation { duration: 80 } }
                         HoverHandler { id: vbHov }
                         Text {
+                            font.family: Theme.fontFamilyDisplay
                             anchors.centerIn: parent
                             text:             variantPopup.cachedEmoji
                             font.pixelSize:   24
@@ -1152,6 +1156,7 @@ ShellRoot {
                                  ColorAnimation { duration: 80 } }
                             HoverHandler { id: vtHov }
                             Text {
+                                font.family: Theme.fontFamilyDisplay
                                 anchors.centerIn: parent
                                 // Aplicar modificador de tono
                                 text:           applySkinTone(variantPopup.cachedEmoji, modelData)

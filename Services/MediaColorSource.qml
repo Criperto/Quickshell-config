@@ -187,6 +187,7 @@ Item {
     Connections {
         target:  root.player
         enabled: root.player !== null
+        ignoreUnknownSignals: true
         function onTrackArtUrlChanged() { colorExtractor.refresh() }
         function onTrackTitleChanged()  { colorExtractor.refresh() }
     }

@@ -348,7 +348,7 @@ ShellRoot {
             property string parserAccumulator: ""
             Process {
                 id: parserProcess
-                command: [shellRoot.shellRootPath + "/shortcuts_viewer/parse_shortcuts.py"]
+                command: [shellRoot.shellRootPath + "/shortcuts_viewer/parse_shortcuts.py", I18n.currentLanguage]
                 running: false
                 stdout: SplitParser {
                     onRead: line => {
@@ -366,6 +366,13 @@ ShellRoot {
                         }
                         mainContainer.parserAccumulator = "";
                     }
+                }
+            }
+
+            Connections {
+                target: I18n
+                function onCurrentLanguageChanged() {
+                    parserProcess.running = true;
                 }
             }
 
