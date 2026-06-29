@@ -129,7 +129,7 @@ Item {
     }
 
     // Panel superior flotante (píldora pegada arriba)
-    Rectangle {
+    Item {
         id: topFloatingPill
         anchors.top: parent.top
         anchors.left: parent.left
@@ -140,59 +140,72 @@ Item {
         height: topPillLayout.implicitHeight + 24
         z: 100
 
-        topLeftRadius:     root._tl
-        topRightRadius:    root._tr
-        bottomLeftRadius:  16
-        bottomRightRadius: 16
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-            : Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-        border.width: 1
+        // 1. Capa de Blur recortada a las esquinas redondeadas
+        Rectangle {
+            anchors.fill: parent
+            topLeftRadius:     root._tl
+            topRightRadius:    root._tr
+            bottomLeftRadius:  16
+            bottomRightRadius: 16
+            color: "transparent"
+            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
 
-        layer.enabled: !GamemodeService.gamemodeActive || HyprlandConfig.blurEnabled
-        layer.effect: MultiEffect {
-            shadowEnabled: !GamemodeService.gamemodeActive
-            shadowColor:   "#80000000"
-            shadowBlur:    0.6
-            shadowVerticalOffset: 8
+            Item {
+                anchors.fill: parent
+                clip: true
+
+                // Backdrop blur
+                ShaderEffectSource {
+                    id: topBlurSrc
+                    x: -64
+                    y: -64
+                    width: parent.width + 128
+                    height: parent.height + 128
+                    sourceItem: underLayer
+                    sourceRect: Qt.rect(
+                        Math.round(topFloatingPill.x - 64),
+                        Math.round(topFloatingPill.y - 64),
+                        Math.round(topFloatingPill.width + 128),
+                        Math.round(topFloatingPill.height + 128)
+                    )
+                    live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    hideSource: false
+                    layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    layer.smooth: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blur: 1.0
+                        blurMax: HyprlandConfig.quickshellBlurMax
+                        saturation: 0.2
+                    }
+                }
+            }
         }
 
-        // Clip container to crop the blur padding
-        Item {
+        // 2. Fondo de color, bordes y sombras
+        Rectangle {
             anchors.fill: parent
-            clip: true
-            z: -1
+            topLeftRadius:     root._tl
+            topRightRadius:    root._tr
+            bottomLeftRadius:  16
+            bottomRightRadius: 16
+            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
+                ? Qt.hsva(Theme.surface.hsvHue,
+                          Math.min(1, Theme.surface.hsvSaturation),
+                          Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
+                : Qt.hsva(Theme.surface.hsvHue,
+                          Math.min(1, Theme.surface.hsvSaturation),
+                          Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
 
-            // Backdrop blur
-            ShaderEffectSource {
-                id: topBlurSrc
-                x: -64
-                y: -64
-                width: parent.width + 128
-                height: parent.height + 128
-                sourceItem: underLayer
-                sourceRect: Qt.rect(
-                    Math.round(topFloatingPill.x - 64),
-                    Math.round(topFloatingPill.y - 64),
-                    Math.round(topFloatingPill.width + 128),
-                    Math.round(topFloatingPill.height + 128)
-                )
-                live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                hideSource: false
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
+            layer.enabled: !GamemodeService.gamemodeActive
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor:   "#80000000"
+                shadowBlur:    0.6
+                shadowVerticalOffset: 8
             }
         }
 
@@ -294,7 +307,7 @@ Item {
     }
 
     // Panel inferior flotante (píldora)
-    Rectangle {
+    Item {
         id: bottomFloatingPill
         anchors.bottom: parent.bottom
         anchors.horizontalCenter: parent.horizontalCenter
@@ -303,56 +316,66 @@ Item {
         height: bottomPillLayout.implicitHeight + 16
         z: 100
 
-        radius: 20
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
-            : Qt.hsva(Theme.surface.hsvHue,
-                      Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-        border.width: 1
+        // 1. Capa de Blur recortada a las esquinas redondeadas
+        Rectangle {
+            anchors.fill: parent
+            radius: 20
+            color: "transparent"
+            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
 
-        layer.enabled: !GamemodeService.gamemodeActive || HyprlandConfig.blurEnabled
-        layer.effect: MultiEffect {
-            shadowEnabled: !GamemodeService.gamemodeActive
-            shadowColor:   "#80000000"
-            shadowBlur:    0.6
-            shadowVerticalOffset: 8
+            Item {
+                anchors.fill: parent
+                clip: true
+
+                // Backdrop blur
+                ShaderEffectSource {
+                    id: bottomBlurSrc
+                    x: -64
+                    y: -64
+                    width: parent.width + 128
+                    height: parent.height + 128
+                    sourceItem: underLayer
+                    sourceRect: Qt.rect(
+                        Math.round(bottomFloatingPill.x - 64),
+                        Math.round(bottomFloatingPill.y - 64),
+                        Math.round(bottomFloatingPill.width + 128),
+                        Math.round(bottomFloatingPill.height + 128)
+                    )
+                    live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    hideSource: false
+                    layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    layer.smooth: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blur: 1.0
+                        blurMax: HyprlandConfig.quickshellBlurMax
+                        saturation: 0.2
+                    }
+                }
+            }
         }
 
-        // Clip container to crop the blur padding
-        Item {
+        // 2. Fondo de color, bordes y sombras
+        Rectangle {
             anchors.fill: parent
-            clip: true
-            z: -1
+            radius: 20
+            color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
+                ? Qt.hsva(Theme.surface.hsvHue,
+                          Math.min(1, Theme.surface.hsvSaturation),
+                          Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
+                : Qt.hsva(Theme.surface.hsvHue,
+                          Math.min(1, Theme.surface.hsvSaturation),
+                          Math.min(1, Theme.surface.hsvValue + 0.05), 0.72)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
 
-            // Backdrop blur
-            ShaderEffectSource {
-                id: bottomBlurSrc
-                x: -64
-                y: -64
-                width: parent.width + 128
-                height: parent.height + 128
-                sourceItem: underLayer
-                sourceRect: Qt.rect(
-                    Math.round(bottomFloatingPill.x - 64),
-                    Math.round(bottomFloatingPill.y - 64),
-                    Math.round(bottomFloatingPill.width + 128),
-                    Math.round(bottomFloatingPill.height + 128)
-                )
-                live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                hideSource: false
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
+            layer.enabled: !GamemodeService.gamemodeActive
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor:   "#80000000"
+                shadowBlur:    0.6
+                shadowVerticalOffset: 8
             }
         }
 
