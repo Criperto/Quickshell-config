@@ -1483,7 +1483,7 @@ Item {
 
                                 SequentialAnimation on offset {
                                     running: segmentTextClip.overflows
-                                    loops: Animation.Infinite
+                                    loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
 
                                     PauseAnimation {
                                         duration: 1500
@@ -1877,6 +1877,7 @@ Item {
                         }
 
                         Text {
+                            font.family: Theme.fontFamily
                             anchors.centerIn: parent
                             text: "✕"
                             color: Theme.muted

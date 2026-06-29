@@ -1109,6 +1109,7 @@ Item {
                                 }
 
                                 Text {
+                                    font.family: Theme.fontFamily
                                     text: ":"
                                     color: Theme.muted
                                     font.bold: true
@@ -1206,6 +1207,7 @@ Item {
                                 }
 
                                 Text {
+                                    font.family: Theme.fontFamily
                                     text: ":"
                                     color: Theme.muted
                                     font.bold: true
@@ -1860,6 +1862,7 @@ Item {
                                     }
 
                                     Text {
+                                        font.family: Theme.fontFamily
                                         visible: {
                                             var v = DisplaysState.workspacesVersion;
                                             return wsRow.wsRule.isDefault;
@@ -2475,6 +2478,7 @@ Item {
                 }
 
                 Text {
+                    font.family: Theme.fontFamily
                     text: "X"
                     color: Theme.muted
                     font.pixelSize: 10
@@ -2539,6 +2543,7 @@ Item {
                 }
 
                 Text {
+                    font.family: Theme.fontFamily
                     text: "Y"
                     color: Theme.muted
                     font.pixelSize: 10

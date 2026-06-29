@@ -50,9 +50,9 @@ Item {
     onMediaPlayerChanged: {
         // Sincrónico: stableArtUrl debe estar listo antes de que cualquier
         // Qt.callLater posterior intente usarlo.
-        var u = hasPlayer ? (mediaPlayer.trackArtUrl || "") : ""
+        var u = mediaPlayer !== null ? (mediaPlayer.trackArtUrl || "") : ""
         if (u && u !== stableArtUrl) stableArtUrl = u
-        _gPosSnapshot  = hasPlayer ? (mediaPlayer.position || 0) : 0
+        _gPosSnapshot  = mediaPlayer !== null ? (mediaPlayer.position || 0) : 0
         _gTimeSnapshot = Date.now() / 1000.0
         _gBlockUntil   = 0
         autoScroll     = true
@@ -60,6 +60,7 @@ Item {
     Connections {
         target:  multimediaMenu.mediaPlayer
         enabled: multimediaMenu.hasPlayer
+        ignoreUnknownSignals: true
         function onTrackArtUrlChanged() {
             var u = multimediaMenu.mediaPlayer.trackArtUrl || ""
             if (u && u !== multimediaMenu.stableArtUrl) multimediaMenu.stableArtUrl = u

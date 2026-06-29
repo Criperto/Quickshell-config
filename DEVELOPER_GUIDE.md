@@ -62,7 +62,33 @@ Item {
         Text {
             text: I18n.t("mi_modulo.saludo") // Uso correcto de I18n
             color: Theme.text
+            font.family: Theme.fontFamily // Uso correcto de Theme.fontFamily
         }
+    }
+}
+```
+
+### ❌ REGLA 4: Usar fuentes del tema de forma explícita (`Theme.fontFamily`)
+Todos los componentes de texto (`Text`, `TextInput`, `TextEdit`, `TextArea`, `Label`) deben tener asignada explícitamente una tipografía para evitar depender de las fuentes por defecto del sistema/Qt, facilitando cambios de fuente globales.
+Debes usar uno de los tres aliases definidos en [Theme.qml](file:///home/tomas/.config/quickshell/Theme.qml):
+* `Theme.fontFamily`: Para texto general, etiquetas, descripciones, formularios y cuerpo de texto.
+* `Theme.fontFamilyDisplay`: Para títulos principales, encabezados de gran tamaño, relojes, fechas y elementos destacados (generalmente con tamaño >= 20px).
+* `Theme.fontFamilyRounded`: Para botones, badges, indicadores, pestañas (tabs) y píldoras (pills).
+
+**Ejemplo de uso correcto:**
+```qml
+Text {
+    font.family: Theme.fontFamily
+    text: "Mi texto general"
+    color: Theme.text
+}
+
+Text {
+    text: "12:00"
+    font {
+        family: Theme.fontFamilyDisplay
+        pixelSize: 24
+        bold: true
     }
 }
 ```

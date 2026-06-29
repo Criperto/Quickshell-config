@@ -3,6 +3,7 @@ import os
 import re
 import json
 import sys
+import glob
 
 HOME = os.getenv("HOME")
 HYPR_DIR = os.path.join(HOME, ".config/hypr")
@@ -53,6 +54,102 @@ KEY_TRANSLATIONS = {
     "mouse_down": "SCROLL 🠗",
     "mouse_up": "SCROLL 🠕"
 }
+
+def find_desktop_name(cmd, lang="es"):
+    # Limpiamos el comando para obtener solo el ejecutable
+    # Ej: 'zen-browser "mail.proton.me/u/0/inbox"' -> 'zen-browser'
+    # Ej: 'pcmanfm-qt ~/' -> 'pcmanfm-qt'
+    cmd_parts = cmd.strip().split()
+    if not cmd_parts:
+        return None
+    binary = os.path.basename(cmd_parts[0]).replace('"', '').replace("'", "")
+    
+    # Directorios donde buscar .desktop
+    dirs = [
+        os.path.expanduser("~/.local/share/applications"),
+        "/usr/share/applications",
+        "/usr/local/share/applications"
+    ]
+    
+    desktop_files = []
+    
+    # 1. Intentar buscar directamente binary.desktop
+    for d in dirs:
+        path = os.path.join(d, f"{binary}.desktop")
+        if os.path.exists(path):
+            desktop_files.append(path)
+            break
+            
+    # 2. Si no se encontró, buscar en todos los archivos que coincidan en Exec
+    if not desktop_files:
+        for d in dirs:
+            if not os.path.exists(d):
+                continue
+            for f in glob.glob(os.path.join(d, "*.desktop")):
+                try:
+                    with open(f, "r", encoding="utf-8", errors="ignore") as file:
+                        content = file.read()
+                        # Ver si la línea Exec contiene el binario
+                        exec_match = re.search(r"^Exec\s*=\s*(?:/usr/bin/|/bin/)?(" + re.escape(binary) + r")(?:\s|$)", content, re.MULTILINE)
+                        if exec_match:
+                            desktop_files.append(f)
+                            break
+                except Exception:
+                    pass
+            if desktop_files:
+                break
+
+    # 3. Si sigue sin encontrarse, probar coincidencia por nombre de archivo difuso (Ej: zen-browser -> zen.desktop)
+    if not desktop_files:
+        for d in dirs:
+            if not os.path.exists(d):
+                continue
+            for f in glob.glob(os.path.join(d, "*.desktop")):
+                base = os.path.splitext(os.path.basename(f))[0].lower()
+                if base and (base in binary.lower() or binary.lower() in base):
+                    desktop_files.append(f)
+                    break
+            if desktop_files:
+                break
+                
+    if not desktop_files:
+        # Fallback: retornar el nombre del binario formateado con la primera letra en mayúscula
+        return binary.capitalize()
+        
+    desktop_path = desktop_files[0]
+    
+    # Leer el nombre del .desktop
+    try:
+        with open(desktop_path, "r", encoding="utf-8", errors="ignore") as file:
+            lines = file.readlines()
+            
+        name_lang = None
+        name_default = None
+        
+        # Buscamos Name[lang]= y Name= bajo la sección [Desktop Entry]
+        in_desktop_entry = False
+        for line in lines:
+            line = line.strip()
+            if line == "[Desktop Entry]":
+                in_desktop_entry = True
+                continue
+            elif line.startswith("[") and line.endswith("]"):
+                in_desktop_entry = False
+                continue
+                
+            if in_desktop_entry:
+                if line.startswith(f"Name[{lang}]="):
+                    name_lang = line.split("=", 1)[1].strip()
+                elif line.startswith("Name="):
+                    name_default = line.split("=", 1)[1].strip()
+                    
+        name = name_lang or name_default or binary.capitalize()
+        if name and name.islower():
+            name = name.capitalize()
+        return name
+    except Exception:
+        name = binary.capitalize()
+        return name
 
 def clean_key(k):
     k = k.strip().lower()
@@ -234,7 +331,7 @@ def parse_system_programs(filepath):
 
     return programs
 
-def parse_keybinds(filepath, programs, system_programs, default_category="common.categories.system"):
+def parse_keybinds(filepath, programs, system_programs, default_category="common.categories.system", lang="es"):
     """
     Parsea las vinculaciones hl.bind de un archivo Lua
     """
@@ -379,6 +476,13 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             # Limpiar comillas iniciales y finales residuales si las hay
             command_clean = re.sub(r'^["\'](.*)["\']$', r'\1', command_clean)
 
+            # Si es la categoría de aplicaciones, generamos la descripción dinámicamente usando el .desktop
+            if current_category == "common.categories.apps":
+                app_name = find_desktop_name(command_clean, lang)
+                if app_name:
+                    prefix = "Abrir " if lang == "es" else "Open "
+                    description = f"{prefix}{app_name}."
+
             binds.append({
                 "keys": keys,
                 "action": description,
@@ -391,6 +495,10 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
     return binds
 
 def main():
+    lang = "es"
+    if len(sys.argv) > 1:
+        lang = sys.argv[1].lower()
+
     programs_file = os.path.join(HYPR_DIR, "programs.lua")
     keybinds_file = os.path.join(HYPR_DIR, "keybind.lua")
     system_file = os.path.join(HYPR_DIR, "system.lua")
@@ -403,11 +511,11 @@ def main():
     all_binds = []
     
     # Atajos del sistema (primero para mantener orden arriba)
-    system_binds = parse_keybinds(system_file, programs, system_programs, default_category="common.categories.system")
+    system_binds = parse_keybinds(system_file, programs, system_programs, default_category="common.categories.system", lang=lang)
     all_binds.extend(system_binds)
 
     # Atajos genéricos
-    generic_binds = parse_keybinds(keybinds_file, programs, system_programs, default_category="common.categories.apps")
+    generic_binds = parse_keybinds(keybinds_file, programs, system_programs, default_category="common.categories.apps", lang=lang)
     all_binds.extend(generic_binds)
 
     # Output JSON estructurado
