@@ -121,14 +121,15 @@ Item {
                 const p = fb.mapToItem(fb.backdrop, 0, 0)
                 return Qt.rect(p.x, p.y, fb.width, fb.height)
             }
-            live: hoverArea.hovered
+            live: hoverArea.hovered && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             hideSource: false
-            layer.enabled: true
+            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: true
+                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
                 blur: 1.0
-                blurMax: 32
+                blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
                 saturation: 0.2
             }
         }
