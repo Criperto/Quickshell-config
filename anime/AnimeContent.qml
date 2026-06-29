@@ -154,7 +154,7 @@ Item {
             layer.effect: MultiEffect {
                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && !root.isResizing
                 blur: 1.0
-                blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                 saturation: 0.2
             }
         }
@@ -306,7 +306,7 @@ Item {
             layer.effect: MultiEffect {
                 blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive && !root.isResizing
                 blur: 1.0
-                blurMax: Math.max(16, Math.min(64, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 1.5))
+                blurMax: Math.max(16, Math.min(96, HyprlandConfig.blurSize * HyprlandConfig.blurPasses * 4.5))
                 saturation: 0.2
             }
         }
