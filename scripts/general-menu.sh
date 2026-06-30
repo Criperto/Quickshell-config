@@ -345,6 +345,7 @@ search_installed() {
             pacman -Qs "$query" 2>/dev/null | awk '
             /^[a-zA-Z0-9_\-]+/ {
                 full_pkg = $1
+                sub(/^local\//, "", full_pkg)
                 version_status = $0
                 sub(/^[^ ]+ /, "", version_status)
                 if (getline desc > 0) {
@@ -357,6 +358,7 @@ search_installed() {
             pacman -Qms "$query" 2>/dev/null | awk '
             /^[a-zA-Z0-9_\-]+/ {
                 full_pkg = $1
+                sub(/^local\//, "", full_pkg)
                 version_status = $0
                 sub(/^[^ ]+ /, "", version_status)
                 if (getline desc > 0) {
@@ -563,7 +565,7 @@ case "$ACTION" in
     show_packages|list_packages|exec_packages|\
     show_pm_actions|list_pm_actions|exec_pm_actions|\
     show_install_search|search_packages|exec_install|\
-    show_remove_list|list_installed|exec_remove|\
+    show_remove_list|search_installed|exec_remove|\
     show_notifications|list_notifications|exec_notifications|\
     show_energy|list_energy|exec_energy|\
     show_config|list_config|exec_config)
