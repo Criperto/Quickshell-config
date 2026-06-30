@@ -679,6 +679,7 @@
   },
   "shortcuts": {
     "launcher": "Open application launcher.",
+    "general_menu": "Open the general options menu.",
     "wallpaper": "Open wallpaper selector.",
     "gameoverlay": "Toggle game panel.",
     "configapp": "Toggle configuration application.",
