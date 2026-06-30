@@ -327,14 +327,51 @@ ShellRoot {
     // Líneas crudas para poder reparsear si las flags llegan tarde (race con env readers)
     property var _rawLines: []
 
+    function parseProtocolHeader(headerContent) {
+        var parts = headerContent.split("\u001f")
+        if (parts.length < 2) return
+        var option = parts[0].trim()
+        var value = parts[1]
+        
+        if (option === "prompt") {
+            placeholder = value
+        } else if (option === "message") {
+            mesgText = value
+        } else if (option === "icon") {
+            customIcon = value
+        } else if (option === "display-sep" || option === "delim") {
+            displaySep = value
+        } else if (option === "markup-rows") {
+            customMarkup = envBool(value)
+        } else if (option === "no-custom") {
+            noMatchExec = envBool(value)
+        } else if (option === "auto-select") {
+            autoSelect = envBool(value)
+        }
+    }
+
     function pushItem(line) {
         if (line === "") return
+        if (line.charCodeAt(0) === 0) {
+            parseProtocolHeader(line.substring(1))
+            return
+        }
         _rawLines.push(line)
         var it = parseLine(line)
         allItems.push(it)
         allItemsChanged()
-        filteredItems = allItems.slice()
-        filteredItemsChanged()
+        
+        if (execSearchCmd !== "") {
+            filteredItems = allItems.slice()
+            filteredItemsChanged()
+        } else {
+            if (searchInput.text.trim() === "") {
+                filteredItems = allItems.slice()
+                filteredItemsChanged()
+            } else {
+                filterItems(searchInput.text)
+            }
+        }
     }
 
     function reparseAll() {
@@ -429,7 +466,7 @@ ShellRoot {
         onTriggered: filterItems(searchInput.text)
     }
 
-    // ── Lógica de matching ───────────────────────────────────────────────────
+    // ── Lógica de matching y ranking ─────────────────────────────────────────
     function fuzzyMatch(needle, hay) {
         var i = 0, j = 0
         while (i < needle.length && j < hay.length) {
@@ -439,18 +476,68 @@ ShellRoot {
         return i === needle.length
     }
 
-    function tokenMatches(token, hay) {
-        if (matchMode === "prefix") return hay.indexOf(token) === 0
-        if (matchMode === "fuzzy")  return fuzzyMatch(token, hay)
-        return hay.indexOf(token) !== -1
-    }
-
-    function itemMatches(item, tokens) {
-        var hay = (item.display || "").toLowerCase()
+    function calculateItemScore(item, tokens) {
+        var score = 0
+        var display = (item.display || "").toLowerCase()
+        
         for (var t = 0; t < tokens.length; t++) {
-            if (!tokenMatches(tokens[t], hay)) return false
+            var token = tokens[t]
+            if (token === "") continue
+            
+            var exactIdx = display.indexOf(token)
+            if (exactIdx === 0) {
+                // Prefix match: very strong
+                score += 1000 - display.length // prefer shorter strings for exact prefix matches
+            } else if (exactIdx > 0 && matchMode !== "prefix") {
+                // Substring match: strong
+                score += 500 - exactIdx - display.length
+            } else if (matchMode === "fuzzy") {
+                // Fuzzy subsequence scoring
+                var tokenScore = 0
+                var needleIdx = 0
+                var lastMatchIdx = -1
+                var firstMatchIdx = -1
+                var consecutiveCount = 0
+                
+                for (var j = 0; j < display.length && needleIdx < token.length; j++) {
+                    if (display.charAt(j) === token.charAt(needleIdx)) {
+                        if (firstMatchIdx === -1) {
+                            firstMatchIdx = j
+                        }
+                        
+                        var charScore = 10
+                        // Bonus for consecutive matches
+                        if (lastMatchIdx !== -1 && j === lastMatchIdx + 1) {
+                            consecutiveCount++
+                            charScore += 20 * consecutiveCount
+                        } else {
+                            consecutiveCount = 0
+                        }
+                        
+                        // Bonus for matching at word boundary
+                        if (j === 0 || display.charAt(j-1) === ' ' || display.charAt(j-1) === '/' || display.charAt(j-1) === '-' || display.charAt(j-1) === '_') {
+                            charScore += 30
+                        }
+                        
+                        tokenScore += charScore
+                        lastMatchIdx = j
+                        needleIdx++
+                    }
+                }
+                
+                if (needleIdx === token.length) {
+                    var distance = lastMatchIdx - firstMatchIdx + 1
+                    tokenScore -= distance
+                    tokenScore -= firstMatchIdx
+                    score += tokenScore
+                } else {
+                    return -1
+                }
+            } else {
+                return -1
+            }
         }
-        return true
+        return score
     }
 
     // ── Filtrar ítems ────────────────────────────────────────────────────────
@@ -476,10 +563,24 @@ ShellRoot {
         } else {
             var q = query.toLowerCase()
             var tokens = tokenize ? q.split(/\s+/).filter(t => t.length > 0) : [q]
-            var res = []
+            var scoredResults = []
             for (var i = 0; i < allItems.length; i++) {
-                if (itemMatches(allItems[i], tokens)) res.push(allItems[i])
+                var score = calculateItemScore(allItems[i], tokens)
+                if (score >= 0) {
+                    scoredResults.push({ item: allItems[i], score: score })
+                }
             }
+            
+            // Sort descending by score
+            scoredResults.sort(function(a, b) {
+                return b.score - a.score
+            })
+            
+            var res = []
+            for (var j = 0; j < scoredResults.length; j++) {
+                res.push(scoredResults[j].item)
+            }
+            
             filteredItems = res
             selectedIndex = customFormat === "f" ? -1 : 0
             filteredItemsChanged()
@@ -876,6 +977,96 @@ ShellRoot {
                                     launchSelected(keyCustom[n])
                                     event.accepted = true
                                 }
+                                return
+                            }
+
+                            // Ctrl+n / Ctrl+j (Navegación Abajo)
+                            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_N || event.key === Qt.Key_J)) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
+                                }
+                                event.accepted = true
+                                return
+                            }
+                            // Ctrl+p / Ctrl+k (Navegación Arriba)
+                            if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_P || event.key === Qt.Key_K)) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
+                                }
+                                event.accepted = true
+                                return
+                            }
+                            // Ctrl+w (Borrar palabra anterior)
+                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_W) {
+                                var txt = searchInput.text
+                                var cursor = searchInput.cursorPosition
+                                if (cursor > 0) {
+                                    var i = cursor - 1
+                                    while (i >= 0 && txt.charAt(i) === ' ') {
+                                        i--
+                                    }
+                                    while (i >= 0 && txt.charAt(i) !== ' ') {
+                                        i--
+                                    }
+                                    var startOfWord = i + 1
+                                    searchInput.text = txt.substring(0, startOfWord) + txt.substring(cursor)
+                                    searchInput.cursorPosition = startOfWord
+                                }
+                                event.accepted = true
+                                return
+                            }
+                            // Ctrl+u (Borrar línea completa antes del cursor)
+                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_U) {
+                                var txt2 = searchInput.text
+                                var cursor2 = searchInput.cursorPosition
+                                searchInput.text = txt2.substring(cursor2)
+                                searchInput.cursorPosition = 0
+                                event.accepted = true
+                                return
+                            }
+                            // Ctrl+a (Inicio de línea de texto)
+                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_A) {
+                                searchInput.cursorPosition = 0
+                                event.accepted = true
+                                return
+                            }
+                            // Ctrl+e (Fin de línea de texto)
+                            if ((event.modifiers & Qt.ControlModifier) && event.key === Qt.Key_E) {
+                                searchInput.cursorPosition = searchInput.text.length
+                                event.accepted = true
+                                return
+                            }
+                            // PageUp (Subir customLines)
+                            if (event.key === Qt.Key_PageUp) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = Math.max(0, selectedIndex - customLines)
+                                }
+                                event.accepted = true
+                                return
+                            }
+                            // PageDown (Bajar customLines)
+                            if (event.key === Qt.Key_PageDown) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = Math.min(filteredItems.length - 1, selectedIndex + customLines)
+                                }
+                                event.accepted = true
+                                return
+                            }
+                            // Home (Primer elemento)
+                            if (event.key === Qt.Key_Home && !(event.modifiers & Qt.ControlModifier)) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = 0
+                                    event.accepted = true
+                                }
+                                return
+                            }
+                            // End (Último elemento)
+                            if (event.key === Qt.Key_End && !(event.modifiers & Qt.ControlModifier)) {
+                                if (filteredItems.length > 0) {
+                                    selectedIndex = filteredItems.length - 1
+                                    event.accepted = true
+                                }
+                                return
                             }
                         }
 
@@ -1032,7 +1223,7 @@ ShellRoot {
                 ClippingRectangle {
                     id: prevResultsClipping
                     visible: prevItems.length > 0
-                    radius: card.radius - 1
+                    radius: 0
                     color: "transparent"
                     opacity: root.prevOpacity
                     enabled: false
@@ -1117,7 +1308,7 @@ ShellRoot {
                 ClippingRectangle {
                     id: resultsClipping
                     visible: filteredItems.length > 0
-                    radius: card.radius - 1
+                    radius: 0
                     color: "transparent"
                     opacity: root.activeOpacity
 
@@ -1142,7 +1333,7 @@ ShellRoot {
                         onModelChanged:        positionViewAtBeginning()
 
                         ScrollBar.vertical: ScrollBar {
-                            policy: filteredItems.length > 6 ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                            policy: (resultsList.contentHeight > resultsList.height) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                             interactive: false
                             contentItem: Rectangle {
                                 implicitWidth:  3

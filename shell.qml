@@ -43,8 +43,20 @@ ShellRoot {
             NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb;
         }
 
+        function getDndActive(): bool {
+            return NotificationStore.doNotDisturb;
+        }
+
         function selectConfigModule(moduleId: string) {
             ConfigAppState.select(moduleId);
+        }
+
+        function setCpuGovernor(governor: string) {
+            CpuPowerService.setGovernor(governor);
+        }
+
+        function getCpuGovernor(): string {
+            return CpuPowerService.currentGovernor;
         }
 
         // Uso: qs ipc call shell toggleBlueLightFilter
