@@ -305,22 +305,68 @@ show_remove_list() {
     export CUSTOM_LINES=8
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
-    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_installed $pm"
+    export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_installed $pm \"\$1\""
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_remove $pm $action_type"
     refresh_or_run
 }
 
-list_installed() {
+search_installed() {
     local pm="$1"
+    local query="$2"
+
+    if [ -z "$query" ]; then
+        echo "info.svg|||$(qs_t "launcher.general_menu.empty_search_installed")|||empty"
+        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
+        
+        case "$pm" in
+            pacman)
+                pacman -Q 2>/dev/null | head -n 30 | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+                ;;
+            yay|paru)
+                pacman -Qm 2>/dev/null | head -n 30 | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+                ;;
+            flatpak)
+                flatpak list --app --columns=application,name,version 2>/dev/null | head -n 30 | awk -F'\t' '{
+                    id = $1; name = $2; ver = $3
+                    gsub(/^[ \t]+|[ \t]+$/, "", id)
+                    gsub(/^[ \t]+|[ \t]+$/, "", name)
+                    gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                    if (id != "") {
+                        print "delete.svg|||" name " (" id ") [" ver "]|||" id
+                    }
+                }'
+                ;;
+        esac
+        return
+    fi
+
     case "$pm" in
         pacman)
-            pacman -Q 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            pacman -Qs "$query" 2>/dev/null | awk '
+            /^[a-zA-Z0-9_\-]+/ {
+                full_pkg = $1
+                version_status = $0
+                sub(/^[^ ]+ /, "", version_status)
+                if (getline desc > 0) {
+                    sub(/^[ \t]+/, "", desc)
+                    print "delete.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                }
+            }' | head -n 50
             ;;
         yay|paru)
-            pacman -Qm 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            pacman -Qms "$query" 2>/dev/null | awk '
+            /^[a-zA-Z0-9_\-]+/ {
+                full_pkg = $1
+                version_status = $0
+                sub(/^[^ ]+ /, "", version_status)
+                if (getline desc > 0) {
+                    sub(/^[ \t]+/, "", desc)
+                    print "delete.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                }
+            }' | head -n 50
             ;;
         flatpak)
-            flatpak list --app --columns=application,name,version 2>/dev/null | awk -F'\t' '{
+            flatpak list --app --columns=application,name,version 2>/dev/null | grep -i "$query" | head -n 50 | awk -F'\t' '{
                 id = $1; name = $2; ver = $3
                 gsub(/^[ \t]+|[ \t]+$/, "", id)
                 gsub(/^[ \t]+|[ \t]+$/, "", name)
@@ -331,7 +377,6 @@ list_installed() {
             }'
             ;;
     esac
-    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
 }
 
 exec_remove() {

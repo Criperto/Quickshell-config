@@ -40,6 +40,7 @@
     "inactive": "Inactive",
     "search_pkg_placeholder": "Search package in {pm}...",
     "remove_pkg_placeholder": "Select package to remove from {pm}...",
-    "empty_search": "Type to search packages..."
+    "empty_search": "Type to search packages...",
+    "empty_search_installed": "Type to search installed packages..."
   }
 }
