@@ -356,7 +356,7 @@ search_installed_dynamic() {
     local query="$2"
 
     if [ -z "$query" ]; then
-        echo "info.svg|||$(qs_t "launcher.general_menu.empty_search_installed")|||empty"
+        echo "search.svg|||$(qs_t "launcher.general_menu.empty_search_installed")|||empty"
         echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
         return
     fi
