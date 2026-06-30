@@ -864,7 +864,7 @@ ShellRoot {
                         Image {
                             // Active icon
                             anchors.fill: parent
-                            source:     Theme.iconsPath + customIcon
+                            source:     customIcon !== "" ? Theme.iconsPath + customIcon : ""
                             sourceSize: Qt.size(20, 20)
                             fillMode:   Image.PreserveAspectFit
                             smooth:     true
@@ -880,7 +880,7 @@ ShellRoot {
                         Image {
                             // Previous icon (cross-fade)
                             anchors.fill: parent
-                            source:     Theme.iconsPath + prevIcon
+                            source:     prevIcon !== "" ? Theme.iconsPath + prevIcon : ""
                             sourceSize: Qt.size(20, 20)
                             fillMode:   Image.PreserveAspectFit
                             smooth:     true
