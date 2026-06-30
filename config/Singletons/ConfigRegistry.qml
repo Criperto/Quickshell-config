@@ -26,11 +26,13 @@ QtObject {
             "modules": [{
                 "id": "wifi",
                 "title": I18n.t("config.modules.wifi"),
-                "view": "WifiManager"
+                "view": "WifiManager",
+                "icon": "wifi-3.svg"
             }, {
                 "id": "bluetooth",
                 "title": I18n.t("config.modules.bluetooth"),
-                "view": "BluetoothManager"
+                "view": "BluetoothManager",
+                "icon": "bluetooth.svg"
             }]
         }, {
             "id": "system",
@@ -39,32 +41,39 @@ QtObject {
             "modules": [{
                 "id": "audio",
                 "title": I18n.t("config.modules.audio"),
-                "view": "AudioManager"
+                "view": "AudioManager",
+                "icon": "audio-volume-high.svg"
             }, {
                 "id": "datetime",
                 "title": I18n.t("config.modules.datetime"),
-                "view": "DateTimeManager"
+                "view": "DateTimeManager",
+                "icon": "calendar.svg"
             }, {
                 "id": "displays",
                 "title": I18n.t("config.modules.displays"),
-                "view": "DisplaysManager"
+                "view": "DisplaysManager",
+                "icon": "monitor.svg"
             }, {
                 "id": "energy",
                 "title": I18n.t("config.modules.energy"),
-                "view": "EnergyManager"
+                "view": "EnergyManager",
+                "icon": "bolt.svg"
             }, {
                 "id": "language",
                 "title": I18n.t("config.modules.language"),
-                "view": "LanguageManager"
+                "view": "LanguageManager",
+                "icon": "language.svg"
             }, {
                 "id": "recording",
                 "title": I18n.t("config.modules.recording"),
                 "singleton": RecordingConfig,
-                "view": "RecordingManager"
+                "view": "RecordingManager",
+                "icon": "screen-record.svg"
             }, {
                 "id": "hyprland",
                 "title": "Hyprland",
-                "singleton": HyprlandConfig
+                "singleton": HyprlandConfig,
+                "icon": "settings.svg"
             }]
         }, {
             "id": "interface",
@@ -73,33 +82,40 @@ QtObject {
             "modules": [{
                 "id": "bar",
                 "title": I18n.t("config.modules.bar"),
-                "singleton": BarStyleConfig
+                "singleton": BarStyleConfig,
+                "icon": "tab.svg"
             }, {
                 "id": "dock",
                 "title": I18n.t("config.modules.dock"),
-                "singleton": DockConfig
+                "singleton": DockConfig,
+                "icon": "dock.svg"
             }, {
                 "id": "icontheme",
                 "title": I18n.t("config.modules.icontheme"),
-                "view": "IconThemeManager"
+                "view": "IconThemeManager",
+                "icon": "image.svg"
             }, {
                 "id": "notifosd",
                 "title": I18n.t("config.modules.notifosd"),
-                "singleton": NotifOsdConfig
+                "singleton": NotifOsdConfig,
+                "icon": "notifications.svg"
             }, {
                 "id": "overview",
                 "title": I18n.t("config.modules.overview"),
-                "singleton": OverviewState
+                "singleton": OverviewState,
+                "icon": "activity.svg"
             }, {
                 "id": "theme",
                 "title": I18n.t("config.modules.theme"),
                 "singleton": ThemeConfig,
-                "view": "ThemeManager"
+                "view": "ThemeManager",
+                "icon": "settings.svg"
             }, {
                 "id": "wallpaper",
                 "title": I18n.t("config.modules.wallpaper"),
                 "singleton": WallpaperConfig,
-                "view": "WallpaperManager"
+                "view": "WallpaperManager",
+                "icon": "wallpaper.svg"
             }]
         }, {
             "id": "launcher",
@@ -108,11 +124,13 @@ QtObject {
             "modules": [{
                 "id": "anime",
                 "title": I18n.t("config.modules.anime"),
-                "singleton": AnimeConfig
+                "singleton": AnimeConfig,
+                "icon": "smile.svg"
             }, {
                 "id": "applauncher",
                 "title": I18n.t("config.modules.applauncher"),
-                "singleton": AppService
+                "singleton": AppService,
+                "icon": "apps.svg"
             }]
         }, {
             "id": "about",
@@ -121,15 +139,18 @@ QtObject {
             "modules": [{
                 "id": "distro",
                 "title": I18n.t("config.modules.distro"),
-                "view": "AboutDistro"
+                "view": "AboutDistro",
+                "icon": "lightbulb.svg"
             }, {
                 "id": "dotfiles",
                 "title": I18n.t("config.modules.dotfiles"),
-                "view": "AboutDotfiles"
+                "view": "AboutDotfiles",
+                "icon": "folder.svg"
             }, {
                 "id": "thispc",
                 "title": I18n.t("config.modules.thispc"),
-                "view": "AboutThisPC"
+                "view": "AboutThisPC",
+                "icon": "devices.svg"
             }]
         }];
         // Solo mostrar el módulo Usuarios si el usuario actual es sudoer
@@ -137,7 +158,8 @@ QtObject {
             base[1].modules.push({
                 "id": "users",
                 "title": I18n.t("config.modules.users"),
-                "view": "UsersManager"
+                "view": "UsersManager",
+                "icon": "settings.svg"
             });
 
         if (TestConfig.devModeActive)

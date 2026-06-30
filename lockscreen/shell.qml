@@ -23,11 +23,13 @@ ShellRoot {
 		locked: false
 
 		WlSessionLockSurface {
+			id: lockSurfaceWindow
 			color: "transparent"
 
 			LockSurface {
 				anchors.fill: parent
 				context: lockContext
+				screen: lockSurfaceWindow.screen
 			}
 		}
 	}

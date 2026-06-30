@@ -1,7 +1,7 @@
 # ─────────────────────────────────────────────────────────────────────────────
 # Dependencias del proyecto ~/.config/quickshell
 # Generadas analizando cada QML/sh/py del repo (binarios invocados + módulos
-# Quickshell.* importados). Arch Linux — pacman + AUR (yay).
+# Quickshell.* importados). Arch Linux — pacman + AUR (paru).
 # ─────────────────────────────────────────────────────────────────────────────
 
 # ── Núcleo ───────────────────────────────────────────────────────────────────
@@ -79,10 +79,10 @@
 
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Comando de instalación (yay maneja pacman + AUR, --needed no reinstala)
+# Comando de instalación (paru maneja pacman + AUR, --needed no reinstala)
 # ─────────────────────────────────────────────────────────────────────────────
 
-yay -S --needed \
+paru -S --needed \
     quickshell-git \
     hyprland \
     hyprsunset \
@@ -120,7 +120,7 @@ yay -S --needed \
 # Opcionales (instalar según hardware / gusto)
 # ─────────────────────────────────────────────────────────────────────────────
 
-# yay -S --needed nvidia-utils   # solo si tenés GPU NVIDIA y querés stats GPU
+# paru -S --needed nvidia-utils   # solo si tenés GPU NVIDIA y querés stats GPU
 
 
 # ─────────────────────────────────────────────────────────────────────────────

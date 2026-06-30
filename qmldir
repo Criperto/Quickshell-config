@@ -18,6 +18,7 @@ singleton PrivacyState       1.0 Singletons/PrivacyState.qml
 singleton IconResolver       1.0 Singletons/IconResolver.qml
 singleton HyprConfig         1.0 Singletons/HyprConfig.qml
 singleton AppService             1.0 Singletons/AppService.qml
+singleton HyprPrograms           1.0 Singletons/HyprPrograms.qml
 singleton AudioConfig            1.0 Singletons/AudioConfig.qml
 singleton NotifOsdConfig          1.0 Singletons/NotifOsdConfig.qml
 singleton BarStyleConfig          1.0 Singletons/BarStyleConfig.qml

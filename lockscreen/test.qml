@@ -8,12 +8,14 @@ ShellRoot {
 	}
 
 	FloatingWindow {
+		id: testWindow
 		fullscreen: true
 		color:      "transparent"
 
 		LockSurface {
 			anchors.fill: parent
 			context: lockContext
+			screen: testWindow.screen
 		}
 	}
 

@@ -240,7 +240,8 @@ search_packages() {
             }' | head -n 50
             ;;
         yay|paru)
-            "$pm" -Ss "$query" 2>/dev/null | awk '
+            # Buscar en repositorios oficiales (sin sudo) y en AUR (web API, sin sudo)
+            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk '
             /^[a-zA-Z0-9_\-]+/ {
                 full_pkg = $1
                 version_status = $0
@@ -470,56 +471,24 @@ show_config() {
 }
 
 list_config() {
-    declare -A icons=(
-        [wifi]="wifi-3.svg"
-        [bluetooth]="bluetooth.svg"
-        [audio]="audio-volume-high.svg"
-        [datetime]="calendar.svg"
-        [displays]="monitor.svg"
-        [energy]="bolt.svg"
-        [language]="language.svg"
-        [recording]="screen-record.svg"
-        [hyprland]="settings.svg"
-        [bar]="tab.svg"
-        [dock]="dock.svg"
-        [icontheme]="image.svg"
-        [notifosd]="notifications.svg"
-        [overview]="activity.svg"
-        [theme]="settings.svg"
-        [wallpaper]="wallpaper.svg"
-        [anime]="smile.svg"
-        [applauncher]="apps.svg"
-        [distro]="lightbulb.svg"
-        [dotfiles]="folder.svg"
-        [thispc]="devices.svg"
-        [users]="settings.svg"
-    )
-
-    local modules=(
-        wifi bluetooth
-        audio datetime displays energy language recording hyprland
-    )
-
-    # Añadir users en la categoría system si es sudoer (mismo orden que ConfigRegistry)
-    if groups | grep -q -E '\b(sudo|wheel)\b' || [ "$(id -u)" -eq 0 ]; then
-        modules+=(users)
+    local json
+    json=$(qs ipc call shell getConfigModules 2>/dev/null)
+    if [ -z "$json" ] || [ "$json" = "null" ]; then
+        # Fallback de seguridad en caso de fallo de IPC
+        echo "settings.svg|||Configuración|||hyprland"
+        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+        return
     fi
 
-    modules+=(
-        bar dock icontheme notifosd overview theme wallpaper
-        anime applauncher
-        distro dotfiles thispc
-    )
-
-    for m in "${modules[@]}"; do
-        local icon="${icons[$m]:-settings.svg}"
-        local title
-        title=$(qs_t "config.modules.$m")
-        if [[ "$title" == "config.modules."* ]]; then
-            title="${m^}"
-        fi
-        echo "${icon}|||${title}|||${m}"
+    # Parsear y emitir cada módulo usando jq
+    echo "$json" | jq -c '.[]' | while read -r item; do
+        local id icon title
+        id=$(echo "$item" | jq -r '.id')
+        icon=$(echo "$item" | jq -r '.icon')
+        title=$(echo "$item" | jq -r '.title')
+        echo "${icon}|||${title}|||${id}"
     done
+
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 

@@ -476,7 +476,7 @@ Item {
 
                     Image {
                         anchors.centerIn: parent
-                        source: Theme.iconsPath + "folder.svg"
+                        source: Theme.iconsPath + (ff.entry && ff.entry.type === "directory" ? "folder.svg" : "attach-file.svg")
                         sourceSize: Qt.size(16, 16)
                         layer.enabled: true
 
