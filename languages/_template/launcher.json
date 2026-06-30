@@ -11,5 +11,35 @@
   "file_explorer": {
     "open_folder": "",
     "navigation_hint": ""
+  },
+  "general_menu": {
+    "placeholder_main": "",
+    "applications": "",
+    "packages": "",
+    "notifications": "",
+    "energy_modes": "",
+    "shortcuts": "",
+    "configuration": "",
+    "system": "",
+    "back": "",
+    "pacman_title": "",
+    "aur_yay_title": "",
+    "aur_paru_title": "",
+    "flatpak_title": "",
+    "install_pkg": "",
+    "remove_pkg": "",
+    "remove_pkg_deps": "",
+    "update_system": "",
+    "repair_pm": "",
+    "toggle_dnd": "",
+    "clear_history": "",
+    "power_save": "",
+    "balance": "",
+    "performance": "",
+    "active": "",
+    "inactive": "",
+    "search_pkg_placeholder": "",
+    "remove_pkg_placeholder": "",
+    "empty_search": ""
   }
 }

@@ -679,6 +679,7 @@
   },
   "shortcuts": {
     "launcher": "Abrir lanzador de aplicaciones.",
+    "general_menu": "Abrir el menú general de opciones.",
     "wallpaper": "Abrir selector de fondos de pantalla.",
     "gameoverlay": "Alternar panel de juegos.",
     "configapp": "Alternar aplicación de configuración.",

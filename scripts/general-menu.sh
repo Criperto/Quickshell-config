@@ -1,0 +1,562 @@
+#!/bin/bash
+# general-menu.sh — Menú General Dinámico para Quickshell
+# Basado en custom-launcher.qml y i18n.sh
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "$SCRIPT_DIR/i18n.sh"
+
+XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
+LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
+QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/launcher/custom-launcher.qml"
+SCRIPT="$SCRIPT_DIR/general-menu.sh"
+
+# ── Funciones de Utilidad ───────────────────────────────────────────────────
+
+refresh_or_run() {
+    if qs ipc -p "$QS_LAUNCHER" show &>/dev/null; then
+        JSON_DATA=$(python3 -c '
+import json, os
+custom_env = {k: v for k, v in os.environ.items() if k.startswith("CUSTOM_")}
+print(json.dumps(custom_env))
+')
+        qs ipc -p "$QS_LAUNCHER" call custom-launcher refresh "$JSON_DATA"
+        exit 0
+    fi
+    exec qs -p "$QS_LAUNCHER"
+}
+
+# ── Menú Principal ─────────────────────────────────────────────────────────
+
+show_main() {
+    export CUSTOM_ICON="settings.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.placeholder_main")"
+    export CUSTOM_LINES=8
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_main"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_main"
+    refresh_or_run
+}
+
+list_main() {
+    echo "apps.svg|||$(qs_t "launcher.general_menu.applications")|||apps"
+    echo "download.svg|||$(qs_t "launcher.general_menu.packages")|||packages"
+    echo "notifications.svg|||$(qs_t "launcher.general_menu.notifications")|||notifications"
+    echo "bolt.svg|||$(qs_t "launcher.general_menu.energy_modes")|||energy"
+    echo "keyboard.svg|||$(qs_t "launcher.general_menu.shortcuts")|||shortcuts"
+    echo "settings.svg|||$(qs_t "launcher.general_menu.configuration")|||config"
+    echo "logout.svg|||$(qs_t "launcher.general_menu.system")|||system"
+}
+
+exec_main() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        apps)
+            rm -f "$LOCKFILE"
+            qs ipc call panel launcher
+            ;;
+        packages)
+            bash "$SCRIPT" show_packages
+            ;;
+        notifications)
+            bash "$SCRIPT" show_notifications
+            ;;
+        energy)
+            bash "$SCRIPT" show_energy
+            ;;
+        shortcuts)
+            rm -f "$LOCKFILE"
+            qs -p "$(dirname "$SCRIPT_DIR")/shortcuts_viewer/shortcuts-viewer.qml" &>/dev/null &
+            ;;
+        config)
+            bash "$SCRIPT" show_config
+            ;;
+        system)
+            rm -f "$LOCKFILE"
+            qs ipc call panel wlogout
+            ;;
+    esac
+}
+
+# ── Submenú: Paquetes ───────────────────────────────────────────────────────
+
+show_packages() {
+    export CUSTOM_ICON="download.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.packages")"
+    export CUSTOM_LINES=6
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_packages"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_packages"
+    refresh_or_run
+}
+
+list_packages() {
+    echo "download.svg|||$(qs_t "launcher.general_menu.pacman_title")|||pacman"
+    if command -v yay &>/dev/null; then
+        echo "download.svg|||$(qs_t "launcher.general_menu.aur_yay_title")|||yay"
+    fi
+    if command -v paru &>/dev/null; then
+        echo "download.svg|||$(qs_t "launcher.general_menu.aur_paru_title")|||paru"
+    fi
+    if command -v flatpak &>/dev/null; then
+        echo "download.svg|||$(qs_t "launcher.general_menu.flatpak_title")|||flatpak"
+    fi
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+}
+
+exec_packages() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_main)
+            bash "$SCRIPT" show_main
+            ;;
+        pacman|yay|paru|flatpak)
+            bash "$SCRIPT" show_pm_actions "$sel"
+            ;;
+    esac
+}
+
+# ── Submenú: Acciones del Gestor de Paquetes ───────────────────────────────
+
+show_pm_actions() {
+    local pm="$1"
+    export CUSTOM_ICON="download.svg"
+    
+    local pm_title
+    case "$pm" in
+        pacman) pm_title="$(qs_t "launcher.general_menu.pacman_title")" ;;
+        yay) pm_title="$(qs_t "launcher.general_menu.aur_yay_title")" ;;
+        paru) pm_title="$(qs_t "launcher.general_menu.aur_paru_title")" ;;
+        flatpak) pm_title="$(qs_t "launcher.general_menu.flatpak_title")" ;;
+    esac
+
+    export CUSTOM_PLACEHOLDER="$pm_title"
+    export CUSTOM_LINES=6
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_pm_actions $pm"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_pm_actions $pm"
+    refresh_or_run
+}
+
+list_pm_actions() {
+    local pm="$1"
+    echo "add.svg|||$(qs_t "launcher.general_menu.install_pkg")|||install"
+    echo "delete.svg|||$(qs_t "launcher.general_menu.remove_pkg")|||remove"
+    if [ "$pm" != "flatpak" ]; then
+        echo "remove.svg|||$(qs_t "launcher.general_menu.remove_pkg_deps")|||remove_deps"
+    fi
+    echo "refresh.svg|||$(qs_t "launcher.general_menu.update_system")|||update"
+    echo "settings.svg|||$(qs_t "launcher.general_menu.repair_pm")|||repair"
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_packages"
+}
+
+exec_pm_actions() {
+    local pm="$1"
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_packages)
+            bash "$SCRIPT" show_packages
+            ;;
+        install)
+            bash "$SCRIPT" show_install_search "$pm"
+            ;;
+        remove|remove_deps)
+            bash "$SCRIPT" show_remove_list "$pm" "$sel"
+            ;;
+        update)
+            rm -f "$LOCKFILE"
+            case "$pm" in
+                pacman) kitty -- sudo -A pacman -Syu & ;;
+                yay|paru) kitty -- "$pm" -Syu & ;;
+                flatpak) kitty -- flatpak update & ;;
+            esac
+            ;;
+        repair)
+            rm -f "$LOCKFILE"
+            case "$pm" in
+                pacman|yay|paru) kitty -- sudo -A rm -f /var/lib/pacman/db.lck & ;;
+                flatpak) kitty -- sudo -A flatpak repair & ;;
+            esac
+            ;;
+    esac
+}
+
+# ── Submenú: Búsqueda de Paquetes (Instalación) ───────────────────────────────
+
+show_install_search() {
+    local pm="$1"
+    local pm_title
+    case "$pm" in
+        pacman) pm_title="Pacman" ;;
+        yay) pm_title="yay" ;;
+        paru) pm_title="paru" ;;
+        flatpak) pm_title="Flatpak" ;;
+    esac
+    
+    local ph
+    ph=$(qs_t "launcher.general_menu.search_pkg_placeholder" | sed "s/{pm}/$pm_title/")
+
+    export CUSTOM_ICON="search.svg"
+    export CUSTOM_PLACEHOLDER="$ph"
+    export CUSTOM_LINES=8
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_packages $pm \"\$1\""
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_install $pm"
+    refresh_or_run
+}
+
+search_packages() {
+    local pm="$1"
+    local query="$2"
+    if [ -z "$query" ]; then
+        echo "search.svg|||$(qs_t "launcher.general_menu.empty_search")|||empty"
+        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||empty"
+        return
+    fi
+
+    case "$pm" in
+        pacman)
+            pacman -Ss "$query" 2>/dev/null | awk '
+            /^[a-zA-Z0-9_\-]+/ {
+                full_pkg = $1
+                version_status = $0
+                sub(/^[^ ]+ /, "", version_status)
+                if (getline desc > 0) {
+                    sub(/^[ \t]+/, "", desc)
+                    print "download.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                }
+            }' | head -n 50
+            ;;
+        yay|paru)
+            "$pm" -Ss "$query" 2>/dev/null | awk '
+            /^[a-zA-Z0-9_\-]+/ {
+                full_pkg = $1
+                version_status = $0
+                sub(/^[^ ]+ /, "", version_status)
+                if (getline desc > 0) {
+                    sub(/^[ \t]+/, "", desc)
+                    print "download.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                }
+            }' | head -n 50
+            ;;
+        flatpak)
+            flatpak search "$query" 2>/dev/null | tail -n +2 | awk -F'\t' '{
+                name = $1; id = $2; ver = $3; desc = $5
+                gsub(/^[ \t]+|[ \t]+$/, "", name)
+                gsub(/^[ \t]+|[ \t]+$/, "", id)
+                gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                gsub(/^[ \t]+|[ \t]+$/, "", desc)
+                if (id != "") {
+                    print "download.svg|||" name " (" id ") [" ver "] - " desc "|||" id
+                }
+            }' | head -n 50
+            ;;
+    esac
+}
+
+exec_install() {
+    local pm="$1"
+    local pkg
+    read -r pkg
+    if [ -z "$pkg" ] || [ "$pkg" = "empty" ]; then
+        bash "$SCRIPT" show_pm_actions "$pm"
+        return
+    fi
+
+    rm -f "$LOCKFILE"
+    case "$pm" in
+        pacman) kitty -- sudo -A pacman -S --needed "$pkg" & ;;
+        yay|paru) kitty -- "$pm" -S --needed "$pkg" & ;;
+        flatpak) kitty -- flatpak install "$pkg" & ;;
+    esac
+}
+
+# ── Submenú: Selección de Paquetes (Eliminación) ─────────────────────────────
+
+show_remove_list() {
+    local pm="$1"
+    local action_type="$2"
+    local pm_title
+    case "$pm" in
+        pacman) pm_title="Pacman" ;;
+        yay) pm_title="yay" ;;
+        paru) pm_title="paru" ;;
+        flatpak) pm_title="Flatpak" ;;
+    esac
+    
+    local ph
+    ph=$(qs_t "launcher.general_menu.remove_pkg_placeholder" | sed "s/{pm}/$pm_title/")
+
+    export CUSTOM_ICON="delete.svg"
+    export CUSTOM_PLACEHOLDER="$ph"
+    export CUSTOM_LINES=8
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_installed $pm"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_remove $pm $action_type"
+    refresh_or_run
+}
+
+list_installed() {
+    local pm="$1"
+    case "$pm" in
+        pacman)
+            pacman -Q 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            ;;
+        yay|paru)
+            pacman -Qm 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            ;;
+        flatpak)
+            flatpak list --app --columns=application,name,version 2>/dev/null | awk -F'\t' '{
+                id = $1; name = $2; ver = $3
+                gsub(/^[ \t]+|[ \t]+$/, "", id)
+                gsub(/^[ \t]+|[ \t]+$/, "", name)
+                gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                if (id != "") {
+                    print "delete.svg|||" name " (" id ") [" ver "]|||" id
+                }
+            }'
+            ;;
+    esac
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
+}
+
+exec_remove() {
+    local pm="$1"
+    local action_type="$2"
+    local pkg
+    read -r pkg
+    if [ "$pkg" = "back_pm_actions" ] || [ -z "$pkg" ]; then
+        bash "$SCRIPT" show_pm_actions "$pm"
+        return
+    fi
+
+    rm -f "$LOCKFILE"
+    case "$pm" in
+        pacman)
+            if [ "$action_type" = "remove_deps" ]; then
+                kitty -- sudo -A pacman -Rns "$pkg" &
+            else
+                kitty -- sudo -A pacman -R "$pkg" &
+            fi
+            ;;
+        yay|paru)
+            if [ "$action_type" = "remove_deps" ]; then
+                kitty -- "$pm" -Rns "$pkg" &
+            else
+                kitty -- "$pm" -R "$pkg" &
+            fi
+            ;;
+        flatpak)
+            kitty -- flatpak uninstall "$pkg" &
+            ;;
+    esac
+}
+
+# ── Submenú: Notificaciones ──────────────────────────────────────────────────
+
+show_notifications() {
+    export CUSTOM_ICON="notifications.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.notifications")"
+    export CUSTOM_LINES=4
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_notifications"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_notifications"
+    refresh_or_run
+}
+
+list_notifications() {
+    local dnd_status
+    dnd_status=$(qs ipc call shell getDndActive 2>/dev/null | tr -d '"')
+    local state_text
+    if [ "$dnd_status" = "true" ]; then
+        state_text=" [$(qs_t "launcher.general_menu.active")]"
+    else
+        state_text=" [$(qs_t "launcher.general_menu.inactive")]"
+    fi
+    echo "notifications.svg|||$(qs_t "launcher.general_menu.toggle_dnd")$state_text|||toggle_dnd"
+    echo "delete.svg|||$(qs_t "launcher.general_menu.clear_history")|||clear_history"
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+}
+
+exec_notifications() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_main)
+            bash "$SCRIPT" show_main
+            ;;
+        toggle_dnd)
+            qs ipc call shell toggleDnd
+            bash "$SCRIPT" show_notifications
+            ;;
+        clear_history)
+            qs ipc call shell clearAllNotifications
+            bash "$SCRIPT" show_notifications
+            ;;
+    esac
+}
+
+# ── Submenú: Modos de energía ─────────────────────────────────────────────────
+
+show_energy() {
+    export CUSTOM_ICON="bolt.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.energy_modes")"
+    export CUSTOM_LINES=5
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_energy"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_energy"
+    refresh_or_run
+}
+
+list_energy() {
+    local cur_gov
+    cur_gov=$(qs ipc call shell getCpuGovernor 2>/dev/null | tr -d '"')
+    if [ -z "$cur_gov" ] || [ "$cur_gov" = "null" ]; then
+        cur_gov=$(cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor 2>/dev/null)
+    fi
+
+    local active_suffix=" [$(qs_t "launcher.general_menu.active")]"
+
+    echo "power-saver.svg|||$(qs_t "launcher.general_menu.power_save")$([ "$cur_gov" = "powersave" ] && echo "$active_suffix")|||powersave"
+    echo "balance.svg|||$(qs_t "launcher.general_menu.balance")$([ "$cur_gov" = "schedutil" ] && echo "$active_suffix")|||schedutil"
+    echo "rocket-launch.svg|||$(qs_t "launcher.general_menu.performance")$([ "$cur_gov" = "performance" ] && echo "$active_suffix")|||performance"
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+}
+
+exec_energy() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_main)
+            bash "$SCRIPT" show_main
+            ;;
+        powersave|schedutil|performance)
+            qs ipc call shell setCpuGovernor "$sel"
+            bash "$SCRIPT" show_energy
+            ;;
+    esac
+}
+
+# ── Submenú: Configuración ────────────────────────────────────────────────────
+
+show_config() {
+    export CUSTOM_ICON="settings.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.configuration")"
+    export CUSTOM_LINES=10
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config"
+    refresh_or_run
+}
+
+list_config() {
+    declare -A icons=(
+        [wifi]="wifi-3.svg"
+        [bluetooth]="bluetooth.svg"
+        [audio]="audio-volume-high.svg"
+        [datetime]="calendar.svg"
+        [displays]="monitor.svg"
+        [energy]="bolt.svg"
+        [language]="language.svg"
+        [recording]="screen-record.svg"
+        [hyprland]="settings.svg"
+        [bar]="tab.svg"
+        [dock]="dock.svg"
+        [icontheme]="image.svg"
+        [notifosd]="notifications.svg"
+        [overview]="activity.svg"
+        [theme]="settings.svg"
+        [wallpaper]="wallpaper.svg"
+        [anime]="smile.svg"
+        [applauncher]="apps.svg"
+        [distro]="lightbulb.svg"
+        [dotfiles]="folder.svg"
+        [thispc]="devices.svg"
+        [users]="settings.svg"
+    )
+
+    local modules=(
+        wifi bluetooth
+        audio datetime displays energy language recording hyprland
+    )
+
+    # Añadir users en la categoría system si es sudoer (mismo orden que ConfigRegistry)
+    if groups | grep -q -E '\b(sudo|wheel)\b' || [ "$(id -u)" -eq 0 ]; then
+        modules+=(users)
+    fi
+
+    modules+=(
+        bar dock icontheme notifosd overview theme wallpaper
+        anime applauncher
+        distro dotfiles thispc
+    )
+
+    for m in "${modules[@]}"; do
+        local icon="${icons[$m]:-settings.svg}"
+        local title
+        title=$(qs_t "config.modules.$m")
+        if [[ "$title" == "config.modules."* ]]; then
+            title="${m^}"
+        fi
+        echo "${icon}|||${title}|||${m}"
+    done
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+}
+
+exec_config() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_main)
+            bash "$SCRIPT" show_main
+            ;;
+        *)
+            rm -f "$LOCKFILE"
+            qs ipc call configApp select "$sel"
+            ;;
+    esac
+}
+
+# ── Router de comandos ─────────────────────────────────────────────────────
+
+ACTION="${1:-show_main}"
+shift 2>/dev/null || true
+
+case "$ACTION" in
+    show_main|list_main|exec_main|\
+    show_packages|list_packages|exec_packages|\
+    show_pm_actions|list_pm_actions|exec_pm_actions|\
+    show_install_search|search_packages|exec_install|\
+    show_remove_list|list_installed|exec_remove|\
+    show_notifications|list_notifications|exec_notifications|\
+    show_energy|list_energy|exec_energy|\
+    show_config|list_config|exec_config)
+        "$ACTION" "$@"
+        ;;
+    *)
+        echo "Acción no reconocida: $ACTION" >&2
+        exit 1
+        ;;
+esac

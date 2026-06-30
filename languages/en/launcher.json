@@ -11,5 +11,35 @@
   "file_explorer": {
     "open_folder": " Open Folder",
     "navigation_hint": "Enter: open  ·  ..: back"
+  },
+  "general_menu": {
+    "placeholder_main": "General Menu — Select an option...",
+    "applications": "Applications",
+    "packages": "Packages",
+    "notifications": "Notifications",
+    "energy_modes": "Energy Modes",
+    "shortcuts": "Shortcuts",
+    "configuration": "Configuration",
+    "system": "System",
+    "back": "Back",
+    "pacman_title": "Pacman Manager",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "Flatpak Manager",
+    "install_pkg": "Install package",
+    "remove_pkg": "Remove package",
+    "remove_pkg_deps": "Remove package and dependencies",
+    "update_system": "Update system",
+    "repair_pm": "Repair manager",
+    "toggle_dnd": "Do Not Disturb (DND)",
+    "clear_history": "Clear all history",
+    "power_save": "Power Save",
+    "balance": "Balanced",
+    "performance": "Performance",
+    "active": "Active",
+    "inactive": "Inactive",
+    "search_pkg_placeholder": "Search package in {pm}...",
+    "remove_pkg_placeholder": "Select package to remove from {pm}...",
+    "empty_search": "Type to search packages..."
   }
 }

@@ -14,10 +14,24 @@ export CUSTOM_PLACEHOLDER="  $EXPLORE_PATH"
 export CUSTOM_LINES=12
 export CUSTOM_TOKENIZE=1
 export CUSTOM_MESG="$(qs_t "launcher.file_explorer.navigation_hint")"
+export CUSTOM_ICONS_IN_ROWS=1
 export CUSTOM_CLOSE_ON_EXEC=0
 
-export CUSTOM_LIST_CMD="[ $(printf %q "$EXPLORE_PATH") != / ] && printf '%s\n' $(printf %q "$OPEN_FOLDER_LABEL")
-ls -1ap $(printf %q "$EXPLORE_PATH") | tail -n +2 2>/dev/null"
+export CUSTOM_LIST_CMD="ls -1ap $(printf %q "$EXPLORE_PATH") 2>/dev/null | awk -v open_lbl=$(printf %q "$OPEN_FOLDER_LABEL") -v explore_path=$(printf %q "$EXPLORE_PATH") '
+BEGIN {
+    if (explore_path != \"/\") {
+        print \"folder.svg|||\" open_lbl \"|||\" open_lbl
+        print \"folder.svg|||..|||..\"
+    }
+}
+{
+    if (\$0 == \"./\" || \$0 == \"../\" || \$0 == \"\") next;
+    if (\$0 ~ /\\/$/) {
+        print \"folder.svg|||\" \$0 \"|||\" \$0
+    } else {
+        print \"draft.svg|||\" \$0 \"|||\" \$0
+    }
+}'"
 
 export CUSTOM_EXEC_CMD="sel=\$(cat)
 [ -z \"\$sel\" ] && exit 0
