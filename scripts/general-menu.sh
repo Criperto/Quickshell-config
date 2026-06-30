@@ -10,6 +10,48 @@ LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/launcher/custom-launcher.qml"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
 
+# ── Logging ──────────────────────────────────────────────────────────────────
+# Activo solo cuando stderr es una terminal (lanzado desde consola).
+LOG_ACTIVE=0
+[ -t 2 ] && LOG_ACTIVE=1
+
+_LOG_START_NS=$(date +%s%N)
+
+_log() {
+    [ "$LOG_ACTIVE" -eq 0 ] && return
+    local level="$1"; shift
+    local now elapsed_ms
+    now=$(date +%s%N)
+    elapsed_ms=$(( (now - _LOG_START_NS) / 1000000 ))
+    local ts
+    ts=$(date '+%H:%M:%S')
+    local color_reset="\033[0m"
+    local color
+    case "$level" in
+        ACTION)  color="\033[1;34m" ;;   # azul negrita
+        EXEC)    color="\033[1;33m" ;;   # amarillo negrita
+        RESULT)  color="\033[1;32m" ;;   # verde negrita
+        IPC)     color="\033[1;36m" ;;   # cyan negrita
+        TIMING)  color="\033[0;90m" ;;   # gris
+        WARN)    color="\033[1;31m" ;;   # rojo
+        *)       color="\033[0m"    ;;
+    esac
+    printf "${color}[%s +%5dms] %-7s${color_reset} %s\n" "$ts" "$elapsed_ms" "$level" "$*" >&2
+}
+
+_log_timer_start() {
+    _TIMER_NS=$(date +%s%N)
+}
+
+_log_timer_end() {
+    [ "$LOG_ACTIVE" -eq 0 ] && return
+    local label="$1"
+    local end_ns elapsed_ms
+    end_ns=$(date +%s%N)
+    elapsed_ms=$(( (end_ns - _TIMER_NS) / 1000000 ))
+    _log TIMING "$label → ${elapsed_ms}ms"
+}
+
 # ── Funciones de Utilidad ───────────────────────────────────────────────────
 
 refresh_or_run() {
@@ -19,9 +61,12 @@ import json, os
 custom_env = {k: v for k, v in os.environ.items() if k.startswith("CUSTOM_")}
 print(json.dumps(custom_env))
 ')
+        _log_timer_start
         qs ipc -p "$QS_LAUNCHER" call custom-launcher refresh "$JSON_DATA"
+        _log_timer_end "IPC refresh"
         exit 0
     fi
+    _log IPC "Lanzando nueva instancia del launcher"
     exec qs -p "$QS_LAUNCHER"
 }
 
@@ -606,6 +651,8 @@ exec_config() {
 ACTION="${1:-show_main}"
 shift 2>/dev/null || true
 
+_log ACTION "→ $ACTION${*:+ '$*'}"  # Loguear la acción y sus argumentos
+
 case "$ACTION" in
     show_main|list_main|exec_main|\
     show_packages|list_packages|exec_packages|\
@@ -615,9 +662,28 @@ case "$ACTION" in
     show_notifications|list_notifications|exec_notifications|\
     show_energy|list_energy|exec_energy|\
     show_config|list_config|exec_config)
-        "$ACTION" "$@"
+        _log_timer_start
+        if [[ "$ACTION" == exec_* || "$ACTION" == search_* || "$ACTION" == list_* ]]; then
+            # Capturar stdout para loguearlo cuando sea exec (la selección)
+            if [[ "$ACTION" == exec_* ]]; then
+                # Leer stdin antes de pasarlo a la función
+                _SEL=$(cat)
+                _log EXEC "Selección recibida: '$_SEL'"
+                echo "$_SEL" | "$ACTION" "$@"
+            else
+                # list_* y search_*: contar líneas de salida
+                _OUT=$("$ACTION" "$@")
+                _LINES=$(echo "$_OUT" | wc -l)
+                _log_timer_end "$ACTION (${_LINES} ítems)"
+                echo "$_OUT"
+            fi
+        else
+            "$ACTION" "$@"
+            _log_timer_end "$ACTION"
+        fi
         ;;
     *)
+        _log WARN "Acción no reconocida: $ACTION"
         echo "Acción no reconocida: $ACTION" >&2
         exit 1
         ;;
