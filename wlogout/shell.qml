@@ -1,11 +1,61 @@
 import QtQuick
 import quickshell 1.0
 import Quickshell
+import Quickshell.Io
 import "."
 
 ShellRoot {
+	id: root
+
+	readonly property string widgetName: "wlogout"
+	readonly property string windowTitle: "qs-" + widgetName
+
+	readonly property string lockFile: {
+		var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
+		if (runtimeDir) return runtimeDir + "/qs-" + widgetName + ".lock";
+		var user = Quickshell.env("USER") || "user";
+		return "/dev/shm/qs-" + widgetName + "-" + user + ".lock";
+	}
+
+	Process {
+		id: lockCheck
+		command: ["/bin/sh", "-c",
+			"L='" + root.lockFile + "'; " +
+			"if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
+			"&& kill -0 \"$PID\" 2>/dev/null && grep -q 'wlogout' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
+			"  kill -TERM \"$PID\" 2>/dev/null; " +
+			"  echo exists; " +
+			"else " +
+			"  echo \"$PPID\" > \"$L\"; echo new; " +
+			"fi"]
+		running: true
+		stdout: SplitParser {
+			onRead: line => {
+				var t = line.trim();
+				if (t === "exists") {
+					Qt.quit();
+				} else if (t === "new") {
+					wlogout.showWindow = true;
+				}
+			}
+		}
+	}
+
+	Process {
+		id: lockRemove
+		command: ["/bin/sh", "-c", "rm -f '" + root.lockFile + "'"]
+		running: false
+		onRunningChanged: if (!running) Qt.quit()
+	}
+
+	Component.onDestruction: {
+		lockRemove.running = true;
+	}
 
 	WLogout {
+		id: wlogout
+		showWindow: false
+		onCloseRequested: lockRemove.running = true
 
 		LogoutButton {
 			command: "uwsm stop"
@@ -50,7 +100,7 @@ ShellRoot {
 		}
 
 		LogoutButton {
-			command:   "kitty --title btm btm"
+			command:   HyprPrograms.taskManager
 			keybind:   Qt.Key_T
 			text:      I18n.t("wlogout.buttons.task_manager")
 			icon:      "settings"

@@ -85,6 +85,13 @@ CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/launcher/
 |---|---|
 | Escribir | Filtrar / query |
 | ↑ / ↓ / Scroll | Navegar resultados |
+| `Ctrl+n` / `Ctrl+j` | Navegar abajo (estilo Vim/Readline) |
+| `Ctrl+p` / `Ctrl+k` | Navegar arriba (estilo Vim/Readline) |
+| `PageUp` / `PageDown` | Navegar subiendo/bajando una página completa |
+| `Home` / `End` | Seleccionar el primer / último resultado de la lista |
+| `Ctrl+w` | Borrar palabra anterior (estilo Readline) |
+| `Ctrl+u` | Borrar línea de texto antes del cursor (estilo Readline) |
+| `Ctrl+a` / `Ctrl+e` | Mover cursor al inicio / final del input (estilo Readline) |
 | Enter / clic en send | Ejecutar |
 | Tab | Marcar/desmarcar (multi-select) |
 | Ctrl+1..9 | Ejecutar keybind alternativo |
@@ -284,7 +291,29 @@ qs -p ~/.config/quickshell/launcher/custom-launcher.qml
 - **Modo `f`**: no usa lista. El texto del input pasa como `$N`. Útil para ejecutar comandos arbitrarios (`fish -c "$1"`, `sudo -S whoami` con password, etc.)
 - **`CUSTOM_DISPLAY_SEP`**: cuando una línea contiene el separador, la UI muestra el lado izquierdo y `EXEC_CMD` recibe el lado derecho. Si la línea no tiene separador, ambos son iguales.
 - **`CUSTOM_EXEC_SEARCH_CMD`**: incompatible con `CUSTOM_LIST_CMD` — si se define, ignora el list y ejecuta el search en cada query.
+- **Ordenamiento y relevancia (Ranking)**: todos los métodos de búsqueda local ordenan los resultados por relevancia en base a la cercanía de coincidencia (coincidencia exacta > prefijo > subcadena > fuzzy match con bono por contigüidad y límites de palabras, penalizando dispersión).
 - **Locks**: `/dev/shm/qs-custom-launcher.lock`. Abrir custom-launcher mata cualquier instancia previa (custom o app-launcher).
+
+---
+
+## Protocolo dinámico en stdout (Rofi Script Mode)
+
+Si una línea de la salida estándar (`stdout`) de `CUSTOM_LIST_CMD` comienza con el carácter nulo `\0` (o `\u0000`), el lanzador no la mostrará como una fila de la lista. En su lugar, la interpretará como un comando de configuración dinámico en vivo.
+
+Las opciones se separan usando el carácter separador de unidad `\x1f` (`\u001f`):
+`\0<opcion>\x1f<valor>`
+
+### Opciones dinámicas soportadas:
+
+| Opción | Acción realizada |
+|---|---|
+| `prompt` | Cambia el placeholder actual (`CUSTOM_PLACEHOLDER`) |
+| `message` | Cambia el mensaje secundario debajo del input (`CUSTOM_MESG`) |
+| `icon` | Cambia el icono superior izquierdo (`CUSTOM_ICON`) |
+| `display-sep` / `delim` | Cambia el separador de visualización (`CUSTOM_DISPLAY_SEP`) |
+| `markup-rows` | Activa (`true`/`1`) o desactiva (`false`/`0`) soporte de RichText (`CUSTOM_MARKUP`) |
+| `no-custom` | Activa (`true`/`1`) o desactiva (`false`/`0`) el modo de ejecución literal (`CUSTOM_NO_MATCH_EXEC`) |
+| `auto-select` | Activa (`true`/`1`) o desactiva (`false`/`0`) la auto-selección (`CUSTOM_AUTO_SELECT`) |
 
 ---
 

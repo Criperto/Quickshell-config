@@ -15,7 +15,7 @@ echo "📂 Quickshell config dir: $QSDIR"
 # ── Instalación de dependencias ──────────────────────────────────────────────
 echo ""
 echo "📦 Instalando dependencias (meta-paquete + sistema)..."
-yay -S --needed \
+paru -S --needed \
     quickshell-git \
     hyprland \
     pipewire \
