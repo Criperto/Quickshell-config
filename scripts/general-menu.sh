@@ -2,9 +2,6 @@
 # general-menu.sh — Menú General Dinámico para Quickshell
 # Basado en custom-launcher.qml y i18n.sh
 
-# Priorizar rutas del sistema para evitar wrappers locales (ej: ~/.local/bin/pacman) que forzarían sudo -A
-export PATH="/usr/bin:/usr/sbin:/bin:/sbin:$PATH"
-
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "$SCRIPT_DIR/i18n.sh"
 
