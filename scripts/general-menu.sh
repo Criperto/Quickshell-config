@@ -300,43 +300,64 @@ show_remove_list() {
     local ph
     ph=$(qs_t "launcher.general_menu.remove_pkg_placeholder" | sed "s/{pm}/$pm_title/")
 
+    local total_pkgs=0
+    case "$pm" in
+        pacman) total_pkgs=$(pacman -Q 2>/dev/null | wc -l) ;;
+        yay|paru) total_pkgs=$(pacman -Qm 2>/dev/null | wc -l) ;;
+        flatpak) total_pkgs=$(flatpak list --app 2>/dev/null | wc -l) ;;
+    esac
+
     export CUSTOM_ICON="delete.svg"
     export CUSTOM_PLACEHOLDER="$ph"
     export CUSTOM_LINES=8
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
-    export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_installed $pm \"\$1\""
+
+    if [ "$total_pkgs" -le 100 ]; then
+        # Lista estática completa si es menor o igual a 100
+        export CUSTOM_EXEC_SEARCH_CMD=""
+        export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_installed_full $pm"
+    else
+        # Búsqueda dinámica si es mayor a 100
+        export CUSTOM_LIST_CMD=""
+        export CUSTOM_EXEC_SEARCH_CMD="bash $(printf %q "$SCRIPT") search_installed_dynamic $pm \"\$1\""
+    fi
+
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_remove $pm $action_type"
     refresh_or_run
 }
 
-search_installed() {
+list_installed_full() {
+    local pm="$1"
+    case "$pm" in
+        pacman)
+            pacman -Q 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            ;;
+        yay|paru)
+            pacman -Qm 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            ;;
+        flatpak)
+            flatpak list --app --columns=application,name,version 2>/dev/null | awk -F'\t' '{
+                id = $1; name = $2; ver = $3
+                gsub(/^[ \t]+|[ \t]+$/, "", id)
+                gsub(/^[ \t]+|[ \t]+$/, "", name)
+                gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                if (id != "") {
+                    print "delete.svg|||" name " (" id ") [" ver "]|||" id
+                }
+            }'
+            ;;
+    esac
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
+}
+
+search_installed_dynamic() {
     local pm="$1"
     local query="$2"
 
     if [ -z "$query" ]; then
         echo "info.svg|||$(qs_t "launcher.general_menu.empty_search_installed")|||empty"
         echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_pm_actions"
-        
-        case "$pm" in
-            pacman)
-                pacman -Q 2>/dev/null | head -n 30 | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
-                ;;
-            yay|paru)
-                pacman -Qm 2>/dev/null | head -n 30 | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
-                ;;
-            flatpak)
-                flatpak list --app --columns=application,name,version 2>/dev/null | head -n 30 | awk -F'\t' '{
-                    id = $1; name = $2; ver = $3
-                    gsub(/^[ \t]+|[ \t]+$/, "", id)
-                    gsub(/^[ \t]+|[ \t]+$/, "", name)
-                    gsub(/^[ \t]+|[ \t]+$/, "", ver)
-                    if (id != "") {
-                        print "delete.svg|||" name " (" id ") [" ver "]|||" id
-                    }
-                }'
-                ;;
-        esac
         return
     fi
 
@@ -565,7 +586,7 @@ case "$ACTION" in
     show_packages|list_packages|exec_packages|\
     show_pm_actions|list_pm_actions|exec_pm_actions|\
     show_install_search|search_packages|exec_install|\
-    show_remove_list|search_installed|exec_remove|\
+    show_remove_list|list_installed_full|search_installed_dynamic|exec_remove|\
     show_notifications|list_notifications|exec_notifications|\
     show_energy|list_energy|exec_energy|\
     show_config|list_config|exec_config)
