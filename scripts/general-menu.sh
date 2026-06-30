@@ -312,6 +312,7 @@ show_remove_list() {
     export CUSTOM_LINES=8
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_ICONS_COLORIZE=1
 
     if [ "$total_pkgs" -le 100 ]; then
         # Lista estática completa si es menor o igual a 100
@@ -331,10 +332,10 @@ list_installed_full() {
     local pm="$1"
     case "$pm" in
         pacman)
-            pacman -Q 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            pacman -Q 2>/dev/null | awk '{print "delete.svg::#ff6b6b|||" $1 " (" $2 ")|||" $1}'
             ;;
         yay|paru)
-            pacman -Qm 2>/dev/null | awk '{print "delete.svg|||" $1 " (" $2 ")|||" $1}'
+            pacman -Qm 2>/dev/null | awk '{print "delete.svg::#ff6b6b|||" $1 " (" $2 ")|||" $1}'
             ;;
         flatpak)
             flatpak list --app --columns=application,name,version 2>/dev/null | awk -F'\t' '{
@@ -343,7 +344,7 @@ list_installed_full() {
                 gsub(/^[ \t]+|[ \t]+$/, "", name)
                 gsub(/^[ \t]+|[ \t]+$/, "", ver)
                 if (id != "") {
-                    print "delete.svg|||" name " (" id ") [" ver "]|||" id
+                    print "delete.svg::#ff6b6b|||" name " (" id ") [" ver "]|||" id
                 }
             }'
             ;;
@@ -371,7 +372,7 @@ search_installed_dynamic() {
                 sub(/^[^ ]+ /, "", version_status)
                 if (getline desc > 0) {
                     sub(/^[ \t]+/, "", desc)
-                    print "delete.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                    print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
                 }
             }' | head -n 50
             ;;
@@ -384,7 +385,7 @@ search_installed_dynamic() {
                 sub(/^[^ ]+ /, "", version_status)
                 if (getline desc > 0) {
                     sub(/^[ \t]+/, "", desc)
-                    print "delete.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
+                    print "delete.svg::#ff6b6b|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
                 }
             }' | head -n 50
             ;;
@@ -395,7 +396,7 @@ search_installed_dynamic() {
                 gsub(/^[ \t]+|[ \t]+$/, "", name)
                 gsub(/^[ \t]+|[ \t]+$/, "", ver)
                 if (id != "") {
-                    print "delete.svg|||" name " (" id ") [" ver "]|||" id
+                    print "delete.svg::#ff6b6b|||" name " (" id ") [" ver "]|||" id
                 }
             }'
             ;;
