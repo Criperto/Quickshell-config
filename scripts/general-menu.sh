@@ -294,28 +294,37 @@ search_packages() {
 
     case "$pm" in
         pacman)
-            pacman -Ss "$query" 2>/dev/null | awk '
+            pacman -Ss "$query" 2>/dev/null | awk -v Q="$query" '
             /^[a-zA-Z0-9_\-]/ {
-                # $1 = repo/pkgname, rest = version + optional [installed]
                 pkgname = $1; sub(/^.*\//, "", pkgname)
-                # Reconstruir versión + status (puede incluir [installed] o [instalado])
                 ver_status = ""
                 for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
-                # Consumir línea de descripción sin usarla
                 getline
-                print "download.svg|||" pkgname " (" ver_status ")|||" pkgname
-            }' | head -n 50
+                if (seen[pkgname]++) next
+                pn = tolower(pkgname); q = tolower(Q)
+                score = 10
+                if (pn == q)              score = 100
+                else if (index(pn,q)==1)  score = 80
+                else if (index(pn,q)>0)   score = 60
+                printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
+            }' | sort -rn | cut -f2- | head -n 50
             ;;
         yay|paru)
-            # Buscar en repositorios oficiales y en AUR
-            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk '
+            # Buscar en repositorios oficiales y en AUR, deduplicar por nombre
+            (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk -v Q="$query" '
             /^[a-zA-Z0-9_\-]/ {
                 pkgname = $1; sub(/^.*\//, "", pkgname)
                 ver_status = ""
                 for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
                 getline
-                print "download.svg|||" pkgname " (" ver_status ")|||" pkgname
-            }' | head -n 50
+                if (seen[pkgname]++) next
+                pn = tolower(pkgname); q = tolower(Q)
+                score = 10
+                if (pn == q)              score = 100
+                else if (index(pn,q)==1)  score = 80
+                else if (index(pn,q)>0)   score = 60
+                printf "%03d\tdownload.svg|||%s (%s)|||%s\n", score, pkgname, ver_status, pkgname
+            }' | sort -rn | cut -f2- | head -n 50
             ;;
         flatpak)
             # Usar cache local (TSV: application\tname\tversion) para búsqueda instantánea
