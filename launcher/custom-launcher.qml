@@ -1488,23 +1488,68 @@ ShellRoot {
                                 }
                             }
 
-                            // Texto principal (oculto en filas con imagen)
-                            Text {
+                            // Contenedor del texto principal con soporte de Marquee
+                            Item {
+                                id: textClipItem
                                 visible: !isImage
+                                clip: true
                                 anchors {
                                     left:  parent.left
                                     leftMargin: rowIcon.visible ? 44 : 16
                                     right: parent.right; rightMargin: isMarked ? 30 : 16
                                     verticalCenter: parent.verticalCenter
                                 }
-                                text:  modelData.display || ""
-                                color: isSel ? Theme.accent : Theme.text
-                                font  { pixelSize: 14; family: Theme.fontFamily }
-                                elide: Text.ElideRight
-                                textFormat: customMarkup ? Text.RichText : Text.PlainText
-                                Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
-                                     ColorAnimation { duration: 100 } }
+                                height: textA.implicitHeight
+
+                                readonly property bool overflows: textA.implicitWidth > textClipItem.width
+                                readonly property real gap: 32
+                                readonly property real stride: textA.implicitWidth + gap
+                                property real offset: 0
+
+                                SequentialAnimation on offset {
+                                    running: textClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    loops: Animation.Infinite
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        from: 0; to: -textClipItem.stride
+                                        duration: textClipItem.stride * 12
+                                        easing.type: Easing.Linear
+                                    }
+                                }
+
+                                onIsSelChanged: {
+                                    if (!isSel) {
+                                        offset = 0
+                                    }
+                                }
+
+                                onWidthChanged: offset = 0
+                                onOverflowsChanged: offset = 0
+
+                                Text {
+                                    id: textA
+                                    x: textClipItem.offset
+                                    text: modelData.display || ""
+                                    color: isSel ? Theme.accent : Theme.text
+                                    font { pixelSize: 14; family: Theme.fontFamily }
+                                    textFormat: customMarkup ? Text.RichText : Text.PlainText
+                                    elide: (textClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
+                                    width: (textClipItem.overflows && isSel) ? undefined : parent.width
+
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 100 }
+                                    }
+                                }
+
+                                Text {
+                                    x: textClipItem.offset + textClipItem.stride
+                                    visible: textClipItem.overflows && isSel
+                                    text: textA.text
+                                    color: textA.color
+                                    font: textA.font
+                                    textFormat: textA.textFormat
+                                }
                             }
 
                             MouseArea {
