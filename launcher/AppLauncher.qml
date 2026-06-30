@@ -751,16 +751,61 @@ done
                                 color: Theme.accent; font { pixelSize: 13; family: Theme.fontFamily; italic: true }
                                 elide: Text.ElideRight; opacity: isSel ? 1.0 : 0.80
                             }
-                            Text {
+                            Item {
+                                id: clipTextClipItem
                                 visible: modelData.isImage !== true
+                                clip: true
                                 anchors { left: parent.left; leftMargin: 16; right: clipDelBtn.left; rightMargin: 16; verticalCenter: parent.verticalCenter }
-                                text: modelData.display || ""
-                                color: isSel ? Theme.accent : Theme.text
-                                font { pixelSize: 14; family: Theme.fontFamily }
-                                elide: Text.ElideRight
-                                Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
-                                     ColorAnimation { duration: 100 } }
+                                height: clipTextA.implicitHeight
+
+                                readonly property bool overflows: clipTextA.implicitWidth > clipTextClipItem.width
+                                readonly property real gap: 32
+                                readonly property real stride: clipTextA.implicitWidth + gap
+                                property real offset: 0
+
+                                SequentialAnimation on offset {
+                                    running: clipTextClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    loops: Animation.Infinite
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        from: 0; to: -clipTextClipItem.stride
+                                        duration: clipTextClipItem.stride * 12
+                                        easing.type: Easing.Linear
+                                    }
+                                }
+
+                                readonly property bool isSelected: isSel
+                                onIsSelectedChanged: {
+                                    if (!isSelected) {
+                                        offset = 0
+                                    }
+                                }
+
+                                onWidthChanged: offset = 0
+                                onOverflowsChanged: offset = 0
+
+                                Text {
+                                    id: clipTextA
+                                    x: offset
+                                    text: modelData.display || ""
+                                    color: isSel ? Theme.accent : Theme.text
+                                    font { pixelSize: 14; family: Theme.fontFamily }
+                                    elide: (overflows && isSel) ? Text.ElideNone : Text.ElideRight
+                                    width: (overflows && isSel) ? undefined : parent.width
+
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 100 }
+                                    }
+                                }
+
+                                Text {
+                                    x: offset + stride
+                                    visible: overflows && isSel
+                                    text: clipTextA.text
+                                    color: clipTextA.color
+                                    font: clipTextA.font
+                                }
                             }
                             Item {
                                 id: clipDelBtn; z: 1
@@ -872,26 +917,61 @@ done
 
                             }
 
-                            Text {
-                                text: modelData.name || ""
-                                color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
+                            Item {
+                                id: appTextClipItem
+                                clip: true
                                 Layout.fillWidth: true
-                                elide: Text.ElideRight
+                                height: appTextA.implicitHeight
 
-                                font {
-                                    pixelSize: 14
-                                    family: Theme.fontFamily
+                                readonly property bool overflows: appTextA.implicitWidth > appTextClipItem.width
+                                readonly property real gap: 32
+                                readonly property real stride: appTextA.implicitWidth + gap
+                                property real offset: 0
+
+                                SequentialAnimation on offset {
+                                    running: appTextClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    loops: Animation.Infinite
+                                    PauseAnimation { duration: 1500 }
+                                    NumberAnimation {
+                                        from: 0; to: -appTextClipItem.stride
+                                        duration: appTextClipItem.stride * 12
+                                        easing.type: Easing.Linear
+                                    }
                                 }
 
-                                Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
-                                    
-                                    ColorAnimation {
-                                        duration: 100
+                                readonly property bool isSelected: isSel
+                                onIsSelectedChanged: {
+                                    if (!isSelected) offset = 0
+                                }
+                                onWidthChanged: offset = 0
+                                onOverflowsChanged: offset = 0
+
+                                Text {
+                                    id: appTextA
+                                    x: appTextClipItem.offset
+                                    text: modelData.name || ""
+                                    color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
+                                    elide: (appTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
+                                    width: (appTextClipItem.overflows && isSel) ? undefined : parent.width
+
+                                    font {
+                                        pixelSize: 14
+                                        family: Theme.fontFamily
                                     }
 
+                                    Behavior on color {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 100 }
+                                    }
                                 }
 
+                                Text {
+                                    x: appTextClipItem.offset + appTextClipItem.stride
+                                    visible: appTextClipItem.overflows && isSel
+                                    text: appTextA.text
+                                    color: appTextA.color
+                                    font: appTextA.font
+                                }
                             }
 
                             Row {
