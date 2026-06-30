@@ -281,9 +281,9 @@ exec_install() {
 
     rm -f "$LOCKFILE"
     case "$pm" in
-        pacman) kitty -- sudo -A pacman -S --needed "$pkg" & ;;
-        yay|paru) kitty -- "$pm" -S --needed "$pkg" & ;;
-        flatpak) kitty -- flatpak install "$pkg" & ;;
+        pacman) kitty -- sudo -A pacman -S --needed --noconfirm "$pkg" & ;;
+        yay|paru) kitty -- "$pm" -S --needed --noconfirm "$pkg" & ;;
+        flatpak) kitty -- flatpak install -y "$pkg" & ;;
     esac
 }
 
