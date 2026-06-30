@@ -443,22 +443,46 @@ show_notifications() {
     export CUSTOM_LINES=4
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_ICONS_COLORIZE=1
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_notifications"
     export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_notifications"
     refresh_or_run
 }
 
 list_notifications() {
-    local dnd_status
-    dnd_status=$(qs ipc call shell getDndActive 2>/dev/null | tr -d '"')
+    local json
+    json=$(qs ipc call shell getNotificationState 2>/dev/null)
+    
+    local dnd="false"
+    local unread=0
+    local accent="#ff0000"
+    local muted="#888888"
+    local text="#ffffff"
+    
+    if [ -n "$json" ] && [ "$json" != "null" ]; then
+        dnd=$(echo "$json" | jq -r '.doNotDisturb')
+        unread=$(echo "$json" | jq -r '.unreadCount')
+        accent=$(echo "$json" | jq -r '.accentColor')
+        muted=$(echo "$json" | jq -r '.mutedColor')
+        text=$(echo "$json" | jq -r '.textColor')
+    fi
+    
     local state_text
-    if [ "$dnd_status" = "true" ]; then
+    local notif_icon
+    if [ "$dnd" = "true" ]; then
         state_text=" [$(qs_t "launcher.general_menu.active")]"
+        notif_icon="notifications-off.svg::${muted}"
     else
         state_text=" [$(qs_t "launcher.general_menu.inactive")]"
+        if [ "$unread" -gt 0 ]; then
+            notif_icon="notifications-unread.svg::${accent}"
+        else
+            notif_icon="notifications.svg::${text}"
+        fi
     fi
-    echo "notifications.svg|||$(qs_t "launcher.general_menu.toggle_dnd")$state_text|||toggle_dnd"
-    echo "delete.svg|||$(qs_t "launcher.general_menu.clear_history")|||clear_history"
+    
+    echo "${notif_icon}|||$(qs_t "launcher.general_menu.toggle_dnd")$state_text|||toggle_dnd"
+    echo "delete.svg::#ff6b6b|||$(qs_t "launcher.general_menu.clear_history")|||clear_history"
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 

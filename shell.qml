@@ -47,6 +47,30 @@ ShellRoot {
             return NotificationStore.doNotDisturb;
         }
 
+        function getNotificationState(): string {
+            var dnd = NotificationStore.doNotDisturb;
+            var unread = NotificationStore.unreadCount;
+            
+            function colorToHex(c) {
+                var r = Math.round(c.r * 255).toString(16).padStart(2, '0');
+                var g = Math.round(c.g * 255).toString(16).padStart(2, '0');
+                var b = Math.round(c.b * 255).toString(16).padStart(2, '0');
+                return "#" + r + g + b;
+            }
+
+            var accent = colorToHex(Theme.accent);
+            var muted = colorToHex(Theme.muted);
+            var text = colorToHex(Theme.text);
+
+            return JSON.stringify({
+                "doNotDisturb": dnd,
+                "unreadCount": unread,
+                "accentColor": accent,
+                "mutedColor": muted,
+                "textColor": text
+            });
+        }
+
         function getConfigModules(): string {
             var result = [];
             var categories = ConfigRegistry.categories;
