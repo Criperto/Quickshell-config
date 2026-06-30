@@ -47,6 +47,23 @@ ShellRoot {
             return NotificationStore.doNotDisturb;
         }
 
+        function getConfigModules(): string {
+            var result = [];
+            var categories = ConfigRegistry.categories;
+            for (var i = 0; i < categories.length; i++) {
+                var mods = categories[i].modules;
+                for (var j = 0; j < mods.length; j++) {
+                    var m = mods[j];
+                    result.push({
+                        "id": m.id,
+                        "title": m.title || m.id,
+                        "icon": m.icon || "settings.svg"
+                    });
+                }
+            }
+            return JSON.stringify(result);
+        }
+
         function selectConfigModule(moduleId: string) {
             ConfigAppState.select(moduleId);
         }

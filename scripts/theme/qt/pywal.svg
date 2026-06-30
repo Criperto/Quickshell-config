@@ -387,12 +387,16 @@
   <g id="checkbox-checked-focused" transform="translate(91.999999,-5)">
     <rect style="opacity:0;fill:none;stroke-width:1;paint-order:fill markers stroke" id="rect17172-9-6" width="24" height="24" x="275" y="122" />
     <rect style="fill:{color1};fill-opacity:0.30;stroke:{color1};stroke-width:1.5;stroke-opacity:0.85;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke" id="rect_checkbox_border_checked_focus" width="18" height="18" x="278" y="125" ry="5.4" />
-    <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 281.3,133.3 L 284.9,137.1 L 293.0,128.7 Q 293.7,128.0 293.3,127.3 Q 292.9,126.5 292.0,126.7 L 284.9,134.0 L 282.3,131.3 Q 281.6,130.6 280.8,131.0 Q 280.1,131.4 280.3,132.3 Z" id="path2530-5-6" />
+    <g transform="translate(0, 1.5)">
+      <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 281.3,133.3 L 284.9,137.1 L 293.0,128.7 Q 293.7,128.0 293.3,127.3 Q 292.9,126.5 292.0,126.7 L 284.9,134.0 L 282.3,131.3 Q 281.6,130.6 280.8,131.0 Q 280.1,131.4 280.3,132.3 Z" id="path2530-5-6" />
+    </g>
   </g>
   <g id="checkbox-checked-normal" transform="translate(68,-5)">
     <rect style="opacity:0;fill:none;stroke-width:1;paint-order:fill markers stroke" id="rect17172-4" width="24" height="24" x="275" y="122" />
     <rect style="fill:{color1};fill-opacity:0.24;stroke:{color1};stroke-width:1.5;stroke-opacity:0.75;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke" id="rect_checkbox_border_checked" width="18" height="18" x="278" y="125" ry="5.4" />
-    <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 281.3,133.3 L 284.9,137.1 L 293.0,128.7 Q 293.7,128.0 293.3,127.3 Q 292.9,126.5 292.0,126.7 L 284.9,134.0 L 282.3,131.3 Q 281.6,130.6 280.8,131.0 Q 280.1,131.4 280.3,132.3 Z" id="path2530-3" />
+    <g transform="translate(0, 1.5)">
+      <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 281.3,133.3 L 284.9,137.1 L 293.0,128.7 Q 293.7,128.0 293.3,127.3 Q 292.9,126.5 292.0,126.7 L 284.9,134.0 L 282.3,131.3 Q 281.6,130.6 280.8,131.0 Q 280.1,131.4 280.3,132.3 Z" id="path2530-3" />
+    </g>
   </g>
   <g id="checkbox-focused" transform="translate(44,-5)">
     <rect style="opacity:0;fill:none;stroke-width:1;paint-order:fill markers stroke" id="rect17172-9" width="24" height="24" x="275" y="122" />
@@ -650,33 +654,33 @@
   <path id="header-pressed" d="m146 104.88h-6v6h6z" style="opacity:0.2;fill:{color15}" />
   <path id="header-separator" d="m72 104.88h-6v6h6z" style="fill:{color15};opacity:0.12" />
   <path id="header-toggled" d="m124 104.88h-6v6h6z" style="fill:{color15};opacity:0.15" />
-  <path id="itemview-focused" d="m 33,934 h 8 v 8 h -8 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-focused-bottom" x="33" y="942" width="8" height="4" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-focused-bottomleft" d="m 29,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-focused-bottomright" d="m 41,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-focused-left" x="29" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-focused-right" x="41" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-focused-top" x="33" y="930" width="8" height="4" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-focused-topleft" d="m 33,930.00001 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-focused-topright" d="m 41,930 c 4,0 4,4 4,4 h -4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-pressed" d="m 52,934 h 8 v 8 h -8 z" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1;stroke-width:0.999999" />
-  <rect id="itemview-pressed-bottom" x="52" y="942" width="8" height="4" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <path id="itemview-pressed-bottomleft" d="m 48,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <path id="itemview-pressed-bottomright" d="m 60,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <rect id="itemview-pressed-left" x="48" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <rect id="itemview-pressed-right" x="60" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <rect id="itemview-pressed-top" x="52" y="930" width="8" height="4" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <path id="itemview-pressed-topleft" d="m 52,930 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <path id="itemview-pressed-topright" d="m 60,930 c 4,0 4,4 4,4 h -4 z" style="opacity:1;fill:{color0.lighten(2%)};fill-opacity:1" />
-  <path id="itemview-toggled" d="m 71,934 h 8 v 8 h -8 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-toggled-bottom" x="71" y="942" width="8" height="4" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-toggled-bottomleft" d="m 67,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-toggled-bottomright" d="m 79,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-toggled-left" x="67" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-toggled-right" x="79" y="934" width="4" height="8" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <rect id="itemview-toggled-top" x="71" y="930" width="8" height="4" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-toggled-topleft" d="m 71,930 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
-  <path id="itemview-toggled-topright" d="m 79,930 c 4,0 4,4 4,4 h -4 z" style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" />
+  <path id="itemview-focused" d="m 33,934 h 8 v 8 h -8 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-focused-bottom" x="33" y="942" width="8" height="4" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-focused-bottomleft" d="m 29,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-focused-bottomright" d="m 41,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-focused-left" x="29" y="934" width="4" height="8" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-focused-right" x="41" y="934" width="4" height="8" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-focused-top" x="33" y="930" width="8" height="4" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-focused-topleft" d="m 33,930.00001 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-focused-topright" d="m 41,930 c 4,0 4,4 4,4 h -4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-pressed" d="m 52,934 h 8 v 8 h -8 z" style="opacity:0.40;fill:{color1};fill-opacity:1;stroke-width:0.999999" />
+  <rect id="itemview-pressed-bottom" x="52" y="942" width="8" height="4" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <path id="itemview-pressed-bottomleft" d="m 48,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <path id="itemview-pressed-bottomright" d="m 60,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-pressed-left" x="48" y="934" width="4" height="8" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-pressed-right" x="60" y="934" width="4" height="8" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-pressed-top" x="52" y="930" width="8" height="4" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <path id="itemview-pressed-topleft" d="m 52,930 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <path id="itemview-pressed-topright" d="m 60,930 c 4,0 4,4 4,4 h -4 z" style="opacity:0.40;fill:{color1};fill-opacity:1" />
+  <path id="itemview-toggled" d="m 71,934 h 8 v 8 h -8 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-toggled-bottom" x="71" y="942" width="8" height="4" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-toggled-bottomleft" d="m 67,942 h 4 v 4 c -4,0 -4,-4 -4,-4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-toggled-bottomright" d="m 79,942 h 4 c 0,0 0,4 -4,4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-toggled-left" x="67" y="934" width="4" height="8" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-toggled-right" x="79" y="934" width="4" height="8" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <rect id="itemview-toggled-top" x="71" y="930" width="8" height="4" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-toggled-topleft" d="m 71,930 v 4 h -4 c 0,0 0,-4 4,-4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
+  <path id="itemview-toggled-topright" d="m 79,930 c 4,0 4,4 4,4 h -4 z" style="opacity:0.28;fill:{color1};fill-opacity:1" />
   <g id="lineedit-focused" transform="matrix(3.7795276,0,0,3.7795276,204,-51.000001)">
     <rect style="opacity:1;fill:{color0.lighten(3%)};fill-opacity:1" id="rect44039" width="3.175" height="1.5875" x="34.395832" y="27.78125" />
   </g>
@@ -834,11 +838,15 @@
   </g>
   <g id="menu-checkbox-checked-focused" transform="translate(34.000001,-16.000013)">
     <rect style="fill:{color1};fill-opacity:0.30;stroke:{color1};stroke-width:1.5;stroke-opacity:0.85;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke" id="rect1988-3" width="16" height="16" x="325" y="95" ry="4.8" />
-    <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 326.5,102.3 L 329.7,105.6 L 337.3,97.8 Q 337.9,97.2 337.6,96.5 Q 337.2,95.8 336.4,96.0 L 329.7,102.8 L 327.4,100.5 Q 326.8,99.9 326.1,100.2 Q 325.4,100.5 325.6,101.4 Z" id="path2530-5" />
+    <g transform="translate(0, 1.5)">
+      <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 326.5,102.3 L 329.7,105.6 L 337.3,97.8 Q 337.9,97.2 337.6,96.5 Q 337.2,95.8 336.4,96.0 L 329.7,102.8 L 327.4,100.5 Q 326.8,99.9 326.1,100.2 Q 325.4,100.5 325.6,101.4 Z" id="path2530-5" />
+    </g>
   </g>
   <g id="menu-checkbox-checked-normal" transform="translate(13.999999,-16.000013)">
     <rect style="fill:{color1};fill-opacity:0.24;stroke:{color1};stroke-width:1.5;stroke-opacity:0.75;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke" id="rect1988" width="16" height="16" x="325" y="95" ry="4.8" />
-    <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 326.5,102.3 L 329.7,105.6 L 337.3,97.8 Q 337.9,97.2 337.6,96.5 Q 337.2,95.8 336.4,96.0 L 329.7,102.8 L 327.4,100.5 Q 326.8,99.9 326.1,100.2 Q 325.4,100.5 325.6,101.4 Z" id="path2530" />
+    <g transform="translate(0, 1.5)">
+      <path style="color:{color1};fill:{color1};stroke-linecap:round;-inkscape-stroke:none" d="M 326.5,102.3 L 329.7,105.6 L 337.3,97.8 Q 337.9,97.2 337.6,96.5 Q 337.2,95.8 336.4,96.0 L 329.7,102.8 L 327.4,100.5 Q 326.8,99.9 326.1,100.2 Q 325.4,100.5 325.6,101.4 Z" id="path2530" />
+    </g>
   </g>
   <g id="menu-checkbox-focused" transform="translate(-10,-34.000013)">
     <rect style="fill:none;stroke:{color1};stroke-width:1.5;stroke-opacity:0.65;stroke-linecap:round;stroke-linejoin:round;paint-order:fill markers stroke" id="rect1988-6-6" width="16" height="16" x="329" y="113" ry="4.8" />

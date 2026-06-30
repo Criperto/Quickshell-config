@@ -4073,14 +4073,14 @@ listview.view.navigation-sidebar > row {
 }
 
 listview.view.navigation-sidebar {
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
+  background-color: @theme_bg_color;
+  color: @theme_fg_color;
   margin: 0 0 12px 0;
   border-radius: 0 12px 12px 0;
 }
 
 listview.view.navigation-sidebar .dim-label, listview.view.navigation-sidebar row label.subtitle, row listview.view.navigation-sidebar label.subtitle {
-  color: rgba(0, 0, 0, 0.38);
+  color: alpha(@theme_fg_color, 0.55);
 }
 
 popover.menu listview.view {
@@ -5097,7 +5097,7 @@ separator.sidebar.selection-mode, .selection-mode separator.sidebar {
 
 .navigation-sidebar, .navigation-sidebar.view {
   background-color: transparent;
-  color: inherit;
+  color: @theme_fg_color;
 }
 
 .navigation-sidebar > row {
@@ -5105,6 +5105,20 @@ separator.sidebar.selection-mode, .selection-mode separator.sidebar {
   padding: 0 9px;
   border-radius: 6px;
   margin: 0;
+  color: @theme_fg_color;
+}
+
+placessidebar .navigation-sidebar > row:selected,
+.sidebar-pane .navigation-sidebar > row:selected,
+.navigation-sidebar > row:selected {
+  background-color: alpha(@accent_color, 0.14);
+  color: @accent_color;
+}
+
+placessidebar .navigation-sidebar > row:selected:hover,
+.sidebar-pane .navigation-sidebar > row:selected:hover,
+.navigation-sidebar > row:selected:hover {
+  background-color: alpha(@accent_color, 0.22);
 }
 
 .navigation-sidebar > row + row {
@@ -5307,23 +5321,30 @@ paned.vertical > separator.wide {
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row,
 .sidebar-pane toolbarview > placessidebar > scrolledwindow .navigation-sidebar > row,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar > row, listview.view.navigation-sidebar > row {
-  color: rgba(0, 0, 0, 0.6);
+  color: @theme_fg_color;
+  border-style: solid;
+  border-width: 1px;
+  border-color: transparent;
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:hover,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar > row:hover, listview.view.navigation-sidebar > row:hover, .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:active,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar > row:active, listview.view.navigation-sidebar > row:active {
-  color: rgba(0, 0, 0, 0.87);
+  color: @theme_fg_color;
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:selected,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar > row:selected, listview.view.navigation-sidebar > row:selected {
-  background-color: #313744;
-  color: #dbdee5;
+  background-color: alpha(@accent_color, 0.14);
+  border-style: solid;
+  border-width: 1px;
+  border-color: alpha(@accent_color, 0.35);
+  border-radius: 6px;
+  color: @accent_color;
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:selected:hover, listview.view.navigation-sidebar > row:selected:hover {
-  background-color: #424854;
+  background-color: alpha(@accent_color, 0.22);
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > row:disabled,
@@ -5355,10 +5376,10 @@ paned.vertical > separator.wide {
 .sidebar-pane toolbarview > scrolledwindow,
 .sidebar-pane toolbarview > placessidebar > scrolledwindow,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow {
-  background-color: #dbdee5;
-  color: rgba(0, 0, 0, 0.87);
-  margin: 0 0 12px 0;
-  border-radius: 0 12px 12px 0;
+  background-color: transparent;
+  color: @theme_fg_color;
+  margin: 0;
+  border-radius: 0;
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar,
@@ -5370,7 +5391,7 @@ paned.vertical > separator.wide {
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar .dim-label, .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar row label.subtitle, row .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar label.subtitle,
 .sidebar-pane toolbarview > placessidebar > scrolledwindow .navigation-sidebar .dim-label,
 .sidebar-pane toolbarview > stacksidebar.sidebar > scrolledwindow .navigation-sidebar .dim-label {
-  color: rgba(0, 0, 0, 0.38);
+  color: alpha(@theme_fg_color, 0.55);
 }
 
 .sidebar-pane toolbarview > scrolledwindow .navigation-sidebar > separator,
@@ -5480,31 +5501,32 @@ paned.vertical > separator.wide {
 .sidebar-pane placessidebar .navigation-sidebar > row,
 .sidebar-pane placessidebar .navigation-sidebar > row label.sidebar-label,
 .sidebar-pane placessidebar .navigation-sidebar > row image.sidebar-icon {
-  color: rgba(0, 0, 0, 0.6);
+  color: @theme_fg_color;
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:disabled,
 .sidebar-pane placessidebar .navigation-sidebar > row label.sidebar-label:disabled,
 .sidebar-pane placessidebar .navigation-sidebar > row image.sidebar-icon:disabled {
-  color: rgba(0, 0, 0, 0.26);
+  color: alpha(@theme_fg_color, 0.3);
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected {
-  background-color: #313744;
+  background-color: alpha(@accent_color, 0.14);
+  border-radius: 6px;
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected,
 .sidebar-pane placessidebar .navigation-sidebar > row:selected label.sidebar-label,
 .sidebar-pane placessidebar .navigation-sidebar > row:selected image.sidebar-icon {
-  color: #dbdee5;
+  color: @accent_color;
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row:selected:hover {
-  background-color: #424854;
+  background-color: alpha(@accent_color, 0.22);
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row.sidebar-new-bookmark-row {
-  color: rgba(0, 0, 0, 0.6);
+  color: alpha(@theme_fg_color, 0.7);
 }
 
 .sidebar-pane placessidebar .navigation-sidebar > row.sidebar-new-bookmark-row image.sidebar-icon {
@@ -6357,7 +6379,7 @@ windowcontrols > button:not(.suggested-action):not(.destructive-action) {
   height: 24px;
   width: 24px;
   padding: 0;
-  border-radius: 9999px;
+  border-radius: 6px;
   margin-top: auto;
   margin-bottom: auto;
   margin-left: 3px;

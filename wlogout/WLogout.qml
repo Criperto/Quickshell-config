@@ -25,9 +25,13 @@ Variants {
 
 	default property list<LogoutButton> buttons
 
+	signal closeRequested()
+	property bool showWindow: false
+
 	model: Quickshell.screens
 	PanelWindow {
 		id: w
+		visible: root.showWindow
 		property var modelData
 		screen: modelData
 
@@ -40,17 +44,18 @@ Variants {
 
 		anchors { top: true; left: true; bottom: true; right: true }
 
-		// contentItem.focus es lo que hace que Keys funcione (del original)
 		contentItem {
 			focus: true
 			Keys.onPressed: event => {
 				if (event.key === Qt.Key_Escape) {
-					Qt.quit()
+					root.closeRequested()
 				} else {
 					for (let i = 0; i < root.buttons.length; i++) {
 						const btn = root.buttons[i]
-						if (btn.keybind !== null && event.key === btn.keybind)
+						if (btn.keybind !== null && event.key === btn.keybind) {
 							btn.exec()
+							root.closeRequested()
+						}
 					}
 				}
 			}
@@ -64,7 +69,7 @@ Variants {
 			// Click fuera del panel cierra
 			MouseArea {
 				anchors.fill: parent
-				onClicked:    Qt.quit()
+				onClicked:    root.closeRequested()
 
 				// Panel central con la lista (solo pantalla primaria)
 				Rectangle {
@@ -200,7 +205,10 @@ Variants {
 									anchors.fill: parent
 									hoverEnabled: true
 									cursorShape:  Qt.PointingHandCursor
-									onClicked:    modelData.exec()
+									onClicked:    {
+										modelData.exec()
+										root.closeRequested()
+									}
 								}
 							}
 						}
