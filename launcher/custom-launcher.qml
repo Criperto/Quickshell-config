@@ -1517,8 +1517,9 @@ ShellRoot {
                                     }
                                 }
 
-                                onIsSelChanged: {
-                                    if (!isSel) {
+                                readonly property bool isSelected: isSel
+                                onIsSelectedChanged: {
+                                    if (!isSelected) {
                                         offset = 0
                                     }
                                 }
