@@ -295,27 +295,26 @@ search_packages() {
     case "$pm" in
         pacman)
             pacman -Ss "$query" 2>/dev/null | awk '
-            /^[a-zA-Z0-9_\-]+/ {
-                full_pkg = $1
-                version_status = $0
-                sub(/^[^ ]+ /, "", version_status)
-                if (getline desc > 0) {
-                    sub(/^[ \t]+/, "", desc)
-                    print "download.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
-                }
+            /^[a-zA-Z0-9_\-]/ {
+                # $1 = repo/pkgname, rest = version + optional [installed]
+                pkgname = $1; sub(/^.*\//, "", pkgname)
+                # Reconstruir versión + status (puede incluir [installed] o [instalado])
+                ver_status = ""
+                for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
+                # Consumir línea de descripción sin usarla
+                getline
+                print "download.svg|||" pkgname " (" ver_status ")|||" pkgname
             }' | head -n 50
             ;;
         yay|paru)
-            # Buscar en repositorios oficiales (sin sudo) y en AUR (web API, sin sudo)
+            # Buscar en repositorios oficiales y en AUR
             (pacman -Ss "$query" 2>/dev/null; "$pm" -Ss --aur "$query" 2>/dev/null) | awk '
-            /^[a-zA-Z0-9_\-]+/ {
-                full_pkg = $1
-                version_status = $0
-                sub(/^[^ ]+ /, "", version_status)
-                if (getline desc > 0) {
-                    sub(/^[ \t]+/, "", desc)
-                    print "download.svg|||" full_pkg " (" version_status ") - " desc "|||" full_pkg
-                }
+            /^[a-zA-Z0-9_\-]/ {
+                pkgname = $1; sub(/^.*\//, "", pkgname)
+                ver_status = ""
+                for (i=2; i<=NF; i++) ver_status = ver_status (i>2 ? " " : "") $i
+                getline
+                print "download.svg|||" pkgname " (" ver_status ")|||" pkgname
             }' | head -n 50
             ;;
         flatpak)
