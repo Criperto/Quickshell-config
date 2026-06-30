@@ -9,6 +9,7 @@ XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
 QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/launcher/custom-launcher.qml"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
+FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
 
 # ── Logging ──────────────────────────────────────────────────────────────────
 # Activo solo cuando stderr es una terminal (lanzado desde consola).
@@ -237,7 +238,22 @@ exec_pm_actions() {
     esac
 }
 
-# ── Submenú: Búsqueda de Paquetes (Instalación) ───────────────────────────────
+# ── Submenú: Búsqueda de Paquetes (Instalación) ─────────────────────────────
+
+# Construye (o refresca) el índice local de flatpak en background.
+# El archivo TSV tiene columnas: application\tname\tversion
+flatpak_ensure_cache() {
+    local force="${1:-}"
+    # Reconstruir si: no existe, tiene más de 60 min, o se pide force
+    if [ "$force" = "force" ] || [ ! -f "$FLATPAK_CACHE" ] || \
+       [ -n "$(find "$FLATPAK_CACHE" -mmin +60 2>/dev/null)" ]; then
+        _log IPC "Reconstruyendo índice de Flatpak en segundo plano..."
+        flatpak remote-ls --cached --app --system --columns=application,name,version \
+            2>/dev/null > "${FLATPAK_CACHE}.tmp" && \
+            mv "${FLATPAK_CACHE}.tmp" "$FLATPAK_CACHE"
+        _log TIMING "Flatpak index: $(wc -l < "$FLATPAK_CACHE") apps"
+    fi
+}
 
 show_install_search() {
     local pm="$1"
@@ -251,6 +267,11 @@ show_install_search() {
     
     local ph
     ph=$(qs_t "launcher.general_menu.search_pkg_placeholder" | sed "s/{pm}/$pm_title/")
+
+    # Para flatpak, precalentar el índice en segundo plano al abrir el submenú
+    if [ "$pm" = "flatpak" ]; then
+        flatpak_ensure_cache &
+    fi
 
     export CUSTOM_ICON="search.svg"
     export CUSTOM_PLACEHOLDER="$ph"
@@ -298,16 +319,30 @@ search_packages() {
             }' | head -n 50
             ;;
         flatpak)
-            flatpak search "$query" 2>/dev/null | tail -n +2 | awk -F'\t' '{
-                name = $1; id = $2; ver = $3; desc = $5
-                gsub(/^[ \t]+|[ \t]+$/, "", name)
-                gsub(/^[ \t]+|[ \t]+$/, "", id)
-                gsub(/^[ \t]+|[ \t]+$/, "", ver)
-                gsub(/^[ \t]+|[ \t]+$/, "", desc)
-                if (id != "") {
-                    print "download.svg|||" name " (" id ") [" ver "] - " desc "|||" id
-                }
-            }' | head -n 50
+            # Usar cache local (TSV: application\tname\tversion) para búsqueda instantánea
+            # Si el cache no existe todavía, construirlo ahora (primera vez)
+            if [ ! -f "$FLATPAK_CACHE" ]; then
+                echo "search.svg|||Construyendo índice de Flatpak (primera vez)...|||empty"
+                flatpak_ensure_cache
+            fi
+
+            if [ -f "$FLATPAK_CACHE" ]; then
+                grep -i "$query" "$FLATPAK_CACHE" 2>/dev/null | head -n 50 | \
+                awk -F'\t' '{
+                    id = $1; name = $2; ver = $3
+                    gsub(/^[ \t]+|[ \t]+$/, "", id)
+                    gsub(/^[ \t]+|[ \t]+$/, "", name)
+                    gsub(/^[ \t]+|[ \t]+$/, "", ver)
+                    # Excluir BaseApp, Locale y Debug que no son apps reales
+                    if (id != "" && id !~ /\.BaseApp$/ && id !~ /\.(Locale|Debug)$/) {
+                        print "download.svg|||" name " (" id ") [" ver "]|||" id
+                    }
+                }'
+                # Reconstruir el índice en background si tiene más de 60 min
+                flatpak_ensure_cache &
+            else
+                echo "search.svg|||Error: no se pudo construir el índice de Flatpak|||empty"
+            fi
             ;;
     esac
 }
