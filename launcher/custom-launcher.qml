@@ -179,6 +179,12 @@ ShellRoot {
         var s = String(v).trim().toLowerCase();
         return s === "1" || s === "true" || s === "yes" || s === "on";
     }
+    property bool   iconsColorize:   {
+        var v = Quickshell.env("CUSTOM_ICONS_COLORIZE");
+        if (!v) return false;
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
 
     // Fase 4
     property int    customWidth:    560
@@ -291,7 +297,7 @@ ShellRoot {
 
     function parseLine(line) {
         var parts = displaySep !== "" ? line.split(displaySep) : [line]
-        var icon = "", display, value, imgPath = "", isImage = false
+        var icon = "", iconColor = "", display, value, imgPath = "", isImage = false
         if (imagesInRows) {
             // Formatos: <imgPath> | <imgPath>|||<display> | <imgPath>|||<display>|||<value>
             imgPath = parts[0]
@@ -306,11 +312,15 @@ ShellRoot {
             value = parts.length >= 3 ? parts.slice(2).join(displaySep) : imgPath
         } else if (iconsInRows) {
             if (parts.length >= 3) {
-                icon = parts[0]
+                var iconParts = parts[0].split("::")
+                icon = iconParts[0]
+                iconColor = iconParts.length > 1 ? iconParts[1] : ""
                 display = parts[1]
                 value = parts.slice(2).join(displaySep)
             } else if (parts.length === 2) {
-                icon = parts[0]
+                var iconParts = parts[0].split("::")
+                icon = iconParts[0]
+                iconColor = iconParts.length > 1 ? iconParts[1] : ""
                 display = parts[1]
                 value = parts[1]
             } else {
@@ -321,7 +331,7 @@ ShellRoot {
             display = parts[0]
             value = parts.length > 1 ? parts.slice(1).join(displaySep) : display
         }
-        return { icon: icon, display: display, value: value, isImage: isImage, imgPath: imgPath }
+        return { icon: icon, iconColor: iconColor, display: display, value: value, isImage: isImage, imgPath: imgPath }
     }
 
     // Líneas crudas para poder reparsear si las flags llegan tarde (race con env readers)
@@ -1265,9 +1275,14 @@ ShellRoot {
                                 }
                                 width:  visible ? 18 : 0
                                 height: 18
-                                source: visible ? Theme.iconsPath + modelData.icon : ""
+                                source: visible ? (modelData.icon.indexOf("/") === 0 || modelData.icon.indexOf("file://") === 0 ? (modelData.icon.indexOf("file://") === 0 ? modelData.icon : "file://" + modelData.icon) : Theme.iconsPath + modelData.icon) : ""
                                 sourceSize: Qt.size(18, 18)
                                 fillMode:   Image.PreserveAspectFit
+                                layer.enabled: root.iconsColorize && Boolean(modelData.iconColor)
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: modelData.iconColor ? modelData.iconColor : "transparent"
+                                }
                             }
 
                             ClippingRectangle {
@@ -1412,11 +1427,16 @@ ShellRoot {
                                 }
                                 width:  visible ? 18 : 0
                                 height: 18
-                                source: visible ? Theme.iconsPath + modelData.icon : ""
+                                source: visible ? (modelData.icon.indexOf("/") === 0 || modelData.icon.indexOf("file://") === 0 ? (modelData.icon.indexOf("file://") === 0 ? modelData.icon : "file://" + modelData.icon) : Theme.iconsPath + modelData.icon) : ""
                                 sourceSize: Qt.size(18, 18)
                                 fillMode:   Image.PreserveAspectFit
                                 smooth:     true
                                 mipmap:     true
+                                layer.enabled: root.iconsColorize && Boolean(modelData.iconColor)
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: modelData.iconColor ? modelData.iconColor : "transparent"
+                                }
                             }
 
                             // Thumbnail grande (CUSTOM_IMAGES_IN_ROWS) — centrado, aspect ratio
@@ -1616,6 +1636,7 @@ ShellRoot {
         multiSelect = envBool(data.CUSTOM_MULTI_SELECT)
         iconsInRows = envBool(data.CUSTOM_ICONS_IN_ROWS)
         imagesInRows = envBool(data.CUSTOM_IMAGES_IN_ROWS)
+        iconsColorize = envBool(data.CUSTOM_ICONS_COLORIZE)
         customMarkup = envBool(data.CUSTOM_MARKUP)
         closeOnExec = envBool(data.CUSTOM_CLOSE_ON_EXEC !== undefined ? data.CUSTOM_CLOSE_ON_EXEC : "1")
 
