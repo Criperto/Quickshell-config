@@ -1188,6 +1188,12 @@ Item {
 
                     PwObjectTracker { objects: [ appNode ] }
 
+                    PwNodePeakMonitor {
+                        id: appPeakMonitor
+                        node: appNode
+                        enabled: true
+                    }
+
                     Item {
                         id: appNameClip
                         x: 0; y: 0
@@ -1269,14 +1275,30 @@ Item {
                                 color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
                             }
                             Rectangle {
+                                id: appVolLimitBar
                                 width: Math.max(6, appSliderTrack.displayRatio * appSliderTrack.width)
                                 height: 6; anchors.verticalCenter: parent.verticalCenter; radius: 3
                                 color: appMuted
                                     ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
-                                    : Theme.accent
+                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                 Behavior on color {
                                     enabled: !GamemodeService.gamemodeActive
                                      ColorAnimation { duration: 150 } }
+                            }
+                            Rectangle {
+                                id: appActivityBar
+                                width: {
+                                    if (!appNode || !appNode.audio || appMuted) return 0
+                                    return Math.min(appVolLimitBar.width, appPeakMonitor.peak * appVolLimitBar.width)
+                                }
+                                height: 6; anchors.verticalCenter: parent.verticalCenter; radius: 3
+                                color: Theme.accent
+                                visible: !appMuted && appPeakMonitor.peak > 0.001
+
+                                Behavior on width {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
+                                }
                             }
                             Rectangle {
                                 id: appThumb

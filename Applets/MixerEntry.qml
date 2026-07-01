@@ -11,8 +11,15 @@ Item {
     property real scrollStep: 5
     property real maxVol: 1.0
     property bool applyUnmute: false
+    property bool monitorActive: true
 
     PwObjectTracker { objects: [ root.node ] }
+
+    PwNodePeakMonitor {
+        id: peakMonitor
+        node: root.node
+        enabled: root.monitorActive
+    }
 
     implicitWidth: parent ? parent.width : 400
     implicitHeight: rootRow.implicitHeight + 20
@@ -162,14 +169,31 @@ Item {
                     }
 
                     Rectangle {
+                        id: volLimitBar
                         width: Math.max(height, sliderTrack.displayRatio * sliderTrack.width)
                         height: parent.height; radius: 3
                         color: (root.node && root.node.audio && root.node.audio.muted)
                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                               : Theme.accent
+                               : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
                              ColorAnimation { duration: 150 } }
+                    }
+
+                    Rectangle {
+                        id: activityBar
+                        width: {
+                            if (!root.node || !root.node.audio || root.node.audio.muted) return 0
+                            return Math.min(volLimitBar.width, peakMonitor.peak * volLimitBar.width)
+                        }
+                        height: parent.height; radius: 3
+                        color: Theme.accent
+                        visible: !root.node.audio.muted && peakMonitor.peak > 0.001
+
+                        Behavior on width {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
+                        }
                     }
 
                     Rectangle {
