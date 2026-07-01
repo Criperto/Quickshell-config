@@ -71,6 +71,13 @@
     "menu_label": "Einstellungen",
     "title": "Einstellungen",
     "subtitle": "Schnelleinstellungen",
-    "gamemode_label": "Leistungsmodus"
+    "gamemode_label": "Leistungsmodus",
+    "wifi_label": "WLAN",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Blaulichtfilter",
+    "blur_label": "Weichzeichner",
+    "animations_label": "Animationen",
+    "side_left_label": "Position: Links",
+    "side_right_label": "Position: Rechts"
   }
 }

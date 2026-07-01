@@ -727,6 +727,7 @@
     "audio_next": "次の曲。",
     "audio_pause": "音楽の再生を一時停止する。",
     "audio_play": "音楽の再生/一時停止を行う。",
-    "audio_prev": "前の曲。"
+    "audio_prev": "前の曲。",
+    "general_menu": "一般オプションメニューを開く。"
   }
 }

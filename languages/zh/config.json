@@ -727,6 +727,7 @@
     "audio_next": "下一首媒体曲目。",
     "audio_pause": "暂停音乐播放。",
     "audio_play": "播放 / 暂停音乐播放。",
-    "audio_prev": "上一首媒体曲目。"
+    "audio_prev": "上一首媒体曲目。",
+    "general_menu": "打开常规选项菜单。"
   }
 }

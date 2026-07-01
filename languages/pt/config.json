@@ -727,6 +727,7 @@
     "audio_next": "Próxima faixa de reprodução.",
     "audio_pause": "Pausar a reprodução de música.",
     "audio_play": "Reproduzir / Pausar a reprodução de música.",
-    "audio_prev": "Faixa de reprodução anterior."
+    "audio_prev": "Faixa de reprodução anterior.",
+    "general_menu": "Abrir o menu de opções gerais."
   }
 }

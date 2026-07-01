@@ -71,6 +71,13 @@
     "menu_label": "Configurações",
     "title": "Configurações",
     "subtitle": "Configurações rápidas",
-    "gamemode_label": "Modo de Desempenho"
+    "gamemode_label": "Modo de Desempenho",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Filtro de luz azul",
+    "blur_label": "Desfoque",
+    "animations_label": "Animações",
+    "side_left_label": "Posição: Esquerda",
+    "side_right_label": "Posição: Direita"
   }
 }

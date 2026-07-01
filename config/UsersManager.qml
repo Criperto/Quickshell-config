@@ -866,10 +866,19 @@ Item {
                                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
                                                           Theme.accent.hsvValue, 0.28)
                                                 : typeItemHov.containsMouse
-                                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
-                                                              Theme.text.hsvValue, 0.10)
+                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
+                                                              Theme.accent.hsvValue, 0.12)
                                                     : "transparent"
+                                            border.color: typeItemHov.containsMouse
+                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
+                                                          Theme.accent.hsvValue, 0.4)
+                                                : "transparent"
+                                            border.width: 1
+
                                             Behavior on color {
+                                                enabled: !GamemodeService.gamemodeActive
+                                                 ColorAnimation { duration: 80 } }
+                                            Behavior on border.color {
                                                 enabled: !GamemodeService.gamemodeActive
                                                  ColorAnimation { duration: 80 } }
                                             HoverHandler { id: typeItemHov }
@@ -880,7 +889,7 @@ Item {
                                                     right: parent.right; rightMargin: 8
                                                 }
                                                 text: typeItem.modelData.label
-                                                color: typeItem.active ? Theme.accent : Theme.text
+                                                color: typeItem.active || typeItemHov.containsMouse ? Theme.accent : Theme.text
                                                 font.pixelSize: 11
                                                 font.bold: typeItem.active
                                                 font.family: Theme.fontFamily

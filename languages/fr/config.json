@@ -727,6 +727,7 @@
     "audio_next": "Piste de lecture suivante.",
     "audio_pause": "Mettre en pause la lecture de musique.",
     "audio_play": "Lire / Mettre en pause la lecture de musique.",
-    "audio_prev": "Piste de lecture précédente."
+    "audio_prev": "Piste de lecture précédente.",
+    "general_menu": "Ouvrir le menu des options générales."
   }
 }

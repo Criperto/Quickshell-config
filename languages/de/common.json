@@ -120,5 +120,13 @@
     "date_copied": "Datum kopiert",
     "time_copied": "Uhrzeit kopiert"
   },
-  "system": "System"
+  "system": "System",
+  "categories": {
+    "system": "System",
+    "apps": "Anwendungen",
+    "window_management": "Fensterverwaltung",
+    "focus_management": "Fokus verschieben",
+    "workspace_management": "Arbeitsbereichsverwaltung",
+    "media": "Mediensteuerung"
+  }
 }

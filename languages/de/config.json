@@ -727,6 +727,7 @@
     "audio_next": "Nächster Musiktitel.",
     "audio_pause": "Musikwiedergabe pausieren.",
     "audio_play": "Musik abspielen / pausieren.",
-    "audio_prev": "Vorheriger Musiktitel."
+    "audio_prev": "Vorheriger Musiktitel.",
+    "general_menu": "Das allgemeine Optionsmenü öffnen."
   }
 }

@@ -71,6 +71,13 @@
     "menu_label": "设置",
     "title": "设置",
     "subtitle": "快速设置",
-    "gamemode_label": "性能模式"
+    "gamemode_label": "性能模式",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "蓝牙",
+    "blue_light_label": "蓝光过滤器",
+    "blur_label": "模糊",
+    "animations_label": "动画",
+    "side_left_label": "位置：左",
+    "side_right_label": "位置：右"
   }
 }

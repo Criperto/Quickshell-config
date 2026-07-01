@@ -120,5 +120,13 @@
     "date_copied": "日付をコピーしました",
     "time_copied": "時間をコピーしました"
   },
-  "system": "システム"
+  "system": "システム",
+  "categories": {
+    "system": "システム",
+    "apps": "アプリケーション",
+    "window_management": "ウィンドウ管理",
+    "focus_management": "フォーカスの移動",
+    "workspace_management": "ワークスペース管理",
+    "media": "メディアコントロール"
+  }
 }
