@@ -393,6 +393,7 @@ Scope {
                                         scrollStep: AudioConfig.scrollStep
                                         maxVol: AudioConfig.maxAppBoost
                                         applyUnmute: AudioConfig.unmuteOnVolumeChange
+                                        monitorActive: popup.active
                                     }
                                 }
 
