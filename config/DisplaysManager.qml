@@ -2257,20 +2257,45 @@ Item {
                             Repeater {
                                 model: sel ? sel.availableModes : []
 
-                                delegate: Rectangle {
+                                 delegate: Item {
                                     required property var modelData
                                     readonly property bool active: sel && modelData.w === sel.width && modelData.h === sel.height && Math.abs(modelData.r - sel.refresh) < 0.05
 
                                     Layout.preferredHeight: 34
                                     Layout.fillWidth: true
-                                    color: modeItemMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent"
+
+                                    // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
+                                    Rectangle {
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+                                        radius: 6
+                                        color: modeItemMA.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                            : "transparent"
+                                        border.color: modeItemMA.containsMouse
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                                            : "transparent"
+                                        border.width: 1
+
+                                        Behavior on color {
+                                            ColorAnimation { duration: 80 }
+                                        }
+                                        Behavior on border.color {
+                                            ColorAnimation { duration: 80 }
+                                        }
+                                    }
 
                                     Text {
                                         anchors.fill: parent
-                                        anchors.leftMargin: 12
+                                        anchors.leftMargin: 16
                                         verticalAlignment: Text.AlignVCenter
                                         text: modelData.w + "×" + modelData.h + " @ " + modelData.r.toFixed(2) + " Hz"
-                                        color: Theme.text
+                                        color: modeItemMA.containsMouse ? Theme.accent : Theme.text
                                         elide: Text.ElideRight
 
                                         font {
@@ -2283,7 +2308,7 @@ Item {
                                     // Active indicator dot (estilo SchemaForm combobox)
                                     Rectangle {
                                         anchors.right: parent.right
-                                        anchors.rightMargin: 12
+                                        anchors.rightMargin: 16
                                         anchors.verticalCenter: parent.verticalCenter
                                         width: 8
                                         height: 8

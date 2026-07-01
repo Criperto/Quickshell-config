@@ -120,5 +120,13 @@
     "date_copied": "Дата скопирована",
     "time_copied": "Время скопировано"
   },
-  "system": "Система"
+  "system": "Система",
+  "categories": {
+    "system": "Система",
+    "apps": "Приложения",
+    "window_management": "Управление окнами",
+    "focus_management": "Перемещение фокуса",
+    "workspace_management": "Управление рабочими столами",
+    "media": "Управление медиа"
+  }
 }

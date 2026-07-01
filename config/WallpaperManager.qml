@@ -537,28 +537,53 @@ Item {
 
                     Repeater {
                         model: cb.options
-                        delegate: Rectangle {
+                        delegate: Item {
                             Layout.preferredHeight: 34
                             Layout.fillWidth: true
-                            color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : "transparent"
 
                             readonly property bool isCurrent: modelData.value === cb.currentValue
 
+                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
+                            Rectangle {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: 4
+                                    rightMargin: 4
+                                    topMargin: 2
+                                    bottomMargin: 2
+                                }
+                                radius: 6
+                                color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                    : "transparent"
+                                border.color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                                    : "transparent"
+                                border.width: 1
+
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 80 }
+                                }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 80 }
+                                }
+                            }
+
                             Text {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 16
                                 verticalAlignment: Text.AlignVCenter
                                 text: modelData.label
-                                color: Theme.text
+                                color: itemMA.containsMouse ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 13 }
                                 elide: Text.ElideRight
                             }
 
                             Rectangle {
                                 anchors.right: parent.right
-                                anchors.rightMargin: 12
+                                anchors.rightMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 8; height: 8
                                 radius: 4

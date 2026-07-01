@@ -379,6 +379,114 @@ Item {
         }
     }
 
+    component PrefSpinBox: ColumnLayout {
+        id: psb
+        property string label: ""
+        property string help: ""
+        property int value: 0
+        property int from: 0
+        property int to: 9999
+        property int stepSize: 1
+        signal commit(int v)
+
+        spacing: 4
+
+        Text {
+            text: psb.label
+            color: Theme.muted
+            font {
+                pixelSize: 11; family: Theme.fontFamily
+                capitalization: Font.AllUppercase; letterSpacing: 0.8
+            }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            height: 34
+            spacing: 6
+
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 34
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Math.min(1, Theme.surface.hsvSaturation),
+                               Math.min(1, Theme.surface.hsvValue + 0.06), 1)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+
+                Text {
+                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                    verticalAlignment: Text.AlignVCenter
+                    color: Theme.text
+                    text: psb.value
+                    font { pixelSize: 12; family: Theme.fontFamily }
+                }
+            }
+
+            // Botón −
+            Rectangle {
+                implicitWidth: 34; implicitHeight: 34
+                radius: 8
+                color: psbDecHov.hovered
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 100 } }
+                HoverHandler { id: psbDecHov }
+                Text {
+                    anchors.centerIn: parent
+                    text: "−"
+                    color: Theme.text
+                    font { pixelSize: 16; family: Theme.fontFamily }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        var nv = Math.max(psb.from, psb.value - psb.stepSize);
+                        psb.commit(nv);
+                    }
+                }
+            }
+
+            // Botón +
+            Rectangle {
+                implicitWidth: 34; implicitHeight: 34
+                radius: 8
+                color: psbIncHov.hovered
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 100 } }
+                HoverHandler { id: psbIncHov }
+                Text {
+                    anchors.centerIn: parent
+                    text: "+"
+                    color: Theme.text
+                    font { pixelSize: 16; family: Theme.fontFamily }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    onClicked: {
+                        var nv = Math.min(psb.to, psb.value + psb.stepSize);
+                        psb.commit(nv);
+                    }
+                }
+            }
+        }
+
+        Text {
+            visible: text !== ""
+            text: psb.help
+            color: Theme.muted
+            Layout.fillWidth: true
+            wrapMode: Text.WordWrap
+            font { pixelSize: 11; family: Theme.fontFamily }
+        }
+    }
+
     component AudioDeviceSelector: ColumnLayout {
         id: selector
         property var currentDevice: null
@@ -470,30 +578,53 @@ Item {
 
                     Repeater {
                         model: selector.devicesList
-                        delegate: Rectangle {
+                        delegate: Item {
                             Layout.preferredHeight: 34
                             Layout.fillWidth: true
-                            color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : "transparent"
 
                             readonly property bool isCurrent:
                                 selector.currentDevice !== null &&
                                 modelData.name === selector.currentDevice.name
 
+                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
+                            Rectangle {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: 4
+                                    rightMargin: 4
+                                    topMargin: 2
+                                    bottomMargin: 2
+                                }
+                                radius: 6
+                                color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                    : "transparent"
+                                border.color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                                    : "transparent"
+                                border.width: 1
+
+                                Behavior on color {
+                                    ColorAnimation { duration: 80 }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation { duration: 80 }
+                                }
+                            }
+
                             Text {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 16
                                 verticalAlignment: Text.AlignVCenter
                                 text: root.nodeLabel(modelData)
-                                color: Theme.text
+                                color: itemMA.containsMouse ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 13 }
                                 elide: Text.ElideRight
                             }
 
                             Rectangle {
                                 anchors.right: parent.right
-                                anchors.rightMargin: 12
+                                anchors.rightMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 8; height: 8
                                 radius: 4
@@ -632,28 +763,51 @@ Item {
 
                     Repeater {
                         model: cs.cardData ? cs.cardData.profiles : []
-                        delegate: Rectangle {
+                        delegate: Item {
                             Layout.preferredHeight: 34
                             Layout.fillWidth: true
-                            color: itemMA.containsMouse
-                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                : "transparent"
 
                             readonly property bool isCurrent: cs.cardData.activeProfile === modelData.id
 
+                            // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
+                            Rectangle {
+                                anchors {
+                                    fill: parent
+                                    leftMargin: 4
+                                    rightMargin: 4
+                                    topMargin: 2
+                                    bottomMargin: 2
+                                }
+                                radius: 6
+                                color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                    : "transparent"
+                                border.color: itemMA.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                                    : "transparent"
+                                border.width: 1
+
+                                Behavior on color {
+                                    ColorAnimation { duration: 80 }
+                                }
+                                Behavior on border.color {
+                                    ColorAnimation { duration: 80 }
+                                }
+                            }
+
                             Text {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
+                                anchors.leftMargin: 16
                                 verticalAlignment: Text.AlignVCenter
                                 text: modelData.description
-                                color: Theme.text
+                                color: itemMA.containsMouse ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 13 }
                                 elide: Text.ElideRight
                             }
 
                             Rectangle {
                                 anchors.right: parent.right
-                                anchors.rightMargin: 12
+                                anchors.rightMargin: 16
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: 8; height: 8
                                 radius: 4
@@ -1256,15 +1410,15 @@ Item {
                 visible: AudioConfig.osdEnabled
             }
 
-            PrefInput {
+            PrefSpinBox {
                 visible: AudioConfig.osdEnabled
                 label: I18n.t("config.audio.osd_duration_label", "DURACIÓN OSD (MS)")
                 help: I18n.t("config.audio.osd_duration_help", "Tiempo que permanece visible el OSD de volumen (500–5000)")
-                value: AudioConfig.osdDuration.toString()
-                onCommit: v => {
-                    var n = parseInt(v)
-                    if (!isNaN(n)) AudioConfig.osdDuration = Math.max(500, Math.min(5000, n))
-                }
+                value: AudioConfig.osdDuration
+                from: 500
+                to: 5000
+                stepSize: 100
+                onCommit: v => { AudioConfig.osdDuration = v }
                 Layout.fillWidth: true
             }
 

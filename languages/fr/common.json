@@ -120,5 +120,13 @@
     "date_copied": "Date copiée",
     "time_copied": "Heure copiée"
   },
-  "system": "Système"
+  "system": "Système",
+  "categories": {
+    "system": "Système",
+    "apps": "Applications",
+    "window_management": "Gestion des fenêtres",
+    "focus_management": "Déplacer le focus",
+    "workspace_management": "Gestion des espaces de travail",
+    "media": "Contrôles multimédias"
+  }
 }

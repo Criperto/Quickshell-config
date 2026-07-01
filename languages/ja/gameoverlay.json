@@ -71,6 +71,13 @@
     "menu_label": "設定",
     "title": "設定",
     "subtitle": "クイック設定",
-    "gamemode_label": "パフォーマンスモード"
+    "gamemode_label": "パフォーマンスモード",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "ブルーライトフィルター",
+    "blur_label": "ブラー",
+    "animations_label": "アニメーション",
+    "side_left_label": "位置: 左",
+    "side_right_label": "位置: 右"
   }
 }
