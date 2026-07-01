@@ -35,6 +35,7 @@ Singleton {
           label: I18n.t("config.audio.osd_enabled"),
           comment: I18n.t("config.audio.osd_enabled_comment") },
         { key: "osdDuration", type: "int", min: 500, max: 5000, default: 2000,
+          widget: "spinbox",
           label: I18n.t("config.audio.osd_duration"),
           comment: I18n.t("config.audio.osd_duration_comment") },
     ]

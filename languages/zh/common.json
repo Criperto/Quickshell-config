@@ -120,5 +120,13 @@
     "date_copied": "日期已复制",
     "time_copied": "时间已复制"
   },
-  "system": "系统"
+  "system": "系统",
+  "categories": {
+    "system": "系统",
+    "apps": "应用",
+    "window_management": "窗口管理",
+    "focus_management": "移动焦点",
+    "workspace_management": "工作区管理",
+    "media": "媒体控制"
+  }
 }

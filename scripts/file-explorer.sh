@@ -29,7 +29,28 @@ BEGIN {
     if (\$0 ~ /\\/$/) {
         print \"folder.svg|||\" \$0 \"|||\" \$0
     } else {
-        print \"draft.svg|||\" \$0 \"|||\" \$0
+        lower = tolower(\$0)
+        icon = \"draft.svg\"
+        if (lower ~ /\\.(txt|md|doc|docx|odt|rtf|org|log|tex|epub|pages)\$/) {
+            icon = \"docs.svg\"
+        } else if (lower ~ /\\.pdf\$/) {
+            icon = \"pdf.svg\"
+        } else if (lower ~ /\\.(png|jpg|jpeg|webp|gif|svg|bmp|tiff|ico|heic|heif|psd|ai)\$/) {
+            icon = \"image.svg\"
+        } else if (lower ~ /\\.(mp4|mkv|webm|avi|mov|flv|wmv|m4v|mpg|mpeg|3gp)\$/) {
+            icon = \"movie.svg\"
+        } else if (lower ~ /\\.(mp3|flac|wav|ogg|m4a|wma|aac|opus|mid|midi)\$/) {
+            icon = \"library-music.svg\"
+        } else if (lower ~ /\\.(xls|xlsx|ods|csv|tsv)\$/) {
+            icon = \"table.svg\"
+        } else if (lower ~ /\\.(ppt|pptx|odp|key)\$/) {
+            icon = \"slideshow.svg\"
+        } else if (lower ~ /\\.(zip|tar|gz|xz|bz2|7z|rar|tgz|tbz2|zst|lzma)\$/) {
+            icon = \"folder-zip.svg\"
+        } else if (lower ~ /\\.(py|sh|js|ts|json|html|css|c|cpp|h|hpp|rs|go|java|kt|php|rb|pl|lua|sql|yaml|yml|qml|xml|bash|zsh|fish|toml|ini|cfg|conf|dart|swift|scala|clj|hs|ex|erl)\$/ || lower == \"makefile\") {
+            icon = \"code.svg\"
+        }
+        print icon \"|||\" \$0 \"|||\" \$0
     }
 }'"
 

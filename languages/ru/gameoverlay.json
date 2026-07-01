@@ -71,6 +71,13 @@
     "menu_label": "Настройки",
     "title": "Настройки",
     "subtitle": "Быстрые настройки",
-    "gamemode_label": "Режим производительности"
+    "gamemode_label": "Режим производительности",
+    "wifi_label": "Wi-Fi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Фильтр синего света",
+    "blur_label": "Размытие",
+    "animations_label": "Анимации",
+    "side_left_label": "Положение: Слева",
+    "side_right_label": "Положение: Справа"
   }
 }

@@ -76,7 +76,7 @@ print(json.dumps(custom_env))
 show_main() {
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.placeholder_main")"
-    export CUSTOM_LINES=8
+    export CUSTOM_LINES=9
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_main"
@@ -89,6 +89,7 @@ list_main() {
     echo "download.svg|||$(qs_t "launcher.general_menu.packages")|||packages"
     echo "notifications.svg|||$(qs_t "launcher.general_menu.notifications")|||notifications"
     echo "bolt.svg|||$(qs_t "launcher.general_menu.energy_modes")|||energy"
+    echo "smile.svg|||$(qs_t "launcher.general_menu.emoji_picker")|||emoji_picker"
     echo "keyboard.svg|||$(qs_t "launcher.general_menu.shortcuts")|||shortcuts"
     echo "settings.svg|||$(qs_t "launcher.general_menu.configuration")|||config"
     echo "logout.svg|||$(qs_t "launcher.general_menu.system")|||system"
@@ -112,6 +113,10 @@ exec_main() {
             ;;
         energy)
             bash "$SCRIPT" show_energy
+            ;;
+        emoji_picker)
+            rm -f "$LOCKFILE"
+            qs -p "$(dirname "$SCRIPT_DIR")/emoji_picker/emoji-picker.qml" &>/dev/null &
             ;;
         shortcuts)
             rm -f "$LOCKFILE"
@@ -643,7 +648,7 @@ exec_energy() {
 show_config() {
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.configuration")"
-    export CUSTOM_LINES=10
+    export CUSTOM_LINES=4
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config"
@@ -652,24 +657,8 @@ show_config() {
 }
 
 list_config() {
-    local json
-    json=$(qs ipc call shell getConfigModules 2>/dev/null)
-    if [ -z "$json" ] || [ "$json" = "null" ]; then
-        # Fallback de seguridad en caso de fallo de IPC
-        echo "settings.svg|||Configuración|||hyprland"
-        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
-        return
-    fi
-
-    # Parsear y emitir cada módulo usando jq
-    echo "$json" | jq -c '.[]' | while read -r item; do
-        local id icon title
-        id=$(echo "$item" | jq -r '.id')
-        icon=$(echo "$item" | jq -r '.icon')
-        title=$(echo "$item" | jq -r '.title')
-        echo "${icon}|||${title}|||${id}"
-    done
-
+    echo "settings.svg|||Quickshell|||quickshell"
+    echo "settings.svg|||Hyprland|||hyprland"
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
 }
 
@@ -682,9 +671,96 @@ exec_config() {
         back_main)
             bash "$SCRIPT" show_main
             ;;
+        quickshell)
+            bash "$SCRIPT" show_config_quickshell
+            ;;
+        hyprland)
+            bash "$SCRIPT" show_config_hyprland
+            ;;
+    esac
+}
+
+show_config_quickshell() {
+    export CUSTOM_ICON="settings.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.config_quickshell")"
+    export CUSTOM_LINES=10
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_quickshell"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_quickshell"
+    refresh_or_run
+}
+
+list_config_quickshell() {
+    local json
+    json=$(qs ipc call shell getConfigModules 2>/dev/null)
+    if [ -z "$json" ] || [ "$json" = "null" ]; then
+        echo "settings.svg|||Configuración|||hyprland"
+        echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
+        return
+    fi
+
+    echo "$json" | jq -c '.[]' | while read -r item; do
+        local id icon title
+        id=$(echo "$item" | jq -r '.id')
+        icon=$(echo "$item" | jq -r '.icon')
+        title=$(echo "$item" | jq -r '.title')
+        echo "${icon}|||${title}|||${id}"
+    done
+
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
+}
+
+exec_config_quickshell() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_config)
+            bash "$SCRIPT" show_config
+            ;;
         *)
             rm -f "$LOCKFILE"
             qs ipc call configApp select "$sel"
+            ;;
+    esac
+}
+
+show_config_hyprland() {
+    export CUSTOM_ICON="settings.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.config_hyprland")"
+    export CUSTOM_LINES=10
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_config_hyprland"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_config_hyprland"
+    refresh_or_run
+}
+
+list_config_hyprland() {
+    find "$HOME/.config/hypr/" -maxdepth 1 \( -name "*.lua" -o -name "*.conf" \) -printf "%f\n" | sed -E 's/\.(lua|conf)$//' | sort | while read -r name; do
+        echo "settings.svg|||${name}|||${name}"
+    done
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_config"
+}
+
+exec_config_hyprland() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+
+    case "$sel" in
+        back_config)
+            bash "$SCRIPT" show_config
+            ;;
+        *)
+            rm -f "$LOCKFILE"
+            if [ -f "$HOME/.config/hypr/${sel}.lua" ]; then
+                kitty nvim "$HOME/.config/hypr/${sel}.lua" &>/dev/null &
+            else
+                kitty nvim "$HOME/.config/hypr/${sel}.conf" &>/dev/null &
+            fi
             ;;
     esac
 }
@@ -704,7 +780,9 @@ case "$ACTION" in
     show_remove_list|list_installed_full|search_installed_dynamic|exec_remove|\
     show_notifications|list_notifications|exec_notifications|\
     show_energy|list_energy|exec_energy|\
-    show_config|list_config|exec_config)
+    show_config|list_config|exec_config|\
+    show_config_quickshell|list_config_quickshell|exec_config_quickshell|\
+    show_config_hyprland|list_config_hyprland|exec_config_hyprland)
         _log_timer_start
         if [[ "$ACTION" == exec_* || "$ACTION" == search_* || "$ACTION" == list_* ]]; then
             # Capturar stdout para loguearlo cuando sea exec (la selección)
