@@ -375,7 +375,9 @@ Item {
 
     function startEditingShortcut(shortcutId, currentKeysList) {
         root.editShortcutId = shortcutId;
-        root.editShortcutInputText = currentKeysList ? currentKeysList.join(" + ") : "";
+        var keysText = currentKeysList ? currentKeysList.join(" + ") : "";
+        root.editShortcutInputText = keysText;
+        shortcutInput.text = keysText;
         root.isEditingShortcut = true;
         
         focusTimer.restart();
@@ -1143,6 +1145,9 @@ Item {
                             root.newAppName = "";
                             root.newAppCommand = "";
                             root.newAppShortcutText = "";
+                            appNameInput.text = "";
+                            appCmdInput.text = "";
+                            appShortcutInput.text = "";
                             root.isAddingApp = true;
                         }
                     }
