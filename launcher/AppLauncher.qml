@@ -493,7 +493,7 @@ done
                             source: Theme.iconsPath + (clipMode ? "clipboard.svg" : "search.svg")
                             sourceSize: Qt.size(20, 20)
                             opacity: 0.5
-                            smooth: true; mipmap: true
+                            smooth: true; mipmap: false
                             layer.enabled: true
                             layer.effect: MultiEffect { colorization: 1; colorizationColor: clipMode ? Theme.accent : Theme.text }
                             Behavior on opacity {
@@ -853,7 +853,7 @@ done
                                     asynchronous: true
                                     cache: true
                                     smooth: true
-                                    mipmap: true
+                                    mipmap: false
                                     fillMode: Image.PreserveAspectFit
                                     sourceSize: _sizes[_try]
                                     source: resolveIcon(modelData.icon)
@@ -907,7 +907,7 @@ done
                                 sourceSize: Qt.size(28, 28)
                                 fillMode: Image.PreserveAspectFit
                                 smooth: true
-                                mipmap: true
+                                mipmap: false
                                 layer.enabled: true
 
                                 layer.effect: MultiEffect {
@@ -1145,7 +1145,8 @@ done
                 anchors.fill: parent; anchors.margins: 10
                 source: clipMode && clipPreviewImagePath !== "" ? "file://" + clipPreviewImagePath : ""
                 fillMode: Image.PreserveAspectFit
-                smooth: true; mipmap: true; asynchronous: true
+                smooth: true; mipmap: false; asynchronous: true
+                sourceSize: Qt.size(width, height)
             }
         }
 

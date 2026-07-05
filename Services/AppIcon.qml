@@ -74,7 +74,7 @@ Item {
         sourceSize: Qt.size(width, height)
         fillMode: Image.PreserveAspectFit
         smooth: true
-        mipmap: true
+        mipmap: false
         asynchronous: true
         cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
         visible: !root._allFailed

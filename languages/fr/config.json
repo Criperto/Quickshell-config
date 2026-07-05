@@ -279,6 +279,24 @@
     "applying": "Application…",
     "apply": "Appliquer"
   },
+  "font": {
+    "title": "Polices",
+    "subtitle": "Personnaliser les typographies du shell et du système",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "Système (Qt / GTK)",
+    "search_font": "Rechercher une police...",
+    "preview": "Aperçu",
+    "applying": "Application…",
+    "apply": "Appliquer",
+    "family": "Police principale",
+    "family_display": "Police de titre",
+    "family_rounded": "Police arrondie",
+    "system_family": "Police système",
+    "system_size": "Taille de police",
+    "system_monospace": "Police monospace",
+    "system_monospace_size": "Taille de police mono",
+    "config_header": "Polices — Configuration"
+  },
   "system": {
     "language": {
       "title": "Langue",
@@ -313,8 +331,10 @@
     "thispc": "Ce PC",
     "distro": "Distribution",
     "dotfiles": "Couche de personnalisation",
+    "fonts": "Polices",
     "wallpaper": "Fond d'écran",
     "recording": "Enregistrement d'écran",
+    "shortcuts": "Raccourcis clavier",
     "theme": "Thème ou couleurs"
   },
   "users": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Stocké dans le trousseau système",
     "stored_encrypted": "Chiffrement local (installez libsecret pour une meilleure sécurité)"
   },
+  "shortcuts_title": "Raccourcis clavier",
+  "shortcuts_subtitle": "Gérer les raccourcis clavier du système et des applications",
   "shortcuts": {
     "launcher": "Ouvrir le lanceur d'applications.",
     "wallpaper": "Ouvrir le sélecteur de fonds d'écran.",

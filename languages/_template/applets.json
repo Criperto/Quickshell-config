@@ -1,8 +1,76 @@
 {
+  "privacy": {
+    "camera": "",
+    "microphone": "",
+    "title": "",
+    "screen_share": "",
+    "ssh_access": "",
+    "no_activity": ""
+  },
+  "recording": {
+    "start": "",
+    "stop": "",
+    "paused": "",
+    "recording_label": "",
+    "ready_to_record": "",
+    "app_name": "",
+    "saved_title": "",
+    "saved_body": ""
+  },
+  "bluetooth": {
+    "no_adapter": "",
+    "turn_on_hint": "",
+    "title": "",
+    "state_unavailable": "",
+    "state_on": "",
+    "state_off": "",
+    "devices_saved": "",
+    "no_saved_devices": "",
+    "battery_suffix": "",
+    "manage": "",
+    "error_toggle": "",
+    "error_connect": "",
+    "error_disconnect": ""
+  },
+  "tray": {
+    "title": "",
+    "submenu": "",
+    "menu": ""
+  },
   "notifications": {
+    "title": "",
+    "dnd": "",
+    "empty": "",
+    "urgent": "",
     "dnd_disabled_title": "",
     "dnd_disabled_body_singular": "",
     "dnd_disabled_body_plural": ""
+  },
+  "volume": {
+    "manage": ""
+  },
+  "wifi": {
+    "ethernet": "",
+    "title": "",
+    "no_adapter": "",
+    "disabled": "",
+    "scanning": "",
+    "no_networks": "",
+    "connected_no_internet": "",
+    "manage": ""
+  },
+  "calendar": {
+    "today_label": "",
+    "date_copied": "",
+    "time_copied": ""
+  },
+  "battery": {
+    "charging_at": "",
+    "charging": "",
+    "full": "",
+    "discharging": "",
+    "to_full": "",
+    "remaining": ""
   },
   "screenshot": {
     "app_name": "",
@@ -12,11 +80,6 @@
     "area_body": "",
     "cancelled": "",
     "error": ""
-  },
-  "recording": {
-    "app_name": "",
-    "saved_title": "",
-    "saved_body": ""
   },
   "localsend": {
     "app_name": "",

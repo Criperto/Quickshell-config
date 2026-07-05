@@ -100,7 +100,7 @@ Rectangle {
                     asynchronous: true
                     visible: status === Image.Ready
                     smooth: true
-                    mipmap: true
+                    mipmap: false
                 }
 
                 MouseArea {

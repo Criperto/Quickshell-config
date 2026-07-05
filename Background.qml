@@ -220,7 +220,7 @@ Scope {
         asynchronous: true
         smooth: true
         cache: false
-        mipmap: true
+        mipmap: false
 
         opacity: 1
         Behavior on opacity {
@@ -389,7 +389,7 @@ Scope {
 
                 WallpaperImage {
                     id: oldWp
-                    source: bgScope._oldPath
+                    source: bgScope._progress < 1.0 ? bgScope._oldPath : ""
                     workspaceFrac: bgScope.workspaceFrac
                     isSlide: WallpaperConfig.transitionType.startsWith("slide_")
                 }

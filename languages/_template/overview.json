@@ -1,4 +1,22 @@
 {
+  "grid_cols": "",
+  "grid_cols_comment": "",
+  "blur_strength": "",
+  "blur_strength_comment": "",
+  "drag_follows": "",
+  "drag_follows_comment": "",
+  "resize_enabled": "",
+  "resize_enabled_comment": "",
+  "tab_order": "",
+  "tab_order_comment": "",
+  "tab_reverse": "",
+  "tab_reverse_comment": "",
+  "search_autofocus": "",
+  "search_autofocus_comment": "",
+  "restore_cursor": "",
+  "restore_cursor_comment": "",
+  "config_header": "",
+  "search_placeholder": "",
   "header_appearance": "",
   "bg_opacity": ""
 }
