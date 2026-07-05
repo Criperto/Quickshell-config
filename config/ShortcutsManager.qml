@@ -114,6 +114,8 @@ Item {
     component Keycap: Item {
         id: kcp
         property string keyName: ""
+        property var rootItem: null
+        
         width: Math.max(36, keyContent.width + 20)
         height: 36
         
@@ -121,7 +123,10 @@ Item {
         readonly property bool isKeycapPressed: keyPressArea.pressed || isKeyPhysicalPressed
 
         Connections {
-            target: root
+            target: kcp.rootItem
+            enabled: kcp.rootItem !== null
+            ignoreUnknownSignals: true
+            
             function onKeyPhysicalStateChanged(keyName, isPressed) {
                 if (keyName === kcp.keyName.toUpperCase()) {
                     kcp.isKeyPhysicalPressed = isPressed;
@@ -763,6 +768,8 @@ Item {
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                 border.width: 1
 
+                                property var shortcutKeys: modelData.keys
+
                                 HoverHandler {
                                     id: cardHov
                                     onHoveredChanged: {
@@ -875,16 +882,17 @@ Item {
                                         Layout.fillWidth: false
                                         spacing: 4
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: modelData.is_assigned && modelData.keys.length > 0
+                                        visible: modelData.is_assigned && card.shortcutKeys.length > 0
 
                                         Repeater {
-                                            model: modelData.keys
+                                            model: card.shortcutKeys
                                             delegate: Row {
                                                 spacing: 4
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 
                                                 Keycap {
                                                     keyName: modelData
+                                                    rootItem: root
                                                 }
                                                 
                                                 Text {
@@ -893,7 +901,7 @@ Item {
                                                     font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
                                                     anchors.verticalCenter: parent.verticalCenter
                                                     anchors.verticalCenterOffset: -2
-                                                    visible: index < (modelData.keys.length - 1)
+                                                    visible: index < (card.shortcutKeys.length - 1)
                                                 }
                                             }
                                         }
@@ -1215,9 +1223,11 @@ Item {
 
                             Keys.onPressed: (event) => {
                                 root.updateKeyPhysicalState(event, true);
+                                event.accepted = false;
                             }
                             Keys.onReleased: (event) => {
                                 root.updateKeyPhysicalState(event, false);
+                                event.accepted = false;
                             }
 
                             Text {
@@ -1248,6 +1258,7 @@ Item {
 
                 // Visualización dinámica estilo Keycaps 3D
                 RowLayout {
+                    id: editKeysRow
                     spacing: 6
                     Layout.alignment: Qt.AlignHCenter
                     Layout.fillHeight: true
@@ -1260,16 +1271,17 @@ Item {
                         text: "Sin combinación (quedará desasignado)"
                         color: Theme.muted
                         font { pixelSize: 11; italic: true; family: Theme.fontFamily }
-                        visible: parent.keysParsed.length === 0
+                        visible: editKeysRow.keysParsed.length === 0
                     }
 
                     Repeater {
-                        model: parent.keysParsed
+                        model: editKeysRow.keysParsed
                         delegate: Row {
                             spacing: 6
                             
                             Keycap {
                                 keyName: modelData
+                                rootItem: root
                             }
                             
                             Text {
@@ -1278,7 +1290,7 @@ Item {
                                 font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
                                 anchors.verticalCenter: parent.verticalCenter
                                 anchors.verticalCenterOffset: -2
-                                visible: index < (parent.parent.keysParsed.length - 1)
+                                visible: index < (editKeysRow.keysParsed.length - 1)
                             }
                         }
                     }
@@ -1503,9 +1515,11 @@ Item {
 
                             Keys.onPressed: (event) => {
                                 root.updateKeyPhysicalState(event, true);
+                                event.accepted = false;
                             }
                             Keys.onReleased: (event) => {
                                 root.updateKeyPhysicalState(event, false);
+                                event.accepted = false;
                             }
 
                             Text {
@@ -1540,7 +1554,6 @@ Item {
                     spacing: 2
                     
                     property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
-                    property var keysParsed: parseInputKeys(root.newAppShortcutText)
                     property string invalidKeyName: getFirstInvalidKey(root.newAppShortcutText)
 
                     Text {
@@ -1561,16 +1574,20 @@ Item {
                     
                     // Vista previa de teclas (Renderizadas como Keycaps 3D)
                     RowLayout {
+                        id: addAppKeysRow
                         spacing: 4
                         Layout.alignment: Qt.AlignHCenter
                         visible: parent.duplicate === null && parent.invalidKeyName === "" && parent.keysParsed.length > 0
                         
+                        property var keysParsed: parseInputKeys(root.newAppShortcutText)
+
                         Repeater {
-                            model: parent.keysParsed
+                            model: addAppKeysRow.keysParsed
                             delegate: Row {
                                 spacing: 4
                                 Keycap {
                                     keyName: modelData
+                                    rootItem: root
                                 }
                                 Text {
                                     text: "+"
@@ -1578,7 +1595,7 @@ Item {
                                     font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
                                     anchors.verticalCenter: parent.verticalCenter
                                     anchors.verticalCenterOffset: -2
-                                    visible: index < (parent.parent.keysParsed.length - 1)
+                                    visible: index < (addAppKeysRow.keysParsed.length - 1)
                                 }
                             }
                         }
