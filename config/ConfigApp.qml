@@ -116,6 +116,7 @@ Scope {
     function clearHighlights() {
         for (var i = 0; i < activeHighlights.length; i++) {
             if (activeHighlights[i]) {
+                activeHighlights[i].visible = false;
                 activeHighlights[i].destroy();
             }
         }
@@ -321,6 +322,9 @@ Scope {
             }
         }
         function onSearchQueryChanged() {
+            if (ConfigAppState.searchQuery === "") {
+                root.clearHighlights();
+            }
             if (contentLoader.item) {
                 Qt.callLater(function() {
                     root.autoScrollAndHighlight(contentLoader.item);
