@@ -110,7 +110,110 @@ Scope {
     property string _pendingModuleId: ""
     property string _pendingWifiSsid: ""
     property bool   _pendingWifiRequiresPassword: false
-    property string searchQuery: ""
+    readonly property string searchQuery: ConfigAppState.searchQuery
+    property var activeHighlights: []
+
+    function clearHighlights() {
+        for (var i = 0; i < activeHighlights.length; i++) {
+            if (activeHighlights[i]) {
+                activeHighlights[i].destroy();
+            }
+        }
+        activeHighlights = [];
+    }
+
+    function autoScrollAndHighlight(rootItem) {
+        clearHighlights();
+        var query = ConfigAppState.searchQuery;
+        if (!query || query.trim() === "") return;
+        var q = query.toLowerCase().trim();
+
+        var matchedElements = [];
+
+        function traverse(item) {
+            if (!item || !item.visible) return;
+
+            var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined));
+            if (isText && item.text !== "") {
+                var val = item.text.toString().toLowerCase();
+                if (val.indexOf(q) !== -1) {
+                    matchedElements.push(item);
+                }
+            }
+
+            if (item.item !== undefined && item.item !== null) {
+                traverse(item.item);
+            }
+
+            if (item.contentItem !== undefined && item.contentItem !== null) {
+                traverse(item.contentItem);
+            }
+
+            if (item.children) {
+                for (var i = 0; i < item.children.length; i++) {
+                    traverse(item.children[i]);
+                }
+            }
+        }
+
+        traverse(rootItem);
+
+        if (matchedElements.length === 0) return;
+
+        var highlights = [];
+        for (var j = 0; j < matchedElements.length; j++) {
+            var textEl = matchedElements[j];
+            try {
+                var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
+                             'anchors.fill: parent; ' +
+                             'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
+                             'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
+                             'radius: 4; ' +
+                             'z: -1; ' +
+                             'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
+                             'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
+                             'border.width: 1; ' +
+                             'opacity: 1; ' +
+                             'SequentialAnimation on opacity { ' +
+                             '    loops: 2; ' +
+                             '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
+                             '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
+                             '    NumberAnimation { to: 1.0; duration: 150 } ' +
+                             '} ' +
+                             '}';
+                var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
+                if (hlObj) {
+                    highlights.push(hlObj);
+                }
+            } catch(e) {
+                console.log("[ConfigApp] Error creating highlight object:", e);
+            }
+        }
+        root.activeHighlights = highlights;
+
+        var firstMatch = matchedElements[0];
+
+        function findFlickable(item) {
+            var cur = item.parent;
+            while (cur) {
+                if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
+                    return cur;
+                }
+                cur = cur.parent;
+            }
+            return null;
+        }
+
+        var flickable = findFlickable(firstMatch);
+        if (flickable) {
+            var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
+            var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
+            scrollAnimator.target = flickable;
+            scrollAnimator.from = flickable.contentY;
+            scrollAnimator.to = targetY;
+            scrollAnimator.start();
+        }
+    }
 
     function getTranslationKeysForModule(moduleId) {
         if (moduleId === "fonts") return ["font"];
@@ -217,6 +320,20 @@ Scope {
                 lingerTimer.restart()
             }
         }
+        function onSearchQueryChanged() {
+            if (contentLoader.item) {
+                Qt.callLater(function() {
+                    root.autoScrollAndHighlight(contentLoader.item);
+                });
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: scrollAnimator
+        property: "contentY"
+        duration: 350
+        easing.type: Easing.OutCubic
     }
 
     LazyLoader {
@@ -378,7 +495,7 @@ Scope {
                                             selectedTextColor: Theme.text
                                             font { pixelSize: 12; family: Theme.fontFamily }
 
-                                            onTextChanged: root.searchQuery = text
+                                            onTextChanged: ConfigAppState.searchQuery = text
 
                                             cursorDelegate: Component {
                                                 Rectangle {
@@ -660,6 +777,11 @@ Scope {
                                     if (module.view === "RecordingManager") return recordingMgrComp
                                     if (module.view === "ShortcutsManager") return shortcutsMgrComp
                                     return formComp
+                                }
+                                onLoaded: {
+                                    Qt.callLater(function() {
+                                        root.autoScrollAndHighlight(contentLoader.item);
+                                    });
                                 }
                             }
                         }
