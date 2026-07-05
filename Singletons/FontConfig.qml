@@ -1,0 +1,98 @@
+pragma Singleton
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import ".."
+
+Singleton {
+    id: root
+
+    readonly property var schema: [
+        { "header": I18n.t("config.font.config_header") },
+        {
+            "key": "fontFamily",
+            "type": "string",
+            "default": "Google Sans",
+            "label": I18n.t("config.font.family")
+        },
+        {
+            "key": "fontFamilyDisplay",
+            "type": "string",
+            "default": "Google Sans Display",
+            "label": I18n.t("config.font.family_display")
+        },
+        {
+            "key": "fontFamilyRounded",
+            "type": "string",
+            "default": "Google Sans",
+            "label": I18n.t("config.font.family_rounded")
+        },
+        {
+            "key": "systemFontFamily",
+            "type": "string",
+            "default": "Google Sans",
+            "label": I18n.t("config.font.system_family")
+        },
+        {
+            "key": "systemFontSize",
+            "type": "int",
+            "default": 10,
+            "min": 6,
+            "max": 32,
+            "label": I18n.t("config.font.system_size")
+        },
+        {
+            "key": "systemMonospaceFontFamily",
+            "type": "string",
+            "default": "Google Sans Code",
+            "label": I18n.t("config.font.system_monospace")
+        },
+        {
+            "key": "systemMonospaceFontSize",
+            "type": "int",
+            "default": 12,
+            "min": 6,
+            "max": 32,
+            "label": I18n.t("config.font.system_monospace_size")
+        }
+    ]
+
+    property string fontFamily: "Google Sans"
+    property string fontFamilyDisplay: "Google Sans Display"
+    property string fontFamilyRounded: "Google Sans"
+
+    property string systemFontFamily: "Google Sans"
+    property int systemFontSize: 10
+    property string systemMonospaceFontFamily: "Google Sans Code"
+    property int systemMonospaceFontSize: 12
+
+    ConfigBinder {
+        id: binder
+        target: root
+        configName: "font"
+    }
+
+    readonly property string shellRoot: Quickshell.shellDir.toString().replace("file://", "")
+    readonly property string applyScript: shellRoot + "/scripts/apply-system-font.sh"
+    property bool busyApplying: false
+
+    function applySystemSettings() {
+        busyApplying = true
+        applyProcess.command = [
+            "/bin/bash",
+            applyScript,
+            systemFontFamily,
+            String(systemFontSize),
+            systemMonospaceFontFamily,
+            String(systemMonospaceFontSize)
+        ]
+        applyProcess.running = false
+        applyProcess.running = true
+    }
+
+    Process {
+        id: applyProcess
+        stdout: StdioCollector { onStreamFinished: {} }
+        onRunningChanged: if (!running) { root.busyApplying = false }
+    }
+}

@@ -279,6 +279,24 @@
     "applying": "Applying…",
     "apply": "Apply"
   },
+  "font": {
+    "title": "Fonts",
+    "subtitle": "Customize shell and system typographies",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "System (Qt / GTK)",
+    "search_font": "Search font...",
+    "preview": "Preview",
+    "applying": "Applying…",
+    "apply": "Apply",
+    "family": "Primary font",
+    "family_display": "Title font",
+    "family_rounded": "Rounded font",
+    "system_family": "System font",
+    "system_size": "Font size",
+    "system_monospace": "Monospace font",
+    "system_monospace_size": "Mono font size",
+    "config_header": "Fonts — Configuration"
+  },
   "system": {
     "language": {
       "title": "Language",
@@ -344,6 +362,7 @@
     "notifosd": "Notifications",
     "bar": "Bar",
     "icontheme": "Icons",
+    "fonts": "Fonts",
     "wallpaper": "Wallpaper",
     "applauncher": "App launcher",
     "anime": "Anime",

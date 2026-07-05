@@ -4,7 +4,8 @@
     "dock": "",
     "wallpaper": "",
     "recording": "",
-    "theme": ""
+    "theme": "",
+    "fonts": ""
   },
   "applauncher": {
     "preview_pos_right": "",
@@ -217,6 +218,24 @@
     "advanced": "",
     "config_header": "",
     "applying": ""
+  },
+  "font": {
+    "title": "",
+    "subtitle": "",
+    "tab_quickshell": "",
+    "tab_system": "",
+    "search_font": "",
+    "preview": "",
+    "applying": "",
+    "apply": "",
+    "family": "",
+    "family_display": "",
+    "family_rounded": "",
+    "system_family": "",
+    "system_size": "",
+    "system_monospace": "",
+    "system_monospace_size": "",
+    "config_header": ""
   },
   "hyprland": {
     "title": "",
