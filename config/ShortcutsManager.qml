@@ -17,17 +17,16 @@ Item {
     property var shortcutsList: []
     property string searchText: ""
     
-    // Estado de Grabación
-    property bool isRecording: false
-    property string recordShortcutId: ""
-    property var recordedKeys: []
-    property var tempModifiers: []
-    property int failsafeCountdown: 15
+    // Estado de Edición de Atajo
+    property bool isEditingShortcut: false
+    property string editShortcutId: ""
+    property string editShortcutInputText: ""
 
     // Estado para añadir App Personalizada
     property bool isAddingApp: false
     property string newAppName: ""
     property string newAppCommand: ""
+    property string newAppShortcutText: ""
 
     // ── Reusable Premium Components ────────────────────────────────────────────
     
@@ -121,115 +120,33 @@ Item {
         onExited: (exitCode) => { refreshShortcuts(); }
     }
 
-    // ── Procesos de Failsafe (Anti-Bloqueo de Binds) ───────────────────────────
-    Process {
-        id: enterSubmapProc
-        command: ["hyprctl", "dispatch", "submap", "disabled_binds"]
-        running: false
-    }
-
-    Process {
-        id: exitSubmapProc
-        command: ["hyprctl", "dispatch", "submap", "reset"]
-        running: false
-    }
-
-    Process {
-        id: failsafeProc
-        command: ["/bin/bash", "-c", "(sleep 15 && hyprctl dispatch submap reset) & echo $!"]
-        running: false
-        property string pid: ""
-        stdout: SplitParser {
-            onRead: line => {
-                var p = line.trim();
-                if (p !== "") {
-                    failsafeProc.pid = p;
-                }
-            }
-        }
-    }
-
-    Process {
-        id: killFailsafeProc
-        property string targetPid: ""
-        command: ["kill", targetPid]
-        running: false
-    }
-
-    // ── Timers de Failsafe ──────────────────────────────────────────────────────
-    Timer {
-        id: countdownTimer
-        interval: 1000
-        repeat: true
-        onTriggered: {
-            root.failsafeCountdown--;
-            if (root.failsafeCountdown <= 0) {
-                cancelRecording();
-            }
-        }
-    }
-
-    // Asegurar foco y submap al grabar
-    onIsRecordingChanged: {
-        if (isRecording) {
-            recordingOverlay.forceActiveFocus();
-        }
-    }
-
-    // ── Funciones de Control ────────────────────────────────────────────────────
+    // ── Funciones de Control y Parsing ──────────────────────────────────────────
     function refreshShortcuts() {
         listShortcutsProc.running = false;
         listShortcutsProc.running = true;
     }
 
-    function startRecording(shortcutId) {
-        root.recordShortcutId = shortcutId;
-        root.recordedKeys = [];
-        root.tempModifiers = [];
-        root.failsafeCountdown = 15;
-        root.isRecording = true;
-
-        // Iniciar Failsafe
-        failsafeProc.running = false;
-        failsafeProc.running = true;
+    function startEditingShortcut(shortcutId, currentKeysList) {
+        root.editShortcutId = shortcutId;
+        root.editShortcutInputText = currentKeysList ? currentKeysList.join(" + ") : "";
+        root.isEditingShortcut = true;
         
-        // Deshabilitar binds en Hyprland
-        enterSubmapProc.running = false;
-        enterSubmapProc.running = true;
-
-        countdownTimer.restart();
+        // Retraso para que el TextInput reciba el foco correctamente al mostrar el modal
+        focusTimer.restart();
     }
 
-    function saveRecordedShortcut() {
-        if (recordedKeys.length === 0) return;
-
-        var keysStr = recordedKeys.join("+");
-        setShortcutProc.targetId = root.recordShortcutId;
-        setShortcutProc.keysStr = keysStr;
-        setShortcutProc.running = false;
-        setShortcutProc.running = true;
-
-        stopRecordingState();
-    }
-
-    function cancelRecording() {
-        stopRecordingState();
-    }
-
-    function stopRecordingState() {
-        root.isRecording = false;
-        countdownTimer.stop();
-
-        // Salvar binds en Hyprland
-        exitSubmapProc.running = false;
-        exitSubmapProc.running = true;
-
-        // Eliminar el sleep background del failsafe para que no resetee después
-        if (failsafeProc.pid !== "") {
-            killFailsafeProc.targetPid = failsafeProc.pid;
-            killFailsafeProc.running = false;
-            killFailsafeProc.running = true;
+    function saveEditedShortcut() {
+        var keysList = parseInputKeys(root.editShortcutInputText);
+        if (keysList.length === 0) {
+            unassignShortcut(root.editShortcutId);
+        } else {
+            var keysStr = keysList.join("+");
+            setShortcutProc.targetId = root.editShortcutId;
+            setShortcutProc.keysStr = keysStr;
+            setShortcutProc.running = false;
+            setShortcutProc.running = true;
         }
+        root.isEditingShortcut = false;
     }
 
     function unassignShortcut(shortcutId) {
@@ -239,9 +156,10 @@ Item {
     }
 
     function addCustomApp(name, cmd, keysList) {
+        var keysStr = keysList.join("+");
         addCustomAppProc.nameStr = name;
         addCustomAppProc.cmdStr = cmd;
-        addCustomAppProc.keysStr = keysList.join("+");
+        addCustomAppProc.keysStr = keysStr;
         addCustomAppProc.running = false;
         addCustomAppProc.running = true;
         root.isAddingApp = false;
@@ -254,52 +172,69 @@ Item {
         deleteCustomAppProc.running = true;
     }
 
-    // Traduce códigos de tecla de Qt a texto de Hyprland
-    function qtKeyToString(key) {
-        switch(key) {
-            case Qt.Key_Escape: return "ESCAPE";
-            case Qt.Key_Tab: return "Tab";
-            case Qt.Key_Backtab: return "Tab";
-            case Qt.Key_Space: return "SPACE";
-            case Qt.Key_Return: return "RETURN";
-            case Qt.Key_Enter: return "RETURN";
-            case Qt.Key_Backspace: return "BACKSPACE";
-            case Qt.Key_Delete: return "DELETE";
-            case Qt.Key_Insert: return "INSERT";
-            case Qt.Key_Home: return "HOME";
-            case Qt.Key_End: return "END";
-            case Qt.Key_PageUp: return "PAGE_UP";
-            case Qt.Key_PageDown: return "PAGE_DOWN";
-            case Qt.Key_Left: return "left";
-            case Qt.Key_Right: return "right";
-            case Qt.Key_Up: return "up";
-            case Qt.Key_Down: return "down";
-            case Qt.Key_Period: return "period";
-            case Qt.Key_Comma: return "comma";
-            case Qt.Key_Slash: return "slash";
-            case Qt.Key_Minus: return "minus";
-            case Qt.Key_Equal: return "equal";
-            case Qt.Key_Print: return "Print";
-            case Qt.Key_VolumeDown: return "XF86AudioLowerVolume";
-            case Qt.Key_VolumeUp: return "XF86AudioRaiseVolume";
-            case Qt.Key_VolumeMute: return "XF86AudioMute";
-            case Qt.Key_MediaPlay: return "XF86AudioPlay";
-            case Qt.Key_MediaPause: return "XF86AudioPause";
-            case Qt.Key_MediaNext: return "XF86AudioNext";
-            case Qt.Key_MediaPrevious: return "XF86AudioPrev";
-            case Qt.Key_MediaStop: return "XF86AudioStop";
-            default:
-                if (key >= Qt.Key_A && key <= Qt.Key_Z) {
-                    return String.fromCharCode(key);
-                }
-                if (key >= Qt.Key_0 && key <= Qt.Key_9) {
-                    return String.fromCharCode(key);
-                }
-                if (key >= Qt.Key_F1 && key <= Qt.Key_F12) {
-                    return "F" + (key - Qt.Key_F1 + 1);
-                }
-                return "";
+    // Parsea texto ingresado a una lista de teclas normalizadas
+    function parseInputKeys(inputStr) {
+        if (!inputStr) return [];
+        var parts = inputStr.split("+");
+        var keys = [];
+        for (var i = 0; i < parts.length; i++) {
+            var p = parts[i].trim();
+            if (p === "") continue;
+            
+            var pUpper = p.toUpperCase();
+            if (pUpper === "WIN" || pUpper === "SUPER" || pUpper === "META") {
+                keys.push("WIN");
+            } else if (pUpper === "CTRL" || pUpper === "CONTROL") {
+                keys.push("CTRL");
+            } else if (pUpper === "ALT") {
+                keys.push("ALT");
+            } else if (pUpper === "SHIFT" || pUpper === "MAYUS") {
+                keys.push("SHIFT");
+            } else {
+                keys.push(pUpper);
+            }
         }
+        return keys;
+    }
+
+    // Normaliza una lista de teclas para comparación de duplicados (orden alfabético)
+    function normalizeKeysForComparison(keysList) {
+        var sorted = [];
+        for (var i = 0; i < keysList.length; i++) {
+            sorted.push(keysList[i].toUpperCase());
+        }
+        sorted.sort();
+        return sorted.join("+");
+    }
+
+    // Comprueba si la combinación ya existe en la lista de atajos asignados
+    function checkDuplicateShortcut(inputStr, editingShortcutId) {
+        var inputKeys = parseInputKeys(inputStr);
+        if (inputKeys.length === 0) return null;
+        
+        var inputNorm = normalizeKeysForComparison(inputKeys);
+        
+        for (var i = 0; i < root.shortcutsList.length; i++) {
+            var s = root.shortcutsList[i];
+            if (s.id === editingShortcutId) continue; // ignorar el que estamos editando
+            if (!s.is_assigned || !s.keys || s.keys.length === 0) continue;
+            
+            var existingNorm = normalizeKeysForComparison(s.keys);
+            if (inputNorm === existingNorm) {
+                return s; // retorna el objeto duplicado
+            }
+        }
+        return null;
+    }
+
+    // Determina si el atajo seleccionado es del sistema
+    function isEditingSystemShortcut() {
+        for (var i = 0; i < root.shortcutsList.length; i++) {
+            if (root.shortcutsList[i].id === root.editShortcutId) {
+                return root.shortcutsList[i].is_system;
+            }
+        }
+        return false;
     }
 
     function getShortcutDisplayText(shortcutId, fallbackText) {
@@ -314,7 +249,6 @@ Item {
         var t = I18n.t(catId);
         if (t !== catId) return t;
         
-        // Fallback básico si no está en la traducción
         if (catId.indexOf("system") !== -1) return "Sistema";
         if (catId.indexOf("apps") !== -1) return "Aplicaciones";
         if (catId.indexOf("focus") !== -1) return "Foco";
@@ -324,9 +258,21 @@ Item {
         return catId;
     }
 
+    Timer {
+        id: focusTimer
+        interval: 50
+        repeat: false
+        onTriggered: {
+            if (root.isEditingShortcut) {
+                shortcutInput.forceActiveFocus();
+                shortcutInput.selectAll();
+            }
+        }
+    }
+
     Component.onCompleted: refreshShortcuts()
 
-    // ── Diseño de UI ──────────────────────────────────────────────────────────
+    // ── Diseño de UI Principal ──────────────────────────────────────────────────
     Flickable {
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 40
@@ -433,7 +379,6 @@ Item {
                             var s = root.shortcutsList[i];
                             if (s.category !== catId) continue;
                             
-                            // Aplicar búsqueda
                             if (root.searchText !== "") {
                                 var nameText = getShortcutDisplayText(s.id, s.action_expr).toLowerCase();
                                 var cmdText = (s.app_command || s.action_expr || "").toLowerCase();
@@ -560,6 +505,7 @@ Item {
                                                 }
                                             }
                                             ToolTip {
+                                                id: editTip
                                                 visible: editBtn.hovered
                                                 text: "Cambiar atajo"
                                                 delay: 350
@@ -570,12 +516,12 @@ Item {
                                                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                                                 }
                                                 contentItem: Text {
-                                                    text: parent.text
+                                                    text: editTip.text
                                                     color: Theme.text
                                                     font { family: Theme.fontFamily; pixelSize: 11 }
                                                 }
                                             }
-                                            onClicked: startRecording(modelData.id)
+                                            onClicked: startEditingShortcut(modelData.id, modelData.keys)
                                         }
 
                                         // Desasignar (solo usuario y si está asignado)
@@ -599,6 +545,7 @@ Item {
                                                 }
                                             }
                                             ToolTip {
+                                                id: unassignTip
                                                 visible: unassignBtn.hovered
                                                 text: "Desasignar atajo"
                                                 delay: 350
@@ -609,7 +556,7 @@ Item {
                                                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                                                 }
                                                 contentItem: Text {
-                                                    text: parent.text
+                                                    text: unassignTip.text
                                                     color: Theme.text
                                                     font { family: Theme.fontFamily; pixelSize: 11 }
                                                 }
@@ -638,6 +585,7 @@ Item {
                                                 }
                                             }
                                             ToolTip {
+                                                id: deleteTip
                                                 visible: deleteBtn.hovered
                                                 text: "Eliminar aplicación"
                                                 delay: 350
@@ -648,7 +596,7 @@ Item {
                                                     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
                                                 }
                                                 contentItem: Text {
-                                                    text: parent.text
+                                                    text: deleteTip.text
                                                     color: Theme.text
                                                     font { family: Theme.fontFamily; pixelSize: 11 }
                                                 }
@@ -695,6 +643,7 @@ Item {
                         onClicked: {
                             root.newAppName = "";
                             root.newAppCommand = "";
+                            root.newAppShortcutText = "";
                             root.isAddingApp = true;
                         }
                     }
@@ -703,66 +652,22 @@ Item {
         }
     }
 
-    // ── MODAL: Grabador de Atajo de Teclado (Overlay) ─────────────────────────
+    // ── MODAL: Modificar Atajo de Teclado (Overlay) ───────────────────────────
     Rectangle {
-        id: recordingOverlay
+        id: editOverlay
         anchors.fill: parent
         color: "#D9050508" // Backdrop oscuro premium
-        visible: root.isRecording
-        focus: true
-
-        // Forzar foco activo cuando se hace visible
-        onVisibleChanged: {
-            if (visible) {
-                recordingOverlay.forceActiveFocus();
-            }
-        }
-
-        Keys.onEscapePressed: cancelRecording()
-
-        Keys.onPressed: (event) => {
-            var modifiersList = [];
-            if (event.modifiers & Qt.MetaModifier) modifiersList.push("WIN");
-            if (event.modifiers & Qt.ControlModifier) modifiersList.push("CTRL");
-            if (event.modifiers & Qt.AltModifier) modifiersList.push("ALT");
-            if (event.modifiers & Qt.ShiftModifier) modifiersList.push("SHIFT");
-
-            var isModifierOnly = (
-                event.key === Qt.Key_Control ||
-                event.key === Qt.Key_Alt ||
-                event.key === Qt.Key_Shift ||
-                event.key === Qt.Key_Meta ||
-                event.key === Qt.Key_Super_L ||
-                event.key === Qt.Key_Super_R
-            );
-
-            if (!isModifierOnly) {
-                var mainKey = qtKeyToString(event.key);
-                if (mainKey !== "") {
-                    modifiersList.push(mainKey);
-                    root.recordedKeys = modifiersList;
-                }
-                event.accepted = true;
-            } else {
-                root.tempModifiers = modifiersList;
-                event.accepted = true;
-            }
-        }
-
-        Keys.onReleased: (event) => {
-            event.accepted = true;
-        }
+        visible: root.isEditingShortcut
 
         MouseArea {
             anchors.fill: parent
-            hoverEnabled: true
-            onClicked: cancelRecording()
+            onClicked: root.isEditingShortcut = false
         }
 
         Rectangle {
-            id: recordCard
+            id: editCard
             anchors.centerIn: parent
-            width: 440; height: 270; radius: 16
+            width: 440; height: 280; radius: 16
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
@@ -775,99 +680,142 @@ Item {
                 shadowVerticalOffset: 12
             }
             
-            // Absorber clicks
             MouseArea { anchors.fill: parent }
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 28
-                spacing: 14
+                anchors.margins: 26
+                spacing: 12
 
                 Text {
-                    text: "GRABAR COMBINACIÓN"
+                    text: "MODIFICAR ATAJO DE TECLADO"
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
                 }
 
                 Text {
-                    text: getShortcutDisplayText(root.recordShortcutId, "")
+                    text: getShortcutDisplayText(root.editShortcutId, "")
                     color: Theme.text
-                    font { pixelSize: 15; bold: true; family: Theme.fontFamily }
+                    font { pixelSize: 14; bold: true; family: Theme.fontFamily }
                     Layout.alignment: Qt.AlignHCenter
                     elide: Text.ElideRight
                 }
 
-                // Visualización de la combinación pulsada (Diseño Teclas Premium)
-                RowLayout {
-                    spacing: 8
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.fillHeight: true
-
-                    // Si no hay nada pulsado
-                    Text {
-                        text: "Pulsá una combinación de teclas..."
-                        color: Theme.muted
-                        font { pixelSize: 13; family: Theme.fontFamily }
-                        visible: root.recordedKeys.length === 0 && root.tempModifiers.length === 0
+                // Input de combinación
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 4
+                    Text { 
+                        text: "Combinación de Teclas (separa con +)"; 
+                        color: Theme.muted; 
+                        font { pixelSize: 10; family: Theme.fontFamily } 
                     }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 36; radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        border.color: shortcutInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
 
-                    // Teclas visuales estilo Keyboard Caps
-                    Repeater {
-                        model: root.recordedKeys.length > 0 ? root.recordedKeys : root.tempModifiers
-                        delegate: Rectangle {
-                            height: 36
-                            width: keyCapText.implicitWidth + 24
-                            radius: 8
+                        TextInput {
+                            id: shortcutInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            color: Theme.text
+                            font { pixelSize: 12; family: Theme.fontFamily }
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true
+                            clip: true
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
                             
-                            // Efecto 3D Keycap
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.04, 1.0)
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                            border.width: 1
-
-                            // Borde inferior sutil para volumen 3D
-                            Rectangle {
-                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                height: 3; radius: 4
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.2, 0.8)
-                            }
+                            onTextChanged: root.editShortcutInputText = text
 
                             Text {
-                                id: keyCapText
-                                text: modelData
-                                color: "#ffffff"
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
-                                anchors.centerIn: parent
-                                anchors.verticalCenterOffset: -1 // compensar el relieve 3D
+                                text: "Ej: WIN+SHIFT+E o CTRL+ALT+T"
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
+                                visible: parent.text === ""
+                                font: parent.font
+                                anchors.verticalCenter: parent.verticalCenter
                             }
                         }
                     }
                 }
 
-                // Barra de progreso y Failsafe
-                ColumnLayout {
-                    Layout.fillWidth: true
+                // Visualización dinámica estilo Keycaps
+                RowLayout {
                     spacing: 6
                     Layout.alignment: Qt.AlignHCenter
+                    Layout.fillHeight: true
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    
+                    property var keysParsed: parseInputKeys(root.editShortcutInputText)
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        height: 6; radius: 3
-                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+                    Text {
+                        text: "Sin combinación (quedará desasignado)"
+                        color: Theme.muted
+                        font { pixelSize: 11; italic: true; family: Theme.fontFamily }
+                        visible: parent.keysParsed.length === 0
+                    }
 
-                        Rectangle {
-                            height: parent.height; radius: parent.radius
-                            color: root.failsafeCountdown > 5 ? Theme.accent : Theme.danger
-                            width: parent.width * (root.failsafeCountdown / 15.0)
-                            Behavior on width { NumberAnimation { duration: 950 } }
+                    Repeater {
+                        model: parent.keysParsed
+                        delegate: Rectangle {
+                            height: 30
+                            width: keyTextEdit.implicitWidth + 20
+                            radius: 6
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.04, 1.0)
+                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                            border.width: 1
+
+                            Rectangle {
+                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
+                                height: 2; radius: 3
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.2, 0.8)
+                            }
+
+                            Text {
+                                id: keyTextEdit
+                                text: modelData
+                                color: "#ffffff"
+                                font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
+                                anchors.centerIn: parent
+                                anchors.verticalCenterOffset: -0.5
+                            }
                         }
+                    }
+                }
+
+                // Avisos y validaciones de duplicados
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    
+                    property var duplicate: checkDuplicateShortcut(root.editShortcutInputText, root.editShortcutId)
+                    property bool isSystem: isEditingSystemShortcut()
+                    property bool isEmpty: parseInputKeys(root.editShortcutInputText).length === 0
+
+                    Text {
+                        text: "⚠️ Ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
+                        color: Theme.danger
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate !== null
                     }
 
                     Text {
-                        text: "Binds de emergencia en: " + root.failsafeCountdown + "s"
-                        color: root.failsafeCountdown > 5 ? Theme.muted : Theme.danger
-                        font { pixelSize: 10; family: Theme.fontFamily }
+                        text: "⚠️ Los atajos de sistema no pueden quedar vacíos."
+                        color: Theme.danger
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate === null && parent.isEmpty && parent.isSystem
+                    }
+                    
+                    // Relleno invisible para mantener altura constante del modal
+                    Item {
+                        width: 1; height: 12
+                        visible: parent.duplicate === null && !(parent.isEmpty && parent.isSystem)
                     }
                 }
 
@@ -875,11 +823,15 @@ Item {
                 RowLayout {
                     spacing: 12
                     Layout.alignment: Qt.AlignHCenter
+                    
+                    property var duplicate: checkDuplicateShortcut(root.editShortcutInputText, root.editShortcutId)
+                    property bool isSystem: isEditingSystemShortcut()
+                    property bool isEmpty: parseInputKeys(root.editShortcutInputText).length === 0
 
                     FormButton {
                         text: "Guardar"
-                        active: root.recordedKeys.length > 0
-                        onClicked: saveRecordedShortcut()
+                        active: parent.duplicate === null && !(parent.isEmpty && parent.isSystem)
+                        onClicked: saveEditedShortcut()
                     }
 
                     FormButton {
@@ -887,7 +839,7 @@ Item {
                         bgNormal: "transparent"
                         bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
                         textColor: Theme.text
-                        onClicked: cancelRecording()
+                        onClicked: root.isEditingShortcut = false
                     }
                 }
             }
@@ -908,7 +860,7 @@ Item {
 
         Rectangle {
             anchors.centerIn: parent
-            width: 400; height: 280; radius: 16
+            width: 400; height: 350; radius: 16
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
@@ -926,7 +878,7 @@ Item {
             ColumnLayout {
                 anchors.fill: parent
                 anchors.margins: 24
-                spacing: 14
+                spacing: 10
 
                 Text {
                     text: "NUEVO ATAJO DE APLICACIÓN"
@@ -935,12 +887,12 @@ Item {
                     Layout.alignment: Qt.AlignHCenter
                 }
 
-                // Nombre (Copiado de SchemaForm)
+                // Nombre
                 ColumnLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Layout.fillWidth: true; spacing: 2
+                    Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
-                        Layout.fillWidth: true; height: 36; radius: 10
+                        Layout.fillWidth: true; height: 34; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
                         border.color: appNameInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
@@ -962,12 +914,12 @@ Item {
                     }
                 }
 
-                // Comando (Copiado de SchemaForm)
+                // Comando
                 ColumnLayout {
-                    Layout.fillWidth: true; spacing: 4
-                    Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Layout.fillWidth: true; spacing: 2
+                    Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
                     Rectangle {
-                        Layout.fillWidth: true; height: 36; radius: 10
+                        Layout.fillWidth: true; height: 34; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
                         border.color: appCmdInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         border.width: 1
@@ -989,6 +941,85 @@ Item {
                     }
                 }
 
+                // Atajo (Opcional)
+                ColumnLayout {
+                    Layout.fillWidth: true; spacing: 2
+                    Text { text: "Atajo de Teclado (Opcional, separa con +)"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 34; radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        border.color: appShortcutInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+
+                        TextInput {
+                            id: appShortcutInput
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            color: Theme.text
+                            font { pixelSize: 12; family: Theme.fontFamily }
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true
+                            clip: true
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
+                            onTextChanged: root.newAppShortcutText = text
+
+                            Text {
+                                text: "Ej: WIN+Y, CTRL+SHIFT+P..."
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
+                                visible: parent.text === ""
+                                font: parent.font
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+                }
+
+                // Aviso de duplicado y preview en modal añadir app
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 2
+                    
+                    property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
+                    property var keysParsed: parseInputKeys(root.newAppShortcutText)
+
+                    Text {
+                        text: "⚠️ Atajo ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
+                        color: Theme.danger
+                        font { pixelSize: 9; bold: true; family: Theme.fontFamily }
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate !== null
+                    }
+                    
+                    // Vista previa de teclas
+                    RowLayout {
+                        spacing: 4
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate === null && parent.keysParsed.length > 0
+                        
+                        Repeater {
+                            model: parent.keysParsed
+                            delegate: Rectangle {
+                                height: 24
+                                width: keyTextAdd.implicitWidth + 14
+                                radius: 4
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.04, 1.0)
+                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+                                border.width: 1
+
+                                Text {
+                                    id: keyTextAdd
+                                    text: modelData
+                                    color: "#ffffff"
+                                    font { pixelSize: 10; bold: true; family: Theme.fontFamilyDisplay }
+                                    anchors.centerIn: parent
+                                }
+                            }
+                        }
+                    }
+                }
+
                 Item { Layout.fillHeight: true }
 
                 // Botones Premium
@@ -996,6 +1027,8 @@ Item {
                     spacing: 8
                     Layout.alignment: Qt.AlignRight
                     Layout.fillWidth: true
+                    
+                    property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
 
                     FormButton {
                         text: "Cancelar"
@@ -1006,38 +1039,15 @@ Item {
                     }
 
                     FormButton {
-                        text: "Guardar sin atajo"
-                        active: root.newAppName !== "" && root.newAppCommand !== ""
-                        bgNormal: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.04)
-                        bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                        textColor: Theme.text
-                        onClicked: addCustomApp(root.newAppName, root.newAppCommand, [])
-                    }
-
-                    FormButton {
-                        text: "Grabar y Guardar"
-                        active: root.newAppName !== "" && root.newAppCommand !== ""
+                        text: "Guardar"
+                        active: root.newAppName !== "" && root.newAppCommand !== "" && parent.duplicate === null
                         onClicked: {
-                            var varname = root.newAppName.replace(/\W+/g, "").toLowerCase();
-                            var tempId = "config.shortcuts." + varname;
-                            addCustomApp(root.newAppName, root.newAppCommand, []);
-                            
-                            recordTimer.targetId = tempId;
-                            recordTimer.restart();
+                            var keysList = parseInputKeys(root.newAppShortcutText);
+                            addCustomApp(root.newAppName, root.newAppCommand, keysList);
                         }
                     }
                 }
             }
-        }
-    }
-
-    Timer {
-        id: recordTimer
-        property string targetId: ""
-        interval: 350
-        repeat: false
-        onTriggered: {
-            startRecording(targetId);
         }
     }
 }
