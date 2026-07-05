@@ -383,7 +383,8 @@ ShellRoot {
                 radius: 16
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.03), 0.94)
+                               Math.min(1, Theme.surface.hsvValue + 0.03),
+                               GamemodeService.gamemodeActive ? 1.0 : 0.90)
                 
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
