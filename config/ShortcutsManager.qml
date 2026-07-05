@@ -67,8 +67,6 @@ Item {
         }
     }
 
-
-
     // ── Procesos para interactuar con manage_shortcuts.py ──────────────────────
     Process {
         id: listShortcutsProc
@@ -544,6 +542,7 @@ Item {
 
                                         // Editar / Cambiar shortcut
                                         Button {
+                                            id: editBtn
                                             flat: true
                                             implicitWidth: 32; implicitHeight: 32
                                             background: Rectangle {
@@ -560,25 +559,28 @@ Item {
                                                     colorizationColor: Theme.text
                                                 }
                                             }
-                                            ToolTip.visible: hovered
-                                            ToolTip.text: "Cambiar atajo"
-                                            ToolTip.delay: 350
-                                            ToolTip.background: Rectangle {
-                                                radius: 8
-                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                border.width: 1
-                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                            }
-                                            ToolTip.contentItem: Text {
-                                                text: parent.text
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            ToolTip {
+                                                visible: editBtn.hovered
+                                                text: "Cambiar atajo"
+                                                delay: 350
+                                                background: Rectangle {
+                                                    radius: 8
+                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                    border.width: 1
+                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                                }
+                                                contentItem: Text {
+                                                    text: parent.text
+                                                    color: Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                }
                                             }
                                             onClicked: startRecording(modelData.id)
                                         }
 
                                         // Desasignar (solo usuario y si está asignado)
                                         Button {
+                                            id: unassignBtn
                                             flat: true
                                             visible: !modelData.is_system && modelData.is_assigned
                                             implicitWidth: 32; implicitHeight: 32
@@ -596,25 +598,28 @@ Item {
                                                     colorizationColor: Theme.muted
                                                 }
                                             }
-                                            ToolTip.visible: hovered
-                                            ToolTip.text: "Desasignar atajo"
-                                            ToolTip.delay: 350
-                                            ToolTip.background: Rectangle {
-                                                radius: 8
-                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                border.width: 1
-                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                            }
-                                            ToolTip.contentItem: Text {
-                                                text: parent.text
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            ToolTip {
+                                                visible: unassignBtn.hovered
+                                                text: "Desasignar atajo"
+                                                delay: 350
+                                                background: Rectangle {
+                                                    radius: 8
+                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                    border.width: 1
+                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                                }
+                                                contentItem: Text {
+                                                    text: parent.text
+                                                    color: Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                }
                                             }
                                             onClicked: unassignShortcut(modelData.id)
                                         }
 
                                         // Borrar (solo apps de usuario)
                                         Button {
+                                            id: deleteBtn
                                             flat: true
                                             visible: !modelData.is_system
                                             implicitWidth: 32; implicitHeight: 32
@@ -632,19 +637,21 @@ Item {
                                                     colorizationColor: Theme.danger
                                                 }
                                             }
-                                            ToolTip.visible: hovered
-                                            ToolTip.text: "Eliminar aplicación"
-                                            ToolTip.delay: 350
-                                            ToolTip.background: Rectangle {
-                                                radius: 8
-                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-                                                border.width: 1
-                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-                                            }
-                                            ToolTip.contentItem: Text {
-                                                text: parent.text
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            ToolTip {
+                                                visible: deleteBtn.hovered
+                                                text: "Eliminar aplicación"
+                                                delay: 350
+                                                background: Rectangle {
+                                                    radius: 8
+                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                    border.width: 1
+                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                                }
+                                                contentItem: Text {
+                                                    text: parent.text
+                                                    color: Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                }
                                             }
                                             onClicked: deleteCustomApp(modelData.id, modelData.app_variable)
                                         }
