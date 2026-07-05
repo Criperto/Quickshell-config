@@ -364,6 +364,14 @@ Item {
                             cursorShape: Qt.IBeamCursor
                             acceptedButtons: Qt.NoButton
                         }
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                            }
+                        }
                     }
                 }
             }
@@ -750,6 +758,14 @@ Item {
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
                             }
+
+                            cursorDelegate: Component {
+                                Rectangle {
+                                    width: 2.5
+                                    radius: 1.25
+                                    color: Theme.accent
+                                }
+                            }
                         }
                     }
                 }
@@ -928,6 +944,14 @@ Item {
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
                             }
+
+                            cursorDelegate: Component {
+                                Rectangle {
+                                    width: 2.5
+                                    radius: 1.25
+                                    color: Theme.accent
+                                }
+                            }
                         }
                     }
                 }
@@ -960,6 +984,14 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
+                            }
+
+                            cursorDelegate: Component {
+                                Rectangle {
+                                    width: 2.5
+                                    radius: 1.25
+                                    color: Theme.accent
+                                }
                             }
                         }
                     }
@@ -1001,6 +1033,14 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.IBeamCursor
                                 acceptedButtons: Qt.NoButton
+                            }
+
+                            cursorDelegate: Component {
+                                Rectangle {
+                                    width: 2.5
+                                    radius: 1.25
+                                    color: Theme.accent
+                                }
                             }
                         }
                     }
