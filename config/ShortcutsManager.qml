@@ -358,6 +358,12 @@ Item {
                             font: parent.font
                             anchors.verticalCenter: parent.verticalCenter
                         }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.IBeamCursor
+                            acceptedButtons: Qt.NoButton
+                        }
                     }
                 }
             }
@@ -738,6 +744,12 @@ Item {
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
                             }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.IBeamCursor
+                                acceptedButtons: Qt.NoButton
+                            }
                         }
                     }
                 }
@@ -910,6 +922,12 @@ Item {
                             selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                             selectedTextColor: Theme.text
                             onTextChanged: root.newAppName = text.trim()
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.IBeamCursor
+                                acceptedButtons: Qt.NoButton
+                            }
                         }
                     }
                 }
@@ -937,6 +955,12 @@ Item {
                             selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                             selectedTextColor: Theme.text
                             onTextChanged: root.newAppCommand = text.trim()
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.IBeamCursor
+                                acceptedButtons: Qt.NoButton
+                            }
                         }
                     }
                 }
@@ -971,6 +995,12 @@ Item {
                                 visible: parent.text === ""
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.IBeamCursor
+                                acceptedButtons: Qt.NoButton
                             }
                         }
                     }
