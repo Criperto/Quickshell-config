@@ -67,22 +67,7 @@ Item {
         }
     }
 
-    // Estilo común para ToolTips estilo SystemTrayApplet
-    component PremiumToolTip: ToolTip {
-        id: tip
-        delay: 350
-        background: Rectangle {
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
-            border.width: 1
-            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
-        }
-        contentItem: Text {
-            text: tip.text
-            color: Theme.text
-            font { family: Theme.fontFamily; pixelSize: 11 }
-        }
-    }
+
 
     // ── Procesos para interactuar con manage_shortcuts.py ──────────────────────
     Process {
@@ -577,7 +562,18 @@ Item {
                                             }
                                             ToolTip.visible: hovered
                                             ToolTip.text: "Cambiar atajo"
-                                            PremiumToolTip { id: editTip }
+                                            ToolTip.delay: 350
+                                            ToolTip.background: Rectangle {
+                                                radius: 8
+                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                border.width: 1
+                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                            }
+                                            ToolTip.contentItem: Text {
+                                                text: parent.text
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            }
                                             onClicked: startRecording(modelData.id)
                                         }
 
@@ -602,7 +598,18 @@ Item {
                                             }
                                             ToolTip.visible: hovered
                                             ToolTip.text: "Desasignar atajo"
-                                            PremiumToolTip { id: closeTip }
+                                            ToolTip.delay: 350
+                                            ToolTip.background: Rectangle {
+                                                radius: 8
+                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                border.width: 1
+                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                            }
+                                            ToolTip.contentItem: Text {
+                                                text: parent.text
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            }
                                             onClicked: unassignShortcut(modelData.id)
                                         }
 
@@ -627,7 +634,18 @@ Item {
                                             }
                                             ToolTip.visible: hovered
                                             ToolTip.text: "Eliminar aplicación"
-                                            PremiumToolTip { id: deleteTip }
+                                            ToolTip.delay: 350
+                                            ToolTip.background: Rectangle {
+                                                radius: 8
+                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                                border.width: 1
+                                                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                            }
+                                            ToolTip.contentItem: Text {
+                                                text: parent.text
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 11 }
+                                            }
                                             onClicked: deleteCustomApp(modelData.id, modelData.app_variable)
                                         }
                                     }
