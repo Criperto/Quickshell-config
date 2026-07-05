@@ -499,7 +499,8 @@
   "schema": {
     "preferences_of": "Preferências de",
     "restore_defaults": "Restaurar valores padrão",
-    "separator": "Separador"
+    "separator": "Separador",
+    "search_placeholder": "Buscar opção ou seção..."
   },
   "about": {
     "pc_title": "Este PC",

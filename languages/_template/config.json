@@ -542,7 +542,8 @@
   "schema": {
     "preferences_of": "",
     "restore_defaults": "",
-    "separator": ""
+    "separator": "",
+    "search_placeholder": ""
   },
   "password": {
     "stored_in_keyring": "",
