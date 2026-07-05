@@ -98,8 +98,169 @@ Item {
         "RIGHT": "RIGHT"
     })
 
+    // Señales para sincronizar el estado físico de los keycaps
+    signal keyPhysicalStateChanged(string keyName, bool isPressed)
+    signal clearAllPhysicalKeys()
+
+    // Hook de reset en cambios de estado para evitar teclas atascadas
+    onIsEditingShortcutChanged: root.clearAllPhysicalKeys()
+    onIsAddingAppChanged: root.clearAllPhysicalKeys()
+    onEditShortcutInputTextChanged: root.clearAllPhysicalKeys()
+    onNewAppShortcutTextChanged: root.clearAllPhysicalKeys()
+
     // ── Reusable Premium Components ────────────────────────────────────────────
     
+    // Componente reutilizable de Keycap 3D con animación al presionar
+    component Keycap: Item {
+        id: kcp
+        property string keyName: ""
+        width: Math.max(36, keyContent.width + 20)
+        height: 36
+        
+        property bool isKeyPhysicalPressed: false
+        readonly property bool isKeycapPressed: keyPressArea.pressed || isKeyPhysicalPressed
+
+        Connections {
+            target: root
+            function onKeyPhysicalStateChanged(keyName, isPressed) {
+                if (keyName === kcp.keyName.toUpperCase()) {
+                    kcp.isKeyPhysicalPressed = isPressed;
+                }
+            }
+            function onClearAllPhysicalKeys() {
+                kcp.isKeyPhysicalPressed = false;
+            }
+        }
+
+        MouseArea {
+            id: keyPressArea
+            anchors.fill: parent
+            hoverEnabled: true
+        }
+
+        BorderImage {
+            id: shadowLayer
+            anchors.fill: parent
+            source: "/home/tomas/.config/quickshell/shortcuts_viewer/assets/keycap_shadow.svg"
+            border { left: 5; top: 5; right: 5; bottom: 8 }
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            visible: !kcp.isKeycapPressed
+            
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Qt.darker(Theme.color15, 1.45)
+            }
+        }
+
+        BorderImage {
+            id: bodyLayer
+            anchors.fill: parent
+            anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
+            anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
+            source: "/home/tomas/.config/quickshell/shortcuts_viewer/assets/keycap_body.svg"
+            border { left: 5; top: 5; right: 5; bottom: 8 }
+            horizontalTileMode: BorderImage.Stretch
+            verticalTileMode: BorderImage.Stretch
+            
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: Theme.color15
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.leftMargin: 5
+            anchors.rightMargin: 5
+            anchors.topMargin: kcp.isKeycapPressed ? 8 : 5
+            anchors.bottomMargin: kcp.isKeycapPressed ? 8 : 11
+            radius: 2.5
+            color: Theme.surface
+        }
+
+        Row {
+            id: keyContent
+            z: 2
+            anchors.centerIn: parent
+            anchors.verticalCenterOffset: kcp.isKeycapPressed ? 0 : -3
+            spacing: 4
+
+            Image {
+                id: iconPlaceholder
+                source: {
+                    if (!kcp.keyName) return "";
+                    var k = kcp.keyName.toLowerCase();
+                    if (k === "super" || k === "win") {
+                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/win_logo.svg";
+                    }
+                    if (k === "up" || k === "down" || k === "left" || k === "right") {
+                        return Theme.iconsPath + "chevron-down.svg";
+                    }
+                    if (k === "click l") {
+                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/mouse_l.svg";
+                    }
+                    if (k === "click r") {
+                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/mouse_r.svg";
+                    }
+                    
+                    var xf86Map = {
+                        "xf86audioraisevolume": "audio-volume-high.svg",
+                        "xf86audiolowervolume": "audio-volume-low.svg",
+                        "xf86audiomute": "audio-volume-muted.svg",
+                        "xf86audiostop": "stop.svg",
+                        "xf86audionext": "skip-forward.svg",
+                        "xf86audiopause": "pause.svg",
+                        "xf86audioplay": "play.svg",
+                        "xf86audioprev": "skip-back.svg",
+                        "xf86calculator": "calculate.svg",
+                        "xf86explorer": "folder.svg",
+                        "xf86mail": "mail.svg",
+                        "xf86tools": "tools.svg"
+                    };
+                    if (xf86Map[k] !== undefined) {
+                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/" + xf86Map[k];
+                    }
+                    return "";
+                }
+                visible: source !== ""
+                sourceSize.width: 12
+                sourceSize.height: 12
+                fillMode: Image.PreserveAspectFit
+                rotation: {
+                    if (!kcp.keyName) return 0;
+                    var k = kcp.keyName.toLowerCase();
+                    if (k === "up") return 180;
+                    if (k === "left") return 90;
+                    if (k === "right") return 270;
+                    return 0;
+                }
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.color15
+                }
+            }
+
+            Text {
+                text: {
+                    if (!kcp.keyName) return "";
+                    var k = kcp.keyName.toLowerCase();
+                    if (k === "super" || k === "win" || k === "up" || k === "down" || 
+                        k === "left" || k === "right" || k === "click l" || k === "click r" || 
+                        k.indexOf("xf86") === 0) {
+                        return "";
+                    }
+                    return kcp.keyName;
+                }
+                color: Theme.color15
+                font { pixelSize: 10; bold: true; family: "monospace" }
+            }
+        }
+    }
+
     // Botón reutilizable con el diseño del sistema
     component FormButton: Rectangle {
         id: btn
@@ -365,6 +526,69 @@ Item {
         return catId;
     }
 
+    // Transforma eventos de teclado físicos y los propaga a los keycaps
+    function updateKeyPhysicalState(keyEvent, isPressed) {
+        var key = keyEvent.key;
+        var mods = keyEvent.modifiers;
+        
+        var physicalSuper = (mods & Qt.MetaModifier) !== 0;
+        keyPhysicalStateChanged("SUPER", physicalSuper);
+        keyPhysicalStateChanged("WIN", physicalSuper);
+        
+        var physicalShift = (mods & Qt.ShiftModifier) !== 0;
+        keyPhysicalStateChanged("SHIFT", physicalShift);
+        
+        var physicalAlt   = (mods & Qt.AltModifier) !== 0;
+        keyPhysicalStateChanged("ALT", physicalAlt);
+        
+        var physicalCtrl  = (mods & Qt.ControlModifier) !== 0;
+        keyPhysicalStateChanged("CTRL", physicalCtrl);
+
+        if (key === Qt.Key_Super_L || key === Qt.Key_Super_R || 
+            key === Qt.Key_Shift || 
+            key === Qt.Key_Alt || 
+            key === Qt.Key_Control) {
+            return;
+        }
+
+        if (key === Qt.Key_Space) {
+            keyPhysicalStateChanged("SPACE", isPressed);
+        } else if (key === Qt.Key_Return || key === Qt.Key_Enter) {
+            keyPhysicalStateChanged("RETURN", isPressed);
+        } else if (key === Qt.Key_Tab) {
+            keyPhysicalStateChanged("TAB", isPressed);
+        } else if (key === Qt.Key_Escape) {
+            keyPhysicalStateChanged("ESCAPE", isPressed);
+        } else if (key === Qt.Key_Up) {
+            keyPhysicalStateChanged("UP", isPressed);
+        } else if (key === Qt.Key_Down) {
+            keyPhysicalStateChanged("DOWN", isPressed);
+        } else if (key === Qt.Key_Left) {
+            keyPhysicalStateChanged("LEFT", isPressed);
+        } else if (key === Qt.Key_Right) {
+            keyPhysicalStateChanged("RIGHT", isPressed);
+        } else if (key === Qt.Key_Slash) {
+            keyPhysicalStateChanged("SLASH", isPressed);
+        } else if (key === Qt.Key_Comma) {
+            keyPhysicalStateChanged(",", isPressed);
+        } else if (key === Qt.Key_Period) {
+            keyPhysicalStateChanged(".", isPressed);
+        } else if (key === Qt.Key_Minus) {
+            keyPhysicalStateChanged("-", isPressed);
+        } else if (key === Qt.Key_Equal) {
+            keyPhysicalStateChanged("=", isPressed);
+        } else if (key >= Qt.Key_A && key <= Qt.Key_Z) {
+            var ch = String.fromCharCode(key);
+            keyPhysicalStateChanged(ch, isPressed);
+        } else if (key >= Qt.Key_0 && key <= Qt.Key_9) {
+            var num = (key - Qt.Key_0).toString();
+            keyPhysicalStateChanged(num, isPressed);
+        } else if (key >= Qt.Key_F1 && key <= Qt.Key_F12) {
+            var fNum = "F" + (key - Qt.Key_F1 + 1);
+            keyPhysicalStateChanged(fNum, isPressed);
+        }
+    }
+
     Timer {
         id: focusTimer
         interval: 50
@@ -533,7 +757,7 @@ Item {
                             delegate: Rectangle {
                                 id: card
                                 Layout.fillWidth: true
-                                height: 50
+                                height: 58 // Aumentado a 58px para dar cabida a los keycaps 3D
                                 radius: 8
                                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -646,28 +870,30 @@ Item {
                                         }
                                     }
 
-                                    // Píldoras de las Teclas Asignadas
-                                    RowLayout {
+                                    // Píldoras de las Teclas Asignadas (Renderizadas como Keycaps 3D)
+                                    Row {
                                         Layout.fillWidth: false
                                         spacing: 4
+                                        anchors.verticalCenter: parent.verticalCenter
                                         visible: modelData.is_assigned && modelData.keys.length > 0
 
                                         Repeater {
                                             model: modelData.keys
-                                            delegate: Rectangle {
-                                                height: 22
-                                                width: keyText.implicitWidth + 14
-                                                radius: 4
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
-                                                border.width: 1
-
+                                            delegate: Row {
+                                                spacing: 4
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                
+                                                Keycap {
+                                                    keyName: modelData
+                                                }
+                                                
                                                 Text {
-                                                    id: keyText
-                                                    text: modelData
-                                                    color: Theme.accent
-                                                    font { pixelSize: 10; bold: true; family: Theme.fontFamilyDisplay }
-                                                    anchors.centerIn: parent
+                                                    text: "+"
+                                                    color: Theme.muted
+                                                    font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    anchors.verticalCenterOffset: -2
+                                                    visible: index < (modelData.keys.length - 1)
                                                 }
                                             }
                                         }
@@ -987,6 +1213,13 @@ Item {
                             
                             onTextChanged: root.editShortcutInputText = text
 
+                            Keys.onPressed: (event) => {
+                                root.updateKeyPhysicalState(event, true);
+                            }
+                            Keys.onReleased: (event) => {
+                                root.updateKeyPhysicalState(event, false);
+                            }
+
                             Text {
                                 text: "Ej: WIN+SHIFT+E o CTRL+ALT+T"
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
@@ -1013,7 +1246,7 @@ Item {
                     }
                 }
 
-                // Visualización dinámica estilo Keycaps
+                // Visualización dinámica estilo Keycaps 3D
                 RowLayout {
                     spacing: 6
                     Layout.alignment: Qt.AlignHCenter
@@ -1032,27 +1265,20 @@ Item {
 
                     Repeater {
                         model: parent.keysParsed
-                        delegate: Rectangle {
-                            height: 30
-                            width: keyTextEdit.implicitWidth + 20
-                            radius: 6
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.04, 1.0)
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                            border.width: 1
-
-                            Rectangle {
-                                anchors.left: parent.left; anchors.right: parent.right; anchors.bottom: parent.bottom
-                                height: 2; radius: 3
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.2, 0.8)
+                        delegate: Row {
+                            spacing: 6
+                            
+                            Keycap {
+                                keyName: modelData
                             }
-
+                            
                             Text {
-                                id: keyTextEdit
-                                text: modelData
-                                color: "#ffffff"
-                                font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
-                                anchors.centerIn: parent
-                                anchors.verticalCenterOffset: -0.5
+                                text: "+"
+                                color: Theme.muted
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                anchors.verticalCenter: parent.verticalCenter
+                                anchors.verticalCenterOffset: -2
+                                visible: index < (parent.parent.keysParsed.length - 1)
                             }
                         }
                     }
@@ -1275,6 +1501,13 @@ Item {
                             selectedTextColor: Theme.text
                             onTextChanged: root.newAppShortcutText = text
 
+                            Keys.onPressed: (event) => {
+                                root.updateKeyPhysicalState(event, true);
+                            }
+                            Keys.onReleased: (event) => {
+                                root.updateKeyPhysicalState(event, false);
+                            }
+
                             Text {
                                 text: "Ej: WIN+Y, CTRL+SHIFT+P..."
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
@@ -1326,7 +1559,7 @@ Item {
                         visible: parent.duplicate === null && parent.invalidKeyName !== ""
                     }
                     
-                    // Vista previa de teclas
+                    // Vista previa de teclas (Renderizadas como Keycaps 3D)
                     RowLayout {
                         spacing: 4
                         Layout.alignment: Qt.AlignHCenter
@@ -1334,20 +1567,18 @@ Item {
                         
                         Repeater {
                             model: parent.keysParsed
-                            delegate: Rectangle {
-                                height: 24
-                                width: keyTextAdd.implicitWidth + 14
-                                radius: 4
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue + 0.04, 1.0)
-                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                border.width: 1
-
+                            delegate: Row {
+                                spacing: 4
+                                Keycap {
+                                    keyName: modelData
+                                }
                                 Text {
-                                    id: keyTextAdd
-                                    text: modelData
-                                    color: "#ffffff"
-                                    font { pixelSize: 10; bold: true; family: Theme.fontFamilyDisplay }
-                                    anchors.centerIn: parent
+                                    text: "+"
+                                    color: Theme.muted
+                                    font { pixelSize: 13; bold: true; family: Theme.fontFamilyDisplay }
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.verticalCenterOffset: -2
+                                    visible: index < (parent.parent.keysParsed.length - 1)
                                 }
                             }
                         }
