@@ -28,6 +28,76 @@ Item {
     property string newAppCommand: ""
     property string newAppShortcutText: ""
 
+    // Mapeo de teclas de entrada (incluyendo español y coloquial) a los nombres estandarizados
+    readonly property var keyAliases: ({
+        "WIN": "WIN",
+        "SUPER": "WIN",
+        "META": "WIN",
+        
+        "CTRL": "CTRL",
+        "CONTROL": "CTRL",
+        
+        "ALT": "ALT",
+        
+        "SHIFT": "SHIFT",
+        "MAYUS": "SHIFT",
+        "MAYUSCULAS": "SHIFT",
+        
+        "ESPACIO": "SPACE",
+        "SPACE": "SPACE",
+        
+        "INTRO": "RETURN",
+        "ENTER": "RETURN",
+        "RETURN": "RETURN",
+        "RETORNO": "RETURN",
+        
+        "ESC": "ESCAPE",
+        "ESCAPE": "ESCAPE",
+        
+        "TAB": "TAB",
+        "TABULADOR": "TAB",
+        
+        "BACKSPACE": "BACKSPACE",
+        "RETROCESO": "BACKSPACE",
+        "BORRAR": "BACKSPACE",
+        
+        "SUPR": "DELETE",
+        "SUPRIMIR": "DELETE",
+        "DELETE": "DELETE",
+        "DEL": "DELETE",
+        
+        "INS": "INSERT",
+        "INSERT": "INSERT",
+        
+        "INICIO": "HOME",
+        "HOME": "HOME",
+        
+        "FIN": "END",
+        "END": "END",
+        
+        "RE_PAG": "PAGE_UP",
+        "REPAG": "PAGE_UP",
+        "PAGUP": "PAGE_UP",
+        "PAGEUP": "PAGE_UP",
+        
+        "AV_PAG": "PAGE_DOWN",
+        "AVPAG": "PAGE_DOWN",
+        "PAGDOWN": "PAGE_DOWN",
+        "PAGEDOWN": "PAGE_DOWN",
+        
+        "ARRIBA": "UP",
+        "UP": "UP",
+        
+        "ABAJO": "DOWN",
+        "DOWN": "DOWN",
+        
+        "IZQUIERDA": "LEFT",
+        "LEFT": "LEFT",
+        
+        "DERECHA": "RIGHT",
+        "RIGHT": "RIGHT"
+    })
+
     // ── Reusable Premium Components ────────────────────────────────────────────
     
     // Botón reutilizable con el diseño del sistema
@@ -173,7 +243,7 @@ Item {
         deleteCustomAppProc.running = true;
     }
 
-    // Parsea texto ingresado a una lista de teclas normalizadas
+    // Parsea texto ingresado a una lista de teclas normalizadas resolviendo alias
     function parseInputKeys(inputStr) {
         if (!inputStr) return [];
         var parts = inputStr.split("+");
@@ -183,19 +253,55 @@ Item {
             if (p === "") continue;
             
             var pUpper = p.toUpperCase();
-            if (pUpper === "WIN" || pUpper === "SUPER" || pUpper === "META") {
-                keys.push("WIN");
-            } else if (pUpper === "CTRL" || pUpper === "CONTROL") {
-                keys.push("CTRL");
-            } else if (pUpper === "ALT") {
-                keys.push("ALT");
-            } else if (pUpper === "SHIFT" || pUpper === "MAYUS") {
-                keys.push("SHIFT");
+            var stdKey = root.keyAliases[pUpper];
+            if (stdKey) {
+                keys.push(stdKey);
             } else {
                 keys.push(pUpper);
             }
         }
         return keys;
+    }
+
+    // Validador de teclas para avisar si el usuario ingresó algo que Hyprland no reconoce
+    function isValidKey(k) {
+        var upper = k.toUpperCase();
+        
+        // Coincide con alguna de las teclas standard conocidas
+        var knownKeys = [
+            "WIN", "CTRL", "ALT", "SHIFT", "SPACE", "RETURN", "ESCAPE", "TAB", 
+            "BACKSPACE", "DELETE", "INSERT", "HOME", "END", "PAGE_UP", "PAGE_DOWN",
+            "UP", "DOWN", "LEFT", "RIGHT", "PRINT"
+        ];
+        if (knownKeys.indexOf(upper) !== -1) return true;
+        
+        // Si es una sola letra o dígito
+        if (/^[A-Z0-9]$/.test(upper)) return true;
+        
+        // Si es una tecla F (F1-F12)
+        if (/^F\d+$/.test(upper)) return true;
+        
+        // Si es una tecla multimedia de hardware XF86
+        if (upper.startsWith("XF86")) return true;
+        
+        // Si es un caracter especial válido
+        var symbols = [
+            ",", ".", "/", "-", "=", "[", "]", ";", "'", "`", "\\", "+", "*", "_", "!", "@", "#", "$", "%", "^", "&", "(", ")"
+        ];
+        if (symbols.indexOf(upper) !== -1) return true;
+        
+        return false;
+    }
+
+    function getFirstInvalidKey(inputStr) {
+        var keysList = parseInputKeys(inputStr);
+        for (var i = 0; i < keysList.length; i++) {
+            var k = keysList[i];
+            if (!isValidKey(k)) {
+                return k;
+            }
+        }
+        return "";
     }
 
     // Normaliza una lista de teclas para comparación de duplicados (orden alfabético)
@@ -960,6 +1066,7 @@ Item {
                     property var duplicate: checkDuplicateShortcut(root.editShortcutInputText, root.editShortcutId)
                     property bool isSystem: isEditingSystemShortcut()
                     property bool isEmpty: parseInputKeys(root.editShortcutInputText).length === 0
+                    property string invalidKeyName: getFirstInvalidKey(root.editShortcutInputText)
 
                     Text {
                         text: "⚠️ Ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
@@ -970,17 +1077,25 @@ Item {
                     }
 
                     Text {
+                        text: "⚠️ Tecla no reconocida: '" + parent.invalidKeyName + "' (podría fallar)"
+                        color: Theme.warning
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate === null && parent.invalidKeyName !== ""
+                    }
+
+                    Text {
                         text: "⚠️ Los atajos de sistema no pueden quedar vacíos."
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
-                        visible: parent.duplicate === null && parent.isEmpty && parent.isSystem
+                        visible: parent.duplicate === null && parent.invalidKeyName === "" && parent.isEmpty && parent.isSystem
                     }
                     
                     // Relleno invisible para mantener altura constante del modal
                     Item {
                         width: 1; height: 12
-                        visible: parent.duplicate === null && !(parent.isEmpty && parent.isSystem)
+                        visible: parent.duplicate === null && parent.invalidKeyName === "" && !(parent.isEmpty && parent.isSystem)
                     }
                 }
 
@@ -1193,6 +1308,7 @@ Item {
                     
                     property var duplicate: checkDuplicateShortcut(root.newAppShortcutText, "")
                     property var keysParsed: parseInputKeys(root.newAppShortcutText)
+                    property string invalidKeyName: getFirstInvalidKey(root.newAppShortcutText)
 
                     Text {
                         text: "⚠️ Atajo ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
@@ -1201,12 +1317,20 @@ Item {
                         Layout.alignment: Qt.AlignHCenter
                         visible: parent.duplicate !== null
                     }
+
+                    Text {
+                        text: "⚠️ Tecla no reconocida: '" + parent.invalidKeyName + "' (podría fallar)"
+                        color: Theme.warning
+                        font { pixelSize: 9; bold: true; family: Theme.fontFamily }
+                        Layout.alignment: Qt.AlignHCenter
+                        visible: parent.duplicate === null && parent.invalidKeyName !== ""
+                    }
                     
                     // Vista previa de teclas
                     RowLayout {
                         spacing: 4
                         Layout.alignment: Qt.AlignHCenter
-                        visible: parent.duplicate === null && parent.keysParsed.length > 0
+                        visible: parent.duplicate === null && parent.invalidKeyName === "" && parent.keysParsed.length > 0
                         
                         Repeater {
                             model: parent.keysParsed
