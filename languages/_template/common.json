@@ -1,1 +1,132 @@
-{}
+{
+  "actions": {
+    "apply": "",
+    "cancel": "",
+    "save": "",
+    "close": "",
+    "accept": "",
+    "search": "",
+    "loading": "",
+    "applying": "",
+    "retry": "",
+    "reset": "",
+    "refresh": "",
+    "open": "",
+    "clear": "",
+    "manage": "",
+    "connect": "",
+    "disconnect": "",
+    "connecting": "",
+    "searching": "",
+    "copy": "",
+    "copied": "",
+    "select": ""
+  },
+  "auth": {
+    "password": "",
+    "password_placeholder": "",
+    "password_prompt": "",
+    "password_wrong": "",
+    "required": "",
+    "sudo": ""
+  },
+  "states": {
+    "untitled": "",
+    "standard": "",
+    "powersave": "",
+    "performance": "",
+    "enabled": "",
+    "disabled": "",
+    "connected": "",
+    "disconnected": "",
+    "unavailable": "",
+    "available": "",
+    "active": "",
+    "inactive": "",
+    "on": "",
+    "off": "",
+    "no_results": "",
+    "no_internet": "",
+    "ready": "",
+    "unknown": ""
+  },
+  "units": {
+    "ms": "",
+    "px": "",
+    "percent": "",
+    "watts": "",
+    "hour_short": "",
+    "min_short": "",
+    "sec_short": ""
+  },
+  "calendar": {
+    "of": "",
+    "today": "",
+    "days_long": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "days_short": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "days_short_mon_first": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "months_long": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "months_title": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ],
+    "date_copied": "",
+    "time_copied": ""
+  },
+  "system": "",
+  "categories": {
+    "system": "",
+    "apps": "",
+    "window_management": "",
+    "focus_management": "",
+    "workspace_management": "",
+    "media": ""
+  }
+}

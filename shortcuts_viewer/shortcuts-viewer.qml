@@ -70,6 +70,13 @@ ShellRoot {
         onRunningChanged: if (!running) Qt.quit()
     }
 
+    Connections {
+        target: Quickshell
+        function onLastWindowClosed() {
+            shellRoot.lockRemove.running = true
+        }
+    }
+
     // Centrado dinámico de la ventana flotante en el monitor activo
     Timer {
         id: centerTimer

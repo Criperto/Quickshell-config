@@ -279,6 +279,24 @@
     "applying": "Wird angewendet…",
     "apply": "Übernehmen"
   },
+  "font": {
+    "title": "Schriftarten",
+    "subtitle": "Shell- und Systemtypografien anpassen",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "System (Qt / GTK)",
+    "search_font": "Schriftart suchen...",
+    "preview": "Vorschau",
+    "applying": "Wird angewendet…",
+    "apply": "Übernehmen",
+    "family": "Hauptschriftart",
+    "family_display": "Titelschriftart",
+    "family_rounded": "Gerundete Schriftart",
+    "system_family": "Systemschriftart",
+    "system_size": "Schriftgröße",
+    "system_monospace": "Monospace-Schriftart",
+    "system_monospace_size": "Mono-Schriftgröße",
+    "config_header": "Schriftarten — Konfiguration"
+  },
   "system": {
     "language": {
       "title": "Sprache",
@@ -313,8 +331,10 @@
     "thispc": "Dieser PC",
     "distro": "Distribution",
     "dotfiles": "Personalisierungsebene",
+    "fonts": "Schriftarten",
     "wallpaper": "Hintergrundbild",
     "recording": "Bildschirmaufzeichnung",
+    "shortcuts": "Tastenkombinationen",
     "theme": "Theme oder Farben"
   },
   "users": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Im System-Schlüsselbund gespeichert",
     "stored_encrypted": "Lokale Verschlüsselung (libsecret für bessere Sicherheit installieren)"
   },
+  "shortcuts_title": "Tastenkombinationen",
+  "shortcuts_subtitle": "System- und Anwendungs-Tastenkombinationen verwalten",
   "shortcuts": {
     "launcher": "Anwendungs-Launcher öffnen.",
     "wallpaper": "Hintergrundbild-Auswahl öffnen.",

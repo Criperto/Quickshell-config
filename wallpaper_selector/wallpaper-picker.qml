@@ -740,7 +740,8 @@ ShellRoot {
                                                     fillMode: Image.PreserveAspectCrop
                                                     asynchronous: true
                                                     smooth: true
-                                                    mipmap: true
+                                                    mipmap: false
+                                                    sourceSize: Qt.size(thumbW, thumbH)
                                                 }
 
                                                 Rectangle {
@@ -857,7 +858,8 @@ ShellRoot {
                                             fillMode:     Image.PreserveAspectCrop
                                             asynchronous: true
                                             smooth:       true
-                                            mipmap:       true
+                                            mipmap:       false
+                                            sourceSize: Qt.size(thumbW, thumbH)
                                         }
 
                                         Rectangle {

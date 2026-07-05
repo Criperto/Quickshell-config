@@ -279,6 +279,24 @@
     "applying": "Aplicando…",
     "apply": "Aplicar"
   },
+  "font": {
+    "title": "Fontes",
+    "subtitle": "Personalizar as tipografias do shell e do sistema",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "Sistema (Qt / GTK)",
+    "search_font": "Procurar fonte...",
+    "preview": "Visualização",
+    "applying": "A aplicar…",
+    "apply": "Aplicar",
+    "family": "Fonte principal",
+    "family_display": "Fonte de títulos",
+    "family_rounded": "Fonte arredondada",
+    "system_family": "Fonte do sistema",
+    "system_size": "Tamanho da fonte",
+    "system_monospace": "Fonte monoespaçada",
+    "system_monospace_size": "Tamanho da fonte mono",
+    "config_header": "Fontes — Configuração"
+  },
   "system": {
     "language": {
       "title": "Idioma",
@@ -313,8 +331,10 @@
     "thispc": "Este PC",
     "distro": "Distribuição",
     "dotfiles": "Camada de personalização",
+    "fonts": "Fontes",
     "wallpaper": "Papel de parede",
     "recording": "Gravação de ecrã",
+    "shortcuts": "Atalhos de teclado",
     "theme": "Tema ou cores"
   },
   "users": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Armazenado no chaveiro do sistema",
     "stored_encrypted": "Criptografia local (instale libsecret para melhor segurança)"
   },
+  "shortcuts_title": "Atalhos de teclado",
+  "shortcuts_subtitle": "Gerenciar os atalhos de teclado do sistema e das aplicações",
   "shortcuts": {
     "launcher": "Abrir o lançador de aplicativos.",
     "wallpaper": "Abrir o seletor de papéis de parede.",

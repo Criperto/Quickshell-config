@@ -1,15 +1,83 @@
 {
+  "common": {
+    "adjust_hint": ""
+  },
+  "audio": {
+    "title": "",
+    "speakers_label": "",
+    "mic_label": "",
+    "apps_label": ""
+  },
+  "multimedia": {
+    "title": "",
+    "no_player": ""
+  },
+  "lyrics": {
+    "disabled": "",
+    "loading": "",
+    "notfound": "",
+    "header": ""
+  },
+  "power": {
+    "menu_label": "",
+    "title": "",
+    "current": "",
+    "powersave": "",
+    "schedutil": "",
+    "performance": "",
+    "charging": "",
+    "charging_at": "",
+    "full": "",
+    "discharging": "",
+    "time_hm": "",
+    "time_h": "",
+    "time_m": "",
+    "charging_time": "",
+    "discharging_time": "",
+    "tdp_title": "",
+    "tdp_status": "",
+    "tdp_preset_eco": "",
+    "tdp_preset_balanced": "",
+    "tdp_preset_turbo": "",
+    "tdp_custom": "",
+    "tdp_slider_hint_active": "",
+    "other_devices": "",
+    "no_bt_devices": "",
+    "battery_status": "",
+    "disconnect": ""
+  },
+  "recording": {
+    "menu_label": "",
+    "title": "",
+    "paused": "",
+    "rec": "",
+    "ready": "",
+    "stop_prefix": "",
+    "start": "",
+    "recent": "",
+    "none_in_prefix": ""
+  },
+  "stats": {
+    "menu_label": "",
+    "title": "",
+    "cpu": "",
+    "gpu": "",
+    "ram": "",
+    "zram": "",
+    "swap": "",
+    "net": ""
+  },
   "settings": {
-    "menu_label": "Settings",
-    "title": "Settings",
-    "subtitle": "Quick settings",
-    "wifi_label": "WiFi",
-    "bluetooth_label": "Bluetooth",
-    "blue_light_label": "Blue light filter",
-    "blur_label": "Blur",
-    "animations_label": "Animations",
-    "side_left_label": "Position: Left",
-    "side_right_label": "Position: Right",
-    "gamemode_label": "Performance Mode"
+    "menu_label": "",
+    "title": "",
+    "subtitle": "",
+    "wifi_label": "",
+    "bluetooth_label": "",
+    "blue_light_label": "",
+    "blur_label": "",
+    "animations_label": "",
+    "side_left_label": "",
+    "side_right_label": "",
+    "gamemode_label": ""
   }
 }

@@ -1,11 +1,35 @@
 {
+  "header": {
+    "title": "",
+    "subtitle": ""
+  },
+  "search": {
+    "placeholder": ""
+  },
+  "toggle": {
+    "nsfw": ""
+  },
   "card": {
+    "open_original": "",
+    "no_source": "",
+    "download": "",
     "set_wallpaper": "",
     "set_wallpaper_video_disabled": "",
+    "nsfw_badge": "",
     "video_badge": ""
   },
+  "paginator": {
+    "page": ""
+  },
+  "error": {
+    "no_response": "",
+    "parse": ""
+  },
   "notify": {
+    "downloaded_title": "",
+    "downloaded_body_prefix": "",
     "wallpaper_title": "",
-    "wallpaper_progress": ""
+    "wallpaper_progress": "",
+    "error_title": ""
   }
 }

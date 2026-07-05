@@ -1,1 +1,138 @@
-{}
+{
+  "title": "",
+  "sections": {
+    "typography": "",
+    "buttons": "",
+    "inputs": "",
+    "switches": "",
+    "sliders": "",
+    "pills": "",
+    "cards": "",
+    "list": "",
+    "palette": "",
+    "banners": "",
+    "icons": "",
+    "empty": "",
+    "charts": ""
+  },
+  "title_subtitle": "",
+  "version_badge": "",
+  "tabs": {
+    "controls": "",
+    "visuals": "",
+    "feedback": "",
+    "analytics": ""
+  },
+  "typography": {
+    "display": "",
+    "heading": "",
+    "body": "",
+    "secondary": "",
+    "caption": "",
+    "code": "",
+    "sample_display": "",
+    "sample_heading": "",
+    "sample_body": "",
+    "sample_caption": "",
+    "sample_code": ""
+  },
+  "buttons": {
+    "primary": "",
+    "secondary": "",
+    "destructive": "",
+    "action": ""
+  },
+  "inputs": {
+    "search_placeholder": "",
+    "search_placeholder_v2": "",
+    "name_label": "",
+    "name_sample": "",
+    "admin_label": "",
+    "disabled_label": "",
+    "readonly_sample": ""
+  },
+  "switches": {
+    "on": "",
+    "off": "",
+    "on_state": "",
+    "off_state": "",
+    "option_a": "",
+    "option_b": "",
+    "radio_a": "",
+    "radio_b": "",
+    "checkbox_a": "",
+    "checkbox_b": "",
+    "radio_x": "",
+    "radio_y": ""
+  },
+  "sliders": {
+    "volume": "",
+    "download": "",
+    "volume_v2": "",
+    "download_v2": ""
+  },
+  "pills": {
+    "active": "",
+    "beta": "",
+    "connected": "",
+    "warning": "",
+    "archived": "",
+    "stable": "",
+    "pending": "",
+    "muted_lbl": ""
+  },
+  "cards": {
+    "level_1": "",
+    "level_2": "",
+    "level_2_body": "",
+    "tier_1": "",
+    "tier_2": "",
+    "tier_2_body": ""
+  },
+  "list": {
+    "bluetooth_title": "",
+    "bluetooth_sub": "",
+    "wifi_title": "",
+    "wifi_sub": "",
+    "notifications_title": "",
+    "notifications_sub": ""
+  },
+  "banners": {
+    "success": "",
+    "warning": "",
+    "error": "",
+    "success_v2": "",
+    "error_v2": ""
+  },
+  "icons": {
+    "settings": "",
+    "notifications": "",
+    "bluetooth": "",
+    "wifi": "",
+    "music": "",
+    "search": "",
+    "action": "",
+    "lock": "",
+    "camera": "",
+    "keyboard": "",
+    "terminal": "",
+    "loading": ""
+  },
+  "empty": {
+    "title": "",
+    "hint": "",
+    "title_v2": "",
+    "hint_v2": ""
+  },
+  "charts": {
+    "cpu_label": "",
+    "cpu_unit": "",
+    "temp_label": "",
+    "temp_unit": "",
+    "temp_value": "",
+    "time_20s": "",
+    "time_10s": "",
+    "time_now": "",
+    "tooltip_load": ""
+  }
+}

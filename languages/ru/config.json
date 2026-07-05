@@ -279,6 +279,24 @@
     "applying": "Применение…",
     "apply": "Применить"
   },
+  "font": {
+    "title": "Шрифты",
+    "subtitle": "Настройка шрифтов оболочки и системы",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "Система (Qt / GTK)",
+    "search_font": "Поиск шрифта...",
+    "preview": "Предпросмотр",
+    "applying": "Применение…",
+    "apply": "Применить",
+    "family": "Основной шрифт",
+    "family_display": "Шрифт заголовков",
+    "family_rounded": "Округлый шрифт",
+    "system_family": "Системный шрифт",
+    "system_size": "Размер шрифта",
+    "system_monospace": "Моноширинный шрифт",
+    "system_monospace_size": "Размер моноширинного шрифта",
+    "config_header": "Шрифты — Настройка"
+  },
   "system": {
     "language": {
       "title": "Язык",
@@ -350,8 +368,10 @@
     "thispc": "Этот ПК",
     "distro": "Дистрибутив",
     "dotfiles": "Слой кастомизации",
+    "fonts": "Шрифты",
     "wallpaper": "Обои",
     "recording": "Запись экрана",
+    "shortcuts": "Сочетания клавиш",
     "theme": "Тема или цвета"
   },
   "app": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Stored in the system keyring",
     "stored_encrypted": "Local encryption (install libsecret for better security)"
   },
+  "shortcuts_title": "Сочетания клавиш",
+  "shortcuts_subtitle": "Управление системными и прикладными сочетаниями клавиш",
   "shortcuts": {
     "launcher": "Открыть запуск приложений.",
     "wallpaper": "Открыть выбор обоев.",

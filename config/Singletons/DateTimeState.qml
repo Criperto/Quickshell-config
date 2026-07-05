@@ -94,7 +94,7 @@ Singleton {
     // ── Listado de zonas ────────────────────────────────────────────────
     Process {
         id: listProc
-        running: true
+        running: root.isNeeded
         command: ["timedatectl", "list-timezones"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -141,7 +141,7 @@ Singleton {
 
     Process {
         id: zoneTabProc
-        running: true
+        running: root.isNeeded
         command: ["cat", "/usr/share/zoneinfo/zone.tab"]
         stdout: StdioCollector {
             onStreamFinished: {
