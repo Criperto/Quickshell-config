@@ -854,10 +854,12 @@ Scope {
                                     var comp = newModule ? contentPanel.getModuleComponent(newModule.view) : null;
 
                                     if (contentPanel.useLoaderB) {
+                                        loaderB.opacity = 0.0;
                                         loaderB.y = -contentPanel.slideDirection * 30;
                                         loaderB.activeModuleId = newModuleId;
                                         loaderB.sourceComponent = comp;
                                     } else {
+                                        loaderA.opacity = 0.0;
                                         loaderA.y = -contentPanel.slideDirection * 30;
                                         loaderA.activeModuleId = newModuleId;
                                         loaderA.sourceComponent = comp;
@@ -881,7 +883,7 @@ Scope {
                                 NumberAnimation {
                                     target: loaderA
                                     property: "opacity"
-                                    to: 1.0
+                                    to: contentPanel.useLoaderB ? 0.0 : 1.0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
@@ -896,7 +898,7 @@ Scope {
                                 NumberAnimation {
                                     target: loaderB
                                     property: "opacity"
-                                    to: 1.0
+                                    to: contentPanel.useLoaderB ? 1.0 : 0.0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
@@ -943,7 +945,7 @@ Scope {
                                     anchors.right: parent.right
                                     y: 0
                                     height: parent.height
-                                    opacity: 1.0
+                                    opacity: 0.0
                                     property string activeModuleId: ""
                                     sourceComponent: null
 
