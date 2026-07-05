@@ -271,30 +271,39 @@ Item {
         id: btn
         property string text: ""
         property bool active: true
-        property color bgNormal: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 1.0)
-        property color bgHover: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue - 0.05, 1.0)
-        property color bgDisabled: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-        property color textColor: "#ffffff"
         
+        // Estilo moderno traslúcido como los botones inferiores (por defecto estilo accent)
+        property color bgNormal: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+        property color bgHover: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+        property color bgPressed: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.6)
+        property color bgDisabled: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
+        property color textColor: Theme.accent
+        property color textDisabledColor: Theme.muted
+
         signal clicked()
 
         implicitWidth: btnText.implicitWidth + 24
-        implicitHeight: 34
-        radius: 6
-        color: !btn.active ? btn.bgDisabled : (hov.hovered ? btn.bgHover : btn.bgNormal)
-        Behavior on color { ColorAnimation { duration: 150 } }
+        implicitHeight: 32
+        radius: 8
+        
+        color: !btn.active ? btn.bgDisabled : (ma.pressed ? btn.bgPressed : (hov.hovered ? btn.bgHover : btn.bgNormal))
+        scale: btn.active && ma.pressed ? 0.96 : 1
+
+        Behavior on color { ColorAnimation { duration: 80 } }
+        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
         Text {
             id: btnText
             anchors.centerIn: parent
             text: btn.text
-            color: !btn.active ? Theme.muted : btn.textColor
+            color: !btn.active ? btn.textDisabledColor : btn.textColor
             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
         }
 
         HoverHandler { id: hov; enabled: btn.active }
 
         MouseArea {
+            id: ma
             anchors.fill: parent
             cursorShape: btn.active ? Qt.PointingHandCursor : Qt.ArrowCursor
             enabled: btn.active
@@ -1356,6 +1365,7 @@ Item {
                         text: "Cancelar"
                         bgNormal: "transparent"
                         bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        bgPressed: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
                         textColor: Theme.text
                         onClicked: root.isEditingShortcut = false
                     }
@@ -1616,6 +1626,7 @@ Item {
                         text: "Cancelar"
                         bgNormal: "transparent"
                         bgHover: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                        bgPressed: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
                         textColor: Theme.text
                         onClicked: root.isAddingApp = false
                     }
