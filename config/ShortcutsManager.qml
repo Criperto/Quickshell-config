@@ -740,22 +740,20 @@ Item {
                     implicitWidth: wikiLbl.implicitWidth + 24
                     implicitHeight: 32
                     radius: 8
-                    color: wikiMa.pressed ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : wikiHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
-                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                    border.width: 1
+                    color: wikiMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : wikiHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
                     scale: wikiMa.pressed ? 0.96 : 1
 
-                    Behavior on color { ColorAnimation { duration: 100 } }
-                    Behavior on scale { NumberAnimation { duration: 100 } }
+                    Behavior on color { ColorAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
                     HoverHandler { id: wikiHov }
 
                     Text {
                         id: wikiLbl
                         anchors.centerIn: parent
-                        text: "Wiki de Hyprland ↗"
-                        color: Theme.muted
-                        font { pixelSize: 12; family: Theme.fontFamily }
+                        text: "Wiki de Hyprland"
+                        color: Theme.warning
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                     }
 
                     MouseArea {
