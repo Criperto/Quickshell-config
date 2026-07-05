@@ -371,6 +371,7 @@
     "distro": "Distribution",
     "dotfiles": "Customization layer",
     "recording": "Screen recording",
+    "shortcuts": "Keyboard Shortcuts",
     "theme": "Theme or colors"
   },
   "app": {
@@ -696,6 +697,8 @@
     "no_update_news": "Disable Hyprland news",
     "no_update_news_comment": "Prevents downloading news updates from the composer"
   },
+  "shortcuts_title": "Keyboard Shortcuts",
+  "shortcuts_subtitle": "Manage system and application keyboard shortcuts",
   "shortcuts": {
     "launcher": "Open application launcher.",
     "general_menu": "Open the general options menu.",
