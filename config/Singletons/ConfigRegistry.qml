@@ -70,6 +70,11 @@ QtObject {
                 "view": "RecordingManager",
                 "icon": "screen-record.svg"
             }, {
+                "id": "shortcuts",
+                "title": I18n.t("config.modules.shortcuts"),
+                "view": "ShortcutsManager",
+                "icon": "keyboard.svg"
+            }, {
                 "id": "hyprland",
                 "title": "Hyprland",
                 "singleton": HyprlandConfig,

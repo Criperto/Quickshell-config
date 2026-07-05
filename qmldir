@@ -52,6 +52,7 @@ singleton GamemodeService       1.0 Singletons/GamemodeService.qml
 
 # Componentes raíz
 ConfigBinder         1.0 config/Singletons/ConfigBinder.qml
+ShortcutsManager     1.0 config/ShortcutsManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 launcher/AppLauncher.qml

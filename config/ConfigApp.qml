@@ -478,6 +478,7 @@ Scope {
                                     if (module.view === "LanguageManager")  return languageMgrComp
                                     if (module.view === "UsersManager")     return usersMgrComp
                                     if (module.view === "RecordingManager") return recordingMgrComp
+                                    if (module.view === "ShortcutsManager") return shortcutsMgrComp
                                     return formComp
                                 }
                             }
@@ -553,6 +554,10 @@ Scope {
                 Component {
                     id: recordingMgrComp
                     RecordingManager {}
+                }
+                Component {
+                    id: shortcutsMgrComp
+                    ShortcutsManager {}
                 }
                 Component {
                     id: emptyView

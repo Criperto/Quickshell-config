@@ -371,6 +371,7 @@
     "distro": "Distribución",
     "dotfiles": "Capa de personalización",
     "recording": "Grabación de pantalla",
+    "shortcuts": "Atajos de teclado",
     "theme": "Tema o colores"
   },
   "app": {
@@ -696,6 +697,8 @@
     "no_update_news": "Desactivar noticias de Hyprland",
     "no_update_news_comment": "Evita descargar noticias y feeds de actualización del compositor"
   },
+  "shortcuts_title": "Atajos de teclado",
+  "shortcuts_subtitle": "Administrar combinaciones de teclas del sistema y aplicaciones",
   "shortcuts": {
     "launcher": "Abrir lanzador de aplicaciones.",
     "general_menu": "Abrir el menú general de opciones.",
