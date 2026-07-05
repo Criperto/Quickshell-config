@@ -499,7 +499,8 @@
   "schema": {
     "preferences_of": "の構成項目",
     "restore_defaults": "デフォルト値に戻す",
-    "separator": "セパレーター"
+    "separator": "セパレーター",
+    "search_placeholder": "オプションまたはセクションを検索..."
   },
   "about": {
     "pc_title": "このPC",

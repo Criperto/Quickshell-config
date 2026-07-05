@@ -499,7 +499,8 @@
   "schema": {
     "preferences_of": "配置首选项",
     "restore_defaults": "还原默认选项",
-    "separator": "分隔符"
+    "separator": "分隔符",
+    "search_placeholder": "搜索选项或栏目..."
   },
   "about": {
     "pc_title": "这台电脑",
