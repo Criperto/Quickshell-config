@@ -92,7 +92,12 @@ Singleton {
 
     Process {
         id: applyProcess
-        stdout: StdioCollector { onStreamFinished: {} }
+        stdout: SplitParser {
+            onRead: line => console.log("[FontConfig - applyProcess stdout]", line)
+        }
+        stderr: SplitParser {
+            onRead: line => console.warn("[FontConfig - applyProcess stderr]", line)
+        }
         onRunningChanged: if (!running) { root.busyApplying = false }
     }
 }
