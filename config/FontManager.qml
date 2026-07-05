@@ -532,6 +532,7 @@ Item {
                             font.pixelSize: 13
                             font.family: Theme.fontFamily
                             Layout.fillWidth: true
+                            elide: Text.ElideRight
                         }
 
                         StepBtn {
