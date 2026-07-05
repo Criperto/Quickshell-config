@@ -139,7 +139,9 @@ Item {
         ColumnLayout {
             id: mainCol
 
-            width: parent.width - 12
+            x: 10
+
+            width: parent.width - 22
             spacing: 8
 
             // ── Header ────────────────────────────────────────────────────
@@ -2251,7 +2253,9 @@ Item {
                         ColumnLayout {
                             id: modeListCol
 
-                            width: parent.width - 12
+                            x: 10
+
+                            width: parent.width - 22
                             spacing: 0
 
                             Repeater {

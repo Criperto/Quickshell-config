@@ -637,7 +637,8 @@ Item {
 
         ColumnLayout {
             id: mainCol
-            width: parent.width - 12
+            x: 10
+            width: parent.width - 22
             spacing: 16
 
             // ── Título del Módulo ─────────────────────────────────────────────
