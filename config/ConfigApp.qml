@@ -792,7 +792,7 @@ Scope {
                                     var oldIdx = getModuleGlobalIndex(lastModuleId);
                                     var newIdx = getModuleGlobalIndex(newModuleId);
                                     if (oldIdx !== -1 && newIdx !== -1) {
-                                        slideDirection = (newIdx > oldIdx) ? 1 : -1;
+                                        slideDirection = (newIdx > oldIdx) ? -1 : 1;
                                     }
                                 }
                                 lastModuleId = newModuleId;
