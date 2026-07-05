@@ -112,6 +112,56 @@ Scope {
     property bool   _pendingWifiRequiresPassword: false
     readonly property string searchQuery: ConfigAppState.searchQuery
     property var activeHighlights: []
+    property string lastModuleId: ""
+    property int slideDirection: 1
+    property bool useLoaderB: false
+
+    function getModuleGlobalIndex(moduleId) {
+        var index = 0;
+        var cats = ConfigRegistry.categories;
+        for (var i = 0; i < cats.length; i++) {
+            var mods = cats[i].modules;
+            for (var j = 0; j < mods.length; j++) {
+                if (mods[j].id === moduleId) {
+                    return index;
+                }
+                index++;
+            }
+        }
+        return -1;
+    }
+
+    function updateTransitionDirection(newModuleId) {
+        if (lastModuleId !== "" && newModuleId !== lastModuleId) {
+            var oldIdx = getModuleGlobalIndex(lastModuleId);
+            var newIdx = getModuleGlobalIndex(newModuleId);
+            if (oldIdx !== -1 && newIdx !== -1) {
+                slideDirection = (newIdx > oldIdx) ? 1 : -1;
+            }
+        }
+        lastModuleId = newModuleId;
+    }
+
+    function getModuleComponent(viewName) {
+        if (viewName === "WallpaperManager") return wallpaperMgrComp;
+        if (viewName === "ThemeManager")     return themeMgrComp;
+        if (viewName === "AboutDistro")      return distroComp;
+        if (viewName === "AboutDotfiles")    return dotfilesComp;
+        if (viewName === "AboutThisPC")      return thispcComp;
+        if (viewName === "BluetoothManager") return btMgrComp;
+        if (viewName === "WifiManager")      return wifiMgrComp;
+        if (viewName === "AudioManager")     return audioMgrComp;
+        if (viewName === "DisplaysManager")  return displaysMgrComp;
+        if (viewName === "IconThemeManager") return iconThemeMgrComp;
+        if (viewName === "FontManager")      return fontMgrComp;
+        if (viewName === "EnergyManager")    return energyMgrComp;
+        if (viewName === "DateTimeManager")  return dateTimeMgrComp;
+        if (viewName === "LanguageManager")  return languageMgrComp;
+        if (viewName === "UsersManager")     return usersMgrComp;
+        if (viewName === "RecordingManager") return recordingMgrComp;
+        if (viewName === "ShortcutsManager") return shortcutsMgrComp;
+        return formComp;
+    }
 
     function clearHighlights() {
         for (var i = 0; i < activeHighlights.length; i++) {
@@ -317,6 +367,18 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
+
+                // Inicializar loaderA si no tiene contenido (primera carga al abrir ventana)
+                if (loaderA.sourceComponent === null && loaderB.sourceComponent === null) {
+                    var mid = ConfigAppState.activeModuleId;
+                    var m = ConfigRegistry.findModule(mid);
+                    if (m) {
+                        loaderA.activeModuleId = mid;
+                        loaderA.sourceComponent = root.getModuleComponent(m.view);
+                        loaderA.opacity = 1.0;
+                        loaderA.y = 14;
+                    }
+                }
             } else {
                 lingerTimer.restart()
             }
@@ -325,11 +387,41 @@ Scope {
             if (ConfigAppState.searchQuery === "") {
                 root.clearHighlights();
             }
-            if (contentLoader.item) {
+            var activeItem = root.useLoaderB ? loaderB.item : loaderA.item;
+            if (activeItem) {
                 Qt.callLater(function() {
-                    root.autoScrollAndHighlight(contentLoader.item);
+                    root.autoScrollAndHighlight(activeItem);
                 });
             }
+        }
+        function onActiveModuleIdChanged() {
+            var newModuleId = ConfigAppState.activeModuleId;
+            if (!newModuleId) return;
+
+            // 1. Determinar dirección de desplazamiento
+            root.updateTransitionDirection(newModuleId);
+
+            // 2. Alternar cargador activo
+            root.useLoaderB = !root.useLoaderB;
+
+            // 3. Configurar posición inicial del loader entrante y cargar componente
+            var newModule = ConfigRegistry.findModule(newModuleId);
+            var comp = newModule ? root.getModuleComponent(newModule.view) : null;
+
+            if (root.useLoaderB) {
+                loaderB.opacity = 0.0;
+                loaderB.y = -root.slideDirection * 30 + 14;
+                loaderB.activeModuleId = newModuleId;
+                loaderB.sourceComponent = comp;
+            } else {
+                loaderA.opacity = 0.0;
+                loaderA.y = -root.slideDirection * 30 + 14;
+                loaderA.activeModuleId = newModuleId;
+                loaderA.sourceComponent = comp;
+            }
+
+            // 4. Iniciar la transición
+            transitionAnimation.restart();
         }
     }
 
@@ -755,37 +847,75 @@ Scope {
                                            Math.min(1, Theme.surface.hsvValue + 0.04), 1)
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                             border.width: 1
+                            clip: true
+
+                            ParallelAnimation {
+                                id: transitionAnimation
+
+                                NumberAnimation {
+                                    target: loaderA
+                                    property: "opacity"
+                                    to: root.useLoaderB ? 0.0 : 1.0
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+                                NumberAnimation {
+                                    target: loaderA
+                                    property: "y"
+                                    to: root.useLoaderB ? (root.slideDirection * 30 + 14) : 14
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+
+                                NumberAnimation {
+                                    target: loaderB
+                                    property: "opacity"
+                                    to: root.useLoaderB ? 1.0 : 0.0
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+                                NumberAnimation {
+                                    target: loaderB
+                                    property: "y"
+                                    to: root.useLoaderB ? 14 : (-root.slideDirection * 30 + 14)
+                                    duration: 220
+                                    easing.type: Easing.OutCubic
+                                }
+
+                                onFinished: {
+                                    if (root.useLoaderB) {
+                                        loaderA.sourceComponent = null;
+                                    } else {
+                                        loaderB.sourceComponent = null;
+                                    }
+                                }
+                            }
 
                             Loader {
-                                id: contentLoader
-                                anchors.fill: parent
-                                anchors.margins: 14
-                                readonly property var module: ConfigRegistry.findModule(ConfigAppState.activeModuleId)
-                                sourceComponent: {
-                                    if (!module) return emptyView
-                                    if (module.view === "WallpaperManager") return wallpaperMgrComp
-                                    if (module.view === "ThemeManager")     return themeMgrComp
-                                    if (module.view === "AboutDistro")      return distroComp
-                                    if (module.view === "AboutDotfiles")    return dotfilesComp
-                                    if (module.view === "AboutThisPC")      return thispcComp
-                                    if (module.view === "BluetoothManager") return btMgrComp
-                                    if (module.view === "WifiManager")      return wifiMgrComp
-                                    if (module.view === "AudioManager")     return audioMgrComp
-                                    if (module.view === "DisplaysManager")  return displaysMgrComp
-                                    if (module.view === "IconThemeManager") return iconThemeMgrComp
-                                    if (module.view === "FontManager")      return fontMgrComp
-                                    if (module.view === "EnergyManager")    return energyMgrComp
-                                    if (module.view === "DateTimeManager")  return dateTimeMgrComp
-                                    if (module.view === "LanguageManager")  return languageMgrComp
-                                    if (module.view === "UsersManager")     return usersMgrComp
-                                    if (module.view === "RecordingManager") return recordingMgrComp
-                                    if (module.view === "ShortcutsManager") return shortcutsMgrComp
-                                    return formComp
-                                }
+                                id: loaderA
+                                x: 14; y: 14
+                                width: parent.width - 28
+                                height: parent.height - 28
+                                opacity: 1.0
+                                property string activeModuleId: ""
+                                sourceComponent: null
+
                                 onLoaded: {
-                                    Qt.callLater(function() {
-                                        root.autoScrollAndHighlight(contentLoader.item);
-                                    });
+                                    root.autoScrollAndHighlight(item);
+                                }
+                            }
+
+                            Loader {
+                                id: loaderB
+                                x: 14; y: 14
+                                width: parent.width - 28
+                                height: parent.height - 28
+                                opacity: 0.0
+                                property string activeModuleId: ""
+                                sourceComponent: null
+
+                                onLoaded: {
+                                    root.autoScrollAndHighlight(item);
                                 }
                             }
                         }
@@ -795,7 +925,9 @@ Scope {
                 // ── Componentes para el Loader ────────────────────────────
                 Component {
                     id: formComp
-                    SchemaForm { moduleId: ConfigAppState.activeModuleId }
+                    SchemaForm {
+                        moduleId: parent && parent.activeModuleId !== undefined ? parent.activeModuleId : ""
+                    }
                 }
                 Component {
                     id: wallpaperMgrComp
