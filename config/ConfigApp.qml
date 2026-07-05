@@ -657,6 +657,7 @@ Scope {
                             }
 
                             function adjustFlickables(item) {
+                                if (GamemodeService.gamemodeActive) return;
                                 if (!item) return;
                                 if (item.contentY !== undefined && item.contentHeight !== undefined) {
                                     item.leftMargin = 8;
@@ -678,6 +679,7 @@ Scope {
 
                             function autoScrollAndHighlight(rootItem) {
                                 clearHighlights();
+                                if (GamemodeService.gamemodeActive) return;
                                 var query = ConfigAppState.searchQuery;
                                 if (!query || query.trim() === "") return;
                                 var q = query.toLowerCase().trim();
@@ -855,12 +857,12 @@ Scope {
 
                                     if (contentPanel.useLoaderB) {
                                         loaderB.opacity = 0.0;
-                                        loaderB.y = -contentPanel.slideDirection * 30;
+                                        loaderB.y = -contentPanel.slideDirection * wrapper.height;
                                         loaderB.activeModuleId = newModuleId;
                                         loaderB.sourceComponent = comp;
                                     } else {
                                         loaderA.opacity = 0.0;
-                                        loaderA.y = -contentPanel.slideDirection * 30;
+                                        loaderA.y = -contentPanel.slideDirection * wrapper.height;
                                         loaderA.activeModuleId = newModuleId;
                                         loaderA.sourceComponent = comp;
                                     }
@@ -884,14 +886,14 @@ Scope {
                                     target: loaderA
                                     property: "opacity"
                                     to: contentPanel.useLoaderB ? 0.0 : 1.0
-                                    duration: 220
+                                    duration: GamemodeService.gamemodeActive ? 0 : 220
                                     easing.type: Easing.OutCubic
                                 }
                                 NumberAnimation {
                                     target: loaderA
                                     property: "y"
-                                    to: contentPanel.useLoaderB ? (contentPanel.slideDirection * 30) : 0
-                                    duration: 220
+                                    to: contentPanel.useLoaderB ? (contentPanel.slideDirection * wrapper.height) : 0
+                                    duration: GamemodeService.gamemodeActive ? 0 : 220
                                     easing.type: Easing.OutCubic
                                 }
 
@@ -899,14 +901,14 @@ Scope {
                                     target: loaderB
                                     property: "opacity"
                                     to: contentPanel.useLoaderB ? 1.0 : 0.0
-                                    duration: 220
+                                    duration: GamemodeService.gamemodeActive ? 0 : 220
                                     easing.type: Easing.OutCubic
                                 }
                                 NumberAnimation {
                                     target: loaderB
                                     property: "y"
-                                    to: contentPanel.useLoaderB ? 0 : (-contentPanel.slideDirection * 30)
-                                    duration: 220
+                                    to: contentPanel.useLoaderB ? 0 : (-contentPanel.slideDirection * wrapper.height)
+                                    duration: GamemodeService.gamemodeActive ? 0 : 220
                                     easing.type: Easing.OutCubic
                                 }
 
@@ -920,6 +922,7 @@ Scope {
                             }
 
                             Item {
+                                id: wrapper
                                 anchors.fill: parent
                                 anchors.margins: 14
 
