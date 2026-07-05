@@ -499,7 +499,8 @@
   "schema": {
     "preferences_of": "Настройки",
     "restore_defaults": "Восстановить значения по умолчанию",
-    "separator": "Разделитель"
+    "separator": "Разделитель",
+    "search_placeholder": "Найти опцию или раздел..."
   },
   "about": {
     "pc_title": "Этот ПК",

@@ -110,6 +110,76 @@ Scope {
     property string _pendingModuleId: ""
     property string _pendingWifiSsid: ""
     property bool   _pendingWifiRequiresPassword: false
+    property string searchQuery: ""
+
+    function getTranslationKeysForModule(moduleId) {
+        if (moduleId === "fonts") return ["font"];
+        if (moduleId === "dotfiles" || moduleId === "thispc") return ["about"];
+        if (moduleId === "shortcuts") return ["shortcuts", "shortcuts_title", "shortcuts_subtitle"];
+        return [moduleId];
+    }
+
+    function containsText(obj, text) {
+        if (!obj) return false;
+        if (typeof obj === "string") {
+            return obj.toLowerCase().indexOf(text) !== -1;
+        }
+        if (Array.isArray(obj)) {
+            for (var i = 0; i < obj.length; i++) {
+                if (containsText(obj[i], text)) return true;
+            }
+            return false;
+        }
+        if (typeof obj === "object") {
+            for (var key in obj) {
+                if (obj.hasOwnProperty(key)) {
+                    if (containsText(obj[key], text)) return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    function matchModule(module, query) {
+        if (!query || query.trim() === "") return true;
+        var q = query.toLowerCase().trim();
+
+        if ((module.title || "").toLowerCase().indexOf(q) !== -1) return true;
+        if ((module.id || "").toLowerCase().indexOf(q) !== -1) return true;
+
+        var transKeys = getTranslationKeysForModule(module.id);
+        for (var i = 0; i < transKeys.length; i++) {
+            var tKey = transKeys[i];
+            if (I18n.strings && I18n.strings.config && I18n.strings.config[tKey]) {
+                if (containsText(I18n.strings.config[tKey], q)) return true;
+            }
+            if (I18n.stringsFallback && I18n.stringsFallback.config && I18n.stringsFallback.config[tKey]) {
+                if (containsText(I18n.stringsFallback.config[tKey], q)) return true;
+            }
+        }
+        return false;
+    }
+
+    function getFilteredModules(modules) {
+        var filtered = [];
+        for (var i = 0; i < modules.length; i++) {
+            if (matchModule(modules[i], searchQuery)) {
+                filtered.push(modules[i]);
+            }
+        }
+        return filtered;
+    }
+
+    function countVisibleModules(modules) {
+        var count = 0;
+        for (var i = 0; i < modules.length; i++) {
+            if (matchModule(modules[i], searchQuery)) {
+                count++;
+            }
+        }
+        return count;
+    }
+
     Timer {
         id: lingerTimer
         interval: 250
@@ -261,6 +331,107 @@ Scope {
                                     }
                                 }
 
+                                // Barra de búsqueda
+                                Rectangle {
+                                    id: searchBarContainer
+                                    Layout.fillWidth: true
+                                    Layout.leftMargin: 4
+                                    Layout.rightMargin: 4
+                                    Layout.topMargin: 2
+                                    Layout.bottomMargin: 6
+                                    implicitHeight: 36
+                                    radius: 10
+                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                    border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                    border.width: 1
+
+                                    Behavior on border.color {
+                                        ColorAnimation { duration: 150 }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 10
+                                        anchors.rightMargin: 8
+                                        spacing: 8
+
+                                        Image {
+                                            Layout.preferredWidth: 14
+                                            Layout.preferredHeight: 14
+                                            source: Theme.iconsPath + "search.svg"
+                                            sourceSize: Qt.size(14, 14)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: Theme.muted
+                                            }
+                                        }
+
+                                        TextInput {
+                                            id: searchInput
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            verticalAlignment: TextInput.AlignVCenter
+                                            color: Theme.text
+                                            clip: true
+                                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                            selectedTextColor: Theme.text
+                                            font { pixelSize: 12; family: Theme.fontFamily }
+
+                                            onTextChanged: root.searchQuery = text
+
+                                            cursorDelegate: Component {
+                                                Rectangle {
+                                                    width: 2.5
+                                                    radius: 1.25
+                                                    color: Theme.accent
+                                                }
+                                            }
+
+                                            Text {
+                                                text: I18n.t("config.schema.search_placeholder")
+                                                color: Theme.muted
+                                                opacity: 0.65
+                                                visible: searchInput.text === ""
+                                                font { pixelSize: 12; family: Theme.fontFamily }
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
+                                        // Botón borrar (✕)
+                                        Rectangle {
+                                            visible: searchInput.text !== ""
+                                            width: 18
+                                            height: 18
+                                            radius: 9
+                                            color: searchClearHover.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+
+                                            HoverHandler { id: searchClearHover }
+
+                                            Text {
+                                                font.family: Theme.fontFamily
+                                                anchors.centerIn: parent
+                                                text: "✕"
+                                                color: Theme.muted
+                                                font.pixelSize: 10
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    searchInput.text = "";
+                                                    searchInput.forceActiveFocus();
+                                                }
+                                            }
+
+                                            Behavior on color {
+                                                ColorAnimation { duration: 100 }
+                                            }
+                                        }
+                                    }
+                                }
+
                                 // Separador
                                 Rectangle {
                                     Layout.fillWidth: true; height: 1
@@ -293,11 +464,11 @@ Scope {
                                         radius: 8
                                         z: 0
                                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                        visible: ConfigAppState.activeModuleId !== ""
+                                        visible: ConfigAppState.activeModuleId !== "" && activeItem !== null && activeItem.visible
                                         property Item activeItem: null
                                         property bool animate: false
                                         y: {
-                                            if (!activeItem) return 0;
+                                            if (!activeItem || !activeItem.parent) return 0;
                                             var py = activeItem.parent ? activeItem.parent.y : 0;
                                             return activeItem.y + py;
                                         }
@@ -324,9 +495,14 @@ Scope {
                                             model: ConfigRegistry.categories
 
                                             delegate: ColumnLayout {
+                                                id: catLayout
                                                 required property var modelData
                                                 Layout.fillWidth: true
                                                 spacing: 2
+                                                visible: {
+                                                    var lang = I18n.currentLanguage; // Forzar reactividad
+                                                    return root.countVisibleModules(modelData.modules) > 0;
+                                                }
 
                                                 // Header categoría
                                                 RowLayout {
@@ -335,11 +511,12 @@ Scope {
                                                     Layout.bottomMargin: 2
                                                     Layout.leftMargin: 4
                                                     spacing: 8
+                                                    visible: catLayout.visible
 
                                                     Image {
                                                         width: 14; height: 14
                                                         sourceSize: Qt.size(14,14)
-                                                        source: Theme.iconsPath + modelData.icon
+                                                        source: Theme.iconsPath + catLayout.modelData.icon
                                                         layer.enabled: true
                                                         layer.effect: MultiEffect {
                                                             colorization: 1.0
@@ -348,7 +525,7 @@ Scope {
                                                     }
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: modelData.title
+                                                        text: catLayout.modelData.title
                                                         color: Theme.muted
                                                         font {
                                                             pixelSize: 10
@@ -362,7 +539,10 @@ Scope {
 
                                                 // Submódulos
                                                 Repeater {
-                                                    model: modelData.modules
+                                                    model: {
+                                                        var lang = I18n.currentLanguage; // Forzar reactividad
+                                                        return root.getFilteredModules(catLayout.modelData.modules);
+                                                    }
 
                                                     delegate: Rectangle {
                                                         id: modItem

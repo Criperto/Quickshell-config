@@ -499,7 +499,8 @@
   "schema": {
     "preferences_of": "Einstellungen von",
     "restore_defaults": "Standardwerte wiederherstellen",
-    "separator": "Trennlinie"
+    "separator": "Trennlinie",
+    "search_placeholder": "Option oder Bereich suchen..."
   },
   "about": {
     "pc_title": "Dieser PC",

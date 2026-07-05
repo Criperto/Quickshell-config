@@ -542,7 +542,8 @@
   "schema": {
     "preferences_of": "Preferences of",
     "restore_defaults": "Restore default values",
-    "separator": "Separator"
+    "separator": "Separator",
+    "search_placeholder": "Search option or section..."
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",
