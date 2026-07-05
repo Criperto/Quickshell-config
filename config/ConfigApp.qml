@@ -376,7 +376,7 @@ Scope {
                         loaderA.activeModuleId = mid;
                         loaderA.sourceComponent = root.getModuleComponent(m.view);
                         loaderA.opacity = 1.0;
-                        loaderA.y = 14;
+                        loaderA.y = 0;
                     }
                 }
             } else {
@@ -410,12 +410,12 @@ Scope {
 
             if (root.useLoaderB) {
                 loaderB.opacity = 0.0;
-                loaderB.y = -root.slideDirection * 30 + 14;
+                loaderB.y = -root.slideDirection * 30;
                 loaderB.activeModuleId = newModuleId;
                 loaderB.sourceComponent = comp;
             } else {
                 loaderA.opacity = 0.0;
-                loaderA.y = -root.slideDirection * 30 + 14;
+                loaderA.y = -root.slideDirection * 30;
                 loaderA.activeModuleId = newModuleId;
                 loaderA.sourceComponent = comp;
             }
@@ -849,6 +849,17 @@ Scope {
                             border.width: 1
                             clip: true
 
+                            Component.onCompleted: {
+                                var mid = ConfigAppState.activeModuleId;
+                                var m = ConfigRegistry.findModule(mid);
+                                if (m) {
+                                    loaderA.activeModuleId = mid;
+                                    loaderA.sourceComponent = root.getModuleComponent(m.view);
+                                    loaderA.opacity = 1.0;
+                                    loaderA.y = 0;
+                                }
+                            }
+
                             ParallelAnimation {
                                 id: transitionAnimation
 
@@ -862,7 +873,7 @@ Scope {
                                 NumberAnimation {
                                     target: loaderA
                                     property: "y"
-                                    to: root.useLoaderB ? (root.slideDirection * 30 + 14) : 14
+                                    to: root.useLoaderB ? (root.slideDirection * 30) : 0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
@@ -877,7 +888,7 @@ Scope {
                                 NumberAnimation {
                                     target: loaderB
                                     property: "y"
-                                    to: root.useLoaderB ? 14 : (-root.slideDirection * 30 + 14)
+                                    to: root.useLoaderB ? 0 : (-root.slideDirection * 30)
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
@@ -891,31 +902,38 @@ Scope {
                                 }
                             }
 
-                            Loader {
-                                id: loaderA
-                                x: 14; y: 14
-                                width: parent.width - 28
-                                height: parent.height - 28
-                                opacity: 1.0
-                                property string activeModuleId: ""
-                                sourceComponent: null
+                            Item {
+                                anchors.fill: parent
+                                anchors.margins: 14
 
-                                onLoaded: {
-                                    root.autoScrollAndHighlight(item);
+                                Loader {
+                                    id: loaderA
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    y: 0
+                                    height: parent.height
+                                    opacity: 1.0
+                                    property string activeModuleId: ""
+                                    sourceComponent: null
+
+                                    onLoaded: {
+                                        root.autoScrollAndHighlight(item);
+                                    }
                                 }
-                            }
 
-                            Loader {
-                                id: loaderB
-                                x: 14; y: 14
-                                width: parent.width - 28
-                                height: parent.height - 28
-                                opacity: 0.0
-                                property string activeModuleId: ""
-                                sourceComponent: null
+                                Loader {
+                                    id: loaderB
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    y: 0
+                                    height: parent.height
+                                    opacity: 0.0
+                                    property string activeModuleId: ""
+                                    sourceComponent: null
 
-                                onLoaded: {
-                                    root.autoScrollAndHighlight(item);
+                                    onLoaded: {
+                                        root.autoScrollAndHighlight(item);
+                                    }
                                 }
                             }
                         }
