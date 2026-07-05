@@ -1453,7 +1453,7 @@ Scope {
                                             asynchronous: true
                                             cache: true
                                             smooth: true
-                                            mipmap: true
+                                            mipmap: false
                                             fillMode: Image.PreserveAspectFit
                                             sourceSize: _sizes[_tryIdx]
 

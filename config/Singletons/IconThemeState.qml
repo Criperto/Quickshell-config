@@ -77,7 +77,7 @@ Singleton {
     // ── Escaneo de temas en disco ────────────────────────────────────────
     Process {
         id: scanProc
-        running: true
+        running: ConfigAppState.visible
         command: ["/bin/bash", "-c",
             "for D in /usr/share/icons $HOME/.local/share/icons $HOME/.icons; do " +
             "  [ -d \"$D\" ] || continue; " +
@@ -124,7 +124,7 @@ Singleton {
     // ── Lectura del estado actual del sistema ────────────────────────────
     Process {
         id: readIconProc
-        running: true
+        running: ConfigAppState.visible
         command: ["/bin/sh", "-c",
             "gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\""]
         stdout: StdioCollector {

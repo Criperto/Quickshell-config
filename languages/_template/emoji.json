@@ -1,1 +1,19 @@
-{}
+{
+  "title": "",
+  "search_placeholder": "",
+  "empty": {
+    "no_recents": "",
+    "no_results": ""
+  },
+  "categories": {
+    "recent": "",
+    "smileys": "",
+    "animals": "",
+    "food": "",
+    "activities": "",
+    "travel": "",
+    "objects": "",
+    "symbols": "",
+    "flags": ""
+  }
+}

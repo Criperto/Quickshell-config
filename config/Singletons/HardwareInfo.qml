@@ -48,7 +48,7 @@ Singleton {
 
     // Mobo: 3 archivos del DMI virtual filesystem
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c",
             "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
@@ -65,7 +65,7 @@ Singleton {
 
     // CPU: lscpu -J (JSON locale-independent)
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c", "LC_ALL=C lscpu -J"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -94,7 +94,7 @@ Singleton {
 
     // GPU: lspci -mm filtrado por VGA/3D/Display
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -114,7 +114,7 @@ Singleton {
 
     // RAM total: /proc/meminfo
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -127,7 +127,7 @@ Singleton {
 
     // RAM módulos (dmidecode -t 17, requiere sudo). Si falla, ramModules queda [].
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -160,7 +160,7 @@ Singleton {
 
     // Discos: lsblk -dJ (solo top-level)
     Process {
-        running: true
+        running: ConfigAppState.visible
         command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {

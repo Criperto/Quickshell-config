@@ -279,6 +279,24 @@
     "applying": "正在应用…",
     "apply": "应用"
   },
+  "font": {
+    "title": "字体",
+    "subtitle": "自定义 Shell 和系统字体",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "系统 (Qt / GTK)",
+    "search_font": "搜索字体...",
+    "preview": "预览",
+    "applying": "正在应用…",
+    "apply": "应用",
+    "family": "主字体",
+    "family_display": "标题字体",
+    "family_rounded": "圆体字体",
+    "system_family": "系统字体",
+    "system_size": "字体大小",
+    "system_monospace": "等宽字体",
+    "system_monospace_size": "等宽字体大小",
+    "config_header": "字体 — 配置"
+  },
   "system": {
     "language": {
       "title": "语言",
@@ -313,8 +331,10 @@
     "thispc": "这台电脑",
     "distro": "系统版本",
     "dotfiles": "个性化配置",
+    "fonts": "字体",
     "wallpaper": "壁纸",
     "recording": "屏幕录制",
+    "shortcuts": "键盘快捷键",
     "theme": "主题与配色"
   },
   "users": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Stored in the system keyring",
     "stored_encrypted": "Local encryption (install libsecret for better security)"
   },
+  "shortcuts_title": "键盘快捷键",
+  "shortcuts_subtitle": "管理系统及应用程序的键盘快捷键",
   "shortcuts": {
     "launcher": "打开应用程序启动器。",
     "wallpaper": "打开壁纸选择器。",

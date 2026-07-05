@@ -279,6 +279,24 @@
     "applying": "適用中…",
     "apply": "適用"
   },
+  "font": {
+    "title": "フォント",
+    "subtitle": "シェルとシステムのフォントをカスタマイズします",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "システム (Qt / GTK)",
+    "search_font": "フォントを検索...",
+    "preview": "プレビュー",
+    "applying": "適用中…",
+    "apply": "適用",
+    "family": "メインフォント",
+    "family_display": "タイトルフォント",
+    "family_rounded": "丸ゴシックフォント",
+    "system_family": "システムフォント",
+    "system_size": "フォントサイズ",
+    "system_monospace": "等幅フォント",
+    "system_monospace_size": "等幅フォントサイズ",
+    "config_header": "フォント — 設定"
+  },
   "system": {
     "language": {
       "title": "言語",
@@ -313,8 +331,10 @@
     "thispc": "このPC",
     "distro": "ディストリビューション",
     "dotfiles": "カスタマイズ設定",
+    "fonts": "フォント",
     "wallpaper": "壁紙",
     "recording": "画面録画",
+    "shortcuts": "キーボードショートカット",
     "theme": "テーマと配色"
   },
   "users": {
@@ -677,6 +697,8 @@
     "stored_in_keyring": "Stored in the system keyring",
     "stored_encrypted": "Local encryption (install libsecret for better security)"
   },
+  "shortcuts_title": "キーボードショートカット",
+  "shortcuts_subtitle": "システムとアプリケーションのキーボードショートカットを管理します",
   "shortcuts": {
     "launcher": "アプリケーションランチャーを開く。",
     "wallpaper": "壁紙セレクターを開く。",

@@ -1,1 +1,9 @@
-{}
+{
+  "capslock_on": "",
+  "power": {
+    "logout": "",
+    "suspend": "",
+    "reboot": "",
+    "shutdown": ""
+  }
+}
