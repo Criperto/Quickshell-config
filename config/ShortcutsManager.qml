@@ -367,6 +367,7 @@ Item {
 
                         cursorDelegate: Component {
                             Rectangle {
+                                visible: parent.cursorVisible
                                 width: 2.5
                                 radius: 1.25
                                 color: Theme.accent
@@ -761,6 +762,7 @@ Item {
 
                             cursorDelegate: Component {
                                 Rectangle {
+                                    visible: parent.cursorVisible
                                     width: 2.5
                                     radius: 1.25
                                     color: Theme.accent
@@ -947,6 +949,7 @@ Item {
 
                             cursorDelegate: Component {
                                 Rectangle {
+                                    visible: parent.cursorVisible
                                     width: 2.5
                                     radius: 1.25
                                     color: Theme.accent
@@ -988,6 +991,7 @@ Item {
 
                             cursorDelegate: Component {
                                 Rectangle {
+                                    visible: parent.cursorVisible
                                     width: 2.5
                                     radius: 1.25
                                     color: Theme.accent
@@ -1037,6 +1041,7 @@ Item {
 
                             cursorDelegate: Component {
                                 Rectangle {
+                                    visible: parent.cursorVisible
                                     width: 2.5
                                     radius: 1.25
                                     color: Theme.accent
