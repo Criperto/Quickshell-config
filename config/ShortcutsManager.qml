@@ -101,6 +101,7 @@ Item {
         onExited: (exitCode) => { refreshShortcuts(); }
     }
 
+    // Proceso para añadir aplicación
     Process {
         id: addCustomAppProc
         property string nameStr: ""
@@ -111,6 +112,7 @@ Item {
         onExited: (exitCode) => { refreshShortcuts(); }
     }
 
+    // Proceso para eliminar aplicación
     Process {
         id: deleteCustomAppProc
         property string targetId: ""
@@ -431,29 +433,110 @@ Item {
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                 border.width: 1
 
+                                HoverHandler {
+                                    id: cardHov
+                                    onHoveredChanged: {
+                                        if (!hovered) {
+                                            nameClip.offset = 0;
+                                            subClip.offset = 0;
+                                        }
+                                    }
+                                }
+
                                 RowLayout {
                                     anchors.fill: parent
                                     anchors.leftMargin: 12
                                     anchors.rightMargin: 12
                                     spacing: 12
 
-                                    // Descripción / Acción
+                                    // Descripción / Acción (con animación de texto si es largo)
                                     ColumnLayout {
+                                        id: descCol
                                         Layout.fillWidth: false
                                         Layout.preferredWidth: 260
                                         spacing: 2
-                                        Text {
-                                            text: getShortcutDisplayText(modelData.id, modelData.action_expr)
-                                            color: Theme.text
-                                            font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                                            elide: Text.ElideRight
+
+                                        // Clip contenedor para el nombre del atajo
+                                        Item {
+                                            id: nameClip
+                                            Layout.fillWidth: true
+                                            height: nameTextA.implicitHeight
+                                            clip: true
+                                            
+                                            readonly property bool overflows: nameTextA.implicitWidth > nameClip.width
+                                            readonly property real gap: 48
+                                            readonly property real stride: nameTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: nameClip.overflows && cardHov.hovered
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: 1200 }
+                                                NumberAnimation {
+                                                    from: 0; to: -nameClip.stride
+                                                    duration: nameClip.stride * 14
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Text {
+                                                id: nameTextA
+                                                x: nameClip.overflows ? nameClip.offset : 0
+                                                text: getShortcutDisplayText(modelData.id, modelData.action_expr)
+                                                color: Theme.text
+                                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                                onTextChanged: nameClip.offset = 0
+                                            }
+
+                                            Text {
+                                                x: nameClip.overflows ? nameClip.offset + nameClip.stride : 0
+                                                visible: nameClip.overflows
+                                                text: nameTextA.text
+                                                color: nameTextA.color
+                                                font: nameTextA.font
+                                            }
                                         }
-                                        Text {
-                                            text: modelData.app_command ? modelData.app_command : modelData.action_expr
-                                            color: Theme.muted
-                                            font { pixelSize: 10; family: Theme.fontFamily }
-                                            elide: Text.ElideRight
+
+                                        // Clip contenedor para el comando/acción
+                                        Item {
+                                            id: subClip
+                                            Layout.fillWidth: true
+                                            height: subTextA.implicitHeight
+                                            clip: true
                                             visible: modelData.app_command || modelData.is_system === false
+                                            
+                                            readonly property bool overflows: subTextA.implicitWidth > subClip.width
+                                            readonly property real gap: 48
+                                            readonly property real stride: subTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: subClip.overflows && cardHov.hovered
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: 1200 }
+                                                NumberAnimation {
+                                                    from: 0; to: -subClip.stride
+                                                    duration: subClip.stride * 14
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Text {
+                                                id: subTextA
+                                                x: subClip.overflows ? subClip.offset : 0
+                                                text: modelData.app_command ? modelData.app_command : modelData.action_expr
+                                                color: Theme.muted
+                                                font { pixelSize: 10; family: Theme.fontFamily }
+                                                onTextChanged: subClip.offset = 0
+                                            }
+
+                                            Text {
+                                                x: subClip.overflows ? subClip.offset + subClip.stride : 0
+                                                visible: subClip.overflows
+                                                text: subTextA.text
+                                                color: subTextA.color
+                                                font: subTextA.font
+                                            }
                                         }
                                     }
 
@@ -602,7 +685,7 @@ Item {
                                                 color: parent.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
                                             }
                                             contentItem: Image {
-                                                source: Theme.iconsPath + "trash.svg"
+                                                source: Theme.iconsPath + "delete.svg"
                                                 sourceSize: Qt.size(16, 16)
                                                 anchors.centerIn: parent
                                                 layer.enabled: true
@@ -689,11 +772,11 @@ Item {
                     implicitWidth: addAppLbl.implicitWidth + 24
                     implicitHeight: 32
                     radius: 8
-                    color: addAppMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.4) : addAppHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                    color: addAppMa.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Math.min(1, Theme.warning.hsvValue + 0.15), 0.6) : addAppHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.42) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
                     scale: addAppMa.pressed ? 0.96 : 1
 
-                    Behavior on color { ColorAnimation { duration: 100 } }
-                    Behavior on scale { NumberAnimation { duration: 100 } }
+                    Behavior on color { ColorAnimation { duration: 80 } }
+                    Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
 
                     HoverHandler { id: addAppHov }
 
@@ -701,7 +784,7 @@ Item {
                         id: addAppLbl
                         anchors.centerIn: parent
                         text: "Añadir atajo de aplicación"
-                        color: Theme.accent
+                        color: Theme.warning
                         font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                     }
 
