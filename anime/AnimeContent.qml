@@ -69,7 +69,8 @@ Item {
             bottomRightRadius: root._br
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
-                           Math.min(1, Theme.surface.hsvValue + 0.05), 0.94)
+                           Math.min(1, Theme.surface.hsvValue + 0.05),
+                           GamemodeService.gamemodeActive ? 1.0 : 0.90)
             layer.enabled: true
             layer.effect: MultiEffect {
                 shadowEnabled: true

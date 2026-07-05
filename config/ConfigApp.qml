@@ -176,7 +176,8 @@ Scope {
                     radius: 0
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
-                                   Math.min(1, Theme.surface.hsvValue + 0.06), 0.92)
+                                   Math.min(1, Theme.surface.hsvValue + 0.06),
+                                   GamemodeService.gamemodeActive ? 1.0 : 0.90)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         shadowEnabled: true; shadowColor: "#B0000000"
