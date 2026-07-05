@@ -111,160 +111,8 @@ Scope {
     property string _pendingWifiSsid: ""
     property bool   _pendingWifiRequiresPassword: false
     readonly property string searchQuery: ConfigAppState.searchQuery
-    property var activeHighlights: []
-    property string lastModuleId: ""
-    property int slideDirection: 1
-    property bool useLoaderB: false
 
-    function getModuleGlobalIndex(moduleId) {
-        var index = 0;
-        var cats = ConfigRegistry.categories;
-        for (var i = 0; i < cats.length; i++) {
-            var mods = cats[i].modules;
-            for (var j = 0; j < mods.length; j++) {
-                if (mods[j].id === moduleId) {
-                    return index;
-                }
-                index++;
-            }
-        }
-        return -1;
-    }
 
-    function updateTransitionDirection(newModuleId) {
-        if (lastModuleId !== "" && newModuleId !== lastModuleId) {
-            var oldIdx = getModuleGlobalIndex(lastModuleId);
-            var newIdx = getModuleGlobalIndex(newModuleId);
-            if (oldIdx !== -1 && newIdx !== -1) {
-                slideDirection = (newIdx > oldIdx) ? 1 : -1;
-            }
-        }
-        lastModuleId = newModuleId;
-    }
-
-    function getModuleComponent(viewName) {
-        if (viewName === "WallpaperManager") return wallpaperMgrComp;
-        if (viewName === "ThemeManager")     return themeMgrComp;
-        if (viewName === "AboutDistro")      return distroComp;
-        if (viewName === "AboutDotfiles")    return dotfilesComp;
-        if (viewName === "AboutThisPC")      return thispcComp;
-        if (viewName === "BluetoothManager") return btMgrComp;
-        if (viewName === "WifiManager")      return wifiMgrComp;
-        if (viewName === "AudioManager")     return audioMgrComp;
-        if (viewName === "DisplaysManager")  return displaysMgrComp;
-        if (viewName === "IconThemeManager") return iconThemeMgrComp;
-        if (viewName === "FontManager")      return fontMgrComp;
-        if (viewName === "EnergyManager")    return energyMgrComp;
-        if (viewName === "DateTimeManager")  return dateTimeMgrComp;
-        if (viewName === "LanguageManager")  return languageMgrComp;
-        if (viewName === "UsersManager")     return usersMgrComp;
-        if (viewName === "RecordingManager") return recordingMgrComp;
-        if (viewName === "ShortcutsManager") return shortcutsMgrComp;
-        return formComp;
-    }
-
-    function clearHighlights() {
-        for (var i = 0; i < activeHighlights.length; i++) {
-            if (activeHighlights[i]) {
-                activeHighlights[i].visible = false;
-                activeHighlights[i].destroy();
-            }
-        }
-        activeHighlights = [];
-    }
-
-    function autoScrollAndHighlight(rootItem) {
-        clearHighlights();
-        var query = ConfigAppState.searchQuery;
-        if (!query || query.trim() === "") return;
-        var q = query.toLowerCase().trim();
-
-        var matchedElements = [];
-
-        function traverse(item) {
-            if (!item || !item.visible) return;
-
-            var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined));
-            if (isText && item.text !== "") {
-                var val = item.text.toString().toLowerCase();
-                if (val.indexOf(q) !== -1) {
-                    matchedElements.push(item);
-                }
-            }
-
-            if (item.item !== undefined && item.item !== null) {
-                traverse(item.item);
-            }
-
-            if (item.contentItem !== undefined && item.contentItem !== null) {
-                traverse(item.contentItem);
-            }
-
-            if (item.children) {
-                for (var i = 0; i < item.children.length; i++) {
-                    traverse(item.children[i]);
-                }
-            }
-        }
-
-        traverse(rootItem);
-
-        if (matchedElements.length === 0) return;
-
-        var highlights = [];
-        for (var j = 0; j < matchedElements.length; j++) {
-            var textEl = matchedElements[j];
-            try {
-                var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
-                             'anchors.fill: parent; ' +
-                             'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
-                             'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
-                             'radius: 4; ' +
-                             'z: -1; ' +
-                             'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
-                             'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
-                             'border.width: 1; ' +
-                             'opacity: 1; ' +
-                             'SequentialAnimation on opacity { ' +
-                             '    loops: 2; ' +
-                             '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
-                             '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
-                             '    NumberAnimation { to: 1.0; duration: 150 } ' +
-                             '} ' +
-                             '}';
-                var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
-                if (hlObj) {
-                    highlights.push(hlObj);
-                }
-            } catch(e) {
-                console.log("[ConfigApp] Error creating highlight object:", e);
-            }
-        }
-        root.activeHighlights = highlights;
-
-        var firstMatch = matchedElements[0];
-
-        function findFlickable(item) {
-            var cur = item.parent;
-            while (cur) {
-                if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
-                    return cur;
-                }
-                cur = cur.parent;
-            }
-            return null;
-        }
-
-        var flickable = findFlickable(firstMatch);
-        if (flickable) {
-            var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
-            var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
-            scrollAnimator.target = flickable;
-            scrollAnimator.from = flickable.contentY;
-            scrollAnimator.to = targetY;
-            scrollAnimator.start();
-        }
-    }
 
     function getTranslationKeysForModule(moduleId) {
         if (moduleId === "fonts") return ["font"];
@@ -367,69 +215,10 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
-
-                // Inicializar loaderA si no tiene contenido (primera carga al abrir ventana)
-                if (loaderA.sourceComponent === null && loaderB.sourceComponent === null) {
-                    var mid = ConfigAppState.activeModuleId;
-                    var m = ConfigRegistry.findModule(mid);
-                    if (m) {
-                        loaderA.activeModuleId = mid;
-                        loaderA.sourceComponent = root.getModuleComponent(m.view);
-                        loaderA.opacity = 1.0;
-                        loaderA.y = 0;
-                    }
-                }
             } else {
                 lingerTimer.restart()
             }
         }
-        function onSearchQueryChanged() {
-            if (ConfigAppState.searchQuery === "") {
-                root.clearHighlights();
-            }
-            var activeItem = root.useLoaderB ? loaderB.item : loaderA.item;
-            if (activeItem) {
-                Qt.callLater(function() {
-                    root.autoScrollAndHighlight(activeItem);
-                });
-            }
-        }
-        function onActiveModuleIdChanged() {
-            var newModuleId = ConfigAppState.activeModuleId;
-            if (!newModuleId) return;
-
-            // 1. Determinar dirección de desplazamiento
-            root.updateTransitionDirection(newModuleId);
-
-            // 2. Alternar cargador activo
-            root.useLoaderB = !root.useLoaderB;
-
-            // 3. Configurar posición inicial del loader entrante y cargar componente
-            var newModule = ConfigRegistry.findModule(newModuleId);
-            var comp = newModule ? root.getModuleComponent(newModule.view) : null;
-
-            if (root.useLoaderB) {
-                loaderB.opacity = 0.0;
-                loaderB.y = -root.slideDirection * 30;
-                loaderB.activeModuleId = newModuleId;
-                loaderB.sourceComponent = comp;
-            } else {
-                loaderA.opacity = 0.0;
-                loaderA.y = -root.slideDirection * 30;
-                loaderA.activeModuleId = newModuleId;
-                loaderA.sourceComponent = comp;
-            }
-
-            // 4. Iniciar la transición
-            transitionAnimation.restart();
-        }
-    }
-
-    NumberAnimation {
-        id: scrollAnimator
-        property: "contentY"
-        duration: 350
-        easing.type: Easing.OutCubic
     }
 
     LazyLoader {
@@ -839,6 +628,7 @@ Scope {
                         // CONTENT PANEL
                         // ════════════════════════════════════════════════
                         Rectangle {
+                            id: contentPanel
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 12
@@ -849,15 +639,240 @@ Scope {
                             border.width: 1
                             clip: true
 
+                            // ── Propiedades de Transición y Resaltado ──────
+                            property string lastModuleId: ""
+                            property int slideDirection: 1
+                            property bool useLoaderB: false
+                            property var activeHighlights: []
+
+                            // ── Funciones de Resaltado y Desplazamiento ───
+                            function clearHighlights() {
+                                for (var i = 0; i < activeHighlights.length; i++) {
+                                    if (activeHighlights[i]) {
+                                        activeHighlights[i].visible = false;
+                                        activeHighlights[i].destroy();
+                                    }
+                                }
+                                activeHighlights = [];
+                            }
+
+                            function adjustFlickables(item) {
+                                if (!item) return;
+                                if (item.contentY !== undefined && item.contentHeight !== undefined) {
+                                    item.leftMargin = 8;
+                                    item.rightMargin = 8;
+                                }
+
+                                if (item.item !== undefined && item.item !== null) {
+                                    adjustFlickables(item.item);
+                                }
+                                if (item.contentItem !== undefined && item.contentItem !== null) {
+                                    adjustFlickables(item.contentItem);
+                                }
+                                if (item.children) {
+                                    for (var i = 0; i < item.children.length; i++) {
+                                        adjustFlickables(item.children[i]);
+                                    }
+                                }
+                            }
+
+                            function autoScrollAndHighlight(rootItem) {
+                                clearHighlights();
+                                var query = ConfigAppState.searchQuery;
+                                if (!query || query.trim() === "") return;
+                                var q = query.toLowerCase().trim();
+
+                                var matchedElements = [];
+
+                                function traverse(item) {
+                                    if (!item || !item.visible) return;
+
+                                    var isText = (item.text !== undefined && (item.font !== undefined || item.lineCount !== undefined));
+                                    if (isText && item.text !== "") {
+                                        var val = item.text.toString().toLowerCase();
+                                        if (val.indexOf(q) !== -1) {
+                                            matchedElements.push(item);
+                                        }
+                                    }
+
+                                    if (item.item !== undefined && item.item !== null) {
+                                        traverse(item.item);
+                                    }
+
+                                    if (item.contentItem !== undefined && item.contentItem !== null) {
+                                        traverse(item.contentItem);
+                                    }
+
+                                    if (item.children) {
+                                        for (var i = 0; i < item.children.length; i++) {
+                                            traverse(item.children[i]);
+                                        }
+                                    }
+                                }
+
+                                traverse(rootItem);
+
+                                if (matchedElements.length === 0) return;
+
+                                var highlights = [];
+                                for (var j = 0; j < matchedElements.length; j++) {
+                                    var textEl = matchedElements[j];
+                                    try {
+                                        var qmlStr = 'import QtQuick 2.0; Rectangle { ' +
+                                                     'anchors.fill: parent; ' +
+                                                     'anchors.leftMargin: -4; anchors.rightMargin: -4; ' +
+                                                     'anchors.topMargin: -2; anchors.bottomMargin: -2; ' +
+                                                     'radius: 4; ' +
+                                                     'z: -1; ' +
+                                                     'color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.30); ' +
+                                                     'border.color: Qt.hsva(' + Theme.accent.hsvHue + ', ' + Theme.accent.hsvSaturation + ', ' + Theme.accent.hsvValue + ', 0.60); ' +
+                                                     'border.width: 1; ' +
+                                                     'opacity: 1; ' +
+                                                     'SequentialAnimation on opacity { ' +
+                                                     '    loops: 2; ' +
+                                                     '    NumberAnimation { from: 0.2; to: 1.0; duration: 250; easing.type: Easing.InOutQuad } ' +
+                                                     '    NumberAnimation { from: 1.0; to: 0.2; duration: 250; easing.type: Easing.InOutQuad } ' +
+                                                     '    NumberAnimation { to: 1.0; duration: 150 } ' +
+                                                     '} ' +
+                                                     '}';
+                                        var hlObj = Qt.createQmlObject(qmlStr, textEl, "searchHighlight");
+                                        if (hlObj) {
+                                            highlights.push(hlObj);
+                                        }
+                                    } catch(e) {
+                                        console.log("[ConfigApp] Error creating highlight object:", e);
+                                    }
+                                }
+                                contentPanel.activeHighlights = highlights;
+
+                                var firstMatch = matchedElements[0];
+
+                                function findFlickable(item) {
+                                    var cur = item.parent;
+                                    while (cur) {
+                                        if (cur.contentY !== undefined && cur.contentHeight !== undefined) {
+                                            return cur;
+                                        }
+                                        cur = cur.parent;
+                                    }
+                                    return null;
+                                }
+
+                                var flickable = findFlickable(firstMatch);
+                                if (flickable) {
+                                    var mapped = firstMatch.mapToItem(flickable.contentItem, 0, 0);
+                                    var targetY = Math.max(0, Math.min(flickable.contentHeight - flickable.height, mapped.y - 20));
+                                    scrollAnimator.target = flickable;
+                                    scrollAnimator.from = flickable.contentY;
+                                    scrollAnimator.to = targetY;
+                                    scrollAnimator.start();
+                                }
+                            }
+
+                            // ── Auxiliares de Navegación ──────────────────
+                            function getModuleGlobalIndex(moduleId) {
+                                var index = 0;
+                                var cats = ConfigRegistry.categories;
+                                for (var i = 0; i < cats.length; i++) {
+                                    var mods = cats[i].modules;
+                                    for (var j = 0; j < mods.length; j++) {
+                                        if (mods[j].id === moduleId) {
+                                            return index;
+                                        }
+                                        index++;
+                                    }
+                                }
+                                return -1;
+                            }
+
+                            function updateTransitionDirection(newModuleId) {
+                                if (lastModuleId !== "" && newModuleId !== lastModuleId) {
+                                    var oldIdx = getModuleGlobalIndex(lastModuleId);
+                                    var newIdx = getModuleGlobalIndex(newModuleId);
+                                    if (oldIdx !== -1 && newIdx !== -1) {
+                                        slideDirection = (newIdx > oldIdx) ? 1 : -1;
+                                    }
+                                }
+                                lastModuleId = newModuleId;
+                            }
+
+                            function getModuleComponent(viewName) {
+                                if (viewName === "WallpaperManager") return wallpaperMgrComp;
+                                if (viewName === "ThemeManager")     return themeMgrComp;
+                                if (viewName === "AboutDistro")      return distroComp;
+                                if (viewName === "AboutDotfiles")    return dotfilesComp;
+                                if (viewName === "AboutThisPC")      return thispcComp;
+                                if (viewName === "BluetoothManager") return btMgrComp;
+                                if (viewName === "WifiManager")      return wifiMgrComp;
+                                if (viewName === "AudioManager")     return audioMgrComp;
+                                if (viewName === "DisplaysManager")  return displaysMgrComp;
+                                if (viewName === "IconThemeManager") return iconThemeMgrComp;
+                                if (viewName === "FontManager")      return fontMgrComp;
+                                if (viewName === "EnergyManager")    return energyMgrComp;
+                                if (viewName === "DateTimeManager")  return dateTimeMgrComp;
+                                if (viewName === "LanguageManager")  return languageMgrComp;
+                                if (viewName === "UsersManager")     return usersMgrComp;
+                                if (viewName === "RecordingManager") return recordingMgrComp;
+                                if (viewName === "ShortcutsManager") return shortcutsMgrComp;
+                                return formComp;
+                            }
+
+                            // ── Inicialización en Carga ───────────────────
                             Component.onCompleted: {
                                 var mid = ConfigAppState.activeModuleId;
                                 var m = ConfigRegistry.findModule(mid);
                                 if (m) {
                                     loaderA.activeModuleId = mid;
-                                    loaderA.sourceComponent = root.getModuleComponent(m.view);
+                                    loaderA.sourceComponent = getModuleComponent(m.view);
                                     loaderA.opacity = 1.0;
                                     loaderA.y = 0;
                                 }
+                            }
+
+                            // ── Conexión de Estado del Módulo ─────────────
+                            Connections {
+                                target: ConfigAppState
+                                function onSearchQueryChanged() {
+                                    if (ConfigAppState.searchQuery === "") {
+                                        contentPanel.clearHighlights();
+                                    }
+                                    var activeItem = contentPanel.useLoaderB ? loaderB.item : loaderA.item;
+                                    if (activeItem) {
+                                        Qt.callLater(function() {
+                                            contentPanel.autoScrollAndHighlight(activeItem);
+                                        });
+                                    }
+                                }
+                                function onActiveModuleIdChanged() {
+                                    var newModuleId = ConfigAppState.activeModuleId;
+                                    if (!newModuleId) return;
+
+                                    contentPanel.updateTransitionDirection(newModuleId);
+                                    contentPanel.useLoaderB = !contentPanel.useLoaderB;
+
+                                    var newModule = ConfigRegistry.findModule(newModuleId);
+                                    var comp = newModule ? contentPanel.getModuleComponent(newModule.view) : null;
+
+                                    if (contentPanel.useLoaderB) {
+                                        loaderB.y = -contentPanel.slideDirection * 30;
+                                        loaderB.activeModuleId = newModuleId;
+                                        loaderB.sourceComponent = comp;
+                                    } else {
+                                        loaderA.y = -contentPanel.slideDirection * 30;
+                                        loaderA.activeModuleId = newModuleId;
+                                        loaderA.sourceComponent = comp;
+                                    }
+
+                                    transitionAnimation.restart();
+                                }
+                            }
+
+                            // ── Animadores ────────────────────────────────
+                            NumberAnimation {
+                                id: scrollAnimator
+                                property: "contentY"
+                                duration: 350
+                                easing.type: Easing.OutCubic
                             }
 
                             ParallelAnimation {
@@ -866,14 +881,14 @@ Scope {
                                 NumberAnimation {
                                     target: loaderA
                                     property: "opacity"
-                                    to: root.useLoaderB ? 0.0 : 1.0
+                                    to: 1.0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
                                 NumberAnimation {
                                     target: loaderA
                                     property: "y"
-                                    to: root.useLoaderB ? (root.slideDirection * 30) : 0
+                                    to: contentPanel.useLoaderB ? (contentPanel.slideDirection * 30) : 0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
@@ -881,20 +896,20 @@ Scope {
                                 NumberAnimation {
                                     target: loaderB
                                     property: "opacity"
-                                    to: root.useLoaderB ? 1.0 : 0.0
+                                    to: 1.0
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
                                 NumberAnimation {
                                     target: loaderB
                                     property: "y"
-                                    to: root.useLoaderB ? 0 : (-root.slideDirection * 30)
+                                    to: contentPanel.useLoaderB ? 0 : (-contentPanel.slideDirection * 30)
                                     duration: 220
                                     easing.type: Easing.OutCubic
                                 }
 
                                 onFinished: {
-                                    if (root.useLoaderB) {
+                                    if (contentPanel.useLoaderB) {
                                         loaderA.sourceComponent = null;
                                     } else {
                                         loaderB.sourceComponent = null;
@@ -917,7 +932,8 @@ Scope {
                                     sourceComponent: null
 
                                     onLoaded: {
-                                        root.autoScrollAndHighlight(item);
+                                        contentPanel.adjustFlickables(item);
+                                        contentPanel.autoScrollAndHighlight(item);
                                     }
                                 }
 
@@ -927,12 +943,13 @@ Scope {
                                     anchors.right: parent.right
                                     y: 0
                                     height: parent.height
-                                    opacity: 0.0
+                                    opacity: 1.0
                                     property string activeModuleId: ""
                                     sourceComponent: null
 
                                     onLoaded: {
-                                        root.autoScrollAndHighlight(item);
+                                        contentPanel.adjustFlickables(item);
+                                        contentPanel.autoScrollAndHighlight(item);
                                     }
                                 }
                             }
