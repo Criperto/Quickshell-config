@@ -95,6 +95,12 @@ QtObject {
                 "view": "IconThemeManager",
                 "icon": "image.svg"
             }, {
+                "id": "fonts",
+                "title": I18n.t("config.modules.fonts"),
+                "singleton": FontConfig,
+                "view": "FontManager",
+                "icon": "docs.svg"
+            }, {
                 "id": "notifosd",
                 "title": I18n.t("config.modules.notifosd"),
                 "singleton": NotifOsdConfig,

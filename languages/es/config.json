@@ -279,6 +279,24 @@
     "applying": "Aplicando…",
     "apply": "Aplicar"
   },
+  "font": {
+    "title": "Fuentes",
+    "subtitle": "Personaliza las tipografías del shell y del sistema",
+    "tab_quickshell": "Quickshell",
+    "tab_system": "Sistema (Qt / GTK)",
+    "search_font": "Buscar fuente...",
+    "preview": "Previsualización",
+    "applying": "Aplicando…",
+    "apply": "Aplicar",
+    "family": "Fuente principal",
+    "family_display": "Fuente de títulos",
+    "family_rounded": "Fuente redondeada",
+    "system_family": "Fuente del sistema",
+    "system_size": "Tamaño de fuente",
+    "system_monospace": "Fuente monoespaciada",
+    "system_monospace_size": "Tamaño de fuente mono",
+    "config_header": "Fuentes — Configuración"
+  },
   "system": {
     "language": {
       "title": "Idioma",
@@ -344,6 +362,7 @@
     "notifosd": "Notificaciones",
     "bar": "Barra",
     "icontheme": "Iconos",
+    "fonts": "Fuentes",
     "wallpaper": "Fondo de pantalla",
     "applauncher": "Lanzador de aplicaciones",
     "anime": "Anime",

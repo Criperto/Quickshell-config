@@ -471,6 +471,7 @@ Scope {
                                     if (module.view === "AudioManager")     return audioMgrComp
                                     if (module.view === "DisplaysManager")  return displaysMgrComp
                                     if (module.view === "IconThemeManager") return iconThemeMgrComp
+                                    if (module.view === "FontManager")      return fontMgrComp
                                     if (module.view === "EnergyManager")    return energyMgrComp
                                     if (module.view === "DateTimeManager")  return dateTimeMgrComp
                                     if (module.view === "LanguageManager")  return languageMgrComp
@@ -527,6 +528,10 @@ Scope {
                 Component {
                     id: iconThemeMgrComp
                     IconThemeManager {}
+                }
+                Component {
+                    id: fontMgrComp
+                    FontManager {}
                 }
                 Component {
                     id: energyMgrComp
