@@ -131,7 +131,6 @@ Item {
         root.editShortcutInputText = currentKeysList ? currentKeysList.join(" + ") : "";
         root.isEditingShortcut = true;
         
-        // Retraso para que el TextInput reciba el foco correctamente al mostrar el modal
         focusTimer.restart();
     }
 
@@ -440,6 +439,7 @@ Item {
 
                                     // Descripción / Acción
                                     ColumnLayout {
+                                        Layout.fillWidth: false
                                         Layout.preferredWidth: 260
                                         spacing: 2
                                         Text {
@@ -459,6 +459,7 @@ Item {
 
                                     // Píldoras de las Teclas Asignadas
                                     RowLayout {
+                                        Layout.fillWidth: false
                                         spacing: 4
                                         visible: modelData.is_assigned && modelData.keys.length > 0
 
@@ -485,6 +486,7 @@ Item {
 
                                     // Texto "Sin asignar"
                                     Text {
+                                        Layout.fillWidth: false
                                         text: "Sin asignar"
                                         color: Theme.muted
                                         font { pixelSize: 11; italic: true; family: Theme.fontFamily }
@@ -494,10 +496,14 @@ Item {
                                     // Spacer para empujar los botones a la extrema derecha
                                     Item {
                                         Layout.fillWidth: true
+                                        Layout.fillHeight: true
+                                        implicitWidth: 1
                                     }
 
                                     // Botones de Acción
                                     RowLayout {
+                                        Layout.fillWidth: false
+                                        Layout.alignment: Qt.AlignRight
                                         spacing: 6
 
                                         // Editar / Cambiar shortcut
@@ -524,6 +530,9 @@ Item {
                                                 visible: editBtn.hovered
                                                 text: "Cambiar atajo"
                                                 delay: 350
+                                                padding: 8
+                                                leftPadding: 12
+                                                rightPadding: 12
                                                 background: Rectangle {
                                                     radius: 8
                                                     color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
@@ -533,7 +542,7 @@ Item {
                                                 contentItem: Text {
                                                     text: editTip.text
                                                     color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                    font { family: Theme.fontFamily; pixelSize: 12 }
                                                 }
                                             }
                                             onClicked: startEditingShortcut(modelData.id, modelData.keys)
@@ -564,6 +573,9 @@ Item {
                                                 visible: unassignBtn.hovered
                                                 text: "Desasignar atajo"
                                                 delay: 350
+                                                padding: 8
+                                                leftPadding: 12
+                                                rightPadding: 12
                                                 background: Rectangle {
                                                     radius: 8
                                                     color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
@@ -573,7 +585,7 @@ Item {
                                                 contentItem: Text {
                                                     text: unassignTip.text
                                                     color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                    font { family: Theme.fontFamily; pixelSize: 12 }
                                                 }
                                             }
                                             onClicked: unassignShortcut(modelData.id)
@@ -604,6 +616,9 @@ Item {
                                                 visible: deleteBtn.hovered
                                                 text: "Eliminar aplicación"
                                                 delay: 350
+                                                padding: 8
+                                                leftPadding: 12
+                                                rightPadding: 12
                                                 background: Rectangle {
                                                     radius: 8
                                                     color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
@@ -613,7 +628,7 @@ Item {
                                                 contentItem: Text {
                                                     text: deleteTip.text
                                                     color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 11 }
+                                                    font { family: Theme.fontFamily; pixelSize: 12 }
                                                 }
                                             }
                                             onClicked: deleteCustomApp(modelData.id, modelData.app_variable)
@@ -623,38 +638,77 @@ Item {
                             }
                         }
                     }
+                }
+            }
 
-                    // Botón para Añadir Custom App (solo en la categoría Apps)
-                    Button {
-                        Layout.fillWidth: true
-                        Layout.topMargin: 4
-                        visible: catLayout.catId === "common.categories.apps"
-                        height: 38
-                        flat: true
-                        background: Rectangle {
-                            radius: 8
-                            color: parent.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08) : "transparent"
-                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
-                            border.width: 1
-                        }
-                        contentItem: RowLayout {
-                            anchors.centerIn: parent
-                            spacing: 8
-                            Image {
-                                source: Theme.iconsPath + "plus.svg"
-                                sourceSize: Qt.size(14, 14)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.accent
-                                }
-                            }
-                            Text {
-                                text: "Añadir atajo de aplicación"
-                                color: Theme.accent
-                                font { pixelSize: 12; bold: true; family: Theme.fontFamily }
-                            }
-                        }
+            // ── Botones del Pie de Página (Estilo Restablecer / Wiki) ───────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                spacing: 12
+
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                // Botón Wiki de Hyprland
+                Rectangle {
+                    id: wikiBtn
+                    implicitWidth: wikiLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: wikiMa.pressed ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12) : wikiHov.containsMouse ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
+                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                    border.width: 1
+                    scale: wikiMa.pressed ? 0.96 : 1
+
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: 100 } }
+
+                    HoverHandler { id: wikiHov }
+
+                    Text {
+                        id: wikiLbl
+                        anchors.centerIn: parent
+                        text: "Wiki de Hyprland ↗"
+                        color: Theme.muted
+                        font { pixelSize: 12; family: Theme.fontFamily }
+                    }
+
+                    MouseArea {
+                        id: wikiMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: Qt.openUrlExternally("https://wiki.hypr.land/Configuring/Binds/")
+                    }
+                }
+
+                // Botón Añadir Atajo de Aplicación (Estilo Restablecer)
+                Rectangle {
+                    id: addAppBtn
+                    implicitWidth: addAppLbl.implicitWidth + 24
+                    implicitHeight: 32
+                    radius: 8
+                    color: addAppMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.4) : addAppHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                    scale: addAppMa.pressed ? 0.96 : 1
+
+                    Behavior on color { ColorAnimation { duration: 100 } }
+                    Behavior on scale { NumberAnimation { duration: 100 } }
+
+                    HoverHandler { id: addAppHov }
+
+                    Text {
+                        id: addAppLbl
+                        anchors.centerIn: parent
+                        text: "Añadir atajo de aplicación"
+                        color: Theme.accent
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                    }
+
+                    MouseArea {
+                        id: addAppMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.newAppName = "";
                             root.newAppCommand = "";
