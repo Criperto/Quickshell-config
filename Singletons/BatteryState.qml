@@ -24,6 +24,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.UPower
 import ".."
+import quickshell 1.0
 
 Singleton {
     id: root
@@ -160,7 +161,7 @@ Singleton {
     Timer {
         id: _simRecheck
         interval: 3000
-        running:  true
+        running:  !GamemodeService.gamemodeActive
         repeat:   true
         onTriggered: {
             _simRecheckProc.running = true

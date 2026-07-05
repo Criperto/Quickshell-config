@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
+import quickshell 1.0
 import ".."
 
 Scope {
@@ -73,13 +74,14 @@ Scope {
     // ── Reactivo desde Quickshell.Networking ────────────────────────────────
     // wifiEnabled: toggle directo sin nmcli
     // hasInternet: conectividad vía DBus
+    // Usamos string literal para evitar errores de tipo en las versiones de QML
     Binding { target: WifiState; property: "wifiEnabled"; value: Networking.wifiEnabled }
     Binding { target: WifiState; property: "hasInternet"; value: Networking.connectivity === NetworkConnectivity.Full }
 
     // ── Timer principal (solo corre cuando estamos conectados a Wi-Fi para actualizar señal) ─────────────────────────────────────────────────────
     Timer {
         interval:         5000
-        running:          WifiState.isConnected
+        running:          WifiState.isConnected && !GamemodeService.gamemodeActive
         repeat:           true
         onTriggered: {
             if (!pollProc.running && !ethProc.running)

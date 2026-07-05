@@ -351,7 +351,7 @@ Scope {
         WlrLayershell.namespace: "qs-wallpaper-bg"
         WlrLayershell.exclusiveZone: -1
         color: "transparent"
-        visible: true
+        visible: !GamemodeService.gamemodeActive
         anchors { top: true; bottom: true; left: true; right: true }
 
         Item {
@@ -481,7 +481,7 @@ Scope {
 
                     WallpaperImage {
                         id: newWp
-                        source: bgScope._newPath
+                        source: GamemodeService.gamemodeActive ? "" : bgScope._newPath
                         workspaceFrac: bgScope.workspaceFrac
                         isSlide: WallpaperConfig.transitionType.startsWith("slide_")
                         visible: status === Image.Ready
