@@ -395,14 +395,46 @@ Item {
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
-                        Item { Layout.fillWidth: true }
-                        Text {
-                            text: root.currentSelectedFont
-                            color: Theme.accent
-                            font.pixelSize: 12
-                            font.bold: true
-                            font.family: Theme.fontFamily
-                        }
+                         Item {
+                             id: fontTitleClip
+                             Layout.fillWidth: true
+                             height: fontTitleText.implicitHeight
+                             clip: true
+
+                             readonly property bool overflows: fontTitleText.implicitWidth > fontTitleClip.width
+                             readonly property real gap: 48
+                             readonly property var stride: fontTitleText.implicitWidth + gap
+                             property real offset: 0
+
+                             SequentialAnimation on offset {
+                                 running: fontTitleClip.overflows
+                                 loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                 PauseAnimation { duration: 1500 }
+                                 NumberAnimation {
+                                     from: 0
+                                     to: -fontTitleClip.stride
+                                     duration: fontTitleClip.stride * 16
+                                     easing.type: Easing.Linear
+                                 }
+                             }
+
+                             Text {
+                                 id: fontTitleText
+                                 x: fontTitleClip.overflows ? fontTitleClip.offset : fontTitleClip.width - implicitWidth
+                                 text: root.currentSelectedFont
+                                 color: Theme.accent
+                                 font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                 onTextChanged: fontTitleClip.offset = 0
+                             }
+
+                             Text {
+                                 x: fontTitleClip.offset + fontTitleClip.stride
+                                 visible: fontTitleClip.overflows
+                                 text: fontTitleText.text
+                                 color: fontTitleText.color
+                                 font: fontTitleText.font
+                             }
+                         }
                     }
 
                     // Pizarra de texto previsualizado
