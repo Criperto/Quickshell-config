@@ -14,6 +14,7 @@ Singleton {
 
     property bool visible: false
     property string activeModuleId: "thispc"
+    property string searchQuery: ""
 
     // Contexto efímero para preseleccionar red WiFi + abrir password input.
     // WifiManager los lee en onWifiAutoSelectSsidChanged + Component.onCompleted
