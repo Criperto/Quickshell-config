@@ -143,7 +143,9 @@ Item {
         ColumnLayout {
             id: col
 
-            width: scroll.width - 12
+            x: 10
+
+            width: scroll.width - 22
             spacing: 14
 
             // ── Título del módulo ────────────────────────────────────────
@@ -1672,7 +1674,9 @@ Item {
                     ColumnLayout {
                         id: listContent
 
-                        width: parent.width - 12
+                        x: 10
+
+                        width: parent.width - 22
                         spacing: 0
 
                         Repeater {

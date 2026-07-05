@@ -68,7 +68,9 @@ Item {
         ColumnLayout {
             id: col
 
-            width: scroll.width - 12
+            x: 10
+
+            width: scroll.width - 22
             spacing: 14
 
             ColumnLayout {

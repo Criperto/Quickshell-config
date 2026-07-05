@@ -468,7 +468,8 @@ Item {
 
         ColumnLayout {
             id: mainCol
-            width: scroll.width - 12
+            x: 10
+            width: scroll.width - 22
             spacing: 14
 
             // Cabecera Principal
@@ -603,7 +604,8 @@ Item {
 
                                 ColumnLayout {
                                     id: uiLangDropInner
-                                    width: parent.width - 12
+                                    x: 10
+                                    width: parent.width - 22
                                     spacing: 0
 
                                     Repeater {
@@ -846,7 +848,8 @@ Item {
 
                                 ColumnLayout {
                                     id: sysLangDropInner
-                                    width: parent.width - 12
+                                    x: 10
+                                    width: parent.width - 22
                                     spacing: 0
 
                                     Repeater {
@@ -1353,7 +1356,8 @@ Item {
 
                                 ColumnLayout {
                                     id: commonKbdListInner
-                                    width: parent.width - 12
+                                    x: 10
+                                    width: parent.width - 22
                                     spacing: 0
 
                                     Repeater {
@@ -1554,7 +1558,8 @@ Item {
 
                                 ColumnLayout {
                                     id: kbdModelDropInner
-                                    width: parent.width - 12
+                                    x: 10
+                                    width: parent.width - 22
                                     spacing: 0
 
                                     // Option for default (empty string)
