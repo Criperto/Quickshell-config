@@ -115,6 +115,10 @@ if [ -f "$KITTY_CONF" ]; then
     sed -i "s|^bold_font.*|bold_font        auto|" "$KITTY_CONF" 2>/dev/null || true
     sed -i "s|^italic_font.*|italic_font        auto|" "$KITTY_CONF" 2>/dev/null || true
     sed -i "s|^bold_italic_font.*|bold_italic_font auto|" "$KITTY_CONF" 2>/dev/null || true
+
+    # Recargar todas las instancias de Kitty activas
+    killall -USR1 kitty 2>/dev/null || true
+    pkill -USR1 -f kitty 2>/dev/null || true
 fi
 
 echo "OK: fuentes del sistema aplicadas"
