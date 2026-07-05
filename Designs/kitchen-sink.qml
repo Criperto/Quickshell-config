@@ -218,7 +218,8 @@ ShellRoot {
                 radius: 0
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
-                               Math.min(1, Theme.surface.hsvValue + 0.06), 0.92)
+                               Math.min(1, Theme.surface.hsvValue + 0.06),
+                               GamemodeService.gamemodeActive ? 1.0 : 0.90)
                 layer.enabled: true
                 // REGLA — Sombra estándar: shadowBlur 0.7, offset vertical 10,
                 // color #B0000000 (opacidad ~69%). Igual en mixer, bluetooth, emoji_picker.

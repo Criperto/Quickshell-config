@@ -579,7 +579,7 @@ ShellRoot {
                      Theme.surface.hsvHue,
                      Math.min(1, Theme.surface.hsvSaturation),
                      Math.min(1, Theme.surface.hsvValue + 0.06),
-                     0.92)
+                     GamemodeService.gamemodeActive ? 1.0 : 0.90)
                  layer.enabled: true
                  layer.effect: MultiEffect {
                      shadowEnabled:          true
