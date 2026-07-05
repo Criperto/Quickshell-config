@@ -320,7 +320,7 @@ Item {
                             readonly property bool isSelected: modelData === root.currentSelectedFont
 
                             anchors.left: parent ? parent.left : undefined
-                            width: ListView.view.width - (ScrollBar.vertical.visible ? 10 : 0)
+                            width: fontListView.width - 10
                             height: 32
                             radius: 8
                             color: isSelected
