@@ -1902,32 +1902,50 @@ Item {
                             enabled: sf.moduleId === "test" && sf.entry.key === "testString"
                             onClicked: (mouse) => {
                                 if (mouse.button === Qt.RightButton) {
-                                    var globalPoint = input.mapToGlobal(mouse.x, mouse.y)
-                                    var screenWidth = 1920
-                                    var screenHeight = 1080
-                                    if (input.Window.window && input.Window.window.screen) {
-                                        screenWidth = input.Window.window.screen.geometry.width
-                                        screenHeight = input.Window.window.screen.geometry.height
+                                    cursorposProc.running = false
+                                    cursorposProc.running = true
+                                }
+                            }
+                        }
+
+                        Process {
+                            id: cursorposProc
+                            command: ["hyprctl", "cursorpos"]
+                            running: false
+                            stdout: StdioCollector {
+                                onStreamFinished: {
+                                    var output = text.trim()
+                                    var parts = output.split(",")
+                                    if (parts.length === 2) {
+                                        var cx = parseInt(parts[0].trim())
+                                        var cy = parseInt(parts[1].trim())
+                                        
+                                        var screenWidth = 1920
+                                        var screenHeight = 1080
+                                        if (input.Window.window && input.Window.window.screen) {
+                                            screenWidth = input.Window.window.screen.geometry.width
+                                            screenHeight = input.Window.window.screen.geometry.height
+                                        }
+                                        
+                                        var px = cx
+                                        var py = cy
+                                        var menuWidth = 230
+                                        var menuHeight = 268
+                                        
+                                        if (px + menuWidth > screenWidth) {
+                                            px = cx - menuWidth
+                                        }
+                                        if (py + menuHeight > screenHeight) {
+                                            py = cy - menuHeight
+                                        }
+                                        
+                                        px = Math.max(6, Math.min(screenWidth - menuWidth - 6, px))
+                                        py = Math.max(6, Math.min(screenHeight - menuHeight - 6, py))
+                                        
+                                        menuWindow.menuX = px
+                                        menuWindow.menuY = py
+                                        menuWindow.open()
                                     }
-                                    
-                                    var px = globalPoint.x
-                                    var py = globalPoint.y
-                                    var menuWidth = 230
-                                    var menuHeight = 268
-                                    
-                                    if (px + menuWidth > screenWidth) {
-                                        px = globalPoint.x - menuWidth
-                                    }
-                                    if (py + menuHeight > screenHeight) {
-                                        py = globalPoint.y - menuHeight
-                                    }
-                                    
-                                    px = Math.max(6, Math.min(screenWidth - menuWidth - 6, px))
-                                    py = Math.max(6, Math.min(screenHeight - menuHeight - 6, py))
-                                    
-                                    menuWindow.menuX = px
-                                    menuWindow.menuY = py
-                                    menuWindow.open()
                                 }
                             }
                         }
