@@ -4,7 +4,7 @@ import Quickshell.Wayland
 import Quickshell.Io
 import QtQuick.Layouts
 import QtQuick.Effects
-import ".."
+import quickshell 1.0
 
 PanelWindow {
     id: menuWindow
