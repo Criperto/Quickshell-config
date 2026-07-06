@@ -1986,7 +1986,7 @@ Item {
                             }
 
                             WlrLayershell.layer: WlrLayer.Overlay
-                            WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
+                            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
                             WlrLayershell.namespace: {
                                 var isTransparent = false
