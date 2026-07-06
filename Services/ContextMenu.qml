@@ -38,11 +38,28 @@ PanelWindow {
                 menuWindow.close()
             }
         }
+        function onVisibleChanged() {
+            if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.visible) {
+                menuWindow.close()
+            }
+        }
         function onXChanged() {
             menuWindow.close()
         }
         function onYChanged() {
             menuWindow.close()
+        }
+    }
+
+    Connections {
+        target: menuWindow.target
+        enabled: menuWindow.target !== null
+        ignoreUnknownSignals: true
+
+        function onVisibleChanged() {
+            if (menuWindow.target && !menuWindow.target.visible) {
+                menuWindow.close()
+            }
         }
     }
 
