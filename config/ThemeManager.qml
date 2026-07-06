@@ -8,6 +8,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -349,6 +350,15 @@ Item {
                             }
 
                             TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: hexInputText
 
                                 anchors.fill: parent
@@ -1200,6 +1210,15 @@ Item {
 
                                 // Hex Value Input
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: hexInput
 
                                     Layout.fillWidth: true
@@ -1414,6 +1433,15 @@ Item {
                                 }
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: presetNameInput
 
                                     Layout.fillWidth: true
@@ -2107,4 +2135,8 @@ Item {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

@@ -11,6 +11,7 @@ import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -589,6 +590,15 @@ Item {
                                 border.width: 1
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: aliasInput
 
                                     anchors.fill: parent
@@ -1585,6 +1595,15 @@ Item {
                 border.width: 1
 
                 TextInput {
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                sharedContextMenu.open(parent)
+                            }
+                        }
+                    }
                     id: pinInput
 
                     anchors.fill: parent
@@ -1894,4 +1913,8 @@ Item {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

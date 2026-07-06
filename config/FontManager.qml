@@ -7,6 +7,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -255,6 +256,15 @@ Item {
                             spacing: 6
 
                             TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: searchInput
                                 Layout.fillWidth: true
                                 verticalAlignment: TextInput.AlignVCenter
@@ -554,6 +564,15 @@ Item {
                             border.width: 1
 
                             TextField {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 anchors.fill: parent
                                 anchors.margins: 2
                                 background: Item {}
@@ -754,5 +773,9 @@ Item {
             onReleased: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
             onCanceled: { holdDelayTimer.stop(); holdRepeatTimer.stop() }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

@@ -7,6 +7,7 @@ import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import quickshell 1.0
 
 Rectangle {
     id: card
@@ -112,6 +113,15 @@ Rectangle {
                         }
 
                         TextEdit {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             Layout.fillWidth: true
                             text: modelData.value || "—"
                             color: Theme.text
@@ -147,4 +157,8 @@ Rectangle {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

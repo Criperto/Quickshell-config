@@ -518,6 +518,15 @@ done
                     }
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: searchInput
                         clip: true
                         color: Theme.text
@@ -1152,4 +1161,8 @@ done
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

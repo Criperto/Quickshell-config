@@ -7,6 +7,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -687,6 +688,15 @@ Item {
                     }
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: searchInput
                         Layout.fillWidth: true
                         color: Theme.text
@@ -1222,6 +1232,15 @@ Item {
                         border.width: 1
 
                         TextInput {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             id: shortcutInput
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -1432,6 +1451,15 @@ Item {
                         border.width: 1
 
                         TextInput {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             id: appNameInput
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -1474,6 +1502,15 @@ Item {
                         border.width: 1
 
                         TextInput {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             id: appCmdInput
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -1516,6 +1553,15 @@ Item {
                         border.width: 1
 
                         TextInput {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             id: appShortcutInput
                             anchors.fill: parent
                             anchors.leftMargin: 10
@@ -1648,5 +1694,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }
