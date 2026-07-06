@@ -128,8 +128,8 @@ Rectangle {
                             readOnly: true
                             selectByMouse: true
                             wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                            selectedTextColor: Theme.surface
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
 
                             font {
                                 pixelSize: 12

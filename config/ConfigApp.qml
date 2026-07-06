@@ -514,6 +514,7 @@ Scope {
                                                 spacing: 2
                                                 visible: {
                                                     var lang = I18n.currentLanguage; // Forzar reactividad
+                                                    var strings = I18n.strings; // Forzar reactividad a las traducciones
                                                     return root.countVisibleModules(modelData.modules) > 0;
                                                 }
 
@@ -554,7 +555,9 @@ Scope {
                                                 Repeater {
                                                     model: {
                                                         var lang = I18n.currentLanguage; // Forzar reactividad
-                                                        return root.getFilteredModules(catLayout.modelData.modules);
+                                                        var strings = I18n.strings; // Forzar reactividad a las traducciones
+                                                         var query = root.searchQuery; // Forzar reactividad a la búsqueda
+                                                         return root.getFilteredModules(catLayout.modelData.modules);
                                                     }
 
                                                     delegate: Rectangle {

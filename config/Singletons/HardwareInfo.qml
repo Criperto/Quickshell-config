@@ -48,7 +48,8 @@ Singleton {
 
     // Mobo: 3 archivos del DMI virtual filesystem
     Process {
-        running: ConfigAppState.visible
+        id: moboProc
+        running: false
         command: ["sh", "-c",
             "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
@@ -65,7 +66,8 @@ Singleton {
 
     // CPU: lscpu -J (JSON locale-independent)
     Process {
-        running: ConfigAppState.visible
+        id: cpuProc
+        running: false
         command: ["sh", "-c", "LC_ALL=C lscpu -J"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -94,7 +96,8 @@ Singleton {
 
     // GPU: lspci -mm filtrado por VGA/3D/Display
     Process {
-        running: ConfigAppState.visible
+        id: gpuProc
+        running: false
         command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -114,7 +117,8 @@ Singleton {
 
     // RAM total: /proc/meminfo
     Process {
-        running: ConfigAppState.visible
+        id: ramProc
+        running: false
         command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -127,7 +131,8 @@ Singleton {
 
     // RAM módulos (dmidecode -t 17, requiere sudo). Si falla, ramModules queda [].
     Process {
-        running: ConfigAppState.visible
+        id: ramDmiProc
+        running: false
         command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -160,7 +165,8 @@ Singleton {
 
     // Discos: lsblk -dJ (solo top-level)
     Process {
-        running: ConfigAppState.visible
+        id: disksProc
+        running: false
         command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
@@ -185,6 +191,32 @@ Singleton {
                     console.warn("[HardwareInfo] lsblk parse error:", e)
                 }
             }
+        }
+    }
+
+    Connections {
+        target: ConfigAppState
+        ignoreUnknownSignals: true
+        function onVisibleChanged() {
+            if (ConfigAppState.visible) {
+                moboProc.running = false; moboProc.running = true
+                cpuProc.running = false; cpuProc.running = true
+                gpuProc.running = false; gpuProc.running = true
+                ramProc.running = false; ramProc.running = true
+                ramDmiProc.running = false; ramDmiProc.running = true
+                disksProc.running = false; disksProc.running = true
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        if (ConfigAppState.visible) {
+            moboProc.running = true
+            cpuProc.running = true
+            gpuProc.running = true
+            ramProc.running = true
+            ramDmiProc.running = true
+            disksProc.running = true
         }
     }
 }
