@@ -1967,6 +1967,24 @@ Item {
                                 visible = false
                             }
 
+                            Connections {
+                                target: input.Window.window ? input.Window.window : null
+                                enabled: input.Window.window !== null
+                                ignoreUnknownSignals: true
+                                
+                                function onActiveChanged() {
+                                    if (input.Window.window && !input.Window.window.active) {
+                                        menuWindow.close()
+                                    }
+                                }
+                                function onXChanged() {
+                                    menuWindow.close()
+                                }
+                                function onYChanged() {
+                                    menuWindow.close()
+                                }
+                            }
+
                             WlrLayershell.layer: WlrLayer.Overlay
                             WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 
