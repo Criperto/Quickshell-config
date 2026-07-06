@@ -331,7 +331,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 100
                             }
@@ -464,7 +464,7 @@ Item {
 
                                 Behavior on color {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     ColorAnimation {
                                         duration: 100
                                     }
@@ -479,7 +479,7 @@ Item {
 
                     Behavior on Layout.preferredHeight {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 220
                             easing.type: Easing.OutCubic
@@ -500,7 +500,7 @@ Item {
 
                     Behavior on opacity {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 120
                         }
@@ -571,7 +571,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 150
                             }
@@ -586,6 +586,8 @@ Item {
 
                         property int prevLength: 0
 
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                        selectedTextColor: Theme.text
                         anchors.verticalCenter: parent.verticalCenter
                         anchors.left: parent.left
                         anchors.leftMargin: 16
@@ -611,6 +613,15 @@ Item {
                         font {
                             family: Theme.fontFamily
                             pixelSize: 14
+                        }
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 3
+                                radius: 1.5
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            }
+
                         }
 
                     }
@@ -719,7 +730,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 100
                             }
@@ -776,7 +787,7 @@ Item {
 
                         Behavior on opacity {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             NumberAnimation {
                                 duration: 100
                             }
@@ -785,7 +796,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 150
                             }

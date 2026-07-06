@@ -1192,6 +1192,8 @@ ShellRoot {
                                                     anchors.verticalCenter: parent.verticalCenter
                                                 }
                                                 TextInput {
+                                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                                    selectedTextColor: Theme.text
                                                     id: searchF
                                                     anchors.fill: parent
                                                     verticalAlignment: TextInput.AlignVCenter

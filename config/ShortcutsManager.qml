@@ -199,7 +199,7 @@ Item {
                     if (!kcp.keyName) return "";
                     var k = kcp.keyName.toLowerCase();
                     if (k === "super" || k === "win") {
-                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/win_logo.svg";
+                        return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : "/home/tomas/.config/quickshell/shortcuts_viewer/assets/win_logo.svg";
                     }
                     if (k === "up" || k === "down" || k === "left" || k === "right") {
                         return Theme.iconsPath + "chevron-down.svg";
