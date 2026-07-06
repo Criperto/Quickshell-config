@@ -376,11 +376,10 @@ PanelWindow {
     }
 
 
-    //abrir el wlogout
+    //abrir el general-menu
     Process {
-        id: openWlogout
-        command: ["/usr/bin/qs", "--no-duplicate", "-p",
-            Quickshell.shellDir.toString().replace("file://", "") + "/wlogout/shell.qml"]
+        id: openGeneralMenu
+        command: ["bash", Theme.homeDir + "/.config/quickshell/scripts/general-menu.sh"]
         running: false
     }
 
@@ -535,7 +534,7 @@ PanelWindow {
                 width:      15
                 height:     15
                 anchors.centerIn: parent
-                source:     Theme.iconsPath + "shutdown.svg"
+                source:     Theme.iconsPath + "apps.svg"
                 sourceSize: Qt.size(15, 15)
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -547,7 +546,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: openWlogout.running = true
+                onClicked: openGeneralMenu.running = true
             }
         }
 

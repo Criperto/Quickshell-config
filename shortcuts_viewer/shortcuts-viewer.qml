@@ -775,7 +775,7 @@ ShellRoot {
                                             if (!modelData) return "";
                                             var k = modelData.toString().toLowerCase();
                                             if (k === "super" || k === "win") {
-                                                return shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg";
+                                                return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : (shellRoot.shellRootPath + "/shortcuts_viewer/assets/win_logo.svg");
                                             }
                                             if (k === "up" || k === "down" || k === "left" || k === "right") {
                                                 return Theme.iconsPath + "chevron-down.svg";
