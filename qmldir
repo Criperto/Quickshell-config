@@ -89,4 +89,5 @@ MediaColorSource  1.0 Services/MediaColorSource.qml
 AppIcon           1.0 Services/AppIcon.qml
 WaveProgressBar   1.0 Services/WaveProgressBar.qml
 AppletPopup       1.0 Services/AppletPopup.qml
+ContextMenu       1.0 Services/ContextMenu.qml
 
