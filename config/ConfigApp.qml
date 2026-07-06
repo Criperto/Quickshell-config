@@ -17,6 +17,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Widgets
+import quickshell 1.0
 
 Scope {
     id: root
@@ -370,6 +371,15 @@ Scope {
                                         }
 
                                         TextInput {
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.RightButton
+                                                onClicked: (mouse) => {
+                                                    if (mouse.button === Qt.RightButton) {
+                                                        sharedContextMenu.open(parent)
+                                                    }
+                                                }
+                                            }
                                             id: searchInput
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
@@ -1054,5 +1064,9 @@ Scope {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

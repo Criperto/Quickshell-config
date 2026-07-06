@@ -12,6 +12,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
+import quickshell 1.0
 
 Item {
     id: root
@@ -350,6 +351,15 @@ Item {
                  ColorAnimation { duration: 120 } }
 
             TextInput {
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.RightButton
+                    onClicked: (mouse) => {
+                        if (mouse.button === Qt.RightButton) {
+                            sharedContextMenu.open(parent)
+                        }
+                    }
+                }
                 id: piInput
                 anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                 verticalAlignment: TextInput.AlignVCenter
@@ -1549,5 +1559,9 @@ Item {
 
             Item { Layout.fillWidth: true; height: 8 }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

@@ -15,6 +15,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: sudoRoot
@@ -220,6 +221,15 @@ Item {
                     }
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         selectedTextColor: Theme.text
                         cursorDelegate: Component {
@@ -395,5 +405,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

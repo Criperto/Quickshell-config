@@ -12,6 +12,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Networking
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     // hotspotEditSsid/Pass viven en ConfigAppState para sobrevivir recargas del módulo
@@ -1389,6 +1390,15 @@ Item {
                                         }
 
                                         TextInput {
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.RightButton
+                                                onClicked: (mouse) => {
+                                                    if (mouse.button === Qt.RightButton) {
+                                                        sharedContextMenu.open(parent)
+                                                    }
+                                                }
+                                            }
                                             id: inlinePwInput
 
                                             anchors.verticalCenter: parent.verticalCenter
@@ -1886,6 +1896,15 @@ Item {
                                 border.width: 1
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: hsSsidIn
 
                                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -1974,6 +1993,15 @@ Item {
                                         spacing: 6
 
                                         TextInput {
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                acceptedButtons: Qt.RightButton
+                                                onClicked: (mouse) => {
+                                                    if (mouse.button === Qt.RightButton) {
+                                                        sharedContextMenu.open(parent)
+                                                    }
+                                                }
+                                            }
                                             id: hsPassIn
 
                                             selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -2679,4 +2707,8 @@ Item {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

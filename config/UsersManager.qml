@@ -16,6 +16,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -746,6 +747,15 @@ Item {
                             border.width: 1
 
                             TextField {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: gecosField
 
                                 selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -810,6 +820,15 @@ Item {
                             border.width: 1
 
                             TextField {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: usernameField
 
                                 selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -1208,6 +1227,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: pwField
 
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -1269,6 +1297,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: pwConfirmField
 
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
@@ -1535,4 +1572,8 @@ Item {
         z: 100
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

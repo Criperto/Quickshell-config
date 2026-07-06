@@ -664,6 +664,15 @@ ShellRoot {
                                 }
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id:    searchField
                                     anchors.fill: parent
                                     verticalAlignment: TextInput.AlignVCenter
@@ -1176,5 +1185,9 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

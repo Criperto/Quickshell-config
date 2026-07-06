@@ -502,6 +502,15 @@ ShellRoot {
                             }
 
                             TextField {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: searchField
                                 Layout.fillWidth: true
                                 placeholderText: I18n.t("common.actions.search", "Buscar...")
@@ -890,5 +899,9 @@ ShellRoot {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

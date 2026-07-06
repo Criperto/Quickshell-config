@@ -79,6 +79,15 @@ Rectangle {
         }
 
         TextField {
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: (mouse) => {
+                    if (mouse.button === Qt.RightButton) {
+                        sharedContextMenu.open(parent)
+                    }
+                }
+            }
             id: input
             Layout.fillWidth: true
             placeholderText: I18n.t("overview.search_placeholder")
@@ -174,5 +183,9 @@ Rectangle {
                 Qt.callLater(() => input.forceActiveFocus())
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

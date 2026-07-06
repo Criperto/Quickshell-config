@@ -14,6 +14,7 @@ import QtQuick.Controls
 import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
+import quickshell 1.0
 
 Item {
     id: root
@@ -423,6 +424,15 @@ Item {
                                      ColorAnimation { duration: 120 } }
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: dateInput
                                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     verticalAlignment: TextInput.AlignVCenter
@@ -529,6 +539,15 @@ Item {
                                      ColorAnimation { duration: 120 } }
 
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: timeInput
                                     anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
                                     horizontalAlignment: TextInput.AlignHCenter
@@ -1328,5 +1347,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }
