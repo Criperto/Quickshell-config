@@ -144,7 +144,6 @@ Item {
             id: col
 
             x: 10
-
             width: scroll.width - 22
             spacing: 14
 
@@ -1675,7 +1674,6 @@ Item {
                         id: listContent
 
                         x: 10
-
                         width: parent.width - 22
                         spacing: 0
 
@@ -1688,6 +1686,11 @@ Item {
 
                                 // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
                                 Rectangle {
+                                    radius: 6
+                                    color: itemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                    border.color: itemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                    border.width: 1
+
                                     anchors {
                                         fill: parent
                                         leftMargin: 4
@@ -1695,21 +1698,21 @@ Item {
                                         topMargin: 2
                                         bottomMargin: 2
                                     }
-                                    radius: 6
-                                    color: itemMA.containsMouse
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                        : "transparent"
-                                    border.color: itemMA.containsMouse
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                        : "transparent"
-                                    border.width: 1
 
                                     Behavior on color {
-                                        ColorAnimation { duration: 80 }
+                                        ColorAnimation {
+                                            duration: 80
+                                        }
+
                                     }
+
                                     Behavior on border.color {
-                                        ColorAnimation { duration: 80 }
+                                        ColorAnimation {
+                                            duration: 80
+                                        }
+
                                     }
+
                                 }
 
                                 Text {
@@ -1869,6 +1872,7 @@ Item {
                         color: Theme.text
                         text: sf.val
                         clip: true
+                        selectByMouse: true
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         selectedTextColor: Theme.text
                         onEditingFinished: {
@@ -1889,6 +1893,916 @@ Item {
                                 color: Theme.accent
                             }
 
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            enabled: sf.moduleId === "test" && sf.entry.key === "testString"
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    var globalPoint = input.mapToItem(null, mouse.x, mouse.y)
+                                    var windowWidth = input.Window.window ? input.Window.window.width : 800
+                                    var windowHeight = input.Window.window ? input.Window.window.height : 620
+                                    
+                                    var px = mouse.x
+                                    var py = mouse.y
+                                    var menuWidth = 230
+                                    var menuHeight = 268
+                                    
+                                    if (globalPoint.y + menuHeight > windowHeight) {
+                                        py = mouse.y - menuHeight
+                                    }
+                                    if (globalPoint.x + menuWidth > windowWidth) {
+                                        px = mouse.x - menuWidth
+                                    }
+                                    
+                                    var globalY = input.mapToItem(null, 0, py).y
+                                    if (globalY < 0) {
+                                        py = py - globalY + 6
+                                    }
+                                    
+                                    contextMenu.x = px
+                                    contextMenu.y = py
+                                    contextMenu.open()
+                                }
+                            }
+                        }
+
+                        Popup {
+                            id: contextMenu
+                            parent: input
+                            width: 230
+                            padding: 6
+                            closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+
+                            enter: Transition {
+                                NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 120; easing.type: Easing.OutCubic }
+                            }
+                            exit: Transition {
+                                NumberAnimation { property: "opacity"; from: 1; to: 0; duration: 90 }
+                            }
+
+                            background: Rectangle {
+                                radius: 12
+                                color: {
+                                    var opacityVal = 0.90
+                                    if (input.Window.window) {
+                                        var ns = input.Window.window.WlrLayershell ? input.Window.window.WlrLayershell.namespace : ""
+                                        if (ns.indexOf("app-launcher") !== -1 || ns.indexOf("custom-launcher") !== -1) {
+                                            opacityVal = AppService.effectiveBgOpacity
+                                        }
+                                    }
+                                    if (GamemodeService.gamemodeActive) {
+                                        opacityVal = 1.0
+                                    }
+                                    return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), opacityVal)
+                                }
+                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                border.width: 1
+
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    shadowEnabled: {
+                                        var shadow = true
+                                        if (input.Window.window) {
+                                            var ns = input.Window.window.WlrLayershell ? input.Window.window.WlrLayershell.namespace : ""
+                                            if (ns.indexOf("app-launcher") !== -1 || ns.indexOf("custom-launcher") !== -1) {
+                                                shadow = AppService.effectiveBgOpacity > 0.49
+                                            }
+                                        }
+                                        return shadow
+                                    }
+                                    shadowColor: "#C0000000"
+                                    shadowBlur: 0.75
+                                    shadowVerticalOffset: 10
+                                    shadowHorizontalOffset: 0
+                                }
+                            }
+
+                            contentItem: ColumnLayout {
+                                spacing: 0
+
+                                // Deshacer
+                                Item {
+                                    id: undoItem
+                                    visible: !input.readOnly
+                                    enabled: input.canUndo
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: undoMA.containsMouse && undoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: undoMA.containsMouse && undoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "undo.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: undoTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: undoTextA.implicitWidth > undoTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: undoTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: undoTextClip.overflows && undoMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -undoTextClip.stride
+                                                    duration: undoTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: undoMA
+                                                function onContainsMouseChanged() {
+                                                    if (!undoMA.containsMouse)
+                                                        undoTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: undoTextA
+                                                x: undoTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.undo", "Deshacer")
+                                                color: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: undoTextClip.offset + undoTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: undoTextClip.overflows
+                                                text: undoTextA.text
+                                                color: undoTextA.color
+                                                font: undoTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+Z"
+                                            color: undoMA.containsMouse && undoItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: undoMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.undo()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Rehacer
+                                Item {
+                                    id: redoItem
+                                    visible: !input.readOnly
+                                    enabled: input.canRedo
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: redoMA.containsMouse && redoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: redoMA.containsMouse && redoItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "redo.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: redoTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: redoTextA.implicitWidth > redoTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: redoTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: redoTextClip.overflows && redoMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -redoTextClip.stride
+                                                    duration: redoTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: redoMA
+                                                function onContainsMouseChanged() {
+                                                    if (!redoMA.containsMouse)
+                                                        redoTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: redoTextA
+                                                x: redoTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.redo", "Rehacer")
+                                                color: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: redoTextClip.offset + redoTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: redoTextClip.overflows
+                                                text: redoTextA.text
+                                                color: redoTextA.color
+                                                font: redoTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+Shift+Z"
+                                            color: redoMA.containsMouse && redoItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: redoMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.redo()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Separador 1
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    visible: undoItem.visible || redoItem.visible
+                                    Layout.topMargin: 4
+                                    Layout.bottomMargin: 4
+                                    Layout.leftMargin: 12
+                                    Layout.rightMargin: 12
+                                }
+
+                                // Cortar
+                                Item {
+                                    id: cutItem
+                                    visible: !input.readOnly
+                                    enabled: input.selectedText !== ""
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: cutMA.containsMouse && cutItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: cutMA.containsMouse && cutItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "content-cut.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: cutTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: cutTextA.implicitWidth > cutTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: cutTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: cutTextClip.overflows && cutMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -cutTextClip.stride
+                                                    duration: cutTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: cutMA
+                                                function onContainsMouseChanged() {
+                                                    if (!cutMA.containsMouse)
+                                                        cutTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: cutTextA
+                                                x: cutTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.cut", "Cortar")
+                                                color: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: cutTextClip.offset + cutTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: cutTextClip.overflows
+                                                text: cutTextA.text
+                                                color: cutTextA.color
+                                                font: cutTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+X"
+                                            color: cutMA.containsMouse && cutItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: cutMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.cut()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Copiar
+                                Item {
+                                    id: copyItem
+                                    enabled: input.selectedText !== ""
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: copyMA.containsMouse && copyItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: copyMA.containsMouse && copyItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "content-copy.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: copyTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: copyTextA.implicitWidth > copyTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: copyTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: copyTextClip.overflows && copyMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -copyTextClip.stride
+                                                    duration: copyTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: copyMA
+                                                function onContainsMouseChanged() {
+                                                    if (!copyMA.containsMouse)
+                                                        copyTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: copyTextA
+                                                x: copyTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.copy", "Copiar")
+                                                color: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: copyTextClip.offset + copyTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: copyTextClip.overflows
+                                                text: copyTextA.text
+                                                color: copyTextA.color
+                                                font: copyTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+C"
+                                            color: copyMA.containsMouse && copyItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: copyMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.copy()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Pegar
+                                Item {
+                                    id: pasteItem
+                                    visible: !input.readOnly
+                                    enabled: input.canPaste
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: pasteMA.containsMouse && pasteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: pasteMA.containsMouse && pasteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "content-paste.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: pasteTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: pasteTextA.implicitWidth > pasteTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: pasteTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: pasteTextClip.overflows && pasteMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -pasteTextClip.stride
+                                                    duration: pasteTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: pasteMA
+                                                function onContainsMouseChanged() {
+                                                    if (!pasteMA.containsMouse)
+                                                        pasteTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: pasteTextA
+                                                x: pasteTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.paste", "Pegar")
+                                                color: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: pasteTextClip.offset + pasteTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: pasteTextClip.overflows
+                                                text: pasteTextA.text
+                                                color: pasteTextA.color
+                                                font: pasteTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+V"
+                                            color: pasteMA.containsMouse && pasteItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: pasteMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.paste()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Borrar (Delete)
+                                Item {
+                                    id: deleteItem
+                                    visible: !input.readOnly
+                                    enabled: input.selectedText !== ""
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: deleteMA.containsMouse && deleteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: deleteMA.containsMouse && deleteItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "delete-red.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : "#ff6b6b"
+                                            }
+                                        }
+
+                                        Item {
+                                            id: deleteTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: deleteTextA.implicitWidth > deleteTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: deleteTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: deleteTextClip.overflows && deleteMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -deleteTextClip.stride
+                                                    duration: deleteTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: deleteMA
+                                                function onContainsMouseChanged() {
+                                                    if (!deleteMA.containsMouse)
+                                                        deleteTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: deleteTextA
+                                                x: deleteTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.delete", "Borrar")
+                                                color: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: deleteTextClip.offset + deleteTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: deleteTextClip.overflows
+                                                text: deleteTextA.text
+                                                color: deleteTextA.color
+                                                font: deleteTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Supr"
+                                            color: deleteMA.containsMouse && deleteItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: deleteMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.remove(input.selectionStart, input.selectionEnd)
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+
+                                // Separador 2
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 1
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    visible: selectAllItem.visible
+                                    Layout.topMargin: 4
+                                    Layout.bottomMargin: 4
+                                    Layout.leftMargin: 12
+                                    Layout.rightMargin: 12
+                                }
+
+                                // Seleccionar todo
+                                Item {
+                                    id: selectAllItem
+                                    enabled: input.text !== ""
+                                    opacity: enabled ? 1.0 : 0.4
+                                    Layout.fillWidth: true
+                                    Layout.preferredHeight: 34
+
+                                    Rectangle {
+                                        radius: 6
+                                        color: selectAllMA.containsMouse && selectAllItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: selectAllMA.containsMouse && selectAllItem.enabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 4
+                                            rightMargin: 4
+                                            topMargin: 2
+                                            bottomMargin: 2
+                                        }
+
+                                        Behavior on color { ColorAnimation { duration: 80 } }
+                                        Behavior on border.color { ColorAnimation { duration: 80 } }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 16
+                                        anchors.rightMargin: 16
+                                        spacing: 12
+
+                                        Image {
+                                            source: Theme.iconsPath + "select-all.svg"
+                                            sourceSize: Qt.size(16, 16)
+                                            Layout.preferredWidth: 16
+                                            Layout.preferredHeight: 16
+                                            fillMode: Image.PreserveAspectFit
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.text
+                                            }
+                                        }
+
+                                        Item {
+                                            id: selectAllTextClip
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            clip: true
+
+                                            readonly property bool overflows: selectAllTextA.implicitWidth > selectAllTextClip.width
+                                            readonly property real gap: 24
+                                            readonly property real stride: selectAllTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            SequentialAnimation on offset {
+                                                running: selectAllTextClip.overflows && selectAllMA.containsMouse
+                                                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                                                PauseAnimation { duration: 1000 }
+                                                NumberAnimation {
+                                                    from: 0; to: -selectAllTextClip.stride
+                                                    duration: selectAllTextClip.stride * 18
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Connections {
+                                                target: selectAllMA
+                                                function onContainsMouseChanged() {
+                                                    if (!selectAllMA.containsMouse)
+                                                        selectAllTextClip.offset = 0
+                                                }
+                                            }
+
+                                            Text {
+                                                id: selectAllTextA
+                                                x: selectAllTextClip.offset
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: I18n.t("common.actions.select_all", "Seleccionar todo")
+                                                color: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 13 }
+                                            }
+
+                                            Text {
+                                                x: selectAllTextClip.offset + selectAllTextClip.stride
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: selectAllTextClip.overflows
+                                                text: selectAllTextA.text
+                                                color: selectAllTextA.color
+                                                font: selectAllTextA.font
+                                            }
+                                        }
+
+                                        Text {
+                                            text: "Ctrl+A"
+                                            color: selectAllMA.containsMouse && selectAllItem.enabled ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        id: selectAllMA
+                                        anchors.fill: parent
+                                        hoverEnabled: parent.enabled
+                                        cursorShape: parent.enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            input.selectAll()
+                                            contextMenu.close()
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                     }
@@ -2046,6 +2960,15 @@ Item {
                         font {
                             pixelSize: 12
                             family: Theme.fontFamily
+                        }
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 3
+                                radius: 1.5
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            }
+
                         }
 
                     }

@@ -445,6 +445,7 @@ Scope {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
                                     contentHeight: catColumn.implicitHeight
+                                    flickableDirection: Flickable.VerticalFlick
                                     clip: true
                                     boundsBehavior: Flickable.StopAtBounds
 
@@ -662,6 +663,9 @@ Scope {
                                 if (item.contentY !== undefined && item.contentHeight !== undefined) {
                                     item.leftMargin = 8;
                                     item.rightMargin = 8;
+                                    if (item.flickableDirection !== undefined) {
+                                        item.flickableDirection = Flickable.VerticalFlick;
+                                    }
                                 }
 
                                 if (item.item !== undefined && item.item !== null) {

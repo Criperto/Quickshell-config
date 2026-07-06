@@ -84,6 +84,8 @@ Rectangle {
             placeholderText: I18n.t("overview.search_placeholder")
             color: Theme.text
             placeholderTextColor: Theme.muted
+            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+            selectedTextColor: Theme.text
             background: null
             font { family: Theme.fontFamily; pixelSize: 13 }
             verticalAlignment: TextInput.AlignVCenter

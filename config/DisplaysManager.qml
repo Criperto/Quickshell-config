@@ -140,7 +140,6 @@ Item {
             id: mainCol
 
             x: 10
-
             width: parent.width - 22
             spacing: 8
 
@@ -279,7 +278,7 @@ Item {
 
                             Behavior on color {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 ColorAnimation {
                                     duration: 150
                                 }
@@ -377,7 +376,7 @@ Item {
 
                         Behavior on scale {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             NumberAnimation {
                                 duration: 100
                             }
@@ -495,7 +494,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 150
                             }
@@ -629,7 +628,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -767,7 +766,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -830,7 +829,7 @@ Item {
 
                             Behavior on x {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 200
                                     easing.type: Easing.OutCubic
@@ -848,7 +847,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 200
                             }
@@ -1098,6 +1097,15 @@ Item {
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                         selectedTextColor: Theme.text
 
+                                        cursorDelegate: Component {
+                                            Rectangle {
+                                                width: 3
+                                                radius: 1.5
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                            }
+
+                                        }
+
                                         background: Item {
                                         }
 
@@ -1140,6 +1148,15 @@ Item {
                                         selectByMouse: true
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                         selectedTextColor: Theme.text
+
+                                        cursorDelegate: Component {
+                                            Rectangle {
+                                                width: 3
+                                                radius: 1.5
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                            }
+
+                                        }
 
                                         background: Item {
                                         }
@@ -1196,6 +1213,15 @@ Item {
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                         selectedTextColor: Theme.text
 
+                                        cursorDelegate: Component {
+                                            Rectangle {
+                                                width: 3
+                                                radius: 1.5
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                            }
+
+                                        }
+
                                         background: Item {
                                         }
 
@@ -1239,6 +1265,15 @@ Item {
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                                         selectedTextColor: Theme.text
 
+                                        cursorDelegate: Component {
+                                            Rectangle {
+                                                width: 3
+                                                radius: 1.5
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                            }
+
+                                        }
+
                                         background: Item {
                                         }
 
@@ -1258,7 +1293,6 @@ Item {
                     }
 
                 }
-
 
                 // Temperature Slider (Scheduled/Night)
                 ColumnLayout {
@@ -1376,7 +1410,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -1438,8 +1472,6 @@ Item {
 
                     }
 
-
-
                     Item {
                         id: tempFilterTrack
 
@@ -1458,11 +1490,13 @@ Item {
 
                         // Auto-clamp cuando el máximo baja por el slider de calibración
                         Connections {
-                            target: DisplaysState
                             function onSunsetTempChanged() {
                                 if (DisplaysState.sunsetFilterTemp > DisplaysState.sunsetTemp)
                                     DisplaysState.persistFilterTemp(DisplaysState.sunsetTemp);
+
                             }
+
+                            target: DisplaysState
                         }
 
                         // Fondo del track
@@ -1527,7 +1561,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 120
                                     easing.type: Easing.OutBack
@@ -1596,7 +1630,7 @@ Item {
 
                             Behavior on rotation {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 280
                                     easing.type: Easing.OutCubic
@@ -1624,7 +1658,7 @@ Item {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 120
                         }
@@ -1810,7 +1844,7 @@ Item {
 
                                                 Behavior on color {
                                                     enabled: !GamemodeService.gamemodeActive
-                                                    
+
                                                     ColorAnimation {
                                                         duration: 120
                                                     }
@@ -1897,7 +1931,7 @@ Item {
 
                 Behavior on implicitHeight {
                     enabled: !GamemodeService.gamemodeActive
-                    
+
                     NumberAnimation {
                         duration: 220
                         easing.type: Easing.OutCubic
@@ -1953,7 +1987,7 @@ Item {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 80
                         }
@@ -1962,7 +1996,7 @@ Item {
 
                     Behavior on scale {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic
@@ -2006,7 +2040,7 @@ Item {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 80
                         }
@@ -2015,7 +2049,7 @@ Item {
 
                     Behavior on scale {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic
@@ -2098,7 +2132,7 @@ Item {
 
                         Behavior on x {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             NumberAnimation {
                                 duration: 200
                                 easing.type: Easing.OutCubic
@@ -2120,7 +2154,7 @@ Item {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 200
                         }
@@ -2193,7 +2227,7 @@ Item {
 
                             Behavior on rotation {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 150
                                     easing.type: Easing.InOutQuad
@@ -2222,7 +2256,7 @@ Item {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 100
                         }
@@ -2254,14 +2288,13 @@ Item {
                             id: modeListCol
 
                             x: 10
-
                             width: parent.width - 22
                             spacing: 0
 
                             Repeater {
                                 model: sel ? sel.availableModes : []
 
-                                 delegate: Item {
+                                delegate: Item {
                                     required property var modelData
                                     readonly property bool active: sel && modelData.w === sel.width && modelData.h === sel.height && Math.abs(modelData.r - sel.refresh) < 0.05
 
@@ -2270,6 +2303,11 @@ Item {
 
                                     // GTK4 Adwaita-style hover: accent pill con margen horizontal y borde
                                     Rectangle {
+                                        radius: 6
+                                        color: modeItemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                                        border.color: modeItemMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : "transparent"
+                                        border.width: 1
+
                                         anchors {
                                             fill: parent
                                             leftMargin: 4
@@ -2277,21 +2315,21 @@ Item {
                                             topMargin: 2
                                             bottomMargin: 2
                                         }
-                                        radius: 6
-                                        color: modeItemMA.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                            : "transparent"
-                                        border.color: modeItemMA.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
-                                            : "transparent"
-                                        border.width: 1
 
                                         Behavior on color {
-                                            ColorAnimation { duration: 80 }
+                                            ColorAnimation {
+                                                duration: 80
+                                            }
+
                                         }
+
                                         Behavior on border.color {
-                                            ColorAnimation { duration: 80 }
+                                            ColorAnimation {
+                                                duration: 80
+                                            }
+
                                         }
+
                                     }
 
                                     Text {
@@ -2357,7 +2395,7 @@ Item {
 
                     Behavior on Layout.preferredHeight {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 180
                             easing.type: Easing.OutCubic
@@ -2467,7 +2505,7 @@ Item {
 
                         Behavior on scale {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             NumberAnimation {
                                 duration: 120
                                 easing.type: Easing.OutBack
@@ -2562,7 +2600,7 @@ Item {
 
                     Behavior on border.color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 120
                         }
@@ -2627,7 +2665,7 @@ Item {
 
                     Behavior on border.color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 120
                         }
@@ -2789,7 +2827,7 @@ Item {
 
                                         Behavior on color {
                                             enabled: !GamemodeService.gamemodeActive
-                                            
+
                                             ColorAnimation {
                                                 duration: 120
                                             }
@@ -2902,7 +2940,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 80
                             }
@@ -2911,7 +2949,7 @@ Item {
 
                         Behavior on scale {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             NumberAnimation {
                                 duration: 80
                                 easing.type: Easing.OutCubic
@@ -2963,7 +3001,7 @@ Item {
 
                             Behavior on color {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 ColorAnimation {
                                     duration: 80
                                 }
@@ -2972,7 +3010,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 80
                                     easing.type: Easing.OutCubic
@@ -3096,7 +3134,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 120
                             }
@@ -3131,7 +3169,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 120
                             }
@@ -3217,7 +3255,7 @@ Item {
 
                 Behavior on x {
                     enabled: !GamemodeService.gamemodeActive
-                    
+
                     NumberAnimation {
                         duration: 200
                         easing.type: Easing.OutCubic
@@ -3235,7 +3273,7 @@ Item {
 
             Behavior on color {
                 enabled: !GamemodeService.gamemodeActive
-                
+
                 ColorAnimation {
                     duration: 200
                 }

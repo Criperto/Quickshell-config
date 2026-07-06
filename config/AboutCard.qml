@@ -55,29 +55,79 @@ Rectangle {
             Layout.fillWidth: true
             spacing: 14
 
-            // Logo: 64x64 slot. Si la imagen carga → flotante, sin círculo,
-            // PreserveAspectFit. Si falla → círculo accent + ícono fallback.
+            // Logo: 96x96 slot con hitbox expandida para el efecto 3D.
             Item {
-                readonly property bool hasLogo: logo.status === Image.Ready
+                id: logoContainer
 
-                width: 64
-                height: 64
+                readonly property bool hasLogo: logo.status === Image.Ready
+                // ── 3D Tilt Hover Effect ─────────────────────────────────────
+                readonly property bool tiltEnabled: !GamemodeService.gamemodeActive
+                readonly property real maxAngle: 28
+                // Normalized mouse coordinates relative to the 96x96 icon center
+                readonly property real normX: tiltEnabled && logoMa.containsMouse ? Math.max(-1, Math.min(1, (logoMa.mouseX - logoMa.hitPad - width / 2) / (width / 2))) : 0
+                readonly property real normY: tiltEnabled && logoMa.containsMouse ? Math.max(-1, Math.min(1, (logoMa.mouseY - logoMa.hitPad - height / 2) / (height / 2))) : 0
+                property real angleX: tiltEnabled && logoMa.containsMouse ? -normY * maxAngle : 0
+                property real angleY: tiltEnabled && logoMa.containsMouse ? normX * maxAngle : 0
+                property real scaleFactor: tiltEnabled && logoMa.containsMouse ? 1.15 : 1
+                property list<QtObject> tiltTransforms
+
+                tiltTransforms: [
+                    Translate {
+                        x: -logoContainer.width / 2
+                        y: -logoContainer.height / 2
+                    },
+                    Scale {
+                        xScale: logoContainer.scaleFactor
+                        yScale: logoContainer.scaleFactor
+                    },
+                    Rotation {
+                        angle: logoContainer.angleX
+
+                        axis {
+                            x: 1
+                            y: 0
+                            z: 0
+                        }
+
+                    },
+                    Rotation {
+                        angle: logoContainer.angleY
+
+                        axis {
+                            x: 0
+                            y: 1
+                            z: 0
+                        }
+
+                    },
+                    Matrix4x4 {
+                        matrix: Qt.matrix4x4(1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, -1 / 180, 0, 0, 0, 1)
+                    },
+                    Translate {
+                        x: logoContainer.width / 2
+                        y: logoContainer.height / 2
+                    }
+                ]
+                width: 96
+                height: 96
+                transform: tiltEnabled ? tiltTransforms : []
 
                 // Círculo accent (solo cuando no hay logo cargado)
                 Rectangle {
                     anchors.fill: parent
                     radius: width / 2
-                    visible: !parent.hasLogo
+                    visible: !logoContainer.hasLogo
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                     border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                     border.width: 1
+                    layer.enabled: logoContainer.tiltEnabled
 
                     Image {
                         anchors.centerIn: parent
-                        width: 28
-                        height: 28
+                        width: 40
+                        height: 40
                         source: Theme.iconsPath + card.fallbackIcon
-                        sourceSize: Qt.size(28, 28)
+                        sourceSize: Qt.size(40, 40)
                         layer.enabled: true
 
                         layer.effect: MultiEffect {
@@ -85,6 +135,14 @@ Rectangle {
                             colorizationColor: Theme.accent
                         }
 
+                    }
+
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                        shadowBlur: 0.2 + (logoContainer.scaleFactor - 1) * 4.5
+                        shadowHorizontalOffset: -(logoContainer.angleY / logoContainer.maxAngle) * 8
+                        shadowVerticalOffset: (logoContainer.angleX / logoContainer.maxAngle) * 8 + 3
                     }
 
                 }
@@ -101,15 +159,64 @@ Rectangle {
                     visible: status === Image.Ready
                     smooth: true
                     mipmap: false
+                    layer.enabled: logoContainer.tiltEnabled
+
+                    layer.effect: MultiEffect {
+                        shadowEnabled: true
+                        shadowColor: Qt.rgba(0, 0, 0, 0.45)
+                        shadowBlur: 0.2 + (logoContainer.scaleFactor - 1) * 4.5
+                        shadowHorizontalOffset: -(logoContainer.angleY / logoContainer.maxAngle) * 8
+                        shadowVerticalOffset: (logoContainer.angleX / logoContainer.maxAngle) * 8 + 3
+                    }
+
                 }
 
+                // Hitbox expandida para facilitar la interacción
                 MouseArea {
-                    anchors.fill: parent
+                    id: logoMa
+
+                    readonly property int hitPad: 20
+
+                    x: -hitPad
+                    y: -hitPad
+                    width: logoContainer.width + hitPad * 2
+                    height: logoContainer.height + hitPad * 2
+                    hoverEnabled: logoContainer.tiltEnabled
                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                     cursorShape: Qt.PointingHandCursor
                     onClicked: (mouse) => {
                         return card.logoClicked(mouse);
                     }
+                }
+
+                Behavior on angleX {
+                    enabled: !GamemodeService.gamemodeActive
+
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutCubic
+                    }
+
+                }
+
+                Behavior on angleY {
+                    enabled: !GamemodeService.gamemodeActive
+
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutCubic
+                    }
+
+                }
+
+                Behavior on scaleFactor {
+                    enabled: !GamemodeService.gamemodeActive
+
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutCubic
+                    }
+
                 }
 
             }
@@ -157,7 +264,7 @@ Rectangle {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 100
                         }
@@ -239,7 +346,7 @@ Rectangle {
 
                     Behavior on color {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         ColorAnimation {
                             duration: 80
                         }
@@ -248,7 +355,7 @@ Rectangle {
 
                     Behavior on scale {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 80
                             easing.type: Easing.OutCubic

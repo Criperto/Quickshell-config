@@ -768,7 +768,6 @@ Item {
             id: mainCol
 
             x: 10
-
             width: parent.width - 22
             spacing: 12
 
@@ -986,7 +985,7 @@ Item {
 
                                 Behavior on color {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     ColorAnimation {
                                         duration: 80
                                     }
@@ -995,7 +994,7 @@ Item {
 
                                 Behavior on scale {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     NumberAnimation {
                                         duration: 80
                                         easing.type: Easing.OutCubic
@@ -1142,7 +1141,7 @@ Item {
 
                             Behavior on color {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 ColorAnimation {
                                     duration: 80
                                 }
@@ -1151,7 +1150,7 @@ Item {
 
                             Behavior on scale {
                                 enabled: !GamemodeService.gamemodeActive
-                                
+
                                 NumberAnimation {
                                     duration: 80
                                     easing.type: Easing.OutCubic
@@ -1431,7 +1430,7 @@ Item {
 
                                         Behavior on border.color {
                                             enabled: !GamemodeService.gamemodeActive
-                                            
+
                                             ColorAnimation {
                                                 duration: 150
                                             }
@@ -1477,7 +1476,7 @@ Item {
 
                                             Behavior on color {
                                                 enabled: !GamemodeService.gamemodeActive
-                                                
+
                                                 ColorAnimation {
                                                     duration: 120
                                                 }
@@ -1522,7 +1521,7 @@ Item {
 
                                             Behavior on color {
                                                 enabled: !GamemodeService.gamemodeActive
-                                                
+
                                                 ColorAnimation {
                                                     duration: 120
                                                 }
@@ -1535,7 +1534,7 @@ Item {
 
                                     Behavior on opacity {
                                         enabled: !GamemodeService.gamemodeActive
-                                        
+
                                         NumberAnimation {
                                             duration: 150
                                         }
@@ -1546,7 +1545,7 @@ Item {
 
                                 Behavior on implicitHeight {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     NumberAnimation {
                                         duration: 200
                                         easing.type: Easing.OutCubic
@@ -1556,7 +1555,7 @@ Item {
 
                                 Behavior on color {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     ColorAnimation {
                                         duration: 100
                                     }
@@ -1715,7 +1714,7 @@ Item {
 
                                         Behavior on color {
                                             enabled: !GamemodeService.gamemodeActive
-                                            
+
                                             ColorAnimation {
                                                 duration: 100
                                             }
@@ -1758,7 +1757,7 @@ Item {
 
                                         Behavior on color {
                                             enabled: !GamemodeService.gamemodeActive
-                                            
+
                                             ColorAnimation {
                                                 duration: 100
                                             }
@@ -1771,7 +1770,7 @@ Item {
 
                                 Behavior on color {
                                     enabled: !GamemodeService.gamemodeActive
-                                    
+
                                     ColorAnimation {
                                         duration: 100
                                     }
@@ -1889,6 +1888,8 @@ Item {
                                 TextInput {
                                     id: hsSsidIn
 
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                    selectedTextColor: Theme.text
                                     anchors.fill: parent
                                     anchors.leftMargin: 10
                                     anchors.rightMargin: 10
@@ -1975,6 +1976,8 @@ Item {
                                         TextInput {
                                             id: hsPassIn
 
+                                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                            selectedTextColor: Theme.text
                                             Layout.fillWidth: true
                                             Layout.fillHeight: true
                                             verticalAlignment: TextInput.AlignVCenter
@@ -2048,7 +2051,7 @@ Item {
 
                                             Behavior on color {
                                                 enabled: !GamemodeService.gamemodeActive
-                                                
+
                                                 ColorAnimation {
                                                     duration: 100
                                                 }
@@ -2243,7 +2246,7 @@ Item {
 
                         Behavior on color {
                             enabled: !GamemodeService.gamemodeActive
-                            
+
                             ColorAnimation {
                                 duration: 80
                             }
@@ -2430,7 +2433,7 @@ Item {
 
                     Behavior on implicitWidth {
                         enabled: !GamemodeService.gamemodeActive
-                        
+
                         NumberAnimation {
                             duration: 200
                             easing.type: Easing.OutCubic
@@ -2648,7 +2651,7 @@ Item {
 
             Behavior on x {
                 enabled: !GamemodeService.gamemodeActive
-                
+
                 NumberAnimation {
                     duration: 200
                     easing.type: Easing.OutCubic
@@ -2667,7 +2670,7 @@ Item {
 
         Behavior on color {
             enabled: !GamemodeService.gamemodeActive
-            
+
             ColorAnimation {
                 duration: 200
             }

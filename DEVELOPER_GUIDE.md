@@ -119,6 +119,20 @@ ShaderEffectSource {
 }
 ```
 
+### 🛈 REGLA 6: Campos de Texto Personalizados y Menú Contextual
+
+Para mantener una coherencia visual y funcional en toda la interfaz de Quickshell, todos los campos de texto (`TextInput` y `TextEdit`) deben configurarse con las siguientes directrices de diseño y funcionalidad:
+
+1. **Cursor y Selección Personalizados:**
+   * `selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)`
+   * `cursorDelegate: Component { Rectangle { width: 2.5; radius: 1.25; color: Theme.accent } }`
+
+2. **Menú Contextual Customizado (Clic Derecho):**
+   * Debe interceptarse el clic derecho (`Qt.RightButton`) mediante un `MouseArea` que capture el evento y posicione dinámicamente un `Popup` de menú contextual.
+   * El menú debe incluir las acciones básicas: **Deshacer (Ctrl+Z)**, **Rehacer (Ctrl+Shift+Z)**, **Cortar (Ctrl+X)**, **Copiar (Ctrl+C)**, **Pegar (Ctrl+V)**, **Borrar (Supr)**, y **Seleccionar todo (Ctrl+A)**.
+   * **Animación de Desplazamiento (Marquee):** Los textos de las opciones deben tener un contenedor con recorte (`clip: true`) y animación de desplazamiento lineal infinita (con un pause inicial de 1000ms) que se active al pasar el cursor (hover) si la etiqueta sobrepasa los límites del contenedor.
+   * **Adaptabilidad de Opacidad y Sombra:** El fondo del menú contextual debe heredar dinámicamente la opacidad del fondo de la ventana que lo contiene (por ejemplo, `0.90` en `ConfigApp.qml` o `AppService.effectiveBgOpacity` en los lanzadores). Además, la sombra proyectada mediante `MultiEffect` debe habilitarse selectivamente (`shadowEnabled: AppService.effectiveBgOpacity > 0.49`) en función del espacio de nombres de la ventana (`qs-` vs `qsf-` de layer shell).
+
 ---
 
 ## 3. Estructuración de Subcarpetas Modulares

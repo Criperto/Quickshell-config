@@ -579,6 +579,8 @@ ShellRoot {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     TextInput {
+                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                        selectedTextColor: Theme.text
                                         id: searchF
                                         anchors.fill: parent
                                         verticalAlignment: TextInput.AlignVCenter
@@ -671,6 +673,15 @@ ShellRoot {
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 border.width: 1
                                 TextInput {
+                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                    selectedTextColor: Theme.text
+                                    cursorDelegate: Component {
+                                        Rectangle {
+                                            width: 3
+                                            radius: 1.5
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                        }
+                                    }
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     verticalAlignment: TextInput.AlignVCenter
                                     color: Theme.muted; text: I18n.t("designs.inputs.readonly_sample"); readOnly: true
