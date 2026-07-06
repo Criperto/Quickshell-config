@@ -1963,7 +1963,10 @@ Item {
                                 return isTransparent ? "qsf-contextmenu" : "qs-contextmenu"
                             }
 
-                            anchors.fill: parent
+                            anchors.top: true
+                            anchors.bottom: true
+                            anchors.left: true
+                            anchors.right: true
 
                             MouseArea {
                                 anchors.fill: parent
