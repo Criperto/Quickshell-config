@@ -29,12 +29,12 @@ PanelWindow {
     screen: target && target.Window.window ? target.Window.window.screen : null
 
     Connections {
-        target: target && target.Window.window ? target.Window.window : null
-        enabled: target !== null && target.Window.window !== null
+        target: menuWindow.target && menuWindow.target.Window.window ? menuWindow.target.Window.window : null
+        enabled: menuWindow.target !== null && menuWindow.target.Window.window !== null
         ignoreUnknownSignals: true
 
         function onActiveChanged() {
-            if (target && target.Window.window && !target.Window.window.active) {
+            if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.active) {
                 menuWindow.close()
             }
         }

@@ -18,6 +18,7 @@ import Quickshell.Io
 import Quickshell.Services.Polkit
 import Quickshell.Wayland
 import Quickshell.Widgets
+import quickshell 1.0
 
 // Se instancia una sola vez en shell.qml como: PolkitDialog {}
 // No necesita lock file — siempre está activo dentro del shell principal.
@@ -582,6 +583,15 @@ Item {
 
                     // TextInput invisible (opacity 0) — igual que LockSurface
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: passwordInput
 
                         property int prevLength: 0
@@ -825,4 +835,8 @@ Item {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

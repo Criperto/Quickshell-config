@@ -139,6 +139,15 @@ RowLayout {
                      ColorAnimation { duration: 150 } }
 
                 TextInput {
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                sharedContextMenu.open(parent)
+                            }
+                        }
+                    }
                     id: pageInput
                     anchors.fill: parent
                     anchors.leftMargin: 8
@@ -211,5 +220,9 @@ RowLayout {
         source: Theme.iconsPath + "chevron-right.svg"
         enabledBtn: !BooruService.loading && !BooruService.lastPageWasEmpty
         onClicked: BooruService.makeRequest(BooruService.currentTags, BooruService.currentPage + 1)
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

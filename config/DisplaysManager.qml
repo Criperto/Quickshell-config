@@ -20,6 +20,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     // ── Componentes auxiliares ───────────────────────────────────────────
@@ -1082,6 +1083,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: startHrInput
 
                                         anchors.fill: parent
@@ -1134,6 +1144,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: startMinInput
 
                                         anchors.fill: parent
@@ -1198,6 +1217,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: endHrInput
 
                                         anchors.fill: parent
@@ -1250,6 +1278,15 @@ Item {
                                     border.width: 1
 
                                     TextField {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         id: endMinInput
 
                                         anchors.fill: parent
@@ -2560,6 +2597,15 @@ Item {
                     border.width: 1
 
                     TextField {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: xInput
 
                         anchors.fill: parent
@@ -2625,6 +2671,15 @@ Item {
                     border.width: 1
 
                     TextField {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: yInput
 
                         anchors.fill: parent
@@ -3284,4 +3339,8 @@ Item {
 
     }
 
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 }

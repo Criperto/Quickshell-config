@@ -579,6 +579,15 @@ ShellRoot {
                                         anchors.verticalCenter: parent.verticalCenter
                                     }
                                     TextInput {
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
                                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                         selectedTextColor: Theme.text
                                         id: searchF
@@ -639,6 +648,15 @@ ShellRoot {
                                     enabled: !GamemodeService.gamemodeActive
                                      ColorAnimation { duration: 120 } }
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     id: simpleF
                                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                                     verticalAlignment: TextInput.AlignVCenter
@@ -673,6 +691,15 @@ ShellRoot {
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                 border.width: 1
                                 TextInput {
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
                                     selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                     selectedTextColor: Theme.text
                                     cursorDelegate: Component {
@@ -1651,4 +1678,8 @@ ShellRoot {
 
         } // root
     } // FloatingWindow
+
+    ContextMenu {
+        id: sharedContextMenu
+    }
 } // ShellRoot

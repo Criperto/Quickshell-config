@@ -10,6 +10,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
+import quickshell 1.0
 
 Item {
     id: root
@@ -719,6 +720,15 @@ Item {
                 Behavior on border.color { ColorAnimation { duration: 150 } }
 
                 TextInput {
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                sharedContextMenu.open(parent)
+                            }
+                        }
+                    }
                     id: input
                     anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
                     verticalAlignment: TextInput.AlignVCenter
@@ -882,6 +892,15 @@ Item {
                     spacing: 6
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: input
                         Layout.fillWidth: true
                         Layout.fillHeight: true
@@ -1381,5 +1400,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

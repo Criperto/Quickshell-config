@@ -81,6 +81,15 @@ Item {
                 }
 
                 TextInput {
+                    MouseArea {
+                        anchors.fill: parent
+                        acceptedButtons: Qt.RightButton
+                        onClicked: (mouse) => {
+                            if (mouse.button === Qt.RightButton) {
+                                sharedContextMenu.open(parent)
+                            }
+                        }
+                    }
                     id: tagsInput
                     anchors.fill: parent
                     verticalAlignment: TextInput.AlignVCenter
@@ -285,5 +294,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

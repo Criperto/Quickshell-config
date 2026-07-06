@@ -925,6 +925,15 @@ ShellRoot {
                     }
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: searchInput
                         property int prevLength: 0   // longitud anterior para detectar nuevo char (modo password)
 
@@ -1766,5 +1775,9 @@ ShellRoot {
 
         // Focus back to input
         searchInput.forceActiveFocus()
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

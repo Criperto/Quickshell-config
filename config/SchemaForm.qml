@@ -394,6 +394,15 @@ Item {
                     border.width: 1
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: pathInput
 
                         verticalAlignment: TextInput.AlignVCenter
@@ -1085,6 +1094,15 @@ Item {
                         spacing: 6
 
                         TextInput {
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
+                            }
                             id: input
 
                             Layout.fillWidth: true
@@ -1867,6 +1885,15 @@ Item {
                     spacing: 8
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: input
 
                         Layout.fillWidth: true
@@ -2046,6 +2073,15 @@ Item {
                     border.width: 1
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: input
 
                         verticalAlignment: TextInput.AlignVCenter
@@ -2608,6 +2644,15 @@ Item {
                             }
 
                             TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                                 id: hexInputText
 
                                 anchors.fill: parent
@@ -3294,6 +3339,15 @@ Item {
                     spacing: 8
 
                     TextInput {
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton) {
+                                    sharedContextMenu.open(parent)
+                                }
+                            }
+                        }
                         id: input
 
                         Layout.fillWidth: true
