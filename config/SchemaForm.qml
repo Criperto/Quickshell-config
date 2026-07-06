@@ -1954,11 +1954,8 @@ Item {
 
                             WlrLayershell.namespace: {
                                 var isTransparent = false
-                                if (input.Window.window) {
-                                    var ns = input.Window.window.WlrLayershell ? input.Window.window.WlrLayershell.namespace : ""
-                                    if (ns.indexOf("app-launcher") !== -1 || ns.indexOf("custom-launcher") !== -1) {
-                                        isTransparent = AppService.effectiveBgOpacity < 0.49
-                                    }
+                                if (input.Window.window && typeof input.Window.window.exclusionMode !== 'undefined') {
+                                    isTransparent = AppService.effectiveBgOpacity < 0.49
                                 }
                                 return isTransparent ? "qsf-contextmenu" : "qs-contextmenu"
                             }
@@ -1982,16 +1979,16 @@ Item {
                                 radius: 12
                                 color: {
                                     var opacityVal = 0.90
-                                    if (input.Window.window) {
-                                        var ns = input.Window.window.WlrLayershell ? input.Window.window.WlrLayershell.namespace : ""
-                                        if (ns.indexOf("app-launcher") !== -1 || ns.indexOf("custom-launcher") !== -1) {
-                                            opacityVal = AppService.effectiveBgOpacity
-                                        }
+                                    if (input.Window.window && typeof input.Window.window.exclusionMode !== 'undefined') {
+                                        opacityVal = AppService.effectiveBgOpacity
                                     }
                                     if (GamemodeService.gamemodeActive) {
                                         opacityVal = 1.0
                                     }
-                                    return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), opacityVal)
+                                    var hue = Theme.surface ? Theme.surface.hsvHue : 0
+                                    var sat = Theme.surface ? Theme.surface.hsvSaturation : 0
+                                    var val = Theme.surface ? Math.min(1, Theme.surface.hsvValue + 0.05) : 0.2
+                                    return Qt.hsva(hue, sat, val, opacityVal)
                                 }
                                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                                 border.width: 1
@@ -2000,11 +1997,8 @@ Item {
                                 layer.effect: MultiEffect {
                                     shadowEnabled: {
                                         var shadow = true
-                                        if (input.Window.window) {
-                                            var ns = input.Window.window.WlrLayershell ? input.Window.window.WlrLayershell.namespace : ""
-                                            if (ns.indexOf("app-launcher") !== -1 || ns.indexOf("custom-launcher") !== -1) {
-                                                shadow = AppService.effectiveBgOpacity > 0.49
-                                            }
+                                        if (input.Window.window && typeof input.Window.window.exclusionMode !== 'undefined') {
+                                            shadow = AppService.effectiveBgOpacity > 0.49
                                         }
                                         return shadow
                                     }
