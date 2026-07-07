@@ -431,7 +431,13 @@ done
         // ── Fondo: clic fuera de la píldora cierra el launcher ────────────────
         MouseArea {
             anchors.fill: parent
-            onClicked: root.hide()
+            onClicked: {
+                if (sharedContextMenu.visible) {
+                    sharedContextMenu.close()
+                } else {
+                    root.hide()
+                }
+            }
         }
 
         // ── Píldora centrada ─────────────────────────────────────────────────
@@ -445,6 +451,11 @@ done
             MouseArea {
                 anchors.fill: parent
                 z: -1
+                onClicked: {
+                    if (sharedContextMenu.visible) {
+                        sharedContextMenu.close()
+                    }
+                }
             }
 
             Rectangle {

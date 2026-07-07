@@ -777,7 +777,13 @@ ShellRoot {
 
         MouseArea {
             anchors.fill: parent
-            onClicked:    closeLauncher()
+            onClicked: {
+                if (sharedContextMenu.visible) {
+                    sharedContextMenu.close()
+                } else {
+                    closeLauncher()
+                }
+            }
         }
 
         Item {
@@ -792,7 +798,15 @@ ShellRoot {
             anchors.bottom:           customAnchor === "bottom" ? parent.bottom         : undefined
             anchors.bottomMargin:     marginBottom
 
-            MouseArea { anchors.fill: parent; z: -1 }
+            MouseArea {
+                anchors.fill: parent
+                z: -1
+                onClicked: {
+                    if (sharedContextMenu.visible) {
+                        sharedContextMenu.close()
+                    }
+                }
+            }
 
             Rectangle {
                 id: card
