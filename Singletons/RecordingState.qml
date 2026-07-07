@@ -237,7 +237,23 @@ Singleton {
         onTriggered: if (!detectFpsProc.running) detectFpsProc.running = true
     }
 
-    // ── Polling de estado ─────────────────────────────────────────────────────
+    // ── Vigilancia reactiva con inotifywait (sin polling) ────────────────────
+    Process {
+        id: statusWatcherProc
+        command: ["sh", "-c",
+            "touch " + root.pidFile + " " + root.statusFile + " && " +
+            "exec inotifywait -m -q -e close_write --format '%e' " +
+            root.pidFile + " " + root.statusFile
+        ]
+        running: true
+        stdout: SplitParser {
+            onRead: line => {
+                if (!statusReadProc.running) statusReadProc.running = true
+            }
+        }
+    }
+
+    // ── Parseador de estado (triggered por inotifywait o arranque) ───────────
     Process {
         id: statusReadProc
         command: [
@@ -290,13 +306,8 @@ Singleton {
         }
     }
 
-    Timer {
-        interval: 500
-        repeat:   true
-        running:  true
-        triggeredOnStart: true
-        onTriggered: if (!statusReadProc.running) statusReadProc.running = true
-    }
+    // Carga inicial (por si hay una grabación activa al arrancar el shell)
+    Component.onCompleted: statusReadProc.running = true
 
     Timer {
         interval: 1000

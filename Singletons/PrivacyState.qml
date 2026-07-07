@@ -85,22 +85,7 @@ Singleton {
         id: micProc
         property var buf: []
         command: ["sh", "-c",
-            "pw-dump 2>/dev/null | python3 -c \"\n" +
-            "import json,sys\n" +
-            "data=json.load(sys.stdin)\n" +
-            "seen=set()\n" +
-            "for n in data:\n" +
-            "    if 'Node' not in n.get('type',''):continue\n" +
-            "    info=n.get('info',{})\n" +
-            "    props=info.get('props',{})\n" +
-            "    mc=props.get('media.class','')\n" +
-            "    if info.get('state','')!='running' or mc!='Stream/Input/Audio':continue\n" +
-            "    if str(props.get('stream.capture.sink','')).lower() in ('true','1'):continue\n" +
-            "    app=props.get('application.name','') or props.get('node.name','')\n" +
-            "    if app and app not in seen:\n" +
-            "        seen.add(app)\n" +
-            "        print(app)\n" +
-            "\""]
+            "pw-dump 2>/dev/null | jq -r 'map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\" and (.info.props[\"stream.capture.sink\"] == null or ((.info.props[\"stream.capture.sink\"] | tostring | ascii_downcase) | (. != \"true\" and . != \"1\")))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[]'"]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
@@ -146,38 +131,11 @@ Singleton {
         command: ["sh", "-c",
             "pid=$(cat \"${XDG_RUNTIME_DIR:-/dev/shm}/rec-pid\" 2>/dev/null); " +
             "if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then exit 0; fi; " +
-            "pw-dump 2>/dev/null | python3 -c \"\n" +
-            "import json,sys\n" +
-            "data=json.load(sys.stdin)\n" +
-            "portal_ids=set()\n" +
-            "for n in data:\n" +
-            "    if 'Node' not in n.get('type',''):continue\n" +
-            "    info=n.get('info',{})\n" +
-            "    if info.get('state','')!='running':continue\n" +
-            "    props=info.get('props',{})\n" +
-            "    mc=props.get('media.class','')\n" +
-            "    if mc not in ('Stream/Output/Video','Video/Source'):continue\n" +
-            "    app=(props.get('application.name','') or '').lower()\n" +
-            "    node=(props.get('node.name','') or '').lower()\n" +
-            "    if 'portal' in app or 'xdpw' in node or 'screencast' in node:\n" +
-            "        portal_ids.add(n['id'])\n" +
-            "consumer_ids=set()\n" +
-            "for l in data:\n" +
-            "    if 'Link' not in l.get('type',''):continue\n" +
-            "    info=l.get('info',{})\n" +
-            "    if info.get('output-node-id') in portal_ids:\n" +
-            "        consumer_ids.add(info.get('input-node-id'))\n" +
-            "seen=set()\n" +
-            "for n in data:\n" +
-            "    if 'Node' not in n.get('type',''):continue\n" +
-            "    if n.get('id') not in consumer_ids:continue\n" +
-            "    info=n.get('info',{})\n" +
-            "    props=info.get('props',{})\n" +
-            "    app=props.get('application.name','') or props.get('node.name','')\n" +
-            "    if app and app not in seen:\n" +
-            "        seen.add(app)\n" +
-            "        print(app)\n" +
-            "\""]
+            "pw-dump 2>/dev/null | jq -r '" +
+            ". as $data | " +
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
+            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
+            "$data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[]'"]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
@@ -192,9 +150,9 @@ Singleton {
         }
     }
 
-    // ── Timer único: dispara los 4 procesos cada 3 s ─────────────────────────
+    // ── Timer único: dispara los 4 procesos cada 10 s ────────────────────────
     Timer {
-        interval: 3000
+        interval: 10000
         repeat:   true
         running:  true
         triggeredOnStart: true
