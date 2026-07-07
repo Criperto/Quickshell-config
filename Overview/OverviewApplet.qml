@@ -104,7 +104,13 @@ Scope {
             MouseArea {
                 anchors.fill: parent
                 propagateComposedEvents: true
-                onClicked: OverviewState.close()
+                onClicked: {
+                    if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                        searchBar.sharedContextMenu.close()
+                    } else {
+                        OverviewState.close()
+                    }
+                }
             }
 
             // ── Stage compacto anclado arriba ──────────────────────────
@@ -224,8 +230,17 @@ Scope {
                     anchors.fill: parent
                     anchors.margins: -16
                     z: -1
-                    onClicked: {}
-                    onPressed: (m) => m.accepted = true
+                    onClicked: {
+                        if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                            searchBar.sharedContextMenu.close()
+                        }
+                    }
+                    onPressed: (m) => {
+                        m.accepted = true
+                        if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                            searchBar.sharedContextMenu.close()
+                        }
+                    }
                 }
             }
 
