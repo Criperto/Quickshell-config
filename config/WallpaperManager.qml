@@ -673,7 +673,7 @@ Item {
             property bool isDirectoryMode: true
 
             command: {
-                var cmd = ["python3", "/home/tomas/.config/quickshell/scripts/portal-filepicker.py"]
+                var cmd = ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/portal-filepicker.py"]
                 if (isDirectoryMode) {
                     cmd.push("--directory")
                 }

@@ -147,7 +147,7 @@ Item {
         BorderImage {
             id: shadowLayer
             anchors.fill: parent
-            source: "/home/tomas/.config/quickshell/shortcuts_viewer/assets/keycap_shadow.svg"
+            source: "../shortcuts_viewer/assets/keycap_shadow.svg"
             border { left: 5; top: 5; right: 5; bottom: 8 }
             horizontalTileMode: BorderImage.Stretch
             verticalTileMode: BorderImage.Stretch
@@ -165,7 +165,7 @@ Item {
             anchors.fill: parent
             anchors.topMargin: kcp.isKeycapPressed ? 3 : 0
             anchors.bottomMargin: kcp.isKeycapPressed ? -3 : 0
-            source: "/home/tomas/.config/quickshell/shortcuts_viewer/assets/keycap_body.svg"
+            source: "../shortcuts_viewer/assets/keycap_body.svg"
             border { left: 5; top: 5; right: 5; bottom: 8 }
             horizontalTileMode: BorderImage.Stretch
             verticalTileMode: BorderImage.Stretch
@@ -200,16 +200,16 @@ Item {
                     if (!kcp.keyName) return "";
                     var k = kcp.keyName.toLowerCase();
                     if (k === "super" || k === "win") {
-                        return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : "/home/tomas/.config/quickshell/shortcuts_viewer/assets/win_logo.svg";
+                        return DistroInfo.logoPath !== "" ? DistroInfo.logoPath : "../shortcuts_viewer/assets/win_logo.svg";
                     }
                     if (k === "up" || k === "down" || k === "left" || k === "right") {
                         return Theme.iconsPath + "chevron-down.svg";
                     }
                     if (k === "click l") {
-                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/mouse_l.svg";
+                        return "../shortcuts_viewer/assets/mouse_l.svg";
                     }
                     if (k === "click r") {
-                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/mouse_r.svg";
+                        return "../shortcuts_viewer/assets/mouse_r.svg";
                     }
                     
                     var xf86Map = {
@@ -227,7 +227,7 @@ Item {
                         "xf86tools": "tools.svg"
                     };
                     if (xf86Map[k] !== undefined) {
-                        return "/home/tomas/.config/quickshell/shortcuts_viewer/assets/" + xf86Map[k];
+                        return "../shortcuts_viewer/assets/" + xf86Map[k];
                     }
                     return "";
                 }
@@ -315,7 +315,7 @@ Item {
     // ── Procesos para interactuar con manage_shortcuts.py ──────────────────────
     Process {
         id: listShortcutsProc
-        command: ["python3", "/home/tomas/.config/quickshell/config/manage_shortcuts.py", "list"]
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "list"]
         running: false
         property string outputText: ""
         stdout: StdioCollector {
@@ -334,7 +334,7 @@ Item {
         id: setShortcutProc
         property string targetId: ""
         property string keysStr: ""
-        command: ["python3", "/home/tomas/.config/quickshell/config/manage_shortcuts.py", "set", targetId, keysStr]
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "set", targetId, keysStr]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -342,7 +342,7 @@ Item {
     Process {
         id: unassignShortcutProc
         property string targetId: ""
-        command: ["python3", "/home/tomas/.config/quickshell/config/manage_shortcuts.py", "unassign", targetId]
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "unassign", targetId]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -353,7 +353,7 @@ Item {
         property string nameStr: ""
         property string cmdStr: ""
         property string keysStr: ""
-        command: ["python3", "/home/tomas/.config/quickshell/config/manage_shortcuts.py", "add", nameStr, cmdStr, keysStr]
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "add", nameStr, cmdStr, keysStr]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }
@@ -363,7 +363,7 @@ Item {
         id: deleteCustomAppProc
         property string targetId: ""
         property string varname: ""
-        command: ["python3", "/home/tomas/.config/quickshell/config/manage_shortcuts.py", "delete", targetId, varname]
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "delete", targetId, varname]
         running: false
         onExited: (exitCode) => { refreshShortcuts(); }
     }

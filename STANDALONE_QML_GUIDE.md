@@ -116,6 +116,10 @@ ShellRoot {
         lockRemove.running = true;
     }
 
+    > [!IMPORTANT]
+    > **Ciclo de vida del proceso en destrucción:**
+    > QML destruye los objetos de forma asíncrona. Si tu widget standalone utiliza un `Process` persistente para monitorizar o bloquear archivos (como el lockfile), asegúrate de que el comando de remoción se ejecute de forma síncrona en el manejador `Component.onDestruction`, o vincula su detención al estado del componente raíz para evitar la fuga de procesos huérfanos.
+
     // ── 3. Definición de la Ventana (Elige una opción) ──────────────────────
 
     // OPCIÓN A: PanelWindow (Para interfaces de pantalla completa, overlays o barras)
@@ -191,8 +195,15 @@ QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/mi_nuevo_widget/mi-scri
 > El flag `-vv` habilita la depuración en modo verbose. Presta atención a la consola para descartar errores de importación de módulos o propiedades no resueltas.
 
 ### Integración con Hyprland
-Para mapear tu nuevo script standalone a un atajo de teclado en `hyprland`, agrégalo a tu archivo de configuración de atajos usando la ruta absoluta o un atajo de Bash:
+Para mapear tu nuevo script standalone a un atajo de teclado en `hyprland`, agrégalo a tu archivo de configuración de atajos usando la ruta absoluta.
 
-```ini
-bind = $mainMod, X, exec, QML_IMPORT_PATH=~/.config qs -p ~/.config/quickshell/mi_nuevo_widget/mi-script.qml
-```
+> [!TIP]
+> **Portabilidad en atajos de Hyprland:**
+> Para evitar declarar la variable de entorno `QML_IMPORT_PATH=~/.config` en cada atajo de teclado individual de tu gestor de ventanas, asegúrate de que la variable esté declarada globalmente en tu script de arranque o en [env.lua](file:///home/tomas/.config/hypr/env.lua):
+> ```lua
+> hl.env("QML_IMPORT_PATH", os.getenv("HOME") .. "/.config")
+> ```
+> De esta forma, el atajo en Hyprland se simplifica a la ejecución directa, garantizando la portabilidad en cualquier máquina:
+> ```ini
+> bind = $mainMod, X, exec, qs -p ~/.config/quickshell/mi_nuevo_widget/mi-script.qml
+> ```
