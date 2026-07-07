@@ -17,7 +17,7 @@ Singleton {
     property string taskManager: "kitty --title btm btm"
 
     FileView {
-        path: root.homeDir + "/.config/hypr/programs.lua"
+        path: root.homeDir + "/.config/hypr/keybinduser.lua"
         watchChanges: true
         preload: true
         onFileChanged: reload()
@@ -27,20 +27,28 @@ Singleton {
     function parseConfig(content) {
         if (!content) return
         var lines = content.split("\n")
+        var lastName = ""
         for (var i = 0; i < lines.length; i++) {
             var l = lines[i].trim()
-            if (l.startsWith("--") || l === "") continue
-            var m = l.match(/M\.(\w+)\s*=\s*(["'])(.*)\2/)
-            if (m) {
-                var key = m[1]
-                var val = m[3]
-                if (key === "browser") root.browser = val
-                else if (key === "mail") root.mail = val
-                else if (key === "terminal") root.terminal = val
-                else if (key === "fileManager") root.fileManager = val
-                else if (key === "calculator") root.calculator = val
-                else if (key === "tools") root.tools = val
-                else if (key === "taskManager") root.taskManager = val
+            if (l === "") continue
+            if (l.startsWith("--Name:")) {
+                var mName = l.match(/--Name:\s*"([^"]*)"/)
+                if (mName) lastName = mName[1]
+                continue
+            }
+            if (lastName !== "" && l.indexOf("hl.bind") !== -1) {
+                var mCmd = l.match(/hl\.dsp\.exec_cmd\(\s*(?:(["'])(.*)\1|\[\[([\s\S]*?)\]\])\s*\)/)
+                if (mCmd) {
+                    var val = mCmd[2] || mCmd[3]
+                    if (lastName === "config.shortcuts.browser") root.browser = val
+                    else if (lastName === "config.shortcuts.mail") root.mail = val
+                    else if (lastName === "config.shortcuts.terminal") root.terminal = val
+                    else if (lastName === "config.shortcuts.filemanager") root.fileManager = val
+                    else if (lastName === "config.shortcuts.calculator") root.calculator = val
+                    else if (lastName === "config.shortcuts.tools") root.tools = val
+                    else if (lastName === "config.shortcuts.taskmanager") root.taskManager = val
+                }
+                lastName = ""
             }
         }
     }

@@ -92,16 +92,26 @@ Singleton {
         pauseProc.running = true
     }
 
-    // ── Resolver carpeta destino (una vez al cargar) ──────────────────────────
+    // ── Resolver carpeta destino ──────────────────────────────────────────────
     Process {
         id: resolveDirProc
         command: [
             "bash", "-c",
-            "d=\"$(xdg-user-dir VIDEOS 2>/dev/null)\"; " +
-            "[ -z \"$d\" ] && d=\"$HOME/Videos\"; " +
-            "out=\"$d/screenrecord\"; " +
-            "mkdir -p \"$out\"; " +
-            "printf '%s' \"$out\""
+            "[ -f \"$HOME/.config/user-dirs.dirs\" ] && source \"$HOME/.config/user-dirs.dirs\"; " +
+            "dir=\"$1\"; " +
+            "if [ -z \"$dir\" ]; then " +
+            "  d=\"$(xdg-user-dir VIDEOS 2>/dev/null)\"; " +
+            "  [ -z \"$d\" ] && d=\"$HOME/Videos\"; " +
+            "  dir=\"$d/screenrecord\"; " +
+            "fi; " +
+            "if [[ \"$dir\" == \"~\"* ]]; then " +
+            "  dir=\"${dir/#\\~/$HOME}\"; " +
+            "fi; " +
+            "dir=$(eval \"echo \\\"$dir\\\"\"); " +
+            "mkdir -p \"$dir\"; " +
+            "printf '%s' \"$dir\"",
+            "bash",
+            RecordingConfig.outputDir
         ]
         running: true
         stdout: SplitParser {
@@ -109,6 +119,14 @@ Singleton {
                 var p = line.trim()
                 if (p.length > 0) root.outputDir = p
             }
+        }
+    }
+
+    Connections {
+        target: RecordingConfig
+        function onOutputDirChanged() {
+            resolveDirProc.running = false
+            resolveDirProc.running = true
         }
     }
 

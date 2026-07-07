@@ -14,7 +14,7 @@ Item {
     // ── Rutas ────
     readonly property string homeDir:    Theme.homeDir
     readonly property string scriptPath: homeDir + "/.config/hypr/scripts/record-screen.sh"
-    property string          outputDir:  ""
+    property string          outputDir:  RecordingState.outputDir
     readonly property string thumbDir:   homeDir + "/.cache/qs-rec-thumbs"
     // Ahora los gestiona el .sh (sin prefijo qs-)
     readonly property string statusFile: (Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm") + "/rec-status"
@@ -40,13 +40,13 @@ Item {
         }
     }
 
-    // ── Foco teclado: 0 grabar, 1 -high, 2 -na, 3 -mic, 4..N videos ────
+    // ── Foco teclado: 0 grabar, 1 -high, 2 -na, 3 -mic, 4 folder, 5..N videos ────
     property int keyIndex: 0
     property bool inputFocused: true
 
     onKeyIndexChanged: {
-        if (keyIndex > 3)
-            videoList.positionViewAtIndex(keyIndex - 4, ListView.Contain)
+        if (keyIndex > 4)
+            videoList.positionViewAtIndex(keyIndex - 5, ListView.Contain)
     }
 
     Keys.onPressed: event => {
@@ -62,12 +62,15 @@ Item {
                 // Botón grabar → fila high/na/mic
                 keyIndex = 1
             } else if (keyIndex === 1 || keyIndex === 2 || keyIndex === 3) {
-                // Fila high/na/mic → primer video o vuelve a grabar
-                keyIndex = hasVideos ? 4 : 0
+                // Fila high/na/mic → botón abrir carpeta (4)
+                keyIndex = 4
+            } else if (keyIndex === 4) {
+                // Botón abrir carpeta → primer video (5) o vuelve a grabar
+                keyIndex = hasVideos ? 5 : 0
             } else {
                 // Lista de videos → siguiente o wrap al inicio
                 var next = keyIndex + 1
-                keyIndex = (next < 4 + videoCount) ? next : 0
+                keyIndex = (next < 5 + videoCount) ? next : 0
             }
             event.accepted = true
 
@@ -77,14 +80,17 @@ Item {
                 keyIndex = 0
                 event.accepted = true
             } else if (keyIndex === 0) {
-                // Botón grabar → último video o mic
-                keyIndex = hasVideos ? (4 + videoCount - 1) : 3
+                // Botón grabar → último video o botón abrir carpeta
+                keyIndex = hasVideos ? (5 + videoCount - 1) : 4
             } else if (keyIndex === 1 || keyIndex === 2 || keyIndex === 3) {
                 // Fila high/na/mic → botón grabar
                 keyIndex = 0
             } else if (keyIndex === 4) {
-                // Primer video → fila (high)
+                // Botón abrir carpeta → fila (high)
                 keyIndex = 1
+            } else if (keyIndex === 5) {
+                // Primer video → botón abrir carpeta
+                keyIndex = 4
             } else {
                 keyIndex = keyIndex - 1
             }
@@ -133,8 +139,10 @@ Item {
                 if (!recordMenu.recording) RecordingConfig.noAudio = !RecordingConfig.noAudio
             } else if (keyIndex === 3) {
                 if (!recordMenu.recording) RecordingConfig.useMic = !RecordingConfig.useMic
+            } else if (keyIndex === 4) {
+                openFolderProc.running = true
             } else {
-                var vi = keyIndex - 4
+                var vi = keyIndex - 5
                 if (vi < recordMenu.videoModel.length) {
                     openVideoProc.videoPath = recordMenu.outputDir + "/" + recordMenu.videoModel[vi].name
                     openVideoProc.running   = true
@@ -150,25 +158,21 @@ Item {
         return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s
     }
 
-    // ── Resolver carpeta de videos ────
-    Process {
-        id: resolveDirProc
-        command: [
-            "bash", "-c",
-            "d=\"$(xdg-user-dir VIDEOS 2>/dev/null)\"; " +
-            "[ -z \"$d\" ] && d=\"$HOME/Videos\"; " +
-            "out=\"$d/screenrecord\"; " +
-            "mkdir -p \"$out\"; " +
-            "printf '%s' \"$out\""
-        ]
-        running: false
-        stdout: SplitParser {
-            onRead: line => {
-                var p = line.trim()
-                if (p.length === 0) return
-                recordMenu.outputDir = p
-                listProc.running  = true
-            }
+    onVisibleChanged: {
+        if (visible) {
+            refreshVideos();
+        }
+    }
+
+    onOutputDirChanged: {
+        refreshVideos();
+    }
+
+    function refreshVideos() {
+        recordMenu.videoModel = [];
+        if (recordMenu.outputDir.length > 0) {
+            listProc.running = false;
+            listProc.running = true;
         }
     }
 
@@ -179,8 +183,7 @@ Item {
         interval: 1500
         repeat:   false
         onTriggered: {
-            recordMenu.videoModel = []
-            listProc.running      = true
+            refreshVideos()
         }
     }
 
@@ -201,6 +204,22 @@ Item {
             "[ -n \"$pid\" ] && kill -TERM \"$pid\" 2>/dev/null; " +
             "rm -f \"$LOCK\"",
             "bash", videoPath
+        ]
+        running: false
+    }
+
+    // ── Abrir carpeta en explorador de archivos ────
+    Process {
+        id: openFolderProc
+        command: [
+            "bash", "-c",
+            "setsid xdg-open \"$1\" >/dev/null 2>&1 & " +
+            "sleep 0.15; " +
+            "LOCK=\"${XDG_RUNTIME_DIR:-/dev/shm}/qs-gameoverlay.lock\"; " +
+            "pid=$(cat \"$LOCK\" 2>/dev/null); " +
+            "[ -n \"$pid\" ] && kill -TERM \"$pid\" 2>/dev/null; " +
+            "rm -f \"$LOCK\"",
+            "bash", recordMenu.outputDir
         ]
         running: false
     }
@@ -242,7 +261,7 @@ Item {
     }
 
     Component.onCompleted: {
-        resolveDirProc.running = true
+        refreshVideos()
     }
 
     // ── Helpers ────
@@ -663,26 +682,88 @@ Item {
         }
     }
 
-    Text {
-        id:      listTitle
+    Item {
+        id:      listHeader
         anchors {
             top:         ctrlSection.bottom
             left:        parent.left
             right:       parent.right
             topMargin:   20
             leftMargin:  20
+            rightMargin: 20
         }
-        text:           I18n.t("gameoverlay.recording.recent", "Grabaciones recientes")
-        color:          Theme.foreground
-        font.family:    Theme.fontFamily
-        font.pointSize: 12
-        font.weight:    Font.DemiBold
+        height: 32
+
+        Text {
+            anchors.left: parent.left
+            anchors.verticalCenter: parent.verticalCenter
+            text:           I18n.t("gameoverlay.recording.recent", "Grabaciones recientes")
+            color:          Theme.foreground
+            font.family:    Theme.fontFamily
+            font.pointSize: 12
+            font.weight:    Font.DemiBold
+        }
+
+        // ── Botón abrir carpeta en explorador de archivos ────
+        Rectangle {
+            id: openFolderBtn
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            width:  32
+            height: 32
+            radius: 8
+            property bool _kbSelected: recordMenu.inputFocused && recordMenu.keyIndex === 4
+            color: _kbSelected
+                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
+                : (folderMa.containsMouse
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.08)
+                    : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.05))
+            border.color: _kbSelected || folderMa.containsMouse
+                ? Theme.accent
+                : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
+            border.width: _kbSelected ? 2 : 1
+
+            Behavior on color {
+                enabled: !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 150 }
+            }
+            Behavior on border.color {
+                enabled: !GamemodeService.gamemodeActive
+                ColorAnimation { duration: 150 }
+            }
+
+            Image {
+                id: folderIcon
+                anchors.centerIn: parent
+                source:     Theme.iconsPath + "folder.svg"
+                sourceSize: Qt.size(16, 16)
+                smooth:     true
+                visible:    false
+            }
+            MultiEffect {
+                source:            folderIcon
+                anchors.fill:      folderIcon
+                colorization:      1.0
+                colorizationColor: (openFolderBtn._kbSelected || folderMa.containsMouse) ? Theme.accent : Theme.foreground
+            }
+
+            MouseArea {
+                id: folderMa
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape:  Qt.PointingHandCursor
+                onEntered:    recordMenu.keyIndex = 4
+                onClicked: {
+                    openFolderProc.running = true
+                }
+            }
+        }
     }
 
     Text {
         visible: recordMenu.videoModel.length === 0
         anchors {
-            top:         listTitle.bottom
+            top:         listHeader.bottom
             left:        parent.left
             right:       parent.right
             topMargin:   10
@@ -699,7 +780,7 @@ Item {
     ListView {
         id: videoList
         anchors {
-            top:       listTitle.bottom
+            top:       listHeader.bottom
             left:      parent.left
             right:     parent.right
             bottom:    parent.bottom
@@ -714,7 +795,7 @@ Item {
             height: 82
             radius: 4
 
-            property bool _kbSelected: recordMenu.inputFocused && recordMenu.keyIndex === index + 4
+            property bool _kbSelected: recordMenu.inputFocused && recordMenu.keyIndex === index + 5
             color: _kbSelected
                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
                 : (vh.containsMouse
@@ -797,7 +878,7 @@ Item {
                 anchors.fill: parent
                 hoverEnabled: true
                 cursorShape:  Qt.PointingHandCursor
-                onEntered:    recordMenu.keyIndex = index + 4
+                onEntered:    recordMenu.keyIndex = index + 5
                 onClicked: {
                     openVideoProc.videoPath = recordMenu.outputDir + "/" + modelData.name
                     openVideoProc.running   = true

@@ -409,7 +409,7 @@ Item {
             for (var i = 0; i < root.shortcutsList.length; i++) {
                 var s = root.shortcutsList[i];
                 if (s.id === shortcutId) {
-                    appName = getShortcutDisplayText(s.id, s.action_expr);
+                    appName = getShortcutDisplayText(s.id, s.action_expr, s.custom_name);
                     appCmd = s.app_command || "";
                     break;
                 }
@@ -571,7 +571,8 @@ Item {
         return false;
     }
 
-    function getShortcutDisplayText(shortcutId, fallbackText) {
+    function getShortcutDisplayText(shortcutId, fallbackText, customName) {
+        if (customName) return customName;
         if (shortcutId && shortcutId.startsWith("config.shortcuts.")) {
             var label = I18n.t(shortcutId);
             if (label !== shortcutId) return label;
@@ -805,7 +806,7 @@ Item {
                             if (s.category !== catId) continue;
                             
                             if (root.searchText !== "") {
-                                var nameText = getShortcutDisplayText(s.id, s.action_expr).toLowerCase();
+                                var nameText = getShortcutDisplayText(s.id, s.action_expr, s.custom_name).toLowerCase();
                                 var cmdText = (s.app_command || s.action_expr || "").toLowerCase();
                                 var keyText = (s.keys || []).join(" ").toLowerCase();
                                 if (nameText.indexOf(root.searchText) === -1 && cmdText.indexOf(root.searchText) === -1 && keyText.indexOf(root.searchText) === -1) {
@@ -893,7 +894,7 @@ Item {
                                             Text {
                                                 id: nameTextA
                                                 x: nameClip.overflows ? nameClip.offset : 0
-                                                text: getShortcutDisplayText(modelData.id, modelData.action_expr)
+                                                text: getShortcutDisplayText(modelData.id, modelData.action_expr, modelData.custom_name)
                                                 color: Theme.text
                                                 font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                                                 onTextChanged: nameClip.offset = 0
@@ -1255,9 +1256,17 @@ Item {
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
                 }
-
                 Text {
-                    text: getShortcutDisplayText(root.editShortcutId, "")
+                    text: {
+                        var s = null;
+                        for (var i = 0; i < root.shortcutsList.length; i++) {
+                            if (root.shortcutsList[i].id === root.editShortcutId) {
+                                s = root.shortcutsList[i];
+                                break;
+                            }
+                        }
+                        return getShortcutDisplayText(root.editShortcutId, "", s ? s.custom_name : null);
+                    }
                     color: Theme.text
                     font { pixelSize: 14; bold: true; family: Theme.fontFamily }
                     Layout.alignment: Qt.AlignHCenter
@@ -1496,7 +1505,7 @@ Item {
                     property string invalidKeyName: getFirstInvalidKey(root.editShortcutInputText)
 
                     Text {
-                        text: "⚠️ Ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
+                        text: "⚠️ Ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null) + "'"
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter
@@ -1774,7 +1783,7 @@ Item {
                     property string invalidKeyName: getFirstInvalidKey(root.newAppShortcutText)
 
                     Text {
-                        text: "⚠️ Atajo ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "") + "'"
+                        text: "⚠️ Atajo ya asignado a: '" + getShortcutDisplayText(parent.duplicate ? parent.duplicate.id : "", parent.duplicate ? parent.duplicate.action_expr : "", parent.duplicate ? parent.duplicate.custom_name : null) + "'"
                         color: Theme.danger
                         font { pixelSize: 9; bold: true; family: Theme.fontFamily }
                         Layout.alignment: Qt.AlignHCenter

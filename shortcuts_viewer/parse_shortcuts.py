@@ -161,6 +161,12 @@ def extract_name(line):
         return match.group(1) or match.group(2) or match.group(3)
     return None
 
+def extract_custom_name(line):
+    match = re.search(r"--\s*Name:\s*\"([^\"]*)\"\s*--\s*CustomName:\s*\"([^\"]*)\"", line, re.IGNORECASE)
+    if match:
+        return match.group(2)
+    return None
+
 def resolve_lua_concat(expr):
     """
     Resuelve concatenaciones de strings en Lua (..) y variables de entorno como os.getenv("HOME").
@@ -346,6 +352,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
     mainMod = "SUPER"
     in_workspace_loop = False
     last_name_comment = None
+    last_custom_name = None
 
     for line in lines:
         line_strip = line.strip()
@@ -355,21 +362,26 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
         if match_title:
             current_category = match_title.group(1)
             last_name_comment = None
+            last_custom_name = None
             continue
 
         if line_strip.startswith("--"):
             name_val = extract_name(line_strip)
+            custom_val = extract_custom_name(line_strip)
             if name_val:
                 last_name_comment = name_val
+                last_custom_name = custom_val
             continue
 
         if "for i = 1, 10 do" in line_strip:
             in_workspace_loop = True
             last_name_comment = None
+            last_custom_name = None
             continue
         if in_workspace_loop and line_strip == "end":
             in_workspace_loop = False
             last_name_comment = None
+            last_custom_name = None
             continue
 
         if in_workspace_loop:
@@ -397,6 +409,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             args = extract_bind_args(line_strip)
             if not args or len(args) < 2:
                 last_name_comment = None
+                last_custom_name = None
                 continue
 
             key_expr = args[0]
@@ -441,6 +454,8 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             # Prioridad 1: --Name: comentario
             if inline_name:
                 description = inline_name
+            elif last_custom_name:
+                description = last_custom_name
             elif last_name_comment:
                 description = last_name_comment
 
@@ -477,7 +492,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             command_clean = re.sub(r'^["\'](.*)["\']$', r'\1', command_clean)
 
             # Si es la categoría de aplicaciones, generamos la descripción dinámicamente usando el .desktop
-            if current_category == "common.categories.apps":
+            if current_category == "common.categories.apps" and not last_custom_name:
                 app_name = find_desktop_name(command_clean, lang)
                 if app_name:
                     prefix = "Abrir " if lang == "es" else "Open "
@@ -491,6 +506,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             })
 
             last_name_comment = None
+            last_custom_name = None
 
     return binds
 
@@ -499,23 +515,22 @@ def main():
     if len(sys.argv) > 1:
         lang = sys.argv[1].lower()
 
-    programs_file = os.path.join(HYPR_DIR, "programs.lua")
-    keybinds_file = os.path.join(HYPR_DIR, "keybind.lua")
-    system_file = os.path.join(HYPR_DIR, "system.lua")
+    keybinduser_file = os.path.join(HYPR_DIR, "keybinduser.lua")
+    keybindsys_file = os.path.join(HYPR_DIR, "keybindsys.lua")
 
-    # 1. Parsear diccionarios de programas
-    programs = parse_programs(programs_file)
-    system_programs = parse_system_programs(system_file)
+    # 1. Parsear diccionarios de programas (ya no hay programs.lua)
+    programs = {}
+    system_programs = parse_system_programs(keybindsys_file)
 
     # 2. Parsear keybinds
     all_binds = []
     
     # Atajos del sistema (primero para mantener orden arriba)
-    system_binds = parse_keybinds(system_file, programs, system_programs, default_category="common.categories.system", lang=lang)
+    system_binds = parse_keybinds(keybindsys_file, programs, system_programs, default_category="common.categories.system", lang=lang)
     all_binds.extend(system_binds)
 
-    # Atajos genéricos
-    generic_binds = parse_keybinds(keybinds_file, programs, system_programs, default_category="common.categories.apps", lang=lang)
+    # Atajos de usuario
+    generic_binds = parse_keybinds(keybinduser_file, programs, system_programs, default_category="common.categories.apps", lang=lang)
     all_binds.extend(generic_binds)
 
     # Output JSON estructurado

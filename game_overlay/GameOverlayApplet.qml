@@ -15,6 +15,42 @@ Scope {
         function hide()   { root.overlayVisible = false }
     }
 
+    property bool keepActive: false
+    property bool preloadActive: false
+
+    Timer {
+        id: preloadTimer
+        interval: 1500 // 1.5s delay to preload in the background after startup
+        running: true
+        repeat: false
+        onTriggered: root.preloadActive = true
+    }
+
+    Timer {
+        id: unloadTimer
+        interval: 300000 // 5 minutes inactivity timeout to free up memory
+        running: !root.overlayVisible && root.preloadActive
+        repeat: false
+        onTriggered: root.preloadActive = false
+    }
+
+    Timer {
+        id: lingerTimer
+        interval: 320
+        repeat: false
+        onTriggered: root.keepActive = false
+    }
+
+    onOverlayVisibleChanged: {
+        if (overlayVisible) {
+            lingerTimer.stop()
+            root.keepActive = true
+            root.preloadActive = true
+        } else {
+            lingerTimer.restart()
+        }
+    }
+
     // ── Lectura reactiva de side.conf ─────────────────────────────────────
     // watchChanges detecta escrituras del overlay vía inotify → side/savedOrder
     // se actualizan en vivo, reposicionando el panel sin reload.
@@ -57,16 +93,21 @@ Scope {
         root.savedOrder = result.order
     }
 
-    Variants {
-        model: Quickshell.screens
-        GameOverlay {
-            property var modelData
-            screen:       modelData
-            visible:      root.overlayVisible
-            side:         root.side
-            sideFilePath: root.sideFilePath
-            savedOrder:   root.savedOrder
-            onCloseRequested: root.overlayVisible = false
+    LazyLoader {
+        id: loader
+        active: root.preloadActive || root.keepActive
+
+        Variants {
+            model: Quickshell.screens
+            GameOverlay {
+                property var modelData
+                screen:       modelData
+                visible:      root.overlayVisible
+                side:         root.side
+                sideFilePath: root.sideFilePath
+                savedOrder:   root.savedOrder
+                onCloseRequested: root.overlayVisible = false
+            }
         }
     }
 }
