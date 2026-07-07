@@ -48,7 +48,7 @@ Item {
 
     FileView {
         id: audioConfFile
-        path: (Quickshell.env("HOME") || "/home/user") + "/.config/quickshell/config/audio.conf"
+        path: Quickshell.shellDir.toString().replace("file://", "") + "/config/audio.conf"
         preload: true
         watchChanges: true
         printErrors: true

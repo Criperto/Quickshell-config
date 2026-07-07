@@ -227,119 +227,55 @@ ShellRoot {
                         anchors.fill: parent
                         visible: !win.isSmall
 
-                        // Borde Superior (con margen para no pisar las esquinas)
-                        Item {
-                            height: selectionRect.pillThickness
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.leftMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            anchors.right: parent.right
-                            anchors.rightMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            clip: true
-                            Repeater {
-                                model: 200 // Modelo fijo para evitar la recreación de items y el molesto parpadeo
-                                Rectangle {
-                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
+                        // Canvas para dibujar las líneas discontinuas (dashed borders) de manera altamente eficiente
+                        Canvas {
+                            id: dashedBorderCanvas
+                            anchors.fill: parent
+                            
+                            // Re-dibujar el canvas cuando cambie el tamaño del rectángulo
+                            onWidthChanged: requestPaint()
+                            onHeightChanged: requestPaint()
 
-                                    width: selectionRect.pillLen
-                                    height: parent.height
-                                    radius: height / 2
-                                    color: selectionRect.borderColor
-                                    x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
+                            onPaint: {
+                                var ctx = getContext("2d");
+                                ctx.clearRect(0, 0, width, height);
+                                
+                                var w = width;
+                                var h = height;
+                                var t = selectionRect.pillThickness;
+                                var gap = selectionRect.bracketSize + selectionRect.pillSpacing;
+                                
+                                ctx.lineWidth = t;
+                                ctx.strokeStyle = selectionRect.borderColor;
+                                ctx.setLineDash([selectionRect.pillLen, selectionRect.pillSpacing]);
+                                
+                                // Solo dibujar si el espacio es suficiente
+                                if (w > gap * 2) {
+                                    // Borde Superior
+                                    ctx.beginPath();
+                                    ctx.moveTo(gap, t / 2);
+                                    ctx.lineTo(w - gap, t / 2);
+                                    ctx.stroke();
                                     
-                                    // Animación suave individual al activarse/desactivarse
-                                    scale: active ? 1 : 0
-                                    Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
-                                         NumberAnimation { duration: 150 } }
+                                    // Borde Inferior
+                                    ctx.beginPath();
+                                    ctx.moveTo(gap, h - t / 2);
+                                    ctx.lineTo(w - gap, h - t / 2);
+                                    ctx.stroke();
                                 }
-                            }
-                        }
-
-                        // Borde Inferior (con margen para no pisar las esquinas)
-                        Item {
-                            height: selectionRect.pillThickness
-                            anchors.bottom: parent.bottom
-                            anchors.left: parent.left
-                            anchors.leftMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            anchors.right: parent.right
-                            anchors.rightMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            clip: true
-                            Repeater {
-                                model: 200
-                                Rectangle {
-                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.width
-
-                                    width: selectionRect.pillLen
-                                    height: parent.height
-                                    radius: height / 2
-                                    color: selectionRect.borderColor
-                                    x: win.curX < win.startX ? parent.width - pillPos - selectionRect.pillLen : pillPos
-
-                                    scale: active ? 1 : 0
-                                    Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
-                                         NumberAnimation { duration: 150 } }
-                                }
-                            }
-                        }
-
-                        // Borde Izquierdo (con margen para no pisar las esquinas)
-                        Item {
-                            width: selectionRect.pillThickness
-                            anchors.left: parent.left
-                            anchors.top: parent.top
-                            anchors.topMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            clip: true
-                            Repeater {
-                                model: 150
-                                Rectangle {
-                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
-
-                                    width: parent.width
-                                    height: selectionRect.pillLen
-                                    radius: width / 2
-                                    color: selectionRect.borderColor
-                                    y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
-
-                                    scale: active ? 1 : 0
-                                    Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
-                                         NumberAnimation { duration: 150 } }
-                                }
-                            }
-                        }
-
-                        // Borde Derecho (con margen para no pisar las esquinas)
-                        Item {
-                            width: selectionRect.pillThickness
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.topMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            anchors.bottom: parent.bottom
-                            anchors.bottomMargin: selectionRect.bracketSize + selectionRect.pillSpacing
-                            clip: true
-                            Repeater {
-                                model: 150
-                                Rectangle {
-                                    readonly property real pillPos: index * (selectionRect.pillLen + selectionRect.pillSpacing)
-                                    readonly property bool active: (pillPos + selectionRect.pillLen) <= parent.height
-
-                                    width: parent.width
-                                    height: selectionRect.pillLen
-                                    radius: width / 2
-                                    color: selectionRect.borderColor
-                                    y: win.curY < win.startY ? parent.height - pillPos - selectionRect.pillLen : pillPos
-
-                                    scale: active ? 1 : 0
-                                    Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
-                                         NumberAnimation { duration: 150 } }
+                                
+                                if (h > gap * 2) {
+                                    // Borde Izquierdo
+                                    ctx.beginPath();
+                                    ctx.moveTo(t / 2, gap);
+                                    ctx.lineTo(t / 2, h - gap);
+                                    ctx.stroke();
+                                    
+                                    // Borde Derecho
+                                    ctx.beginPath();
+                                    ctx.moveTo(w - t / 2, gap);
+                                    ctx.lineTo(w - t / 2, h - gap);
+                                    ctx.stroke();
                                 }
                             }
                         }

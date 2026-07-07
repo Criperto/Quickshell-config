@@ -130,16 +130,13 @@ paru -S --needed \
 # 1) Permitir cpupower sin contraseña:
 #      sudo bash ~/.config/quickshell/scripts/cpupower-unsudo.sh
 #
-# 2) Enlazar Theme.qml en cada subcarpeta:
-#      bash ~/.config/quickshell/theme_setup.sh
-#
-# 3) (Opcional) Gamepad overlay — permisos uinput:
+# 2) (Opcional) Gamepad overlay — permisos uinput:
 #      sudo usermod -aG input,uinput $USER
 #      echo 'KERNEL=="uinput", GROUP="uinput", MODE="0660"' |
 #          sudo tee /etc/udev/rules.d/99-uinput.rules
 #      sudo udevadm control --reload-rules && sudo udevadm trigger
 #      # reiniciar sesión
 #
-# 4) (Opcional) Script de grabación externo:
+# 3) (Opcional) Script de grabación externo:
 #      ~/.config/hypr/scripts/record-screen.sh  (provisto aparte;
 #      usa ffmpeg / wf-recorder / wl-screenrec según tu elección)

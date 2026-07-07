@@ -48,14 +48,14 @@ Singleton {
 
     // Mobo: 3 archivos del DMI virtual filesystem
     Process {
-        id: moboProc
-        running: false
+        running: true
         command: ["sh", "-c",
             "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 var parts = text.split("---")
                 root.moboVendor  = (parts[0] || "").trim()
                 root.moboName    = (parts[1] || "").trim()
@@ -66,11 +66,11 @@ Singleton {
 
     // CPU: lscpu -J (JSON locale-independent)
     Process {
-        id: cpuProc
-        running: false
+        running: true
         command: ["sh", "-c", "LC_ALL=C lscpu -J"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 try {
                     var arr = JSON.parse(text).lscpu || []
                     var get = function(field) {
@@ -96,11 +96,11 @@ Singleton {
 
     // GPU: lspci -mm filtrado por VGA/3D/Display
     Process {
-        id: gpuProc
-        running: false
+        running: true
         command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 var lines = text.split("\n")
                 var out = []
                 for (var i = 0; i < lines.length; i++) {
@@ -117,11 +117,11 @@ Singleton {
 
     // RAM total: /proc/meminfo
     Process {
-        id: ramProc
-        running: false
+        running: true
         command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 var kb = parseInt(text.trim(), 10) || 0
                 root.ramTotalKB = kb
                 root.ramTotalGB = Math.round((kb / 1024 / 1024) * 10) / 10
@@ -131,11 +131,11 @@ Singleton {
 
     // RAM módulos (dmidecode -t 17, requiere sudo). Si falla, ramModules queda [].
     Process {
-        id: ramDmiProc
-        running: false
+        running: true
         command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 if (text.trim() === "") return
                 // Parser muy simple: split por "Memory Device" y extrae fields.
                 var blocks = text.split(/Memory Device/).slice(1)
@@ -165,11 +165,11 @@ Singleton {
 
     // Discos: lsblk -dJ (solo top-level)
     Process {
-        id: disksProc
-        running: false
+        running: true
         command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
+                console.log('[HardwareInfo] Stream finished. Text:', text)
                 try {
                     var arr = JSON.parse(text).blockdevices || []
                     var out = []
@@ -194,29 +194,4 @@ Singleton {
         }
     }
 
-    Connections {
-        target: ConfigAppState
-        ignoreUnknownSignals: true
-        function onVisibleChanged() {
-            if (ConfigAppState.visible) {
-                moboProc.running = false; moboProc.running = true
-                cpuProc.running = false; cpuProc.running = true
-                gpuProc.running = false; gpuProc.running = true
-                ramProc.running = false; ramProc.running = true
-                ramDmiProc.running = false; ramDmiProc.running = true
-                disksProc.running = false; disksProc.running = true
-            }
-        }
-    }
-
-    Component.onCompleted: {
-        if (ConfigAppState.visible) {
-            moboProc.running = true
-            cpuProc.running = true
-            gpuProc.running = true
-            ramProc.running = true
-            ramDmiProc.running = true
-            disksProc.running = true
-        }
-    }
 }
