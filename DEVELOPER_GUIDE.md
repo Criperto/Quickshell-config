@@ -133,6 +133,19 @@ Para mantener una coherencia visual y funcional en toda la interfaz de Quickshel
    * **Animación de Desplazamiento (Marquee):** Los textos de las opciones deben tener un contenedor con recorte (`clip: true`) y animación de desplazamiento lineal infinita (con un pause inicial de 1000ms) que se active al pasar el cursor (hover) si la etiqueta sobrepasa los límites del contenedor.
    * **Adaptabilidad de Opacidad y Sombra:** El fondo del menú contextual debe heredar dinámicamente la opacidad del fondo de la ventana que lo contiene (por ejemplo, `0.90` en `ConfigApp.qml` o `AppService.effectiveBgOpacity` en los lanzadores). Además, la sombra proyectada mediante `MultiEffect` debe habilitarse selectivamente (`shadowEnabled: AppService.effectiveBgOpacity > 0.49`) en función del espacio de nombres de la ventana (`qs-` vs `qsf-` de layer shell).
 
+### ❌ REGLA 7: NO hardcodear rutas de usuario (`/home/tomas/`)
+Está prohibido definir rutas absolutas del sistema de archivos en los scripts o archivos QML. Toda invocación a scripts helper (`python3`, etc.) o carga de recursos dinámicos debe calcularse dinámicamente:
+* **Para scripts y configuración**: Usar `Quickshell.shellDir` mapeado a texto:
+  ```qml
+  // Ejecutar un script de forma portable
+  command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/scripts/mi-script.py"]
+  ```
+* **Para recursos estáticos (SVG, imágenes)**: Usar rutas relativas al archivo QML actual (ej. `../shortcuts_viewer/assets/win_logo.svg`).
+
+### 🛈 REGLA 8: Optimización de Animaciones y Renderizado en Wayland
+* **Evitar render-thread animators**: Nunca uses animadores del hilo de renderizado (`RotationAnimator`, `OpacityAnimator`, `ScaleAnimator`, etc.) para animaciones en bucle o cíclicas en Quickshell. En entornos layer-shell y Wayland personalizados, estos animadores saltan los controles de frame-throttling/VSync nativos de Qt Quick, provocando que la CPU/GPU suba al 100% y produzca ruido eléctrico (*coil whine*). Usa siempre animaciones estándar en el hilo principal (`NumberAnimation` sobre la propiedad `rotation`, `opacity`, etc.).
+* **Canvas vs Repeaters para trazados dinámicos**: Si necesitas renderizar patrones repetitivos cambiantes (como bordes discontinuos, grillas o selecciones de recorte), evita usar `Repeater` con cientos de Rectangles individuales. Cada item y cada animación de escala/transición consume timers y ciclos de composición. Implementa un único componente **`Canvas`** y realiza el trazado de forma vectorial mediante `setLineDash()` en una sola llamada de dibujo (*single draw call*).
+
 ---
 
 ## 3. Estructuración de Subcarpetas Modulares

@@ -76,7 +76,7 @@ print(json.dumps(custom_env))
 show_main() {
     export CUSTOM_ICON="settings.svg"
     export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.placeholder_main")"
-    export CUSTOM_LINES=9
+    export CUSTOM_LINES=12
     export CUSTOM_CLOSE_ON_EXEC=0
     export CUSTOM_ICONS_IN_ROWS=1
     export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_main"
@@ -86,9 +86,12 @@ show_main() {
 
 list_main() {
     echo "apps.svg|||$(qs_t "launcher.general_menu.applications")|||apps"
+    echo "folder.svg|||$(qs_t "launcher.general_menu.file_explorer")|||file_explorer"
+    echo "image.svg|||$(qs_t "launcher.general_menu.wallpaper_selector")|||wallpaper_selector"
     echo "download.svg|||$(qs_t "launcher.general_menu.packages")|||packages"
     echo "notifications.svg|||$(qs_t "launcher.general_menu.notifications")|||notifications"
     echo "bolt.svg|||$(qs_t "launcher.general_menu.energy_modes")|||energy"
+    echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_control")|||qs_control"
     echo "smile.svg|||$(qs_t "launcher.general_menu.emoji_picker")|||emoji_picker"
     echo "keyboard.svg|||$(qs_t "launcher.general_menu.shortcuts")|||shortcuts"
     echo "settings.svg|||$(qs_t "launcher.general_menu.configuration")|||config"
@@ -105,6 +108,13 @@ exec_main() {
             rm -f "$LOCKFILE"
             qs ipc call panel launcher
             ;;
+        file_explorer)
+            nohup setsid bash "$SCRIPT_DIR/file-explorer.sh" "$HOME" &>/dev/null &
+            ;;
+        wallpaper_selector)
+            rm -f "$LOCKFILE"
+            nohup setsid qs -p "$(dirname "$SCRIPT_DIR")/wallpaper_selector/wallpaper-picker.qml" &>/dev/null &
+            ;;
         packages)
             bash "$SCRIPT" show_packages
             ;;
@@ -113,6 +123,9 @@ exec_main() {
             ;;
         energy)
             bash "$SCRIPT" show_energy
+            ;;
+        qs_control)
+            bash "$SCRIPT" show_qs_control
             ;;
         emoji_picker)
             rm -f "$LOCKFILE"
@@ -179,7 +192,7 @@ exec_packages() {
 show_pm_actions() {
     local pm="$1"
     export CUSTOM_ICON="download.svg"
-    
+
     local pm_title
     case "$pm" in
         pacman) pm_title="$(qs_t "launcher.general_menu.pacman_title")" ;;
@@ -269,7 +282,7 @@ show_install_search() {
         paru) pm_title="paru" ;;
         flatpak) pm_title="Flatpak" ;;
     esac
-    
+
     local ph
     ph=$(qs_t "launcher.general_menu.search_pkg_placeholder" | sed "s/{pm}/$pm_title/")
 
@@ -389,7 +402,7 @@ show_remove_list() {
         paru) pm_title="paru" ;;
         flatpak) pm_title="Flatpak" ;;
     esac
-    
+
     local ph
     ph=$(qs_t "launcher.general_menu.remove_pkg_placeholder" | sed "s/{pm}/$pm_title/")
 
@@ -545,13 +558,13 @@ show_notifications() {
 list_notifications() {
     local json
     json=$(qs ipc call shell getNotificationState 2>/dev/null)
-    
+
     local dnd="false"
     local unread=0
     local accent="#ff0000"
     local muted="#888888"
     local text="#ffffff"
-    
+
     if [ -n "$json" ] && [ "$json" != "null" ]; then
         dnd=$(echo "$json" | jq -r '.doNotDisturb')
         unread=$(echo "$json" | jq -r '.unreadCount')
@@ -559,7 +572,7 @@ list_notifications() {
         muted=$(echo "$json" | jq -r '.mutedColor')
         text=$(echo "$json" | jq -r '.textColor')
     fi
-    
+
     local state_text
     local notif_icon
     if [ "$dnd" = "true" ]; then
@@ -573,7 +586,7 @@ list_notifications() {
             notif_icon="notifications.svg::${text}"
         fi
     fi
-    
+
     echo "${notif_icon}|||$(qs_t "launcher.general_menu.toggle_dnd")$state_text|||toggle_dnd"
     echo "delete.svg::#ff6b6b|||$(qs_t "launcher.general_menu.clear_history")|||clear_history"
     echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
@@ -765,6 +778,49 @@ exec_config_hyprland() {
     esac
 }
 
+# ── Submenú: Control de Quickshell ──────────────────────────────────────────
+
+show_qs_control() {
+    export CUSTOM_ICON="refresh.svg"
+    export CUSTOM_PLACEHOLDER="$(qs_t "launcher.general_menu.qs_control")"
+    export CUSTOM_LINES=5
+    export CUSTOM_CLOSE_ON_EXEC=0
+    export CUSTOM_ICONS_IN_ROWS=1
+    export CUSTOM_LIST_CMD="bash $(printf %q "$SCRIPT") list_qs_control"
+    export CUSTOM_EXEC_CMD="bash $(printf %q "$SCRIPT") exec_qs_control"
+    refresh_or_run
+}
+
+list_qs_control() {
+    echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_soft_reload")|||soft"
+    echo "refresh.svg|||$(qs_t "launcher.general_menu.qs_hard_reload")|||hard"
+    echo "terminal.svg|||$(qs_t "launcher.general_menu.qs_view_logs")|||logs"
+    echo "chevron-left.svg|||$(qs_t "launcher.general_menu.back")|||back_main"
+}
+
+exec_qs_control() {
+    local sel
+    read -r sel
+    [ -z "$sel" ] && exit 0
+    case "$sel" in
+        back_main)
+            bash "$SCRIPT" show_main
+            ;;
+        soft)
+            rm -f "$LOCKFILE"
+            kitty -- bash "$SCRIPT_DIR/qs-reload" &
+            ;;
+        hard)
+            rm -f "$LOCKFILE"
+            kitty -- bash "$SCRIPT_DIR/qs-reload" --hard &
+            ;;
+        logs)
+            rm -f "$LOCKFILE"
+            kitty -- qs log &
+            ;;
+    esac
+}
+
 # ── Router de comandos ─────────────────────────────────────────────────────
 
 ACTION="${1:-show_main}"
@@ -782,7 +838,8 @@ case "$ACTION" in
     show_energy|list_energy|exec_energy|\
     show_config|list_config|exec_config|\
     show_config_quickshell|list_config_quickshell|exec_config_quickshell|\
-    show_config_hyprland|list_config_hyprland|exec_config_hyprland)
+    show_config_hyprland|list_config_hyprland|exec_config_hyprland|\
+    show_qs_control|list_qs_control|exec_qs_control)
         _log_timer_start
         if [[ "$ACTION" == exec_* || "$ACTION" == search_* || "$ACTION" == list_* ]]; then
             # Capturar stdout para loguearlo cuando sea exec (la selección)
