@@ -80,7 +80,7 @@ Scope {
 
     // ── Timer principal (solo corre cuando estamos conectados a Wi-Fi para actualizar señal) ─────────────────────────────────────────────────────
     Timer {
-        interval:         5000
+        interval:         30000
         running:          WifiState.isConnected && !GamemodeService.gamemodeActive
         repeat:           true
         onTriggered: {

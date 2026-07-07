@@ -43,12 +43,6 @@ Singleton {
         onExited: getGovernorProc.running = true
     }
 
-    // Polling del governor cada 15 s
-    Timer {
-        interval: 15000; running: true; repeat: true
-        onTriggered: getGovernorProc.running = true
-    }
-
     Component.onCompleted: {
         getGovernorProc.running = true
     }
