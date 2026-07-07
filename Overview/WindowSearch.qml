@@ -13,6 +13,8 @@ import quickshell 1.0
 Rectangle {
     id: root
 
+    readonly property alias sharedContextMenu: sharedContextMenu
+
     implicitWidth:  420
     implicitHeight: 42
     radius: 21
