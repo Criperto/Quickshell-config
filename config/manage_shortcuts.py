@@ -399,6 +399,72 @@ def delete_custom_app(shortcut_id, varname):
             
     return True
 
+def edit_app_shortcut(shortcut_id, new_name, new_command, new_keys):
+    if not os.path.exists(KEYBIND_LUA):
+        return False
+        
+    with open(KEYBIND_LUA, "r", encoding="utf-8") as f:
+        lines = f.readlines()
+        
+    target_idx = -1
+    bind_idx = -1
+    for idx, line in enumerate(lines):
+        if f'--Name: "{shortcut_id}"' in line:
+            target_idx = idx
+            continue
+        if target_idx != -1 and "hl.bind" in line:
+            bind_idx = idx
+            break
+            
+    if target_idx == -1 or bind_idx == -1:
+        return False
+        
+    # Obtener el varname del programa
+    bind_line = lines[bind_idx].strip()
+    m = re.search(r"prog\.(\w+)", bind_line)
+    if not m:
+        return False
+    varname = m.group(1)
+    
+    # 2. Actualizar el comando en programs.lua
+    if os.path.exists(PROGRAMS_LUA):
+        with open(PROGRAMS_LUA, "r", encoding="utf-8") as f:
+            prog_content = f.read()
+            
+        pattern = rf'(M\.{varname}\s*=\s*)(?:(["\'])(.*?)\2|\[\[([\s\S]*?)\]\])'
+        if re.search(pattern, prog_content):
+            new_prog_content = re.sub(pattern, rf'\1"{new_command}"', prog_content)
+        else:
+            lines_prog = prog_content.splitlines()
+            insert_idx = -1
+            for idx, pl in enumerate(lines_prog):
+                if "return M" in pl:
+                    insert_idx = idx
+                    break
+            if insert_idx != -1:
+                lines_prog.insert(insert_idx, f'M.{varname} = "{new_command}"')
+                new_prog_content = "\n".join(lines_prog) + "\n"
+            else:
+                new_prog_content = prog_content
+                
+        with open(PROGRAMS_LUA, "w", encoding="utf-8") as f:
+            f.write(new_prog_content)
+            
+    # 3. Actualizar keybind.lua (nombre y teclas)
+    lines[target_idx] = f'--Name: "{new_name}"\n'
+    
+    new_keys_lua = keys_to_lua_expr(new_keys) if new_keys else '""'
+    clean_line = lines[bind_idx].strip().lstrip("- ").strip()
+    comment_prefix = "" if new_keys else "-- "
+    
+    new_bind_line = replace_bind_keys(clean_line, new_keys_lua)
+    lines[bind_idx] = f'{comment_prefix}{new_bind_line}\n'
+    
+    with open(KEYBIND_LUA, "w", encoding="utf-8") as f:
+        f.writelines(lines)
+        
+    return True
+
 def main():
     if len(sys.argv) < 2:
         print(json.dumps(load_all_shortcuts(), indent=2))
@@ -428,6 +494,14 @@ def main():
         shortcut_id = sys.argv[2]
         varname = sys.argv[3]
         success = delete_custom_app(shortcut_id, varname)
+        print(json.dumps({"success": success}))
+    elif cmd == "edit_app":
+        # edit_app <shortcut_id> <new_name> <new_command> <new_keys>
+        shortcut_id = sys.argv[2]
+        new_name = sys.argv[3]
+        new_command = sys.argv[4]
+        new_keys = sys.argv[5].split("+") if len(sys.argv) > 5 and sys.argv[5] else []
+        success = edit_app_shortcut(shortcut_id, new_name, new_command, new_keys)
         print(json.dumps({"success": success}))
     else:
         print(json.dumps({"error": f"Unknown command: {cmd}"}))

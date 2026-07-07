@@ -22,6 +22,9 @@ Item {
     property bool isEditingShortcut: false
     property string editShortcutId: ""
     property string editShortcutInputText: ""
+    property bool isEditingAppShortcut: false
+    property string editAppName: ""
+    property string editAppCommand: ""
 
     // Estado para añadir App Personalizada
     property bool isAddingApp: false
@@ -104,7 +107,14 @@ Item {
     signal clearAllPhysicalKeys()
 
     // Hook de reset en cambios de estado para evitar teclas atascadas
-    onIsEditingShortcutChanged: root.clearAllPhysicalKeys()
+    onIsEditingShortcutChanged: {
+        root.clearAllPhysicalKeys();
+        if (!isEditingShortcut) {
+            root.isEditingAppShortcut = false;
+            root.editAppName = "";
+            root.editAppCommand = "";
+        }
+    }
     onIsAddingAppChanged: root.clearAllPhysicalKeys()
     onEditShortcutInputTextChanged: root.clearAllPhysicalKeys()
     onNewAppShortcutTextChanged: root.clearAllPhysicalKeys()
@@ -340,6 +350,17 @@ Item {
     }
 
     Process {
+        id: editAppShortcutProc
+        property string targetId: ""
+        property string nameStr: ""
+        property string cmdStr: ""
+        property string keysStr: ""
+        command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "edit_app", targetId, nameStr, cmdStr, keysStr]
+        running: false
+        onExited: (exitCode) => { refreshShortcuts(); }
+    }
+
+    Process {
         id: unassignShortcutProc
         property string targetId: ""
         command: ["python3", Quickshell.shellDir.toString().replace("file://", "") + "/config/manage_shortcuts.py", "unassign", targetId]
@@ -379,21 +400,49 @@ Item {
         var keysText = currentKeysList ? currentKeysList.join(" + ") : "";
         root.editShortcutInputText = keysText;
         shortcutInput.text = keysText;
-        root.isEditingShortcut = true;
         
+        var isApp = !isEditingSystemShortcut();
+        root.isEditingAppShortcut = isApp;
+        if (isApp) {
+            var appName = "";
+            var appCmd = "";
+            for (var i = 0; i < root.shortcutsList.length; i++) {
+                var s = root.shortcutsList[i];
+                if (s.id === shortcutId) {
+                    appName = getShortcutDisplayText(s.id, s.action_expr);
+                    appCmd = s.app_command || "";
+                    break;
+                }
+            }
+            root.editAppName = appName;
+            root.editAppCommand = appCmd;
+            editAppNameInput.text = appName;
+            editAppCmdInput.text = appCmd;
+        }
+        
+        root.isEditingShortcut = true;
         focusTimer.restart();
     }
 
     function saveEditedShortcut() {
         var keysList = parseInputKeys(root.editShortcutInputText);
-        if (keysList.length === 0) {
-            unassignShortcut(root.editShortcutId);
+        var keysStr = keysList.join("+");
+        if (root.isEditingAppShortcut) {
+            editAppShortcutProc.targetId = root.editShortcutId;
+            editAppShortcutProc.nameStr = root.editAppName;
+            editAppShortcutProc.cmdStr = root.editAppCommand;
+            editAppShortcutProc.keysStr = keysStr;
+            editAppShortcutProc.running = false;
+            editAppShortcutProc.running = true;
         } else {
-            var keysStr = keysList.join("+");
-            setShortcutProc.targetId = root.editShortcutId;
-            setShortcutProc.keysStr = keysStr;
-            setShortcutProc.running = false;
-            setShortcutProc.running = true;
+            if (keysList.length === 0) {
+                unassignShortcut(root.editShortcutId);
+            } else {
+                setShortcutProc.targetId = root.editShortcutId;
+                setShortcutProc.keysStr = keysStr;
+                setShortcutProc.running = false;
+                setShortcutProc.running = true;
+            }
         }
         root.isEditingShortcut = false;
     }
@@ -526,6 +575,9 @@ Item {
         if (shortcutId && shortcutId.startsWith("config.shortcuts.")) {
             var label = I18n.t(shortcutId);
             if (label !== shortcutId) return label;
+        }
+        if (shortcutId && !shortcutId.startsWith("config.shortcuts.") && !shortcutId.startsWith("custom_shortcut_")) {
+            return shortcutId;
         }
         return fallbackText || shortcutId;
     }
@@ -811,7 +863,7 @@ Item {
                                     // Descripción / Acción (con animación de texto si es largo)
                                     ColumnLayout {
                                         id: descCol
-                                        Layout.fillWidth: false
+                                        Layout.fillWidth: true
                                         Layout.preferredWidth: 260
                                         spacing: 2
 
@@ -828,7 +880,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: nameClip.overflows && cardHov.hovered
+                                                running: nameClip.overflows
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {
@@ -870,7 +922,7 @@ Item {
                                             property real offset: 0
 
                                             SequentialAnimation on offset {
-                                                running: subClip.overflows && cardHov.hovered
+                                                running: subClip.overflows
                                                 loops: Animation.Infinite
                                                 PauseAnimation { duration: 1200 }
                                                 NumberAnimation {
@@ -904,7 +956,7 @@ Item {
                                         Layout.fillWidth: false
                                         spacing: 4
                                         anchors.verticalCenter: parent.verticalCenter
-                                        visible: modelData.is_assigned && card.shortcutKeys.length > 0
+                                        visible: modelData.is_assigned && card.shortcutKeys.length > 0 && root.width > 500
 
                                         Repeater {
                                             model: card.shortcutKeys
@@ -938,12 +990,7 @@ Item {
                                         visible: !modelData.is_assigned || modelData.keys.length === 0
                                     }
 
-                                    // Spacer para empujar los botones a la extrema derecha
-                                    Item {
-                                        Layout.fillWidth: true
-                                        Layout.fillHeight: true
-                                        implicitWidth: 1
-                                    }
+                                    // Spacer para empujar los botones a la extrema derecha (removido para que descCol fillWidth haga el push)
 
                                     // Botones de Acción
                                     RowLayout {
@@ -1182,7 +1229,7 @@ Item {
         Rectangle {
             id: editCard
             anchors.centerIn: parent
-            width: 440; height: 280; radius: 16
+            width: 440; height: root.isEditingAppShortcut ? 360 : 280; radius: 16
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
@@ -1203,7 +1250,7 @@ Item {
                 spacing: 12
 
                 Text {
-                    text: "MODIFICAR ATAJO DE TECLADO"
+                    text: root.isEditingAppShortcut ? "MODIFICAR ATAJO DE APLICACIÓN" : "MODIFICAR ATAJO DE TECLADO"
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
@@ -1215,6 +1262,114 @@ Item {
                     font { pixelSize: 14; bold: true; family: Theme.fontFamily }
                     Layout.alignment: Qt.AlignHCenter
                     elide: Text.ElideRight
+                    visible: !root.isEditingAppShortcut
+                }
+
+                // Si es app, mostramos Nombre de la Aplicación y Comando a Ejecutar
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    visible: root.isEditingAppShortcut
+
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 2
+                        Text { text: "Nombre de la Aplicación"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                        Rectangle {
+                            Layout.fillWidth: true; height: 34; radius: 10
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                            border.color: editAppNameInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+
+                            TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
+                                id: editAppNameInput
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                color: Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily }
+                                verticalAlignment: TextInput.AlignVCenter
+                                selectByMouse: true
+                                clip: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.text
+                                onTextChanged: root.editAppName = text.trim()
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.IBeamCursor
+                                    acceptedButtons: Qt.NoButton
+                                }
+
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        visible: parent.cursorVisible
+                                        width: 2.5
+                                        radius: 1.25
+                                        color: Theme.accent
+                                    }
+                                }
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true; spacing: 2
+                        Text { text: "Comando a Ejecutar"; color: Theme.muted; font { pixelSize: 9; family: Theme.fontFamily } }
+                        Rectangle {
+                            Layout.fillWidth: true; height: 34; radius: 10
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                            border.color: editAppCmdInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            border.width: 1
+
+                            TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
+                                id: editAppCmdInput
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                color: Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily }
+                                verticalAlignment: TextInput.AlignVCenter
+                                selectByMouse: true
+                                clip: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.text
+                                onTextChanged: root.editAppCommand = text.trim()
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.IBeamCursor
+                                    acceptedButtons: Qt.NoButton
+                                }
+
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        visible: parent.cursorVisible
+                                        width: 2.5
+                                        radius: 1.25
+                                        color: Theme.accent
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 // Input de combinación
@@ -1382,7 +1537,7 @@ Item {
 
                     FormButton {
                         text: "Guardar"
-                        active: parent.duplicate === null && !(parent.isEmpty && parent.isSystem)
+                        active: parent.duplicate === null && !(parent.isEmpty && parent.isSystem) && (!root.isEditingAppShortcut || (root.editAppName !== "" && root.editAppCommand !== ""))
                         onClicked: saveEditedShortcut()
                     }
 
