@@ -292,7 +292,7 @@ PanelWindow {
             _posOffset = -implicitHeight
             Qt.callLater(() => entryPosAnim.start())
         }
-        console.log("[BT] MainPanel: count=", (Bluetooth.adapters?.count ?? 0), "defAdapter=", Bluetooth.defaultAdapter, "avail=", _btAvailable, "enabled=", _btEnabled)
+        // Log de debug BT removido (ruido por monitor en cada reload).
     }
 
     readonly property int barCurveR: 22
