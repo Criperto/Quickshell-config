@@ -30,7 +30,7 @@
     "osd_duration_help": "Dauer, die das Lautstärke-OSD sichtbar bleibt (500–5000)",
     "open_mixer_config": "Mixer in Konfiguration öffnen",
     "open_mixer_panel": "Mixer in Leiste öffnen",
-    "open_mixer_help": "Super+Ctrl+V öffnet diesen Bildschirm; andernfalls wird die Seitenleiste geöffnet",
+    "open_mixer_help": "Öffnet den Mixer in diesem Bildschirm; andernfalls wird die Seitenleiste geöffnet",
     "auto_unmute_help": "Automatisch Stummschaltung aufheben, wenn Lautstärke erhöht wird",
     "show_app_sliders_help": "Einzelne Regler für jede App anzeigen, die Audio wiedergibt",
     "osd_enabled_help": "Bildschirmanzeige einblenden, wenn die Lautstärke über Medientasten geändert wird",

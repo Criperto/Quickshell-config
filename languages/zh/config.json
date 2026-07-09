@@ -30,7 +30,7 @@
     "osd_duration_help": "音量 OSD 的显示时长 (500–5000)",
     "open_mixer_config": "在配置中打开混音器",
     "open_mixer_panel": "在面板中打开混音器",
-    "open_mixer_help": "Super+Ctrl+V 将打开此设置窗口；否则将打开侧面板",
+    "open_mixer_help": "打开此设置窗口；否则将打开侧面板",
     "auto_unmute_help": "调高音量时自动取消静音",
     "show_app_sliders_help": "为每个播放音频的应用提供独立控件",
     "osd_enabled_help": "通过媒体键修改音量时在屏幕上显示状态",

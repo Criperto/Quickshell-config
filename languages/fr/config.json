@@ -30,7 +30,7 @@
     "osd_duration_help": "Temps pendant lequel l'OSD de volume reste visible (500–5000)",
     "open_mixer_config": "Ouvrir le mixeur dans la configuration",
     "open_mixer_panel": "Ouvrir le mixeur dans le panneau",
-    "open_mixer_help": "Super+Ctrl+V ouvre cet écran ; sinon ouvre le panneau latéral",
+    "open_mixer_help": "Ouvre le mixeur dans cet écran ; sinon ouvre le panneau latéral",
     "auto_unmute_help": "Désactiver automatiquement le muet lors de l'augmentation du volume",
     "show_app_sliders_help": "Contrôles individuels pour chaque application jouant de l'audio",
     "osd_enabled_help": "Indicateur à l'écran lors de la modification du volume via les touches multimédia",
