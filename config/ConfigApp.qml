@@ -25,6 +25,45 @@ Scope {
     // ── Workspace-aware open/toggle ──────────────────────────────────────────
     // Usa Hyprland.toplevels + Hyprland.dispatch — sin Process, síncrono.
     // mismo ws + toggle → cierra. distinto ws → movetoworkspacesilent.
+
+    // ── IPC: abre mixer (qs ipc call mixer open) ─────────────────────────
+    // El IpcHandler target "mixer" está en shell.qml; delega a openMixer().
+    Scope {
+        id: mixerIpcScope
+        property string _pendingModule: ""
+
+        Timer {
+            id: mixerReopenTimer
+            interval: 290
+            repeat: false
+            onTriggered: {
+                var mid = mixerIpcScope._pendingModule
+                mixerIpcScope._pendingModule = ""
+                ConfigAppState.select(mid)
+            }
+        }
+    }
+
+    function openMixer() {
+        if (!ConfigAppState.visible) {
+            ConfigAppState.select("audio")
+            return
+        }
+        var curWs = Hyprland.focusedWorkspace?.id ?? -1
+        var tls   = Hyprland.toplevels?.values ?? []
+        for (var i = 0; i < tls.length; i++) {
+            if (tls[i].title !== "qs-config") continue
+            var tlWs = tls[i].workspace?.id ?? -1
+            if (tlWs === curWs) { ConfigAppState.select("audio"); return }
+            mixerIpcScope._pendingModule = "audio"
+            ConfigAppState.close()
+            mixerReopenTimer.restart()
+            return
+        }
+        ConfigAppState.close()
+        ConfigAppState.select("audio")
+    }
+
     IpcHandler {
         target: "configApp"
         function toggle(): void {
@@ -86,6 +125,7 @@ Scope {
                 reopenTimer.restart()
                 return
             }
+            ConfigAppState.close()
             ConfigAppState.select(moduleId)
         }
         function selectWifi(ssid: string, requiresPassword: bool): void {
@@ -102,6 +142,7 @@ Scope {
                 reopenTimer.restart()
                 return
             }
+            ConfigAppState.close()
             ConfigAppState.selectWifi(ssid, requiresPassword)
         }
     }
@@ -222,6 +263,34 @@ Scope {
         }
     }
 
+    // workspaceFixTimer: corrige el workspace tras el mapeo inicial.
+    // La ventana puede mapear en ws 1 durante firstboot por race condition con Hyprland.
+    // Busca el toplevel "qs-config" en Hyprland.toplevels y lo mueve al workspace activo si difieren.
+    // Máximo 10 ticks (1s), luego se apaga solo.
+    Timer {
+        id: workspaceFixTimer
+        interval: 100
+        repeat: true
+        running: false
+        property int _tries: 0
+        onTriggered: {
+            _tries++
+            if (_tries > 10) { running = false; return }
+            var curWs = Hyprland.focusedWorkspace?.id ?? -1
+            if (curWs === -1) return
+            var tls = Hyprland.toplevels?.values ?? []
+            for (var i = 0; i < tls.length; i++) {
+                if (tls[i].title !== "qs-config") continue
+                var tlWs = tls[i].workspace?.id ?? -1
+                if (tlWs !== curWs && tlWs !== -1) {
+                    Hyprland.dispatch("movetoworkspacesilent " + curWs + ",address:" + tls[i].address)
+                }
+                running = false
+                return
+            }
+        }
+    }
+
     LazyLoader {
         id: loader
         active: root.keepActive
@@ -234,6 +303,13 @@ Scope {
             minimumSize:    Qt.size(697, 294)
             color: "transparent"
             visible: ConfigAppState.visible
+
+            onVisibleChanged: {
+                if (visible) {
+                    workspaceFixTimer._tries = 0
+                    workspaceFixTimer.running = true
+                }
+            }
 
             // ── Contenedor raíz ──────────────────────────────────────────
             Item {
