@@ -30,7 +30,7 @@
     "osd_duration_help": "音量 OSD が表示される時間 (500–5000)",
     "open_mixer_config": "設定画面でミキサーを開く",
     "open_mixer_panel": "パネルでミキサーを開く",
-    "open_mixer_help": "Super+Ctrl+V でこの画面を開きます。無効時はサイドパネルを開きます",
+    "open_mixer_help": "この画面でミキサーを開きます。無効時はサイドパネルを開きます",
     "auto_unmute_help": "音量を上げた際に自動的にミュートを解除します",
     "show_app_sliders_help": "音声を再生しているアプリごとの個別コントロール",
     "osd_enabled_help": "メディアキーで音量を変更した際のオンスクリーンインジケーター",

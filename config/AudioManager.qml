@@ -1490,7 +1490,7 @@ Item {
 
             PrefSwitch {
                 label: AudioConfig.useConfigAppForMixer ? I18n.t("config.audio.open_mixer_config", "Abrir mixer en la configuración") : I18n.t("config.audio.open_mixer_panel", "Abrir mixer en el panel")
-                help: I18n.t("config.audio.open_mixer_help", "Super+Ctrl+V abre esta pantalla; si está desactivado, abre el panel lateral")
+                help: I18n.t("config.audio.open_mixer_help", "Abre el mixer en esta pantalla; si está desactivado, abre el panel lateral")
                 checked: AudioConfig.useConfigAppForMixer
                 onToggled: AudioConfig.useConfigAppForMixer = !AudioConfig.useConfigAppForMixer
                 Layout.fillWidth: true
