@@ -18,6 +18,16 @@ import Quickshell.Wayland
 import Quickshell.Widgets
 
 ShellRoot {
+    id: shellRoot
+
+    // ── Tracking de applets ya abiertos (carga diferida con _openedOnce) ────
+    // Los applets poco usados (Calendar/Privacy/Recording/Bluetooth) se
+    // instancian en un Loader que se activa la primera vez que se abren y
+    // permanece activo tras cerrarse (cacheado en RAM para segunda apertura
+    // instantánea). Ahorra los Process/Timer/bindings que viven en sus Scopes
+    // durante el idle inicial. Mapa nombre→bool.
+    property var _openedApplets: ({})
+
     // ── Auto-reload watch para subcarpetas internas ──────────────────────
     // Quickshell auto-watch solo el shell.qml directo. FileView+watchChanges
     // pierde cambios cuando el editor hace atomic save (write-temp + rename).
@@ -273,18 +283,37 @@ ShellRoot {
     }
 
     // Registra el StatusNotifierWatcher en DBus desde el arranque.
-    Scope {
-        readonly property int _trayCount: SystemTray.items.values.length
-    }
+    // Antes había un Scope vacío con `readonly property int _trayCount: SystemTray.items.values.length`
+    // para forzar la instanciación del servicio SystemTray. Ya no hace falta:
+    // SystemTrayApplet (que referencia SystemTray.items) se carga al arranque y
+    // dispara la instanciación del servicio por sí solo.
 
     // ── Applets ──────────────────────────────────────────────────────────────
     BatteryApplet {
     }
 
-    BluetoothApplet {
+    // BluetoothApplet — carga diferida (_openedOnce). El Scope vive tras la
+    // primera apertura; el PanelWindow del popup se recrea cada apertura vía
+    // el LazyLoader interno de AppletPopup.
+    Loader {
+        active: AppletManager.isOpen("bluetooth") || shellRoot._openedApplets["bluetooth"] === true
+        sourceComponent: BluetoothApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["bluetooth"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
-    CalendarApplet {
+    // CalendarApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("calendar") || shellRoot._openedApplets["calendar"] === true
+        sourceComponent: CalendarApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["calendar"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
     MediaPlayerApplet {
@@ -302,10 +331,26 @@ ShellRoot {
     GameOverlayApplet {
     }
 
-    PrivacyApplet {
+    // PrivacyApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("privacy") || shellRoot._openedApplets["privacy"] === true
+        sourceComponent: PrivacyApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["privacy"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
-    RecordingApplet {
+    // RecordingApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("recording") || shellRoot._openedApplets["recording"] === true
+        sourceComponent: RecordingApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["recording"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
     SystemTrayApplet {

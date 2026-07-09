@@ -80,23 +80,51 @@ Singleton {
         }
     }
 
-    // ── Micrófono ─────────────────────────────────────────────────────────────
+    // ── Micrófono + Cast (compartido): un solo pw-dump | jq ────────────────────
+    // Antes había dos procesos (`micProc` y `castProc`) que ejecutaban `pw-dump`
+    // por separado cada 10 s. Ahora un único `pwCombinedProc` corre una sola
+    // invocación de `pw-dump` con un jq que etiqueta líneas "MIC:app" y
+    // "CAST:app". El parser QML reparte al buffer correspondiente.
+    //
+    // Supresión de cast durante grabación propia: si RecordingState.recording,
+    // las líneas CAST: se descartan en el parser (igual que el `exit 0` del
+    // castProc original), vaciando castAppsModel en el siguiente diff.
     Process {
-        id: micProc
-        property var buf: []
+        id: pwCombinedProc
+        property var micBuf:  []
+        property var castBuf: []
         command: ["sh", "-c",
-            "pw-dump 2>/dev/null | jq -r 'map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\" and (.info.props[\"stream.capture.sink\"] == null or ((.info.props[\"stream.capture.sink\"] | tostring | ascii_downcase) | (. != \"true\" and . != \"1\")))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[]'"]
+            "pw-dump 2>/dev/null | jq -r '" +
+            ". as $data | " +
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\" and (.info.props[\"stream.capture.sink\"] == null or ((.info.props[\"stream.capture.sink\"] | tostring | ascii_downcase) | (. != \"true\" and . != \"1\")))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[] | \"MIC:\" + .) as $mic | " +
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
+            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
+            "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[] | \"CAST:\" + .) as $cast | " +
+            "$mic, $cast" +
+            "'"]
         running: false
         stdout: SplitParser {
             onRead: (line) => {
                 var name = line.trim()
-                if (name) micProc.buf.push(name)
+                if (!name) return
+                if (name.indexOf("MIC:") === 0) {
+                    pwCombinedProc.micBuf.push(name.substring(4))
+                } else if (name.indexOf("CAST:") === 0) {
+                    if (!RecordingState.recording)
+                        pwCombinedProc.castBuf.push(name.substring(5))
+                }
             }
         }
         onRunningChanged: {
-            if (running) { buf = []; return }
-            root._diffModel(micAppsModel, buf, "appName")
-            buf = []
+            if (running) {
+                micBuf = []
+                castBuf = []
+                return
+            }
+            root._diffModel(micAppsModel,  micBuf,  "appName")
+            root._diffModel(castAppsModel, castBuf, "appName")
+            micBuf = []
+            castBuf = []
         }
     }
 
@@ -124,43 +152,20 @@ Singleton {
         }
     }
 
-    // ── Cast (xdg-desktop-portal screencast) ─────────────────────────────────
-    Process {
-        id: castProc
-        property var buf: []
-        command: ["sh", "-c",
-            "pid=$(cat \"${XDG_RUNTIME_DIR:-/dev/shm}/rec-pid\" 2>/dev/null); " +
-            "if [ -n \"$pid\" ] && kill -0 \"$pid\" 2>/dev/null; then exit 0; fi; " +
-            "pw-dump 2>/dev/null | jq -r '" +
-            ". as $data | " +
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
-            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
-            "$data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[]'"]
-        running: false
-        stdout: SplitParser {
-            onRead: (line) => {
-                var name = line.trim()
-                if (name) castProc.buf.push(name)
-            }
-        }
-        onRunningChanged: {
-            if (running) { buf = []; return }
-            root._diffModel(castAppsModel, buf, "appName")
-            buf = []
-        }
-    }
-
-    // ── Timer único: dispara los 4 procesos cada 10 s ────────────────────────
+    // ── Timer único: dispara los 3 procesos cada 15 s ────────────────────────
+    // Antes 10 s + 4 procesos (lsof + 2× pw-dump + loginctl/ps). Ahora 15 s +
+    // 3 procesos (lsof + 1× pw-dump compartido + loginctl/ps). La privacidad
+    // no requiere granularidad de 10 s; 15 s es suficiente y reduce ~33% del
+    // coste periódico de CPU, sumado al ahorro de un pw-dump por ciclo.
     Timer {
-        interval: 10000
+        interval: 15000
         repeat:   true
         running:  true
         triggeredOnStart: true
         onTriggered: {
-            if (!camProc.running)  camProc.running  = true
-            if (!micProc.running)  micProc.running  = true
-            if (!sshProc.running)  sshProc.running  = true
-            if (!castProc.running) castProc.running = true
+            if (!camProc.running)        camProc.running        = true
+            if (!pwCombinedProc.running) pwCombinedProc.running = true
+            if (!sshProc.running)        sshProc.running        = true
         }
     }
 }

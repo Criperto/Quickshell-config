@@ -26,6 +26,10 @@ Item {
         return parts.join(" · ")
     }
 
+    // Disparar la detección de hardware al instanciar la vista (carga lazy:
+    // los 6 procesos de HardwareInfo solo corren al abrir esta sección).
+    Component.onCompleted: HardwareInfo.load()
+
     Flickable {
         id: scroll
         anchors.fill: parent

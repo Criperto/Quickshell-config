@@ -13,50 +13,55 @@ Scope {
     property bool   capsOn:        false
     property bool   initialized:   false
 
+    // ── Detección one-shot del LED de capslock en /sys/class/leds ────────────
+    // Reemplaza el proceso python permanente (`while True: sleep(0.05)`).
+    // Un Process de un solo disparo encuentra el path; un FileView reactivo
+    // (watchChanges=true) detecta cambios sin procesos hijos vivos.
     Process {
-        id: capsWatcher
-        command: ["python3", "-u", "-c", "
-import sys, os, time
-path = None
-prev = None
-while True:
-    if not path:
-        try:
-            leds = [d for d in os.listdir('/sys/class/leds') if 'capslock' in d.lower()]
-            if leds:
-                path = os.path.join('/sys/class/leds', leds[0], 'brightness')
-        except:
-            pass
-    if path:
-        try:
-            with open(path) as f:
-                state = f.read().strip()
-            if state != prev:
-                print(state)
-                sys.stdout.flush()
-                prev = state
-        except:
-            path = None
-            prev = None
-    time.sleep(0.05)
-"]
+        id: findLed
+        command: ["sh", "-c",
+            "for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
+            "  [ -r \"$d\" ] && echo \"$d\" && exit 0; done"]
         running: true
         stdout: SplitParser {
             onRead: data => {
-                var val = data.trim()
-                if (val === "0" || val === "1") {
-                    var capsOn = (val === "1")
-                    if (!root.initialized) {
-                        root.capsOn = capsOn
-                        root.initialized = true
-                        return
-                    }
-                    if (root.capsOn !== capsOn) {
-                        root.capsOn = capsOn
-                        OsdManager.show("capslock")
-                    }
+                var p = data.trim()
+                if (p !== "") {
+                    ledFile.path = p
+                    ledFile.watchChanges = true
+                    ledFile.reload()
                 }
             }
+        }
+    }
+
+    FileView {
+        id: ledFile
+        path: ""
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            var val = (text() || "").trim()
+            _applyState(val)
+        }
+        onFileChanged: {
+            reload()
+            var val = (text() || "").trim()
+            _applyState(val)
+        }
+    }
+
+    function _applyState(val) {
+        if (val !== "0" && val !== "1") return
+        var capsOn = (val === "1")
+        if (!root.initialized) {
+            root.capsOn = capsOn
+            root.initialized = true
+            return
+        }
+        if (root.capsOn !== capsOn) {
+            root.capsOn = capsOn
+            OsdManager.show("capslock")
         }
     }
 

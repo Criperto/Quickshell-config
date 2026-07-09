@@ -34,6 +34,7 @@ Scope {
         return k ? I18n.t(k, raw) : raw
     }
 
+    // ── Lectura inicial del layout activo (one-shot) ─────────────────────────
     Process {
         id: initLayout
         command: ["sh", "-c", "hyprctl devices -j | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
@@ -49,26 +50,17 @@ Scope {
         }
     }
 
-    Process {
-        id: layoutWatcher
-        command: ["sh", "-c", "exec socat -U - UNIX-CONNECT:\"$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock\" 2>/dev/null"]
-        running: root.initialized
-        stdout: SplitParser {
-            onRead: data => {
-                var line = data.trim()
-                if (line.indexOf("activelayout>>") === 0) {
-                    var parts = line.split(">>")
-                    if (parts.length > 1) {
-                        var subparts = parts[1].split(",")
-                        if (subparts.length > 1) {
-                            var layout = subparts[1].trim()
-                            if (layout !== "" && layout !== root.currentLayout) {
-                                root.currentLayout = layout
-                                OsdManager.show("kblayout")
-                            }
-                        }
-                    }
-                }
+    // ── Watcher reactivo via HyprlandEvents (reemplaza socat socket2) ────────
+    // Antes: Process socat -U UNIX-CONNECT socket2.sock escuchando "activelayout>>".
+    // Ahora: Hyprland.rawEvent ya escucha el socket nativamente; HyprlandEvents
+    // reemite la signal activelayout(keyboard, layout) sin procesos hijos vivos.
+    Connections {
+        target: HyprlandEvents
+        ignoreUnknownSignals: true
+        function onActivelayout(keyboard, layout) {
+            if (layout !== "" && layout !== root.currentLayout) {
+                root.currentLayout = layout
+                OsdManager.show("kblayout")
             }
         }
     }

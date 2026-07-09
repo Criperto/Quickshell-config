@@ -559,6 +559,9 @@ Singleton {
                 break
             }
         }
+        // Invalidar caches de índice (la remove desplaza índices posteriores)
+        delete root._storeIdxCache[String(nid)]
+        delete root._osdIdxCache[String(nid)]
 
         if (emitSig) { removeFromOsd(nid); osdItemRemoved(nid) }
     }
@@ -896,33 +899,46 @@ Singleton {
                 break
             }
         }
+        delete root._osdIdxCache[String(nid)]
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // AUTO-DND: fullscreen en workspace activo → DND on
     //
-    // socat escucha socket2 de Hyprland. En eventos fullscreen/workspace/
-    // focusedmon consulta hyprctl+jq: si hay ventana con .fullscreen > 0
-    // en el workspace activo activa DND; si no, lo desactiva.
+    // Antes usaba un Process socat escuchando socket2 de Hyprland. Ahora nos
+    // suscribimos al singleton HyprlandEvents (que usa Hyprland.rawEvent nativo),
+    // eliminando un proceso hijo + socket permanente. En eventos fullscreen/
+    // workspace/focusedmon consulta hyprctl+jq: si hay ventana con .fullscreen
+    // > 0 en el workspace activo activa DND; si no, lo desactiva.
     // Gateado a NotifOsdConfig.autoDndEnabled. Al deshabilitar, resetea DND.
     // ─────────────────────────────────────────────────────────────────────────
-    Process {
-        id: autoDndProcess
-        running: NotifOsdConfig.autoDndEnabled
-        command: ["sh", "-c", "exec socat -U - UNIX-CONNECT:\"$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket2.sock\" 2>/dev/null"]
-        stdout: SplitParser {
-            onRead: function(line) {
-                var ev = line.trim()
-                if (ev.indexOf("fullscreen") === 0 || ev.indexOf("workspace") === 0 || ev.indexOf("focusedmon") === 0) {
-                    checkFullscreenTimer.restart()
-                }
-            }
-        }
-        onRunningChanged: {
-            if (running) {
+    Connections {
+        target: HyprlandEvents
+        enabled: NotifOsdConfig.autoDndEnabled
+        ignoreUnknownSignals: true
+        function onFullscreenChanged() { checkFullscreenTimer.restart() }
+        function onWorkspaceChanged()   { checkFullscreenTimer.restart() }
+        function onFocusedMonChanged()  { checkFullscreenTimer.restart() }
+    }
+
+    // Check inicial cuando se activa auto-DND (reemplaza onRunningChanged del socat)
+    Connections {
+        target: NotifOsdConfig
+        function onAutoDndEnabledChanged() {
+            if (NotifOsdConfig.autoDndEnabled) {
                 checkFullscreenProcess.running = false
                 checkFullscreenProcess.running = true
+            } else {
+                root.doNotDisturb = false
             }
+        }
+    }
+
+    // Check inicial al arranque si auto-DND ya está activo
+    Component.onCompleted: {
+        dndReadProcess.running = true
+        if (NotifOsdConfig.autoDndEnabled) {
+            checkFullscreenProcess.running = true
         }
     }
 
@@ -950,14 +966,6 @@ Singleton {
         }
     }
 
-    Connections {
-        target: NotifOsdConfig
-        function onAutoDndEnabledChanged() {
-            if (!NotifOsdConfig.autoDndEnabled)
-                root.doNotDisturb = false
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // TIMER DE POLLING — storedModel (para el Applet)
     //
@@ -979,6 +987,14 @@ Singleton {
     // Actualizado imperativamente para evitar que el OSD cree una dependencia
     // reactiva sobre Object.keys(liveObjects) — patrón idéntico a _hasProgressNotif.
     property bool _hasLiveNotifs: false
+
+    // ── Caches de índice nid→posición para el pollingTimer ──────────────────
+    // Evitan la búsqueda lineal O(L×(S+O)) cada 100 ms: en estado estable cada
+    // nid se resuelve en O(1) vía cache; si el índice cacheado apunta a una
+    // entrada cuyo notifId ya no coincide (tras un remove que desplazó), cae
+    // a búsqueda lineal para ese tick y re-cachea. Auto-invalidación segura.
+    property var _storeIdxCache: ({})
+    property var _osdIdxCache:   ({})
 
     onLiveObjectsChanged: {
         var keys = Object.keys(liveObjects)
@@ -1013,25 +1029,40 @@ Singleton {
                 var nid   = parseInt(keys[k])
                 var notif = root.liveObjects[nid]
                 if (!notif) continue
+                var nidKey = keys[k]
 
-                // Actualizar storedModel
-                for (var j = 0; j < storedModel.count; j++) {
-                    if (storedModel.get(j).notifId !== nid) continue
-                    storedModel.setProperty(j, "summary",       notif.summary || "")
-                    storedModel.setProperty(j, "bodyRaw",       notif.body    || "")
-                    storedModel.setProperty(j, "bodyPlain",     root.stripHtml(notif.body || ""))
-                    storedModel.setProperty(j, "progressValue", root.extractProgress(notif))
-                    break
+                // ── storedModel (con cache de índice) ─────────────────────
+                var sIdx = root._storeIdxCache[nidKey]
+                if (sIdx === undefined || sIdx >= storedModel.count || storedModel.get(sIdx).notifId !== nid) {
+                    sIdx = -1
+                    for (var j = 0; j < storedModel.count; j++) {
+                        if (storedModel.get(j).notifId === nid) { sIdx = j; break }
+                    }
+                    if (sIdx >= 0) root._storeIdxCache[nidKey] = sIdx
+                    else           delete root._storeIdxCache[nidKey]
+                }
+                if (sIdx >= 0) {
+                    storedModel.setProperty(sIdx, "summary",       notif.summary || "")
+                    storedModel.setProperty(sIdx, "bodyRaw",       notif.body    || "")
+                    storedModel.setProperty(sIdx, "bodyPlain",     root.stripHtml(notif.body || ""))
+                    storedModel.setProperty(sIdx, "progressValue", root.extractProgress(notif))
                 }
 
-                // Actualizar _osdModel
-                for (var i = 0; i < _osdModel.count; i++) {
-                    if (_osdModel.get(i).notifId !== nid) continue
-                    _osdModel.setProperty(i, "summary",       notif.summary || "")
-                    _osdModel.setProperty(i, "bodyRaw",       notif.body    || "")
-                    _osdModel.setProperty(i, "bodyPlain",     root.stripHtml(notif.body || ""))
-                    _osdModel.setProperty(i, "progressValue", root.extractProgress(notif))
-                    break
+                // ── _osdModel (con cache de índice) ───────────────────────
+                var oIdx = root._osdIdxCache[nidKey]
+                if (oIdx === undefined || oIdx >= _osdModel.count || _osdModel.get(oIdx).notifId !== nid) {
+                    oIdx = -1
+                    for (var i = 0; i < _osdModel.count; i++) {
+                        if (_osdModel.get(i).notifId === nid) { oIdx = i; break }
+                    }
+                    if (oIdx >= 0) root._osdIdxCache[nidKey] = oIdx
+                    else           delete root._osdIdxCache[nidKey]
+                }
+                if (oIdx >= 0) {
+                    _osdModel.setProperty(oIdx, "summary",       notif.summary || "")
+                    _osdModel.setProperty(oIdx, "bodyRaw",       notif.body    || "")
+                    _osdModel.setProperty(oIdx, "bodyPlain",     root.stripHtml(notif.body || ""))
+                    _osdModel.setProperty(oIdx, "progressValue", root.extractProgress(notif))
                 }
             }
         }
@@ -1106,7 +1137,14 @@ Singleton {
         }
     }
 
-    Component.onCompleted: {
-        dndReadProcess.running = true
+    // ── Limpieza al destruir el singleton (evita orfanatos en soft-reload) ──
+    Component.onDestruction: {
+        if (dndFileWatcher.running)       dndFileWatcher.running  = false
+        if (pidCheckProc.running)         pidCheckProc.running    = false
+        if (dndReadProcess.running)       dndReadProcess.running  = false
+        if (checkFullscreenProcess.running) checkFullscreenProcess.running = false
+        if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
+        if (checkFullscreenTimer.running)  checkFullscreenTimer.stop()
+        if (pollingTimer.running)          pollingTimer.stop()
     }
 }

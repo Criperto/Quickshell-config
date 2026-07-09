@@ -24,9 +24,16 @@ Variants {
     id: bgVariants
     model: Quickshell.screens
 
-Scope {
-    id: bgScope
-    required property ShellScreen modelData
+    // ── Flag de debug para logs de transición de wallpaper ──────────────────
+    // En producción: false (silencio). Setear a true solo para depurar
+    // transiciones:  `qs ipc call shell ...` no aplica; exportar
+    // `QS_BG_DEBUG=1` antes de lanzar quickshell.
+    readonly property bool _dbg: Quickshell.env("QS_BG_DEBUG") === "1"
+    function _log(msg) { if (bgVariants._dbg) console.log("[Background]", msg) }
+
+    Scope {
+        id: bgScope
+        required property ShellScreen modelData
 
     readonly property bool isParallaxEnabled: !GamemodeService.gamemodeActive && WallpaperConfig.enableParallax
 
@@ -118,11 +125,11 @@ Scope {
     }
 
     onCurrentPathChanged: {
-        console.log("[Background] currentPath changed to:", currentPath)
+        bgVariants._log("currentPath changed to: " + currentPath)
         if (currentPath === "") return
 
         if (_newPath === "") {
-            console.log("[Background] Initializing paths to:", currentPath)
+            bgVariants._log("Initializing paths to: " + currentPath)
             _oldPath = currentPath
             _newPath = currentPath
             _progress = 1.0
@@ -130,7 +137,7 @@ Scope {
         }
 
         if (_newPath === currentPath) {
-            console.log("[Background] _newPath is already equal to currentPath, ignoring")
+            bgVariants._log("_newPath is already equal to currentPath, ignoring")
             return
         }
 
@@ -140,7 +147,7 @@ Scope {
         _oldPath = _newPath
         _newPath = currentPath
         _progress = 0.0
-        console.log("[Background] Transition prepared. _oldPath:", _oldPath, "_newPath:", _newPath)
+        bgVariants._log("Transition prepared. _oldPath: " + _oldPath + " _newPath: " + _newPath)
 
         // Snap del parallax del oldWp para que no tenga posición residual
         if (typeof oldWp !== "undefined") {
@@ -160,10 +167,10 @@ Scope {
         }
 
         if (newWp.status === Image.Ready) {
-            console.log("[Background] newWp already ready, starting transition immediately")
+            bgVariants._log("newWp already ready, starting transition immediately")
             startTransition()
         } else {
-            console.log("[Background] newWp not ready yet (status:", newWp.status, "), waiting for Image.Ready")
+            bgVariants._log("newWp not ready yet (status: " + newWp.status + "), waiting for Image.Ready")
         }
     }
 
@@ -219,7 +226,7 @@ Scope {
         fillMode: Image.PreserveAspectCrop
         asynchronous: true
         smooth: true
-        cache: false
+        cache: true
         mipmap: false
 
         opacity: 1
@@ -493,7 +500,7 @@ Scope {
                         }
 
                         onStatusChanged: {
-                            console.log("[Background] newWp status changed to:", status, "for source:", source)
+                            bgVariants._log("newWp status changed to: " + status + " for source: " + source)
                             if (status === Image.Ready) {
                                 // Snap parallax positions immediately to avoid sliding during transition
                                 var sign = WallpaperConfig.reverseDirection ? 1 : -1
@@ -511,19 +518,19 @@ Scope {
                                 }
 
                                 if (bgScope._isFirstLoad) {
-                                    console.log("[Background] First load: starting fade-in")
+                                    bgVariants._log("First load: starting fade-in")
                                     firstLoadFadeIn.start()
                                 } else if (bgScope._progress === 0.0) {
-                                    console.log("[Background] Image ready. Starting transition animation.")
+                                    bgVariants._log("Image ready. Starting transition animation.")
                                     bgScope.startTransition()
                                 } else {
-                                    console.log("[Background] Image ready, but progress is already:", bgScope._progress)
+                                    bgVariants._log("Image ready, but progress is already: " + bgScope._progress)
                                 }
                                 if (bgScope._isPrimary) {
                                     WallpaperConfig.effectiveAxis = useVertical ? "vertical" : "horizontal"
                                 }
                             } else if (status === Image.Error) {
-                                console.log("[Background] ERROR: failed to load image:", source)
+                                console.warn("[Background] ERROR: failed to load image:", source)
                             }
                         }
                     }

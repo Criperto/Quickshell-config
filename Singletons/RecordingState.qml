@@ -206,6 +206,10 @@ Singleton {
     }
 
     // ── Detectar FPS del monitor enfocado ─────────────────────────────────
+    // Antes: fpsTimer cada 3s siempre. Ahora: lectura al arranque + disparo
+    // reactivo en monitorChanged (evento "monitor>>" del socket2, repartido por
+    // HyprlandEvents). El refreshRate casi nunca cambia salvo que se conecte/
+    // desconecte/configure un monitor.
     Process {
         id: detectFpsProc
         command: [
@@ -217,7 +221,7 @@ Singleton {
             "  echo 60; " +
             "fi"
         ]
-        running: false
+        running: true   // dispara al arranque (sustituye triggeredOnStart)
         stdout: SplitParser {
             onRead: line => {
                 var val = parseInt(line.trim())
@@ -228,13 +232,13 @@ Singleton {
         }
     }
 
-    Timer {
-        id: fpsTimer
-        interval: 3000
-        repeat: true
-        running: true
-        triggeredOnStart: true
-        onTriggered: if (!detectFpsProc.running) detectFpsProc.running = true
+    // Re-detectar FPS cuando cambia la configuración de monitores (reactivo)
+    Connections {
+        target: HyprlandEvents
+        ignoreUnknownSignals: true
+        function onMonitorChanged() {
+            if (!detectFpsProc.running) detectFpsProc.running = true
+        }
     }
 
     // ── Vigilancia reactiva con inotifywait (sin polling) ────────────────────
@@ -308,6 +312,19 @@ Singleton {
 
     // Carga inicial (por si hay una grabación activa al arrancar el shell)
     Component.onCompleted: statusReadProc.running = true
+
+    // ── Limpieza al destruir el singleton (evita orfanatos en soft-reload) ──
+    // Quickshell no mata los Process{running:true} al recargar el singleton,
+    // solo reemplaza la instancia. Detenemos explicitamente los watchers
+    // persistentes para que no queden colgados como hijos del PID padre.
+    Component.onDestruction: {
+        if (statusWatcherProc.running)  statusWatcherProc.running  = false
+        if (detectGsrProc.running)      detectGsrProc.running      = false
+        if (detectWfProc.running)       detectWfProc.running       = false
+        if (resolveDirProc.running)     resolveDirProc.running     = false
+        if (detectCodecsProc.running)   detectCodecsProc.running   = false
+        if (detectFpsProc.running)      detectFpsProc.running      = false
+    }
 
     Timer {
         interval: 1000

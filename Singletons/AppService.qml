@@ -33,8 +33,14 @@ Singleton {
                 var v = line.trim()
                 if (v) {
                     root.currentDesktop = v
-                    xdgFilterProc.running = false
-                    xdgFilterProc.running = true
+                    // Diferir el parseo pesado de TODOS los .desktop con
+                    // Qt.callLater: no bloquea el boot del shell; se ejecuta
+                    // en el siguiente ciclo del event loop cuando la UI ya
+                    // estabilizó (Panel/Background ya pintados).
+                    Qt.callLater(function() {
+                        xdgFilterProc.running = false
+                        xdgFilterProc.running = true
+                    })
                 }
             }
         }
