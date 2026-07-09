@@ -1,0 +1,446 @@
+# Quickshell Dotfiles
+
+> **ES** — Shell de escritorio completo para Wayland/Hyprland construido con [Quickshell](https://quickshell.org) (QML).
+> **EN** — Full desktop shell for Wayland/Hyprland built with [Quickshell](https://quickshell.org) (QML).
+
+---
+
+## Tabla de contenidos / Table of contents
+
+1. [Qué es esto / What is this](#qué-es-esto--what-is-this)
+2. [Arquitectura general / Architecture overview](#arquitectura-general--architecture-overview)
+3. [Cómo se ejecuta / How to run](#cómo-se-ejecuta--how-to-run)
+4. [Estructura de carpetas / Folder structure](#estructura-de-carpetas--folder-structure)
+5. [Sistema de módulos e imports / Module & import system](#sistema-de-módulos-e-imports--module--import-system)
+6. [Reglas de oro para desarrolladores / Golden rules for developers](#reglas-de-oro-para-desarrolladores--golden-rules-for-developers)
+7. [Temas, fuentes y blur / Theme, fonts and blur](#temas-fuentes-y-blur--theme-fonts-and-blur)
+8. [Internacionalización (i18n) / Internationalization](#internacionalización-i18n--internationalization)
+9. [Config App / Config App](#config-app--config-app)
+10. [Widgets standalone / Standalone widgets](#widgets-standalone--standalone-widgets)
+11. [IPC y scripts útiles / IPC & useful scripts](#ipc-y-scripts-útiles--ipc--useful-scripts)
+12. [Testing y debugging / Testing & debugging](#testing-y-debugging--testing--debugging)
+13. [Notas para IA / Notes for AI](#notas-para-ia--notes-for-ai)
+
+---
+
+## Qué es esto / What is this
+
+**ES**: Este repositorio contiene la configuración completa de un entorno de escritorio personalizado basado en Quickshell. Incluye barra superior, dock estilo macOS, applets (volumen, WiFi, Bluetooth, batería, calendario, notificaciones, etc.), overview de workspaces, OSDs, lockscreen, menú de logout, lanzadores, selector de emojis/wallpapers, overlay para juegos y una aplicación de configuración centralizada.
+
+**EN**: This repository contains a full customized desktop environment based on Quickshell. It includes a top/bottom bar, macOS-style dock, applets (volume, WiFi, Bluetooth, battery, calendar, notifications, etc.), workspace overview, OSDs, lockscreen, logout menu, launchers, emoji/wallpaper pickers, a gaming overlay, and a centralized settings app.
+
+---
+
+## Arquitectura general / Architecture overview
+
+**ES**: El proyecto sigue una arquitectura modular y reactiva:
+
+- **`shell.qml`** es el punto de entrada principal. Orquesta la barra, applets, OSDs, dock, lock context, polkit, fondo, etc.
+- **Singletons** (`Singletons/` y `config/Singletons/`) guardan el estado global: notificaciones, audio, batería, overview, tema, configuraciones persistidas, etc.
+- **Applets** (`Applets/`) son popups anclados a íconos de la barra.
+- **Servicios** (`Services/`) son componentes reutilizables (popups base, iconos, blur, monitores en background).
+- **Launcher** (`launcher/`) agrupa el lanzador embebido, el dock y `custom-launcher.qml`.
+- **Config App** (`config/`) es el panel de control con vistas dedicadas y formularios auto-generados.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) son procesos independientes lanzados con `qs -p`.
+
+**EN**: The project follows a modular, reactive architecture:
+
+- **`shell.qml`** is the main entry point. It orchestrates the bar, applets, OSDs, dock, lock context, polkit, background, etc.
+- **Singletons** (`Singletons/` and `config/Singletons/`) hold global state: notifications, audio, battery, overview, theme, persisted settings, etc.
+- **Applets** (`Applets/`) are popups anchored to bar icons.
+- **Services** (`Services/`) are reusable components (popup base, icons, blur, background monitors).
+- **Launcher** (`launcher/`) contains the embedded launcher, dock, and `custom-launcher.qml`.
+- **Config App** (`config/`) is the settings panel with dedicated views and auto-generated forms.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) are independent processes started with `qs -p`.
+
+---
+
+## Cómo se ejecuta / How to run
+
+**ES**:
+
+```bash
+# Shell principal
+qs
+
+# O con logs detallados
+qs -vv
+
+# Recargar
+qs-reload
+
+# Recarga completa
+qs-reload --hard
+```
+
+**EN**:
+
+```bash
+# Main shell
+qs
+
+# Or verbose
+qs -vv
+
+# Reload
+qs-reload
+
+# Hard reload
+qs-reload --hard
+```
+
+---
+
+## Estructura de carpetas / Folder structure
+
+| Carpeta / Folder | Propósito / Purpose |
+|---|---|
+| `shell.qml` | Punto de entrada principal / Main entry point |
+| `MainPanel.qml` | Barra de estado / Status bar |
+| `Background.qml` | Fondo de escritorio (parallax + swww) / Desktop wallpaper layer |
+| `Theme.qml` | Paleta de colores y fuentes (lee pywal) / Color palette and fonts (reads pywal) |
+| `qmldir` | Registro del módulo QML `quickshell 1.0` / QML module registry |
+| `Singletons/` | Estado global / Global state |
+| `Applets/` | Popups de la barra / Bar popups |
+| `Osd/` | Indicadores transitorios / Transient indicators |
+| `Services/` | Componentes reutilizables / Reusable components |
+| `Overview/` | Overview de workspaces / Workspace overview |
+| `launcher/` | Lanzador embebido, dock y custom-launcher / Embedded launcher, dock, custom-launcher |
+| `config/` | Config App y managers / Config App and managers |
+| `lockscreen/` | Pantalla de bloqueo / Lockscreen |
+| `wlogout/` | Menú de cierre/sesión / Logout/session menu |
+| `emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/` | Utilidades standalone / Standalone utilities |
+| `anime/` | Buscador de imágenes booru / Booru image searcher |
+| `game_overlay/` | Overlay para juegos / Gaming overlay |
+| `polkit/` | Agente Polkit y sudo askpass / Polkit agent and sudo askpass |
+| `scripts/` | Helpers de shell/Python / Shell/Python helpers |
+| `languages/` | Traducciones JSON / JSON translations |
+| `icons/`, `assets/`, `theme_presets/` | Recursos gráficos / Graphic resources |
+
+---
+
+## Sistema de módulos e imports / Module & import system
+
+**ES**: Para evitar symlinks y `import ".."`, el proyecto usa un **módulo nominal QML** llamado `quickshell`:
+
+1. `QML_IMPORT_PATH` debe apuntar a `~/.config` (configurado en `~/.config/hypr/env.lua`).
+2. El archivo `qmldir` raíz registra todos los singletons y componentes globales.
+3. Desde cualquier `.qml` se accede así:
+
+```qml
+import "."
+import quickshell 1.0
+import QtQuick
+import Quickshell
+
+Text {
+    text: I18n.t("common.actions.apply")
+    color: Theme.text
+    font.family: Theme.fontFamily
+}
+```
+
+**Reglas clave**:
+- Usar `import quickshell 1.0` para acceder a singletons registrados (`Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.).
+- No usar `import ".."` ni symlinks para `Theme.qml` o `I18n.qml`.
+- Las subcarpetas con `qmldir` propio (`Overview/`, `anime/`, `game_overlay/`, `lockscreen/`, `wlogout/`) registran solo componentes locales; nunca duplican singletons del raíz.
+
+**EN**: To avoid symlinks and `import ".."`, the project uses a **named QML module** called `quickshell`:
+
+1. `QML_IMPORT_PATH` must point to `~/.config` (set in `~/.config/hypr/env.lua`).
+2. The root `qmldir` registers all global singletons and components.
+3. From any `.qml` file access them like this:
+
+```qml
+import "."
+import quickshell 1.0
+import QtQuick
+import Quickshell
+
+Text {
+    text: I18n.t("common.actions.apply")
+    color: Theme.text
+    font.family: Theme.fontFamily
+}
+```
+
+**Key rules**:
+- Use `import quickshell 1.0` to access registered singletons (`Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.).
+- Do not use `import ".."` or symlinks for `Theme.qml` or `I18n.qml`.
+- Subfolders with their own `qmldir` (`Overview/`, `anime/`, `game_overlay/`, `lockscreen/`, `wlogout/`) only register local components; never duplicate root singletons.
+
+---
+
+## Reglas de oro para desarrolladores / Golden rules for developers
+
+**ES**:
+
+1. **No symlinks**: no enlaces simbólicos para `Theme.qml`/`I18n.qml` en subcarpetas.
+2. **No imports padre**: no usar `import ".."` para singletons.
+3. **Import nominal**: usar `import quickshell 1.0` para `Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.
+4. **Fuentes explícitas**: todo texto debe tener `font.family` asignada (`Theme.fontFamily`, `Theme.fontFamilyDisplay` o `Theme.fontFamilyRounded`).
+5. **Blur unificado**: todo `MultiEffect` de blur usa:
+   ```qml
+   blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+   blurMax: HyprlandConfig.quickshellBlurMax
+   ```
+6. **Rutas portables**: no hardcodear `/home/tomas/`. Usar `Quickshell.shellDir` o rutas relativas.
+7. **Animaciones seguras**: no usar `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` en bucle; usar `NumberAnimation`/`ColorAnimation` sobre propiedades normales. Gatear con `!GamemodeService.gamemodeActive`.
+8. **Canvas sobre Repeater**: para patrones repetitivos cambiantes, usar un solo `Canvas` con `setLineDash()` en lugar de cientos de `Rectangle`.
+9. **Campos de texto consistentes**: cursor y selección con acento; menú contextual custom con undo/redo/cut/copy/paste/delete/select-all.
+10. **Models con strings**: usar `labelKey`/`titleKey`/`subKey` en vez de strings directos, y resolver con `I18n.t()` en el delegate.
+
+**EN**:
+
+1. **No symlinks**: no symlinks for `Theme.qml`/`I18n.qml` in subfolders.
+2. **No parent imports**: do not use `import ".."` for singletons.
+3. **Named import**: use `import quickshell 1.0` for `Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.
+4. **Explicit fonts**: every text element must set `font.family` (`Theme.fontFamily`, `Theme.fontFamilyDisplay`, or `Theme.fontFamilyRounded`).
+5. **Unified blur**: every `MultiEffect` blur uses:
+   ```qml
+   blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+   blurMax: HyprlandConfig.quickshellBlurMax
+   ```
+6. **Portable paths**: do not hardcode `/home/tomas/`. Use `Quickshell.shellDir` or relative paths.
+7. **Safe animations**: do not use `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` in loops; use `NumberAnimation`/`ColorAnimation` on normal properties. Gate with `!GamemodeService.gamemodeActive`.
+8. **Canvas over Repeater**: for changing repeated patterns, use a single `Canvas` with `setLineDash()` instead of hundreds of `Rectangle`s.
+9. **Consistent text fields**: cursor and selection with accent color; custom context menu with undo/redo/cut/copy/paste/delete/select-all.
+10. **Models with strings**: use `labelKey`/`titleKey`/`subKey` instead of raw strings, and resolve with `I18n.t()` in the delegate.
+
+---
+
+## Temas, fuentes y blur / Theme, fonts and blur
+
+**ES**:
+
+- **`Theme.qml`** lee `~/.cache/wal/colors.json` (pywal) y expone la paleta semántica: `accent`, `success`, `warning`, `danger`, `muted`, `text`, `surface`, `background`, `foreground`.
+- Las fuentes vienen de `FontConfig` y se acceden vía `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`.
+- Iconos se resuelven con `IconResolver` y se referencian como `Theme.iconsPath + "nombre.svg"`.
+- El blur se controla globalmente desde `HyprlandConfig` y se desactiva automáticamente en modo juego vía `GamemodeService`.
+
+**EN**:
+
+- **`Theme.qml`** reads `~/.cache/wal/colors.json` (pywal) and exposes the semantic palette: `accent`, `success`, `warning`, `danger`, `muted`, `text`, `surface`, `background`, `foreground`.
+- Fonts come from `FontConfig` and are accessed via `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`.
+- Icons are resolved through `IconResolver` and referenced as `Theme.iconsPath + "name.svg"`.
+- Blur is controlled globally via `HyprlandConfig` and auto-disabled in game mode via `GamemodeService`.
+
+---
+
+## Internacionalización (i18n) / Internationalization
+
+**ES**:
+
+- Las traducciones viven en `languages/<lang>/<categoría>.json`.
+- Idiomas soportados: `es`, `en`, `pt`, `de`, `fr`, `ja`, `it`, `zh`, `ru`.
+- El fallback es: idioma activo → `en` → clave cruda.
+- Se accede desde QML con `I18n.t("categoría.grupo.clave")` y arrays con `I18n.tArr("common.calendar.days_long")`.
+- Para models usar `labelKey`/`titleKey`/`subKey` y resolver en el delegate.
+- Para agregar un idioma nuevo: copiar `_template/`, traducir solo los valores, agregar entrada a `languages/meta.json`, recargar.
+
+**EN**:
+
+- Translations live in `languages/<lang>/<category>.json`.
+- Supported languages: `es`, `en`, `pt`, `de`, `fr`, `ja`, `it`, `zh`, `ru`.
+- Fallback chain: active language → `en` → raw key.
+- Access from QML with `I18n.t("category.group.key")` and arrays with `I18n.tArr("common.calendar.days_long")`.
+- For models use `labelKey`/`titleKey`/`subKey` and resolve in the delegate.
+- To add a new language: copy `_template/`, translate values only, add entry to `languages/meta.json`, reload.
+
+---
+
+## Config App / Config App
+
+**ES**: La Config App (`config/ConfigApp.qml`) es un panel de control flotante. Expone propiedades configurables de cada singleton de feature y las persiste en archivos `.conf` planos (formato INI) bajo `config/`.
+
+**Flujo de datos**:
+
+```
+.conf en disco → FileView → singleton.applyConfig() → UI modifica → saveConfig() → .conf
+```
+
+**Cómo agregar un módulo configurable**:
+
+1. Crear singleton en `Singletons/` o `config/Singletons/` con `readonly property var schema` y propiedades tuneables.
+2. Agregar `ConfigBinder { target: root; configName: "nombre" }` al singleton.
+3. Registrar el módulo en `ConfigRegistry.categories`.
+4. `SchemaForm` genera la UI automáticamente; si necesitas una vista custom, usar `"view": "MiVista"`.
+
+**Managers actuales** (vistas custom): WiFi, Bluetooth, Audio, Fecha/Hora, Pantallas, Energía, Idioma, Iconos, Fuentes, Tema, Wallpaper, Usuarios, Atajos, Grabación, Acerca de.
+
+**EN**: The Config App (`config/ConfigApp.qml`) is a floating control panel. It exposes configurable properties of each feature singleton and persists them in plain `.conf` files (INI format) under `config/`.
+
+**Data flow**:
+
+```
+.conf on disk → FileView → singleton.applyConfig() → UI changes → saveConfig() → .conf
+```
+
+**How to add a configurable module**:
+
+1. Create a singleton in `Singletons/` or `config/Singletons/` with `readonly property var schema` and tunable properties.
+2. Add `ConfigBinder { target: root; configName: "name" }` to the singleton.
+3. Register the module in `ConfigRegistry.categories`.
+4. `SchemaForm` auto-generates the UI; if you need a custom view, use `"view": "MyView"`.
+
+**Current managers** (custom views): WiFi, Bluetooth, Audio, Date/Time, Displays, Energy, Language, Icons, Fonts, Theme, Wallpaper, Users, Shortcuts, Recording, About.
+
+---
+
+## Widgets standalone / Standalone widgets
+
+**ES**: Algunos componentes se ejecutan como procesos independientes con `qs -p <ruta>.qml`. Ejemplos: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `game_overlay/shell.qml`.
+
+**Patrón recomendado**:
+
+- Usar `ShellRoot` como raíz.
+- Implementar lockfile PID-aware para comportamiento toggle (verificar instancia previa, matarla o tomar foco, limpiar al cerrar).
+- Importar `import quickshell 1.0` para `Theme` e `I18n`.
+- Ejecutar en test:
+  ```bash
+  QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/mi_modulo/mi-widget.qml
+  ```
+
+**EN**: Some components run as independent processes with `qs -p <path>.qml`. Examples: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `game_overlay/shell.qml`.
+
+**Recommended pattern**:
+
+- Use `ShellRoot` as root.
+- Implement PID-aware lockfile for toggle behavior (check previous instance, kill/focus it, clean up on close).
+- Import `import quickshell 1.0` for `Theme` and `I18n`.
+- Run in test mode:
+  ```bash
+  QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/my_module/my-widget.qml
+  ```
+
+---
+
+## IPC y scripts útiles / IPC & useful scripts
+
+**ES**: El shell expone varios handlers `IpcHandler` para control externo:
+
+```bash
+qs ipc call shell reload              # recarga suave
+qs ipc call shell hardReload          # recarga completa
+qs ipc call shell toggleDnd           # toggle No Molestar
+qs ipc call shell clearAllNotifications
+qs ipc call shell selectConfigModule <id>
+qs ipc call shell toggleBlueLightFilter
+
+qs ipc call panel volume|wifi|bluetooth|battery|calendar|privacy|mediaplayer|recording|notifications|launcher|clipboard|wlogout|tray
+
+qs ipc call mixer open
+qs ipc call configApp toggle|open|close|select <moduleId>
+```
+
+**Scripts útiles en `scripts/`**:
+
+- `qs-reload` — recarga con logs coloreados.
+- `i18n.sh` — helper `qs_t "clave"` para traducir desde bash.
+- `apply-icon-theme.sh`, `apply-system-font.sh`, `apply-cursor-theme.sh` — aplican temas a GTK/Qt.
+- `file-explorer.sh`, `general-menu.sh` — wrappers sobre `custom-launcher.qml`.
+- `find-existing-icons.py`, `resolve-icons.sh` — resolución de iconos.
+
+**EN**: The shell exposes several `IpcHandler` targets for external control:
+
+```bash
+qs ipc call shell reload              # soft reload
+qs ipc call shell hardReload          # hard reload
+qs ipc call shell toggleDnd           # toggle Do Not Disturb
+qs ipc call shell clearAllNotifications
+qs ipc call shell selectConfigModule <id>
+qs ipc call shell toggleBlueLightFilter
+
+qs ipc call panel volume|wifi|bluetooth|battery|calendar|privacy|mediaplayer|recording|notifications|launcher|clipboard|wlogout|tray
+
+qs ipc call mixer open
+qs ipc call configApp toggle|open|close|select <moduleId>
+```
+
+**Useful scripts in `scripts/`**:
+
+- `qs-reload` — reload with colored logs.
+- `i18n.sh` — helper `qs_t "key"` for translating from bash.
+- `apply-icon-theme.sh`, `apply-system-font.sh`, `apply-cursor-theme.sh` — apply themes to GTK/Qt.
+- `file-explorer.sh`, `general-menu.sh` — wrappers around `custom-launcher.qml`.
+- `find-existing-icons.py`, `resolve-icons.sh` — icon resolution.
+
+---
+
+## Testing y debugging / Testing & debugging
+
+**ES**:
+
+```bash
+# Verificar módulo standalone
+QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/mi_modulo/mi-widget.qml
+
+# Recargar shell
+qs ipc call shell reload
+
+# Ver logs recientes
+cat ~/.local/state/quickshell/quickshell.log
+
+# Validar JSON de traducciones
+for f in languages/*/*.json; do jq . "$f" > /dev/null || echo "ROTO: $f"; done
+```
+
+Si ves `ReferenceError: Theme is not defined` o `I18n is not defined`, revisá que el archivo tenga `import quickshell 1.0`.
+
+**EN**:
+
+```bash
+# Test a standalone module
+QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/my_module/my-widget.qml
+
+# Reload shell
+qs ipc call shell reload
+
+# View recent logs
+cat ~/.local/state/quickshell/quickshell.log
+
+# Validate translation JSON
+for f in languages/*/*.json; do jq . "$f" > /dev/null || echo "BROKEN: $f"; done
+```
+
+If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, check that the file has `import quickshell 1.0`.
+
+---
+
+## Notas para IA / Notes for AI
+
+**ES**: Si vas a modificar este proyecto, tené presente:
+
+- **Nunca generes symlinks** para compartir `Theme.qml`/`I18n.qml`; usá `import quickshell 1.0`.
+- **No modifiques los `.conf` a mano** salvo para pruebas; se regeneran desde los singletons.
+- **Respetá `_loading` y `ConfigBinder`** al agregar propiedades configurables.
+- **Agregá strings a `languages/es/` y `languages/en/`** (y `_template/`); no toques los demás idiomas durante desarrollo activo.
+- **Verificá `languages/check_translations.py`** al finalizar traducciones.
+- **Consultá el código actual** antes de asumir que un MD antiguo refleja el estado real del proyecto; los `.qml` evolucionan más rápido que la documentación.
+- **Usá `git status` antes de borrar archivos**; el usuario mantiene backups en Git.
+- **Analizá antes de crear algo nuevo**:
+  - Si te piden "una nueva opción en `config/`", fijate si el módulo ya tiene un singleton con `schema` (usá `SchemaForm` y listo) o si necesita una UI única (creá un `.qml` tipo `MiManager.qml` y referencialo con `"view": "MiManager"` en `ConfigRegistry`).
+  - Reutilizá managers, servicios, cards (`AboutCard`, `SpecCard`) y componentes existentes antes de inventar uno nuevo.
+- **Compatibilidad con gamemode desde el nacimiento**: todo `Behavior`, animación, blur, sombra u otro efecto visual debe gatearse con `!GamemodeService.gamemodeActive` para que el modo juego desactive automáticamente el trabajo extra de GPU/CPU.
+- **Preferí procesos nativos o `.sh` sobre Python**: los scripts shell/propios son más livianos; Python se reserva solo cuando es realmente necesario (por ejemplo, procesamiento de imágenes o lógica compleja que no tenga sentido en bash).
+
+**EN**: If you are going to modify this project, keep in mind:
+
+- **Never generate symlinks** to share `Theme.qml`/`I18n.qml`; use `import quickshell 1.0`.
+- **Do not edit `.conf` files by hand** except for testing; they are regenerated from singletons.
+- **Respect `_loading` and `ConfigBinder`** when adding configurable properties.
+- **Add strings to `languages/es/` and `languages/en/`** (and `_template/`); do not touch other languages during active development.
+- **Run `languages/check_translations.py`** when finishing translations.
+- **Check the current code** before assuming an old MD reflects the real project state; `.qml` files evolve faster than docs.
+- **Use `git status` before deleting files**; the user keeps backups in Git.
+- **Analyze before creating something new**:
+  - If asked for "a new option in `config/`", check whether the module already has a singleton with a `schema` (use `SchemaForm`) or if it needs a unique UI (create a `.qml` like `MyManager.qml` and reference it with `"view": "MyManager"` in `ConfigRegistry`).
+  - Reuse existing managers, services, cards (`AboutCard`, `SpecCard`), and components before inventing a new one.
+- **Gamemode compatibility from birth**: every `Behavior`, animation, blur, shadow, or visual effect must be gated with `!GamemodeService.gamemodeActive` so game mode automatically disables extra GPU/CPU work.
+- **Prefer native processes or `.sh` over Python**: shell/custom processes are lighter; reserve Python only when truly necessary (e.g., image processing or complex logic that does not make sense in bash).
+
+---
+
+> **ES**: Esta guía reemplaza a `DEVELOPER_GUIDE.md` y `STANDALONE_QML_GUIDE.md`. Para detalles específicos de subsistemas, consultá los otros `.md` del repositorio (`languages/TRANSLATORS_GUIDE.md`, `launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
+>
+> **EN**: This guide replaces `DEVELOPER_GUIDE.md` and `STANDALONE_QML_GUIDE.md`. For subsystem-specific details, see the other `.md` files in the repo (`languages/TRANSLATORS_GUIDE.md`, `launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
