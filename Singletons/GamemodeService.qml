@@ -34,12 +34,6 @@ Singleton {
         printErrors: false
     }
 
-    Process {
-        id: reloadProc
-        command: ["hyprctl", "reload"]
-        running: false
-    }
-
     function setGamemodeManual(enabled) {
         if (root.gamemodeManual !== enabled) {
             manualFile.setText(enabled ? "true" : "false")
@@ -49,6 +43,8 @@ Singleton {
 
     onGamemodeActiveChanged: {
         activeFile.setText(gamemodeActive ? "true" : "false")
-        reloadProc.running = true
+        // No disparamos hyprctl reload: los bindings `enabled: !gamemodeActive`
+        // en Behaviors/animaciones se actualizan reactivamente al cambiar esta
+        // propiedad, y recargar todo el shell es caro (reinstancia todo).
     }
 }

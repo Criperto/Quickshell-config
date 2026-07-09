@@ -15,6 +15,22 @@ import Quickshell.Io
 Singleton {
     id: root
 
+    // ── Carga lazy: los 6 procesos de detección solo se disparan cuando el
+    // usuario abre la sección "About This PC" del Config. Evita 6 forks al
+    // arranque del shell (cat/lscpu/lspci/awk/dmidecode/lsblk).
+    // `load()` es idempotente: solo dispara la primera vez.
+    property bool _loaded: false
+    function load() {
+        if (root._loaded) return
+        root._loaded = true
+        moboProc.running = true
+        cpuProc.running = true
+        gpuProc.running = true
+        ramProc.running = true
+        ramModulesProc.running = true
+        disksProc.running = true
+    }
+
     // ── Motherboard ──────────────────────────────────────────────────────
     property string moboVendor: ""
     property string moboName:   ""
@@ -48,14 +64,15 @@ Singleton {
 
     // Mobo: 3 archivos del DMI virtual filesystem
     Process {
-        running: true
+        id: moboProc
+        running: false
         command: ["sh", "-c",
             "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 var parts = text.split("---")
                 root.moboVendor  = (parts[0] || "").trim()
                 root.moboName    = (parts[1] || "").trim()
@@ -66,11 +83,12 @@ Singleton {
 
     // CPU: lscpu -J (JSON locale-independent)
     Process {
-        running: true
+        id: cpuProc
+        running: false
         command: ["sh", "-c", "LC_ALL=C lscpu -J"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 try {
                     var arr = JSON.parse(text).lscpu || []
                     var get = function(field) {
@@ -96,11 +114,12 @@ Singleton {
 
     // GPU: lspci -mm filtrado por VGA/3D/Display
     Process {
-        running: true
+        id: gpuProc
+        running: false
         command: ["sh", "-c", "lspci -mm 2>/dev/null | awk -F'\"' 'tolower($2) ~ /vga|3d|display/'"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 var lines = text.split("\n")
                 var out = []
                 for (var i = 0; i < lines.length; i++) {
@@ -117,11 +136,12 @@ Singleton {
 
     // RAM total: /proc/meminfo
     Process {
-        running: true
+        id: ramProc
+        running: false
         command: ["sh", "-c", "awk '/^MemTotal:/ {print $2}' /proc/meminfo"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 var kb = parseInt(text.trim(), 10) || 0
                 root.ramTotalKB = kb
                 root.ramTotalGB = Math.round((kb / 1024 / 1024) * 10) / 10
@@ -131,11 +151,12 @@ Singleton {
 
     // RAM módulos (dmidecode -t 17, requiere sudo). Si falla, ramModules queda [].
     Process {
-        running: true
+        id: ramModulesProc
+        running: false
         command: ["sh", "-c", "sudo -n dmidecode -t 17 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 if (text.trim() === "") return
                 // Parser muy simple: split por "Memory Device" y extrae fields.
                 var blocks = text.split(/Memory Device/).slice(1)
@@ -165,11 +186,12 @@ Singleton {
 
     // Discos: lsblk -dJ (solo top-level)
     Process {
-        running: true
+        id: disksProc
+        running: false
         command: ["sh", "-c", "lsblk -dJ -o NAME,SIZE,TYPE,ROTA,MODEL,TRAN 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
-                console.log('[HardwareInfo] Stream finished. Text:', text)
+                // log de debug de removido (ruido en producción)
                 try {
                     var arr = JSON.parse(text).blockdevices || []
                     var out = []

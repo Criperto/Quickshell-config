@@ -62,9 +62,15 @@ Singleton {
     //   Relevante para laptops con baterías removibles.
     property bool isPresent:        false
 
-    // ── Estado interno ────────────────────────────────────────────────────────
+    // Estado interno
     // Modo activo: "sim", "upower", "sysfs"
     property string _mode: "sysfs"
+
+    // Re-arrancar/parar el re-check del sim al cambiar de modo
+    on_ModeChanged: {
+        if (root._mode === "sim") _simRecheck.restart()
+        else                      _simRecheck.stop()
+    }
 
     // Alias al displayDevice de UPower para acceso cómodo
     readonly property var _upDev: UPower.displayDevice
@@ -106,14 +112,21 @@ Singleton {
         root.batteryTimestamps = tArr
     }
 
-    // Timer en segundo plano: cada 30 minutos
+    // Timer en segundo plano: cada 30 minutos.
+    // Gateado con hasBattery para no consumir CPU/timers en desktops sin batería.
     Timer {
         id: _historyTimer
         interval:        1800000   // 30 min en ms
-        running:         true
-        repeat:          true
+        running:         root.hasBattery
+        repeat:           true
         triggeredOnStart: true     // toma una muestra inicial al arrancar
         onTriggered:     root._pushBatteryHistory()
+    }
+
+    // Re-arrancar el timer cuando aparece/desaparece la batería
+    onHasBatteryChanged: {
+        if (root.hasBattery) _historyTimer.restart()
+        else                 _historyTimer.stop()
     }
 
     // ── Inicialización ────────────────────────────────────────────────────────
@@ -158,10 +171,12 @@ Singleton {
     }
 
     // ── Re-check periódico de sim file (por si lo crean/borran en caliente) ──
+    // Solo corre si estamos en modo sim; en desktops sin batería ni sim
+    // este timer era un proceso eterno inútil.
     Timer {
         id: _simRecheck
         interval: 3000
-        running:  !GamemodeService.gamemodeActive
+        running:  root._mode === "sim" && !GamemodeService.gamemodeActive
         repeat:   true
         onTriggered: {
             _simRecheckProc.running = true

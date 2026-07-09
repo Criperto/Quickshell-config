@@ -45,6 +45,7 @@ singleton HyprlandConfig         1.0 Singletons/HyprlandConfig.qml
 singleton TestConfig            1.0 Singletons/TestConfig.qml
 singleton CpuPowerService       1.0 Singletons/CpuPowerService.qml
 singleton GamemodeService       1.0 Singletons/GamemodeService.qml
+singleton HyprlandEvents        1.0 Singletons/HyprlandEvents.qml
 
 
 
