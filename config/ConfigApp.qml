@@ -45,6 +45,7 @@ Scope {
     }
 
     function openMixer() {
+        ConfigAppState.autoScrollTo = "apps"
         if (!ConfigAppState.visible) {
             ConfigAppState.select("audio")
             return
