@@ -221,43 +221,16 @@ ShellRoot {
 
     // ── IPC: abre mixer según preferencia ─────────────────────────────────
     // Uso: qs ipc call mixer open
-    Scope {
-        id: mixerIpcScope
-        property string _pendingModule: ""
+    // La lógica de apertura ConfigApp está en configApp.openMixer()
+    IpcHandler {
+        target: "mixer"
 
-        Timer {
-            id: mixerReopenTimer
-            interval: 290
-            repeat: false
-            onTriggered: {
-                var mid = mixerIpcScope._pendingModule
-                mixerIpcScope._pendingModule = ""
-                ConfigAppState.select(mid)
+        function open(): void {
+            if (!AudioConfig.useConfigAppForMixer) {
+                AppletManager.triggerByName("volume")
+                return
             }
-        }
-
-        IpcHandler {
-            target: "mixer"
-
-            function open() {
-                if (!AudioConfig.useConfigAppForMixer) {
-                    AppletManager.triggerByName("volume")
-                    return
-                }
-                if (!ConfigAppState.visible) { ConfigAppState.select("audio"); return }
-                var curWs = Hyprland.focusedWorkspace?.id ?? -1
-                var tls   = Hyprland.toplevels?.values ?? []
-                for (var i = 0; i < tls.length; i++) {
-                    if (tls[i].title !== "qs-config") continue
-                    var tlWs = tls[i].workspace?.id ?? -1
-                    if (tlWs === curWs) { ConfigAppState.select("audio"); return }
-                    mixerIpcScope._pendingModule = "audio"
-                    ConfigAppState.close()
-                    mixerReopenTimer.restart()
-                    return
-                }
-                ConfigAppState.select("audio")
-            }
+            configApp.openMixer()
         }
     }
 
@@ -326,6 +299,7 @@ ShellRoot {
     }
 
     ConfigApp {
+        id: configApp
     }
 
     GameOverlayApplet {
