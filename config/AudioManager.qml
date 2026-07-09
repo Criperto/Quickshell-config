@@ -82,7 +82,34 @@ Item {
         if (!listCardsProc.running) listCardsProc.running = true
     }
 
-    Component.onCompleted: listCardsProc.running = true
+    Component.onCompleted: {
+        listCardsProc.running = true
+        if (ConfigAppState.autoScrollTo === "apps") autoScrollTimer.restart()
+    }
+
+    Timer {
+        id: autoScrollTimer
+        interval: 200
+        repeat: false
+        onTriggered: {
+            if (ConfigAppState.autoScrollTo !== "apps") return
+            ConfigAppState.autoScrollTo = ""
+            var target = appsSectionAnchor.y - 10
+            if (target < 0) target = 0
+            var maxY = Math.max(0, audioFlickable.contentHeight - audioFlickable.height)
+            if (target > maxY) target = maxY
+            scrollToTarget.to = target
+            scrollToTarget.restart()
+        }
+    }
+
+    NumberAnimation {
+        id: scrollToTarget
+        target: audioFlickable
+        property: "contentY"
+        duration: 250
+        easing.type: Easing.OutCubic
+    }
 
     function nodeLabel(node) {
         if (!node) return "—"
@@ -850,6 +877,7 @@ Item {
 
     // ── UI raíz ──────────────────────────────────────────────────────────
     Flickable {
+        id: audioFlickable
         anchors.fill: parent
         contentHeight: mainCol.implicitHeight + 24
         clip: true
@@ -1173,6 +1201,7 @@ Item {
                 height: (appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders) ? 20 : 0
             }
             Separator {
+                id: appsSectionAnchor
                 visible: appLinkTracker.linkGroups.length > 0 && AudioConfig.showAppSliders
             }
             Item {
