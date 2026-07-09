@@ -30,7 +30,7 @@
     "osd_duration_help": "Tempo que o OSD de volume fica visível (500–5000)",
     "open_mixer_config": "Abrir mixer nas configurações",
     "open_mixer_panel": "Abrir mixer no painel",
-    "open_mixer_help": "Super+Ctrl+V abre esta tela; caso contrário abre o painel lateral",
+    "open_mixer_help": "Abre o mixer nesta tela; desativado, abre o painel lateral",
     "auto_unmute_help": "Desativar o mudo automaticamente ao aumentar o volume",
     "show_app_sliders_help": "Controles individuais para cada app reproduzindo áudio",
     "osd_enabled_help": "Indicador na tela ao alterar o volume pelas teclas de mídia",
