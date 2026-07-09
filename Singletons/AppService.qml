@@ -22,6 +22,11 @@ Singleton {
         return roots
     }
     property string currentDesktop: ""
+    // Chequeo sincrónico (no depende del IPC de Hyprland ni del Process de
+    // detección de currentDesktop, ambos asíncronos y racy en el primer
+    // boot). HYPRLAND_INSTANCE_SIGNATURE está disponible desde el arranque
+    // del singleton.
+    readonly property bool isHyprland: currentDesktop === "Hyprland" || !!Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE")
 
     Process {
         id: envDetect
@@ -308,14 +313,11 @@ for base_dir in dirs:
         var uiAction = uiActions[actionIndex]
         if (!uiAction || !uiAction.id) return
 
-        var wsId = Hyprland.focusedWorkspace?.id
-        var isHyprland = (root.currentDesktop === "Hyprland" || typeof wsId !== "undefined")
-
-        if (isHyprland && typeof wsId === "number" && wsId > 0) {
+        if (root.isHyprland) {
             if (uiAction.exec) {
                 var cleanCmd = uiAction.exec.replace(/%[fFuUiIckK]/g, "").trim()
                 if (cleanCmd) {
-                    Hyprland.dispatch(_luaExecDispatch(wsId, cleanCmd))
+                    Hyprland.dispatch(_luaExecDispatch(cleanCmd))
                     return
                 }
             }
@@ -708,19 +710,17 @@ for base_dir in dirs:
 
     // Hyprland 0.55+: el IPC evalúa el string como Lua → "return hl.dispatch(<arg>)".
     // exec_cmd("cmd") es el dispatcher correcto: pasa el string a sh -c, igual que
-    // hacía exec en 0.54. La workspace rule [workspace N] no hace falta: wsId es
-    // el workspace activo, y Hyprland abre ventanas en el workspace activo por defecto.
-    function _luaExecDispatch(wsId, cmd) {
+    // hacía exec en 0.54. La workspace rule [workspace N] no hace falta:
+    // Hyprland abre ventanas en el workspace activo por defecto.
+    function _luaExecDispatch(cmd) {
         // Escapar \ y " para que el string Lua double-quoted sea válido
         var escaped = cmd.replace(/\\/g, "\\\\").replace(/"/g, '\\"')
         return "hl.dsp.exec_cmd(\"" + escaped + "\")"
     }
 
     function _doLaunchShell(cmd) {
-        var wsId = Hyprland.focusedWorkspace?.id
-        var isHyprland = (root.currentDesktop === "Hyprland" || typeof wsId !== "undefined")
-        if (isHyprland && typeof wsId === "number" && wsId > 0) {
-            Hyprland.dispatch(_luaExecDispatch(wsId, cmd))
+        if (root.isHyprland) {
+            Hyprland.dispatch(_luaExecDispatch(cmd))
         } else {
             shellFallbackProc.appCmd = cmd
             shellFallbackProc.running = false
@@ -735,10 +735,8 @@ for base_dir in dirs:
 
     function launch(app) {
         if (!app) return
-        var wsId = Hyprland.focusedWorkspace?.id
-        var isHyprland = (root.currentDesktop === "Hyprland" || typeof wsId !== "undefined")
 
-        if (isHyprland && typeof wsId === "number" && wsId > 0) {
+        if (root.isHyprland) {
             var fullCmd = ""
             if (app.runInTerminal && root.terminalCmd !== "") {
                 var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
@@ -751,7 +749,7 @@ for base_dir in dirs:
                     return "'" + arg.replace(/'/g, "'\\''") + "'"
                 }).join(" ")
             }
-            Hyprland.dispatch(_luaExecDispatch(wsId, fullCmd))
+            Hyprland.dispatch(_luaExecDispatch(fullCmd))
         } else {
             if (app.runInTerminal && root.terminalCmd !== "") {
                 var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
