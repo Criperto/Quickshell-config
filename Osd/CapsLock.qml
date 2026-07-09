@@ -13,55 +13,55 @@ Scope {
     property bool   capsOn:        false
     property bool   initialized:   false
 
-    // ── Detección one-shot del LED de capslock en /sys/class/leds ────────────
-    // Reemplaza el proceso python permanente (`while True: sleep(0.05)`).
-    // Un Process de un solo disparo encuentra el path; un FileView reactivo
-    // (watchChanges=true) detecta cambios sin procesos hijos vivos.
+    // ── Detección del LED de capslock en /sys/class/leds ────────────────────
+    // sysfs NO dispara eventos inotify cuando el kernel cambia el brightness
+    // internamente (al presionar CapsLock), así que FileView.watchChanges no
+    // sirve aquí. Usamos un Process shell liviano que hace polling cada 200ms
+    // y solo imprime cuando el valor cambia. Mucho más barato que el python
+    // permanente original (sh ~1MB vs python ~15MB, 200ms vs 50ms).
+    //
+    // El script:
+    //   1. Busca el primer LED *capslock* legible en /sys/class/leds
+    //   2. Lee brightness cada 200ms
+    //   3. Solo imprime a stdout cuando el valor cambia (evita spam)
+    //   4. Re-busca el path si desaparece (hotplug de teclado)
     Process {
-        id: findLed
+        id: capsWatcher
         command: ["sh", "-c",
-            "for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
-            "  [ -r \"$d\" ] && echo \"$d\" && exit 0; done"]
+            "prev=''; path=''; " +
+            "while true; do " +
+            "  if [ -z \"$path\" ] || [ ! -r \"$path\" ]; then " +
+            "    path=''; " +
+            "    for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
+            "      [ -r \"$d\" ] && path=\"$d\" && break; " +
+            "    done; " +
+            "  fi; " +
+            "  if [ -n \"$path\" ]; then " +
+            "    cur=$(cat \"$path\" 2>/dev/null); " +
+            "    if [ -n \"$cur\" ] && [ \"$cur\" != \"$prev\" ]; then " +
+            "      echo \"$cur\"; " +
+            "      prev=\"$cur\"; " +
+            "    fi; " +
+            "  fi; " +
+            "  sleep 0.2; " +
+            "done"]
         running: true
         stdout: SplitParser {
             onRead: data => {
-                var p = data.trim()
-                if (p !== "") {
-                    ledFile.path = p
-                    ledFile.watchChanges = true
-                    ledFile.reload()
+                var val = data.trim()
+                if (val === "0" || val === "1") {
+                    var capsOn = (val === "1")
+                    if (!root.initialized) {
+                        root.capsOn = capsOn
+                        root.initialized = true
+                        return
+                    }
+                    if (root.capsOn !== capsOn) {
+                        root.capsOn = capsOn
+                        OsdManager.show("capslock")
+                    }
                 }
             }
-        }
-    }
-
-    FileView {
-        id: ledFile
-        path: ""
-        watchChanges: false
-        printErrors: false
-        onLoaded: {
-            var val = (text() || "").trim()
-            _applyState(val)
-        }
-        onFileChanged: {
-            reload()
-            var val = (text() || "").trim()
-            _applyState(val)
-        }
-    }
-
-    function _applyState(val) {
-        if (val !== "0" && val !== "1") return
-        var capsOn = (val === "1")
-        if (!root.initialized) {
-            root.capsOn = capsOn
-            root.initialized = true
-            return
-        }
-        if (root.capsOn !== capsOn) {
-            root.capsOn = capsOn
-            OsdManager.show("capslock")
         }
     }
 
