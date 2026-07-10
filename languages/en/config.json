@@ -763,6 +763,7 @@
     "gathering": "Gathering storage data…",
     "default_folders": "DEFAULT FOLDERS",
     "select_folder": "Select folder",
+    "enter_folder_path": "Enter folder path…",
     "xdg": {
       "desktop": "Desktop",
       "documents": "Documents",
