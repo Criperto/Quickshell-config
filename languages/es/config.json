@@ -763,6 +763,7 @@
     "gathering": "Obteniendo datos de almacenamiento…",
     "default_folders": "CARPETAS POR DEFECTO",
     "select_folder": "Seleccionar carpeta",
+    "enter_folder_path": "Escribe la ruta de la carpeta…",
     "xdg": {
       "desktop": "Escritorio",
       "documents": "Documentos",

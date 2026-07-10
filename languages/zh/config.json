@@ -763,6 +763,7 @@
     "gathering": "正在获取存储数据…",
     "default_folders": "默认文件夹",
     "select_folder": "选择文件夹",
+    "enter_folder_path": "输入文件夹路径…",
     "xdg": {
       "desktop": "桌面",
       "documents": "文档",

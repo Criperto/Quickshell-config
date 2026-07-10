@@ -763,6 +763,7 @@
     "gathering": "Obtendo dados de armazenamento…",
     "default_folders": "PASTAS PADRÃO",
     "select_folder": "Selecionar pasta",
+    "enter_folder_path": "Digite o caminho da pasta\u2026",
     "xdg": {
       "desktop": "Área de trabalho",
       "documents": "Documentos",

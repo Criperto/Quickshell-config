@@ -763,6 +763,7 @@
     "gathering": "Récupération des données de stockage…",
     "default_folders": "DOSSIERS PAR DÉFAUT",
     "select_folder": "Sélectionner un dossier",
+    "enter_folder_path": "Saisissez le chemin du dossier\u2026",
     "xdg": {
       "desktop": "Bureau",
       "documents": "Documents",
