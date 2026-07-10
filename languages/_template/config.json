@@ -763,6 +763,7 @@
     "gathering": "",
     "default_folders": "",
     "select_folder": "",
+    "enter_folder_path": "",
     "xdg": {
       "desktop": "",
       "documents": "",

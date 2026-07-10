@@ -763,6 +763,7 @@
     "gathering": "Получение данных хранилища…",
     "default_folders": "ПАПКИ ПО УМОЛЧАНИЮ",
     "select_folder": "Выбрать папку",
+    "enter_folder_path": "Введите путь к папке…",
     "xdg": {
       "desktop": "Рабочий стол",
       "documents": "Документы",

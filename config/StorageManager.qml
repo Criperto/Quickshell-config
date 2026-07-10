@@ -454,9 +454,9 @@ Item {
                     Image {
                         id: xdgChevron
                         width: 14; height: 14
-                        source: Theme.iconsPath + "chevron-right.svg"
+                        source: Theme.iconsPath + "chevron-down.svg"
                         sourceSize: Qt.size(14, 14)
-                        rotation: root.xdgExpanded ? 90 : 0
+                        rotation: root.xdgExpanded ? 180 : 0
                         Behavior on rotation {
                             enabled: !GamemodeService.gamemodeActive
                             NumberAnimation {
@@ -497,82 +497,179 @@ Item {
 
                 Repeater {
                     model: StorageInfo.xdgDirs
-                    delegate: Rectangle {
+                    delegate: ColumnLayout {
                         required property var modelData
                         Layout.fillWidth: true
-                        implicitHeight: 52
-                        radius: 8
-                        color: "transparent"
-                        border.color: Qt.hsva(
-                            Theme.text.hsvHue,
-                            Theme.text.hsvSaturation,
-                            Theme.text.hsvValue,
-                            0.06)
-                        border.width: 1
+                        spacing: 4
 
                         RowLayout {
-                            anchors.fill: parent
-                            anchors.leftMargin: 10
-                            anchors.rightMargin: 10
-                            spacing: 8
+                            Layout.fillWidth: true
+                            spacing: 6
 
                             Image {
-                                width: 14; height: 14
+                                width: 12; height: 12
                                 source: Theme.iconsPath + modelData.icon
-                                sourceSize: Qt.size(14, 14)
+                                sourceSize: Qt.size(12, 12)
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: Theme.muted
                                 }
                             }
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-
-                                Text {
-                                    text: I18n.t(modelData.labelKey)
-                                    color: Theme.text
-                                    font {
-                                        pixelSize: 11
-                                        family: Theme.fontFamily
-                                    }
+                            Text {
+                                text: I18n.t(modelData.labelKey)
+                                color: Theme.muted
+                                font {
+                                    pixelSize: 11
+                                    family: Theme.fontFamily
+                                    capitalization: Font.AllUppercase
+                                    letterSpacing: 0.8
                                 }
-                                Text {
-                                    text: modelData.path || "—"
-                                    color: Theme.muted
+                            }
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            height: 38
+                            spacing: 6
+
+                            Rectangle {
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                radius: 10
+                                color: Qt.hsva(
+                                    Theme.surface.hsvHue,
+                                    Math.min(1, Theme.surface.hsvSaturation),
+                                    Math.min(1, Theme.surface.hsvValue + 0.04),
+                                    1)
+                                border.color: xdgInput.activeFocus
+                                    ? Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.65)
+                                    : Qt.hsva(
+                                        Theme.text.hsvHue,
+                                        Theme.text.hsvSaturation,
+                                        Theme.text.hsvValue,
+                                        0.12)
+                                border.width: 1
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 150 }
+                                }
+
+                                TextInput {
+                                    id: xdgInput
+                                    anchors {
+                                        fill: parent
+                                        leftMargin: 10
+                                        rightMargin: 10
+                                    }
+                                    verticalAlignment: TextInput.AlignVCenter
+                                    color: Theme.text
+                                    clip: true
+                                    selectionColor: Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.35)
+                                    selectedTextColor: Theme.text
+                                    text: modelData.path
                                     font {
-                                        pixelSize: 9
+                                        pixelSize: 12
                                         family: Theme.fontFamily
                                     }
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
+                                    onEditingFinished: StorageInfo.setXdgDir(
+                                        modelData.key, text)
+
+                                    cursorDelegate: Component {
+                                        Rectangle {
+                                            width: 2.5; radius: 1.25
+                                            color: Theme.accent
+                                        }
+                                    }
+
+                                    Text {
+                                        text: I18n.t("config.storage.enter_folder_path")
+                                        color: Theme.muted
+                                        verticalAlignment: Text.AlignVCenter
+                                        visible: xdgInput.text === ""
+                                            && !xdgInput.activeFocus
+                                        font {
+                                            pixelSize: 12
+                                            family: Theme.fontFamily
+                                            italic: true
+                                        }
+                                        anchors {
+                                            fill: parent
+                                            leftMargin: 10
+                                            rightMargin: 10
+                                        }
+                                    }
                                 }
                             }
 
                             Rectangle {
-                                width: 28; height: 28; radius: 6
-                                color: "transparent"
+                                Layout.preferredWidth: 34
+                                Layout.fillHeight: true
+                                radius: 8
+                                color: xdgResetMa.pressed
+                                    ? Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.15)
+                                    : (xdgResetHov.hovered
+                                        ? Qt.hsva(
+                                            Theme.accent.hsvHue,
+                                            Theme.accent.hsvSaturation,
+                                            Theme.accent.hsvValue,
+                                            0.08)
+                                        : Qt.hsva(
+                                            Theme.surface.hsvHue,
+                                            Math.min(1, Theme.surface.hsvSaturation),
+                                            Math.min(1, Theme.surface.hsvValue + 0.03),
+                                            1))
+                                border.color: xdgResetHov.hovered
+                                    ? Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.35)
+                                    : Qt.hsva(
+                                        Theme.text.hsvHue,
+                                        Theme.text.hsvSaturation,
+                                        Theme.text.hsvValue,
+                                        0.10)
+                                border.width: 1
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 100 }
+                                }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 100 }
+                                }
+
+                                HoverHandler { id: xdgResetHov }
 
                                 Image {
-                                    id: resetIcon
                                     anchors.centerIn: parent
-                                    width: 12; height: 12
+                                    width: 14; height: 14
                                     source: Theme.iconsPath + "refresh.svg"
-                                    sourceSize: Qt.size(12, 12)
+                                    sourceSize: Qt.size(14, 14)
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
-                                        colorizationColor: resetFolderHover.containsMouse
+                                        colorizationColor: xdgResetHov.hovered
                                             ? Theme.accent
                                             : Theme.muted
                                     }
                                 }
 
-                                HoverHandler { id: resetFolderHover }
-
                                 MouseArea {
+                                    id: xdgResetMa
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: StorageInfo.resetXdgDir(
@@ -581,27 +678,65 @@ Item {
                             }
 
                             Rectangle {
-                                width: 28; height: 28; radius: 6
-                                color: "transparent"
+                                Layout.preferredWidth: 34
+                                Layout.fillHeight: true
+                                radius: 8
+                                color: xdgFolderMa.pressed
+                                    ? Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.15)
+                                    : (xdgFolderHov.hovered
+                                        ? Qt.hsva(
+                                            Theme.accent.hsvHue,
+                                            Theme.accent.hsvSaturation,
+                                            Theme.accent.hsvValue,
+                                            0.08)
+                                        : Qt.hsva(
+                                            Theme.surface.hsvHue,
+                                            Math.min(1, Theme.surface.hsvSaturation),
+                                            Math.min(1, Theme.surface.hsvValue + 0.03),
+                                            1))
+                                border.color: xdgFolderHov.hovered
+                                    ? Qt.hsva(
+                                        Theme.accent.hsvHue,
+                                        Theme.accent.hsvSaturation,
+                                        Theme.accent.hsvValue,
+                                        0.35)
+                                    : Qt.hsva(
+                                        Theme.text.hsvHue,
+                                        Theme.text.hsvSaturation,
+                                        Theme.text.hsvValue,
+                                        0.10)
+                                border.width: 1
+                                Behavior on color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 100 }
+                                }
+                                Behavior on border.color {
+                                    enabled: !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 100 }
+                                }
+
+                                HoverHandler { id: xdgFolderHov }
 
                                 Image {
-                                    id: pickerIcon
                                     anchors.centerIn: parent
-                                    width: 12; height: 12
+                                    width: 14; height: 14
                                     source: Theme.iconsPath + "folder.svg"
-                                    sourceSize: Qt.size(12, 12)
+                                    sourceSize: Qt.size(14, 14)
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
-                                        colorizationColor: pickerHover.containsMouse
+                                        colorizationColor: xdgFolderHov.hovered
                                             ? Theme.accent
                                             : Theme.muted
                                     }
                                 }
 
-                                HoverHandler { id: pickerHover }
-
                                 MouseArea {
+                                    id: xdgFolderMa
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
