@@ -353,7 +353,8 @@ Singleton {
         id: removableProc
         running: false
         command: ["sh", "-c",
-            "df -B1 --output=source,used 2>/dev/null; echo '---SPLIT---'; " +
+            "echo '===RUN==='; df -B1 --output=source,used 2>/dev/null; " +
+            "echo '---SPLIT---'; " +
             "lsblk -J -b -o NAME,SIZE,TYPE,RM,MOUNTPOINT,LABEL,MODEL,TRAN,ROTA,PARTLABEL 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: root._parseRemovable(text)
@@ -392,7 +393,10 @@ Singleton {
     }
 
     function _parseRemovable(text) {
-        var parts = text.split("---SPLIT---")
+        var runStart = text.lastIndexOf("===RUN===")
+        if (runStart < 0) return
+        var runText = text.substring(runStart + "===RUN===".length)
+        var parts = runText.split("---SPLIT---")
         if (parts.length < 2) return
 
         var home = Quickshell.env("HOME") || ""
@@ -487,7 +491,7 @@ Singleton {
             }
             root.removableDisks = list
         } catch (e) {
-            console.warn("[StorageInfo] removable parse error:", e.message)
+            console.warn("[storage] removable parse error:", e.message)
             root.removableDisks = []
         }
     }
