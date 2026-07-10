@@ -28,6 +28,7 @@ Singleton {
         root._refreshing = true
         root._dfReady = false
         root._lsblkReady = false
+        root._xdgSnapshotTaken = false
         dfProc.running = true
         lsblkProc.running = true
         xdgFile.reload()
@@ -255,6 +256,19 @@ Singleton {
         }
         root._xdgParsed = dirs
 
+        if (!root._xdgSnapshotTaken && raw && raw.trim() !== "" && Object.keys(dirs).length > 0) {
+            var orig = {}
+            for (var dk in dirs) {
+                if (dirs[dk] && dirs[dk] !== home + "/" && dirs[dk] !== home) {
+                    orig[dk] = dirs[dk]
+                }
+            }
+            if (Object.keys(orig).length > 0) {
+                root._xdgOriginals = orig
+                root._xdgSnapshotTaken = true
+            }
+        }
+
         var list = []
         var keys = root._xdgKeys
         for (var k = 0; k < keys.length; k++) {
@@ -266,11 +280,21 @@ Singleton {
                 labelKey: xk.labelKey,
                 icon: xk.icon,
                 path: resolved,
-                defaultPath: resolved || resolvedDefault
+                defaultPath: resolvedDefault
             })
         }
         root.xdgDirs = list
     }
+
+    function resetXdgDir(key) {
+        var orig = root._xdgOriginals[key]
+        if (orig !== undefined && orig !== "") {
+            root.setXdgDir(key, orig)
+        }
+    }
+
+    property var _xdgOriginals: ({})
+    property bool _xdgSnapshotTaken: false
 
     function getXdgDefault(key) {
         var home = Quickshell.env("HOME") || ""
@@ -293,31 +317,30 @@ Singleton {
             ? newPath.replace(home, "$HOME")
             : newPath
         var raw = xdgFile.text()
-        var re = new RegExp("XDG_" + key + "_DIR=\"[^\"]*\"", "g")
-        var newLine = "XDG_" + key + "_DIR=\"" + stored + "\""
-        if (re.test(raw)) {
-            raw = raw.replace(re, newLine)
+        var search = "XDG_" + key + "_DIR="
+        var newLine = search + "\"" + stored + "\""
+        if (raw.indexOf(search) >= 0) {
+            raw = raw.replace(new RegExp(search + "\"[^\"]*\"", ""), newLine)
         } else {
             raw = raw.trimEnd() + "\n" + newLine + "\n"
         }
         xdgFile.setText(raw)
+        xdgUpdateKey = key
+        xdgUpdatePath = newPath
+        xdgUpdateProc.running = false
         xdgUpdateProc.running = true
         root._parseXdg(raw)
     }
 
-    function resetXdgDir(key) {
-        for (var i = 0; i < root.xdgDirs.length; i++) {
-            if (root.xdgDirs[i].key === key) {
-                root.setXdgDir(key, root.xdgDirs[i].defaultPath)
-                return
-            }
-        }
-    }
+    property string xdgUpdateKey: ""
+    property string xdgUpdatePath: ""
 
     Process {
         id: xdgUpdateProc
         running: false
-        command: ["sh", "-c", "xdg-user-dirs-update 2>/dev/null"]
+        command: ["sh", "-c",
+            "xdg-user-dirs-update --set " + root.xdgUpdateKey
+            + " " + root.xdgUpdatePath + " 2>/dev/null"]
     }
 
     Timer {
