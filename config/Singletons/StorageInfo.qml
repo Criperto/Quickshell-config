@@ -353,7 +353,7 @@ Singleton {
         id: removableProc
         running: false
         command: ["sh", "-c",
-            "echo '===RUN==='; df -B1 --output=source,used 2>/dev/null; " +
+            "echo '___RUN_BEGIN___'; df -B1 --output=source,used 2>/dev/null; " +
             "echo '---SPLIT---'; " +
             "lsblk -J -b -o NAME,SIZE,TYPE,RM,MOUNTPOINT,LABEL,MODEL,TRAN,ROTA,PARTLABEL 2>/dev/null"]
         stdout: StdioCollector {
@@ -393,9 +393,10 @@ Singleton {
     }
 
     function _parseRemovable(text) {
-        var runStart = text.lastIndexOf("===RUN===")
+        var marker = "___RUN_BEGIN___"
+        var runStart = text.lastIndexOf(marker)
         if (runStart < 0) return
-        var runText = text.substring(runStart + "===RUN===".length)
+        var runText = text.substring(runStart + marker.length)
         var parts = runText.split("---SPLIT---")
         if (parts.length < 2) return
 
