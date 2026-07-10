@@ -762,6 +762,9 @@
     "no_secondary": "Nenhum disco secundário montado",
     "gathering": "Obtendo dados de armazenamento…",
     "default_folders": "PASTAS PADRÃO",
+    "removable_disks": "DISCOS REMOVÍVEIS",
+    "no_removable": "Nenhum disco removível conectado",
+    "removable_label": "Removível",
     "select_folder": "Selecionar pasta",
     "enter_folder_path": "Digite o caminho da pasta\u2026",
     "xdg": {
