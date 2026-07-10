@@ -6,6 +6,7 @@ import quickshell 1.0
 
 Item {
     id: recordMenu
+    signal overlayCloseRequested()
 
     // ── Metadata ────
     readonly property string menuIcon:  "screen-record"
@@ -28,6 +29,7 @@ Item {
     readonly property int  pausedSince:    RecordingState.pausedSince
     readonly property int  elapsed:        RecordingState.elapsed
     property var  videoModel:     []
+    property int  _refreshGen:    0
 
     // ── Toggles de flags ────
     property bool noAudio:     RecordingState.recording ? RecordingState.noAudio     : RecordingConfig.noAudio
@@ -141,11 +143,13 @@ Item {
                 if (!recordMenu.recording) RecordingConfig.useMic = !RecordingConfig.useMic
             } else if (keyIndex === 4) {
                 openFolderProc.running = true
+                recordMenu.overlayCloseRequested()
             } else {
                 var vi = keyIndex - 5
                 if (vi < recordMenu.videoModel.length) {
                     openVideoProc.videoPath = recordMenu.outputDir + "/" + recordMenu.videoModel[vi].name
                     openVideoProc.running   = true
+                    recordMenu.overlayCloseRequested()
                 }
             }
             event.accepted = true
@@ -170,6 +174,7 @@ Item {
 
     function refreshVideos() {
         recordMenu.videoModel = [];
+        recordMenu._refreshGen++;
         if (recordMenu.outputDir.length > 0) {
             listProc.running = false;
             listProc.running = true;
@@ -234,7 +239,7 @@ Item {
             "bash", "-c",
             "TD='" + recordMenu.thumbDir + "'; OD='" + recordMenu.outputDir + "'; " +
             "mkdir -p \"$TD\"; " +
-            "find \"$OD\" -maxdepth 1 -name '*.mp4' -printf '%T@ %p\\n' 2>/dev/null " +
+            "find \"$OD\" -maxdepth 1 \\( -name '*.mp4' -o -name '*.mkv' -o -name '*.webm' -o -name '*.mov' -o -name '*.avi' \\) -printf '%T@ %p\\n' 2>/dev/null " +
             "| sort -rn | head -10 " +
             "| while IFS=' ' read -r ts path; do " +
             "  name=$(basename \"$path\"); " +
@@ -249,9 +254,11 @@ Item {
         running: false
         stdout: SplitParser {
             onRead: line => {
+                var gen = recordMenu._refreshGen
                 try {
                     var v = JSON.parse(line.trim())
                     if (!v.name) return
+                    if (gen !== recordMenu._refreshGen) return
                     var items = recordMenu.videoModel.slice()
                     items.push(v)
                     recordMenu.videoModel = items
@@ -755,6 +762,7 @@ Item {
                 onEntered:    recordMenu.keyIndex = 4
                 onClicked: {
                     openFolderProc.running = true
+                    recordMenu.overlayCloseRequested()
                 }
             }
         }
@@ -840,7 +848,7 @@ Item {
 
                     Text {
                         width:          parent.width
-                        text:           modelData.name.replace(/\.mp4$/i, "")
+                        text:           modelData.name.replace(/\.[^.]+$/, "")
                         color:          Theme.foreground
                         font.family:    Theme.fontFamily
                         font.pointSize: 10
@@ -882,6 +890,7 @@ Item {
                 onClicked: {
                     openVideoProc.videoPath = recordMenu.outputDir + "/" + modelData.name
                     openVideoProc.running   = true
+                    recordMenu.overlayCloseRequested()
                 }
             }
         }
