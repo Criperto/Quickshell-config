@@ -83,20 +83,28 @@ mkdir -p ~/.config/Kvantum/pywal
 ln -sf ../../../.cache/wal/pywal.kvconfig ~/.config/Kvantum/pywal/pywal.kvconfig
 ln -sf ../../../.cache/wal/pywal.svg ~/.config/Kvantum/pywal/pywal.svg
 
-# CripertoGTK Theme
+# CripertoGTK Theme (copia, no symlink para que pywal no pise el repo)
 mkdir -p ~/.local/share/themes
-ln -sfn ~/.config/quickshell/scripts/theme/gtk/CripertoGTK ~/.local/share/themes/CripertoGTK
+cp -rn ~/.config/quickshell/scripts/theme/gtk/CripertoGTK/. ~/.local/share/themes/CripertoGTK/
 
 # Overrides de GTK4
 mkdir -p ~/.config/gtk-4.0
 ln -sfn ~/.local/share/themes/CripertoGTK/gtk-4.0/assets ~/.config/gtk-4.0/assets
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-4.0/gtk-dark.css ~/.config/gtk-4.0/gtk-dark.css
+# Eliminar symlink viejo de gtk.css si existe (lo genera gtk-pywal.sh como archivo real)
+rm -f ~/.config/gtk-4.0/gtk.css
 
 # Overrides de GTK3 (para activos de checkbox/radio/deslizadores)
 mkdir -p ~/.config/gtk-3.0/assets
 ln -sfn ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scalable ~/.config/gtk-3.0/assets/scalable
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/scale-* ~/.config/gtk-3.0/assets/
 ln -sf ~/.local/share/themes/CripertoGTK/gtk-3.0/assets/selectionmode-* ~/.config/gtk-3.0/assets/
+
+# Generar gtk.css iniciales con la paleta actual (si hay colores de pywal)
+if [ -f ~/.cache/wal/colors ]; then
+    echo "🎨 Generando gtk.css con la paleta actual..."
+    ~/.config/wal/postrun/gtk-pywal.sh
+fi
 
 # ── Configurar permisos sudo para cpupower ───────────────────────────────────
 echo ""
