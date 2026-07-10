@@ -760,6 +760,18 @@
     "main_disk": "HAUPTFESTPLATTE",
     "secondary_disks": "SEKUNDÄRE FESTPLATTEN",
     "no_secondary": "Keine sekundären Festplatten eingehängt",
-    "gathering": "Speicherdaten werden abgerufen…"
+    "gathering": "Speicherdaten werden abgerufen…",
+    "default_folders": "STANDARDORDNER",
+    "select_folder": "Ordner auswählen",
+    "xdg": {
+      "desktop": "Schreibtisch",
+      "documents": "Dokumente",
+      "download": "Downloads",
+      "pictures": "Bilder",
+      "music": "Musik",
+      "videos": "Videos",
+      "templates": "Vorlagen",
+      "publicshare": "Öffentlich"
+    }
   }
 }

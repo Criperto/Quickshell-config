@@ -760,6 +760,18 @@
     "main_disk": "主磁盘",
     "secondary_disks": "辅助磁盘",
     "no_secondary": "未挂载辅助磁盘",
-    "gathering": "正在获取存储数据…"
+    "gathering": "正在获取存储数据…",
+    "default_folders": "默认文件夹",
+    "select_folder": "选择文件夹",
+    "xdg": {
+      "desktop": "桌面",
+      "documents": "文档",
+      "download": "下载",
+      "pictures": "图片",
+      "music": "音乐",
+      "videos": "视频",
+      "templates": "模板",
+      "publicshare": "公共"
+    }
   }
 }

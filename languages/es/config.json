@@ -760,6 +760,18 @@
     "main_disk": "DISCO PRINCIPAL",
     "secondary_disks": "DISCOS SECUNDARIOS",
     "no_secondary": "No hay discos secundarios montados",
-    "gathering": "Obteniendo datos de almacenamiento…"
+    "gathering": "Obteniendo datos de almacenamiento…",
+    "default_folders": "CARPETAS POR DEFECTO",
+    "select_folder": "Seleccionar carpeta",
+    "xdg": {
+      "desktop": "Escritorio",
+      "documents": "Documentos",
+      "download": "Descargas",
+      "pictures": "Imágenes",
+      "music": "Música",
+      "videos": "Vídeos",
+      "templates": "Plantillas",
+      "publicshare": "Público"
+    }
   }
 }

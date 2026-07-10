@@ -30,6 +30,7 @@ Singleton {
         root._lsblkReady = false
         dfProc.running = true
         lsblkProc.running = true
+        xdgFile.reload()
         refreshTimeout.restart()
     }
 
@@ -210,5 +211,120 @@ Singleton {
         root._disks = []
         root._usedMap = ({})
         root._refreshing = false
+    }
+
+    // ── XDG User Dirs ────────────────────────────────────────────────
+    readonly property var _xdgKeys: [
+        { key: "DESKTOP",     icon: "monitor.svg",    labelKey: "config.storage.xdg.desktop" },
+        { key: "DOCUMENTS",   icon: "docs.svg",        labelKey: "config.storage.xdg.documents" },
+        { key: "DOWNLOAD",    icon: "download.svg",    labelKey: "config.storage.xdg.download" },
+        { key: "PICTURES",    icon: "image.svg",        labelKey: "config.storage.xdg.pictures" },
+        { key: "MUSIC",       icon: "music-note.svg",  labelKey: "config.storage.xdg.music" },
+        { key: "VIDEOS",      icon: "videocam.svg",    labelKey: "config.storage.xdg.videos" },
+        { key: "TEMPLATES",   icon: "docs.svg",        labelKey: "config.storage.xdg.templates" },
+        { key: "PUBLICSHARE", icon: "folder.svg",      labelKey: "config.storage.xdg.publicshare" }
+    ]
+
+    property var xdgDirs: []
+    readonly property string _xdgFilePath:
+        (Quickshell.env("HOME") || "") + "/.config/user-dirs.dirs"
+
+    property var _xdgDefaults: ({})
+    property var _xdgParsed: ({})
+
+    FileView {
+        id: xdgFile
+        path: root._xdgFilePath
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onLoaded: root._parseXdg(text())
+        onFileChanged: reload()
+    }
+
+    function _parseXdg(raw) {
+        var dirs = {}
+        var home = Quickshell.env("HOME") || ""
+        var lines = (raw || "").split("\n")
+        for (var i = 0; i < lines.length; i++) {
+            var line = lines[i].trim()
+            var match = line.match(/^XDG_([A-Z_]+)_DIR\s*=\s*"([^"]+)"/)
+            if (!match) continue
+            var val = match[2].replace(/\$HOME/g, home).replace(/\$\{HOME\}/g, home)
+            dirs[match[1]] = val
+        }
+        root._xdgParsed = dirs
+
+        var list = []
+        var keys = root._xdgKeys
+        for (var k = 0; k < keys.length; k++) {
+            var xk = keys[k]
+            var resolved = dirs[xk.key] || ""
+            var resolvedDefault = root.getXdgDefault(xk.key)
+            list.push({
+                key: xk.key,
+                labelKey: xk.labelKey,
+                icon: xk.icon,
+                path: resolved,
+                defaultPath: resolved || resolvedDefault
+            })
+        }
+        root.xdgDirs = list
+    }
+
+    function getXdgDefault(key) {
+        var home = Quickshell.env("HOME") || ""
+        switch (key) {
+            case "DESKTOP":     return home + "/Desktop"
+            case "DOCUMENTS":   return home + "/Documents"
+            case "DOWNLOAD":    return home + "/Downloads"
+            case "PICTURES":    return home + "/Pictures"
+            case "MUSIC":       return home + "/Music"
+            case "VIDEOS":      return home + "/Videos"
+            case "TEMPLATES":   return home + "/Templates"
+            case "PUBLICSHARE": return home + "/Public"
+            default:            return home
+        }
+    }
+
+    function setXdgDir(key, newPath) {
+        var home = Quickshell.env("HOME") || ""
+        var stored = newPath.startsWith(home)
+            ? newPath.replace(home, "$HOME")
+            : newPath
+        var raw = xdgFile.text()
+        var re = new RegExp("XDG_" + key + "_DIR=\"[^\"]*\"", "g")
+        var newLine = "XDG_" + key + "_DIR=\"" + stored + "\""
+        if (re.test(raw)) {
+            raw = raw.replace(re, newLine)
+        } else {
+            raw = raw.trimEnd() + "\n" + newLine + "\n"
+        }
+        xdgFile.setText(raw)
+        xdgUpdateProc.running = true
+        root._parseXdg(raw)
+    }
+
+    function resetXdgDir(key) {
+        for (var i = 0; i < root.xdgDirs.length; i++) {
+            if (root.xdgDirs[i].key === key) {
+                root.setXdgDir(key, root.xdgDirs[i].defaultPath)
+                return
+            }
+        }
+    }
+
+    Process {
+        id: xdgUpdateProc
+        running: false
+        command: ["sh", "-c", "xdg-user-dirs-update 2>/dev/null"]
+    }
+
+    Timer {
+        id: _xdgInitTimer
+        interval: 200; repeat: false; running: true
+        onTriggered: {
+            if (root.xdgDirs.length === 0) root._parseXdg(xdgFile.text())
+        }
     }
 }

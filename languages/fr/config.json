@@ -760,6 +760,18 @@
     "main_disk": "DISQUE PRINCIPAL",
     "secondary_disks": "DISQUES SECONDAIRES",
     "no_secondary": "Aucun disque secondaire monté",
-    "gathering": "Récupération des données de stockage…"
+    "gathering": "Récupération des données de stockage…",
+    "default_folders": "DOSSIERS PAR DÉFAUT",
+    "select_folder": "Sélectionner un dossier",
+    "xdg": {
+      "desktop": "Bureau",
+      "documents": "Documents",
+      "download": "Téléchargements",
+      "pictures": "Images",
+      "music": "Musique",
+      "videos": "Vidéos",
+      "templates": "Modèles",
+      "publicshare": "Public"
+    }
   }
 }
