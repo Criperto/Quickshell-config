@@ -70,7 +70,7 @@ Scope {
                         return (d && d !== "") ? d : sink.name;
                     }
 
-                    width: 280
+                    width: 320
                     height: cardCol.implicitHeight + 24
                     //Behavior on height { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     radius: 16
