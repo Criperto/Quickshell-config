@@ -762,6 +762,9 @@
     "no_secondary": "Дополнительные диски не смонтированы",
     "gathering": "Получение данных хранилища…",
     "default_folders": "ПАПКИ ПО УМОЛЧАНИЮ",
+    "removable_disks": "СЪЁМНЫЕ ДИСКИ",
+    "no_removable": "Нет подключённых съёмных дисков",
+    "removable_label": "Съёмный",
     "select_folder": "Выбрать папку",
     "enter_folder_path": "Введите путь к папке…",
     "xdg": {

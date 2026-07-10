@@ -762,6 +762,9 @@
     "no_secondary": "No hay discos secundarios montados",
     "gathering": "Obteniendo datos de almacenamiento…",
     "default_folders": "Carpetas por defecto",
+    "removable_disks": "DISCOS EXTRAÍBLES",
+    "no_removable": "No hay discos extraíbles conectados",
+    "removable_label": "Removible",
     "select_folder": "Seleccionar carpeta",
     "enter_folder_path": "Escribe la ruta de la carpeta…",
     "xdg": {

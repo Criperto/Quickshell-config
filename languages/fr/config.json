@@ -762,6 +762,9 @@
     "no_secondary": "Aucun disque secondaire monté",
     "gathering": "Récupération des données de stockage…",
     "default_folders": "DOSSIERS PAR DÉFAUT",
+    "removable_disks": "DISQUES AMOVIBLES",
+    "no_removable": "Aucun disque amovible connecté",
+    "removable_label": "Amovible",
     "select_folder": "Sélectionner un dossier",
     "enter_folder_path": "Saisissez le chemin du dossier\u2026",
     "xdg": {

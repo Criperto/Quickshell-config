@@ -22,7 +22,13 @@ import quickshell 1.0
 Item {
     id: root
 
-    Component.onCompleted: StorageInfo.refresh()
+    Component.onCompleted: {
+        StorageInfo.refresh()
+        StorageInfo.startRemovablePolling()
+    }
+    Component.onDestruction: {
+        StorageInfo.stopRemovablePolling()
+    }
 
     property bool xdgExpanded: false
 
@@ -398,6 +404,180 @@ Item {
                             if (modelData.transport !== "")
                                 parts.push(modelData.transport.toUpperCase())
                             parts.push(modelData.isSSD ? "SSD" : "HDD")
+                            return parts.join(" · ")
+                        }
+                        color: Theme.muted
+                        opacity: 0.7
+                        font { pixelSize: 9; family: Theme.fontFamily }
+                    }
+                }
+            }
+
+            // ── SectionDivider "DISCOS EXTRAÍBLES" ───────────────────────
+            SectionDivider {
+                label: I18n.t("config.storage.removable_disks")
+                visible: StorageInfo.removableDisks.length > 0
+            }
+
+            // ── Empty state ──────────────────────────────────────────────
+            Text {
+                visible: StorageInfo.removableDisks.length === 0
+                text: I18n.t("config.storage.no_removable")
+                color: Theme.muted
+                opacity: 0.55
+                font { pixelSize: 11; family: Theme.fontFamily }
+                Layout.topMargin: 8
+                Layout.bottomMargin: 8
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            // ── Repeater: discos extraíbles ──────────────────────────────
+            Repeater {
+                model: StorageInfo.removableDisks
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 16
+                    spacing: 4
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: modelData.usePercent + "%"
+                            color: root._barColor(modelData.usePercent)
+                            font {
+                                pixelSize: 12; bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
+                        Text {
+                            text: "  " + modelData.mountpoint
+                            color: Theme.muted
+                            font {
+                                pixelSize: 11
+                                family: Theme.fontFamily
+                            }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: root._smart(modelData.usedBytes)
+                                + " / "
+                                + root._smart(modelData.totalBytes)
+                            color: Theme.text
+                            font {
+                                pixelSize: 10; bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 28
+                            Layout.preferredHeight: 28
+                            radius: 6
+                            color: ejectHover.containsMouse
+                                ? Qt.hsva(
+                                    Theme.warning.hsvHue,
+                                    Theme.warning.hsvSaturation,
+                                    Theme.warning.hsvValue,
+                                    0.12)
+                                : "transparent"
+                            border.color: ejectHover.containsMouse
+                                ? Qt.hsva(
+                                    Theme.warning.hsvHue,
+                                    Theme.warning.hsvSaturation,
+                                    Theme.warning.hsvValue,
+                                    0.35)
+                                : "transparent"
+                            border.width: 1
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 100 }
+                            }
+                            Behavior on border.color {
+                                enabled: !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 100 }
+                            }
+
+                            HoverHandler { id: ejectHover }
+
+                            Image {
+                                anchors.centerIn: parent
+                                width: 14; height: 14
+                                source: Theme.iconsPath + "eject.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: ejectHover.containsMouse
+                                        ? Theme.warning
+                                        : Theme.muted
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: StorageInfo.ejectDevice(
+                                    modelData.diskName)
+                            }
+                        }
+                    }
+
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 8
+                        radius: 4
+                        color: Qt.hsva(
+                            Theme.muted.hsvHue,
+                            Theme.muted.hsvSaturation,
+                            Theme.muted.hsvValue,
+                            0.16)
+
+                        Rectangle {
+                            height: parent.height
+                            radius: 4
+                            width: parent.width
+                                * Math.min(1, modelData.usePercent / 100)
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop {
+                                    position: 0.0
+                                    color: Qt.hsva(
+                                        Theme.color1.hsvHue,
+                                        Theme.color1.hsvSaturation,
+                                        Theme.color1.hsvValue,
+                                        0.95)
+                                }
+                                GradientStop {
+                                    position: 1.0
+                                    color: Qt.hsva(
+                                        Theme.color2.hsvHue,
+                                        Theme.color2.hsvSaturation,
+                                        Theme.color2.hsvValue,
+                                        0.85)
+                                }
+                            }
+                            Behavior on width {
+                                enabled: !GamemodeService.gamemodeActive
+                                NumberAnimation {
+                                    duration: 450
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+                    }
+
+                    Text {
+                        Layout.fillWidth: true
+                        text: {
+                            var parts = []
+                            if (modelData.model !== "")
+                                parts.push(modelData.model)
+                            if (modelData.transport !== "")
+                                parts.push(modelData.transport.toUpperCase())
+                            parts.push(I18n.t("config.storage.removable_label"))
                             return parts.join(" · ")
                         }
                         color: Theme.muted

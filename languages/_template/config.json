@@ -762,6 +762,9 @@
     "no_secondary": "",
     "gathering": "",
     "default_folders": "",
+    "removable_disks": "",
+    "no_removable": "",
+    "removable_label": "",
     "select_folder": "",
     "enter_folder_path": "",
     "xdg": {

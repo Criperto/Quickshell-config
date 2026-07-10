@@ -343,6 +343,150 @@ Singleton {
             + " " + root.xdgUpdatePath + " 2>/dev/null"]
     }
 
+    // ── Removable Disks ──────────────────────────────────────────────
+    property var removableDisks: []
+    property bool removablePolling: false
+
+    Process {
+        id: removableProc
+        running: false
+        command: ["sh", "-c",
+            "df -B1 --output=source,used 2>/dev/null; echo '---SPLIT---'; " +
+            "lsblk -J -b -o NAME,SIZE,TYPE,RM,MOUNTPOINT,LABEL,MODEL,TRAN,ROTA,PARTLABEL 2>/dev/null"]
+        stdout: StdioCollector {
+            onStreamFinished: root._parseRemovable(text)
+        }
+    }
+
+    Timer {
+        id: removableTimer
+        interval: 3000
+        repeat: true
+        running: root.removablePolling && !GamemodeService.gamemodeActive
+        triggeredOnStart: true
+        onTriggered: {
+            removableProc.running = false
+            removableProc.running = true
+        }
+    }
+
+    function startRemovablePolling() {
+        root.removablePolling = true
+    }
+
+    function stopRemovablePolling() {
+        root.removablePolling = false
+        removableTimer.stop()
+        if (removableProc.running) removableProc.running = false
+    }
+
+    function _parseRemovable(text) {
+        var parts = text.split("---SPLIT---")
+        if (parts.length < 2) return
+
+        var home = Quickshell.env("HOME") || ""
+        var usedMap = {}
+        var dfLines = parts[0].split("\n")
+        for (var i = 1; i < dfLines.length; i++) {
+            var line = dfLines[i].trim()
+            if (line === "") continue
+            var cols = line.split(/\s+/)
+            if (cols.length < 2) continue
+            var src = cols[0]
+            if (src.indexOf("/dev/") !== 0) continue
+            usedMap[src.replace("/dev/", "")] = Number(cols[1]) || 0
+        }
+
+        try {
+            var arr = JSON.parse(parts[1]).blockdevices || []
+            var list = []
+            for (var j = 0; j < arr.length; j++) {
+                var blk = arr[j]
+                if (blk.type !== "disk") continue
+                if (blk.rm !== true && blk.rm !== 1 && blk.rm !== "1") continue
+                var dname = blk.name || ""
+                if (dname.indexOf("zram") === 0) continue
+                if (dname.indexOf("loop") === 0) continue
+
+                var diskModel = (blk.model || "").trim()
+                var diskTransport = blk.tran || ""
+                var diskIsSSD = blk.rota === false || blk.rota === 0 || blk.rota === "0"
+                var diskTotalBytes = Number(blk.size) || 0
+
+                var children = blk.children || []
+                var partitions = []
+                for (var c = 0; c < children.length; c++) {
+                    var child = children[c]
+                    var cmount = child.mountpoint || ""
+                    if (cmount === "" || cmount.indexOf("[SWAP]") === 0) continue
+                    partitions.push({
+                        partName: child.name || "",
+                        mountpoint: cmount,
+                        label: child.label || child.partlabel || "",
+                        size: Number(child.size) || 0
+                    })
+                }
+
+                var blkMount = blk.mountpoint || ""
+                if (blkMount !== "" && blkMount.indexOf("[SWAP]") !== 0) {
+                    partitions.push({
+                        partName: dname,
+                        mountpoint: blkMount,
+                        label: blk.label || blk.partlabel || "",
+                        size: diskTotalBytes
+                    })
+                }
+
+                for (var p = 0; p < partitions.length; p++) {
+                    var part = partitions[p]
+                    var usedBytes = usedMap[part.partName] || 0
+                    var usePercent = part.size > 0
+                        ? Math.min(100, Math.round(usedBytes / part.size * 100))
+                        : 0
+                    list.push({
+                        device: "/dev/" + part.partName,
+                        diskName: dname,
+                        displayName: part.label || diskModel || part.partName,
+                        model: diskModel,
+                        transport: diskTransport,
+                        isSSD: diskIsSSD,
+                        mountpoint: part.mountpoint,
+                        totalBytes: part.size,
+                        usedBytes: usedBytes,
+                        availBytes: part.size - usedBytes,
+                        usePercent: usePercent
+                    })
+                }
+            }
+            root.removableDisks = list
+        } catch (e) {
+            console.warn("[StorageInfo] removable parse error:", e)
+            root.removableDisks = []
+        }
+    }
+
+    function ejectDevice(diskName) {
+        ejectDiskName = diskName
+        ejectProc.running = false
+        ejectProc.running = true
+    }
+
+    property string ejectDiskName: ""
+
+    Process {
+        id: ejectProc
+        running: false
+        command: ["sh", "-c",
+            "for p in /dev/" + root.ejectDiskName + "?*; do " +
+            "udisksctl unmount -b \"$p\" --no-user-interaction 2>/dev/null; " +
+            "done; " +
+            "udisksctl power-off -b /dev/" + root.ejectDiskName +
+            " --no-user-interaction 2>/dev/null"]
+        onRunningChanged: {
+            if (!running) removableProc.running = true
+        }
+    }
+
     Timer {
         id: _xdgInitTimer
         interval: 200; repeat: false; running: true
