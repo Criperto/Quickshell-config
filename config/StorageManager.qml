@@ -24,6 +24,8 @@ Item {
 
     Component.onCompleted: StorageInfo.refresh()
 
+    property bool xdgExpanded: false
+
     function _smart(bytes) {
         var tb = 1099511627776
         if (bytes >= tb) return (bytes / tb).toFixed(1) + "TB"
@@ -401,6 +403,238 @@ Item {
                         color: Theme.muted
                         opacity: 0.7
                         font { pixelSize: 9; family: Theme.fontFamily }
+                    }
+                }
+            }
+
+            // ── SectionDivider "CARPETAS POR DEFECTO" ────────────────────
+            SectionDivider {
+                label: I18n.t("config.storage.default_folders")
+            }
+
+            // ── Fila expandible (header) ─────────────────────────────────
+            Rectangle {
+                id: xdgHeader
+                Layout.fillWidth: true
+                implicitHeight: 38
+                radius: 10
+                color: xdgHover.containsMouse
+                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+                    : "transparent"
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                HoverHandler { id: xdgHover }
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 12
+                    spacing: 8
+
+                    Image {
+                        width: 16; height: 16
+                        source: Theme.iconsPath + "folder.svg"
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+                    Text {
+                        text: I18n.t("config.storage.default_folders")
+                        color: Theme.text
+                        font {
+                            pixelSize: 12; bold: true
+                            family: Theme.fontFamily
+                        }
+                        Layout.fillWidth: true
+                    }
+                    Image {
+                        id: xdgChevron
+                        width: 14; height: 14
+                        source: Theme.iconsPath + "chevron-right.svg"
+                        sourceSize: Qt.size(14, 14)
+                        rotation: root.xdgExpanded ? 90 : 0
+                        Behavior on rotation {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation {
+                                duration: 200
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.muted
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.xdgExpanded = !root.xdgExpanded
+                }
+            }
+
+            // ── Submenú expandible ───────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.leftMargin: 4
+                Layout.rightMargin: 4
+                spacing: 6
+                visible: root.xdgExpanded && StorageInfo.xdgDirs.length > 0
+                opacity: root.xdgExpanded ? 1 : 0
+                Behavior on opacity {
+                    enabled: !GamemodeService.gamemodeActive
+                    NumberAnimation {
+                        duration: 180
+                        easing.type: Easing.OutQuad
+                    }
+                }
+
+                Repeater {
+                    model: StorageInfo.xdgDirs
+                    delegate: Rectangle {
+                        required property var modelData
+                        Layout.fillWidth: true
+                        implicitHeight: 52
+                        radius: 8
+                        color: "transparent"
+                        border.color: Qt.hsva(
+                            Theme.text.hsvHue,
+                            Theme.text.hsvSaturation,
+                            Theme.text.hsvValue,
+                            0.06)
+                        border.width: 1
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 10
+                            anchors.rightMargin: 10
+                            spacing: 8
+
+                            Image {
+                                width: 14; height: 14
+                                source: Theme.iconsPath + modelData.icon
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.muted
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                Text {
+                                    text: I18n.t(modelData.labelKey)
+                                    color: Theme.text
+                                    font {
+                                        pixelSize: 11
+                                        family: Theme.fontFamily
+                                    }
+                                }
+                                Text {
+                                    text: modelData.path || "—"
+                                    color: Theme.muted
+                                    font {
+                                        pixelSize: 9
+                                        family: Theme.fontFamily
+                                    }
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            Rectangle {
+                                width: 28; height: 28; radius: 6
+                                color: "transparent"
+
+                                Image {
+                                    id: resetIcon
+                                    anchors.centerIn: parent
+                                    width: 12; height: 12
+                                    source: Theme.iconsPath + "refresh.svg"
+                                    sourceSize: Qt.size(12, 12)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: resetFolderHover.containsMouse
+                                            ? Theme.accent
+                                            : Theme.muted
+                                    }
+                                }
+
+                                HoverHandler { id: resetFolderHover }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: StorageInfo.resetXdgDir(
+                                        modelData.key)
+                                }
+                            }
+
+                            Rectangle {
+                                width: 28; height: 28; radius: 6
+                                color: "transparent"
+
+                                Image {
+                                    id: pickerIcon
+                                    anchors.centerIn: parent
+                                    width: 12; height: 12
+                                    source: Theme.iconsPath + "folder.svg"
+                                    sourceSize: Qt.size(12, 12)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: pickerHover.containsMouse
+                                            ? Theme.accent
+                                            : Theme.muted
+                                    }
+                                }
+
+                                HoverHandler { id: pickerHover }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        xdgPicker.currentKey = modelData.key
+                                        xdgPicker.running = false
+                                        xdgPicker.running = true
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Process portal-filepicker ────────────────────────────────
+            Process {
+                id: xdgPicker
+                property string currentKey: ""
+                running: false
+                command: [
+                    "python3",
+                    Quickshell.shellDir.toString().replace("file://", "")
+                    + "/scripts/portal-filepicker.py",
+                    "--directory",
+                    "--title",
+                    I18n.t("config.storage.select_folder")
+                ]
+                stdout: StdioCollector {
+                    onStreamFinished: {
+                        var rawPath = text.trim()
+                        if (rawPath === "") return
+                        StorageInfo.setXdgDir(
+                            xdgPicker.currentKey, rawPath)
                     }
                 }
             }

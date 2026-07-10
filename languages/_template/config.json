@@ -760,6 +760,18 @@
     "main_disk": "",
     "secondary_disks": "",
     "no_secondary": "",
-    "gathering": ""
+    "gathering": "",
+    "default_folders": "",
+    "select_folder": "",
+    "xdg": {
+      "desktop": "",
+      "documents": "",
+      "download": "",
+      "pictures": "",
+      "music": "",
+      "videos": "",
+      "templates": "",
+      "publicshare": ""
+    }
   }
 }

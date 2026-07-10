@@ -760,6 +760,18 @@
     "main_disk": "メインディスク",
     "secondary_disks": "セカンダリディスク",
     "no_secondary": "マウントされているセカンダリディスクはありません",
-    "gathering": "ストレージデータを取得中…"
+    "gathering": "ストレージデータを取得中…",
+    "default_folders": "デフォルトフォルダ",
+    "select_folder": "フォルダを選択",
+    "xdg": {
+      "desktop": "デスクトップ",
+      "documents": "ドキュメント",
+      "download": "ダウンロード",
+      "pictures": "画像",
+      "music": "音楽",
+      "videos": "ビデオ",
+      "templates": "テンプレート",
+      "publicshare": "公開"
+    }
   }
 }

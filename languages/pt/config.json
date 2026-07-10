@@ -760,6 +760,18 @@
     "main_disk": "DISCO PRINCIPAL",
     "secondary_disks": "DISCOS SECUNDÁRIOS",
     "no_secondary": "Nenhum disco secundário montado",
-    "gathering": "Obtendo dados de armazenamento…"
+    "gathering": "Obtendo dados de armazenamento…",
+    "default_folders": "PASTAS PADRÃO",
+    "select_folder": "Selecionar pasta",
+    "xdg": {
+      "desktop": "Área de trabalho",
+      "documents": "Documentos",
+      "download": "Downloads",
+      "pictures": "Imagens",
+      "music": "Música",
+      "videos": "Vídeos",
+      "templates": "Modelos",
+      "publicshare": "Público"
+    }
   }
 }
