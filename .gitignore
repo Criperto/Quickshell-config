@@ -3,8 +3,6 @@ config/*.conf
 
 TEST/
 
-.cursorrules
-
+anime/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
-

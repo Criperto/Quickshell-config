@@ -220,7 +220,7 @@ Scope {
                         enabled: !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 150 } }
 
-                    width:  280
+                    width:  320
                     height: contentCol.implicitHeight + 24
                     Behavior on height { enabled: !GamemodeService.gamemodeActive && (root.isReady); NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     radius: 16
