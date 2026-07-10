@@ -760,6 +760,18 @@
     "main_disk": "MAIN DISK",
     "secondary_disks": "SECONDARY DISKS",
     "no_secondary": "No secondary disks mounted",
-    "gathering": "Gathering storage data…"
+    "gathering": "Gathering storage data…",
+    "default_folders": "DEFAULT FOLDERS",
+    "select_folder": "Select folder",
+    "xdg": {
+      "desktop": "Desktop",
+      "documents": "Documents",
+      "download": "Downloads",
+      "pictures": "Pictures",
+      "music": "Music",
+      "videos": "Videos",
+      "templates": "Templates",
+      "publicshare": "Public"
+    }
   }
 }
