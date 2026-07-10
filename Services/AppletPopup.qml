@@ -118,7 +118,10 @@ LazyLoader {
             property real animatedAnchorX: AppletManager.anchorX
             Behavior on animatedAnchorX {
                 enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
-                NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                // spring alto + damping cerca de 1 (su rango útil es 0-1) = asentamiento
+                // rápido y casi sin rebote, similar al NumberAnimation de 260ms OutCubic,
+                // pero re-apunta suavemente si el target cambia a mitad de camino.
+                SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
             }
 
             function rebindWhenReady() {
@@ -177,12 +180,12 @@ LazyLoader {
 
             Behavior on width {
                 enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
-                NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
             }
 
             Behavior on height {
                 enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
-                NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
             }
 
             Loader {
