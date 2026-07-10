@@ -33,7 +33,7 @@ Singleton {
         lsblkProc.running = true
         xdgFile.reload()
         refreshTimeout.restart()
-        _restartRemovable()
+        if (root.removablePolling) _restartRemovable()
     }
 
     // ── Safety timer: fuerza merge si un proceso nunca responde ──────
