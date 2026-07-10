@@ -372,6 +372,7 @@
     "dotfiles": "Capa de personalización",
     "recording": "Grabación de pantalla",
     "shortcuts": "Atajos de teclado",
+    "storage": "Almacenamiento",
     "theme": "Tema o colores"
   },
   "app": {
@@ -752,5 +753,13 @@
     "audio_pause": "Pausar reproducción de música.",
     "audio_play": "Reproducir / Pausar reproducción de música.",
     "audio_prev": "Pista de reproducción anterior."
+  },
+  "storage": {
+    "title": "Almacenamiento",
+    "subtitle": "Uso de disco del sistema de archivos raíz y volúmenes secundarios",
+    "main_disk": "DISCO PRINCIPAL",
+    "secondary_disks": "DISCOS SECUNDARIOS",
+    "no_secondary": "No hay discos secundarios montados",
+    "gathering": "Obteniendo datos de almacenamiento…"
   }
 }

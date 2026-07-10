@@ -372,6 +372,7 @@
     "dotfiles": "Customization layer",
     "recording": "Screen recording",
     "shortcuts": "Keyboard Shortcuts",
+    "storage": "Storage",
     "theme": "Theme or colors"
   },
   "app": {
@@ -752,5 +753,13 @@
     "audio_pause": "Pause music playback.",
     "audio_play": "Play / Pause music playback.",
     "audio_prev": "Previous media track."
+  },
+  "storage": {
+    "title": "Storage",
+    "subtitle": "Disk usage of the root filesystem and secondary volumes",
+    "main_disk": "MAIN DISK",
+    "secondary_disks": "SECONDARY DISKS",
+    "no_secondary": "No secondary disks mounted",
+    "gathering": "Gathering storage data…"
   }
 }

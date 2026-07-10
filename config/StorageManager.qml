@@ -1,0 +1,409 @@
+// StorageManager.qml — Vista "Almacenamiento" para la Config App.
+//
+// Muestra uso de disco físico (Windows-style): agrega todas las
+// particiones montadas de cada disco físico en una sola barra.
+//
+// Layout barra-centrado (siguiendo indicaciones del usuario):
+//   [%  /mountpoint]                  [usado / total]
+//   [============== barra degradada ================]
+//   MODELO · SATA · SSD/HDD  (subtítulo muteado)
+
+import "."
+import ".."
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
+import Quickshell.Io
+import Quickshell.Widgets
+import quickshell 1.0
+
+Item {
+    id: root
+
+    Component.onCompleted: StorageInfo.refresh()
+
+    function _smart(bytes) {
+        var tb = 1099511627776
+        if (bytes >= tb) return (bytes / tb).toFixed(1) + "TB"
+        return Math.round(bytes / 1073741824) + "GB"
+    }
+
+    function _barColor(pct) {
+        if (pct > 85) return Theme.warning
+        return Theme.accent
+    }
+
+    component SectionDivider: RowLayout {
+        required property string label
+        Layout.fillWidth: true
+        Layout.topMargin: 12
+        Layout.bottomMargin: 6
+        spacing: 8
+        Rectangle {
+            Layout.fillWidth: true; height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+        Text {
+            text: label
+            color: Theme.muted
+            font {
+                pixelSize: 9; family: Theme.fontFamily
+                capitalization: Font.AllUppercase; letterSpacing: 1.8; bold: true
+            }
+        }
+        Rectangle {
+            Layout.fillWidth: true; height: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+        }
+    }
+
+    Flickable {
+        id: scroll
+        anchors.fill: parent
+        contentHeight: mainCol.implicitHeight + 24
+        clip: true
+        boundsBehavior: Flickable.StopAtBounds
+
+        ScrollBar.vertical: ScrollBar {
+            policy: ScrollBar.AsNeeded
+            visible: size < 1.0
+            contentItem: Rectangle {
+                implicitWidth: 4; radius: 2
+                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+        }
+
+        ColumnLayout {
+            id: mainCol
+            x: 10
+            width: scroll.width - 22
+            spacing: 0
+
+            // ── Header: título + subtitle + botón refresh ────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 2
+                Layout.bottomMargin: 20
+                spacing: 12
+
+                ColumnLayout {
+                    spacing: 4
+
+                    Text {
+                        text: I18n.t("config.storage.title")
+                        color: Theme.text
+                        font {
+                            pixelSize: 22; bold: true
+                            family: Theme.fontFamilyDisplay
+                        }
+                    }
+                    Text {
+                        text: I18n.t("config.storage.subtitle")
+                        color: Theme.muted
+                        font { pixelSize: 11; family: Theme.fontFamily }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                Rectangle {
+                    id: refreshBtn
+                    width: 34; height: 34; radius: 10
+                    color: refreshHover.containsMouse
+                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        : "transparent"
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    border.width: 1
+                    Behavior on color {
+                        enabled: !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 120 }
+                    }
+
+                    HoverHandler { id: refreshHover }
+
+                    Image {
+                        id: refreshIcon
+                        anchors.centerIn: parent
+                        width: 16; height: 16
+                        source: Theme.iconsPath + "refresh.svg"
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: refreshHover.containsMouse ? Theme.accent : Theme.muted
+                        }
+                        Behavior on rotation {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 500; easing.type: Easing.OutCubic }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            StorageInfo.refresh()
+                            if (!GamemodeService.gamemodeActive) {
+                                refreshIcon.rotation += 360
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── SectionDivider "DISCO PRINCIPAL" ──────────────────────────
+            SectionDivider {
+                label: I18n.t("config.storage.main_disk")
+                visible: StorageInfo.rootDisk !== null
+            }
+
+            // ── Loading state ────────────────────────────────────────────
+            Text {
+                visible: StorageInfo.rootDisk === null
+                text: I18n.t("config.storage.gathering")
+                color: Theme.muted
+                font { pixelSize: 11; family: Theme.fontFamily }
+                Layout.topMargin: 20
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            // ── Disco principal ──────────────────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.bottomMargin: 20
+                spacing: 4
+                visible: StorageInfo.rootDisk !== null
+
+                // Fila encima de la barra: % + mountpoint (izq) | usado/total (der)
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Text {
+                        text: StorageInfo.rootDisk ? StorageInfo.rootDisk.usePercent + "%" : ""
+                        color: root._barColor(
+                            StorageInfo.rootDisk ? StorageInfo.rootDisk.usePercent : 0)
+                        font {
+                            pixelSize: 13; bold: true
+                            family: Theme.fontFamily
+                        }
+                    }
+                    Text {
+                        text: StorageInfo.rootDisk ? "  " + StorageInfo.rootDisk.mountpoint : ""
+                        color: Theme.muted
+                        font { pixelSize: 12; family: Theme.fontFamily }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: StorageInfo.rootDisk
+                            ? (root._smart(StorageInfo.rootDisk.usedBytes)
+                               + " / "
+                               + root._smart(StorageInfo.rootDisk.totalBytes))
+                            : ""
+                        color: Theme.text
+                        font {
+                            pixelSize: 11; bold: true
+                            family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // Barra con degradado
+                Rectangle {
+                    id: rootBarTrack
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 12
+                    radius: 6
+                    color: Qt.hsva(
+                        Theme.muted.hsvHue,
+                        Theme.muted.hsvSaturation,
+                        Theme.muted.hsvValue,
+                        0.16)
+
+                    Rectangle {
+                        id: rootBarFill
+                        height: parent.height
+                        radius: 6
+                        width: parent.width
+                            * (StorageInfo.rootDisk
+                                ? Math.min(1, StorageInfo.rootDisk.usePercent / 100)
+                                : 0)
+
+                        gradient: Gradient {
+                            orientation: Gradient.Horizontal
+                            GradientStop {
+                                position: 0.0
+                                color: Qt.hsva(
+                                    Theme.color1.hsvHue,
+                                    Theme.color1.hsvSaturation,
+                                    Theme.color1.hsvValue,
+                                    0.95)
+                            }
+                            GradientStop {
+                                position: 1.0
+                                color: Qt.hsva(
+                                    Theme.color2.hsvHue,
+                                    Theme.color2.hsvSaturation,
+                                    Theme.color2.hsvValue,
+                                    0.85)
+                            }
+                        }
+
+                        Behavior on width {
+                            enabled: !GamemodeService.gamemodeActive
+                            NumberAnimation {
+                                duration: 450
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+                }
+
+                // Subtítulo: modelo · transport · SSD/HDD
+                Text {
+                    Layout.fillWidth: true
+                    text: {
+                        var r = StorageInfo.rootDisk
+                        if (!r) return ""
+                        var parts = []
+                        if (r.model !== "") parts.push(r.model)
+                        if (r.transport !== "") parts.push(r.transport.toUpperCase())
+                        parts.push(r.isSSD ? "SSD" : "HDD")
+                        return parts.join(" · ")
+                    }
+                    color: Theme.muted
+                    opacity: 0.7
+                    font { pixelSize: 9; family: Theme.fontFamily }
+                }
+            }
+
+            // ── SectionDivider "DISCOS SECUNDARIOS" ──────────────────────
+            SectionDivider {
+                label: I18n.t("config.storage.secondary_disks")
+                visible: StorageInfo.secondaryDisks.length > 0
+            }
+
+            // ── Empty state ──────────────────────────────────────────────
+            Text {
+                visible: StorageInfo.rootDisk !== null
+                    && StorageInfo.secondaryDisks.length === 0
+                text: I18n.t("config.storage.no_secondary")
+                color: Theme.muted
+                opacity: 0.55
+                font { pixelSize: 11; family: Theme.fontFamily }
+                Layout.topMargin: 16
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            // ── Repeater: discos secundarios ─────────────────────────────
+            Repeater {
+                model: StorageInfo.secondaryDisks
+                delegate: ColumnLayout {
+                    required property var modelData
+                    Layout.fillWidth: true
+                    Layout.bottomMargin: 16
+                    spacing: 4
+
+                    // Fila encima de la barra: % + mountpoint (izq) | usado/total (der)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 4
+
+                        Text {
+                            text: modelData.usePercent + "%"
+                            color: root._barColor(modelData.usePercent)
+                            font {
+                                pixelSize: 12; bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
+                        Text {
+                            text: "  " + modelData.mountpoint
+                            color: Theme.muted
+                            font { pixelSize: 11; family: Theme.fontFamily }
+                        }
+                        Item { Layout.fillWidth: true }
+                        Text {
+                            text: root._smart(modelData.usedBytes)
+                                + " / "
+                                + root._smart(modelData.totalBytes)
+                            color: Theme.text
+                            font {
+                                pixelSize: 10; bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
+                    }
+
+                    // Barra con degradado (más fina)
+                    Rectangle {
+                        id: secBarTrack
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 8
+                        radius: 4
+                        color: Qt.hsva(
+                            Theme.muted.hsvHue,
+                            Theme.muted.hsvSaturation,
+                            Theme.muted.hsvValue,
+                            0.16)
+
+                        Rectangle {
+                            id: secBarFill
+                            height: parent.height
+                            radius: 4
+                            width: parent.width
+                                * Math.min(1, modelData.usePercent / 100)
+
+                            gradient: Gradient {
+                                orientation: Gradient.Horizontal
+                                GradientStop {
+                                    position: 0.0
+                                    color: Qt.hsva(
+                                        Theme.color1.hsvHue,
+                                        Theme.color1.hsvSaturation,
+                                        Theme.color1.hsvValue,
+                                        0.95)
+                                }
+                                GradientStop {
+                                    position: 1.0
+                                    color: Qt.hsva(
+                                        Theme.color2.hsvHue,
+                                        Theme.color2.hsvSaturation,
+                                        Theme.color2.hsvValue,
+                                        0.85)
+                                }
+                            }
+
+                            Behavior on width {
+                                enabled: !GamemodeService.gamemodeActive
+                                NumberAnimation {
+                                    duration: 450
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+                        }
+                    }
+
+                    // Subtítulo: modelo · transport · SSD/HDD
+                    Text {
+                        Layout.fillWidth: true
+                        text: {
+                            var parts = []
+                            if (modelData.model !== "")
+                                parts.push(modelData.model)
+                            if (modelData.transport !== "")
+                                parts.push(modelData.transport.toUpperCase())
+                            parts.push(modelData.isSSD ? "SSD" : "HDD")
+                            return parts.join(" · ")
+                        }
+                        color: Theme.muted
+                        opacity: 0.7
+                        font { pixelSize: 9; family: Theme.fontFamily }
+                    }
+                }
+            }
+        }
+    }
+}

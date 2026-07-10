@@ -372,6 +372,7 @@
     "dotfiles": "",
     "recording": "",
     "shortcuts": "",
+    "storage": "",
     "theme": ""
   },
   "app": {
@@ -752,5 +753,13 @@
     "audio_pause": "",
     "audio_play": "",
     "audio_prev": ""
+  },
+  "storage": {
+    "title": "",
+    "subtitle": "",
+    "main_disk": "",
+    "secondary_disks": "",
+    "no_secondary": "",
+    "gathering": ""
   }
 }
