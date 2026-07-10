@@ -88,7 +88,7 @@ Singleton {
         id: lsblkProc
         running: false
         command: ["sh", "-c",
-            "lsblk -J -b -o NAME,SIZE,TYPE,LABEL,MODEL,MOUNTPOINT,TRAN,ROTA,PARTLABEL 2>/dev/null"]
+            "lsblk -J -b -o NAME,SIZE,TYPE,RM,LABEL,MODEL,MOUNTPOINT,TRAN,ROTA,PARTLABEL 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 try {
@@ -97,6 +97,7 @@ Singleton {
                     for (var i = 0; i < arr.length; i++) {
                         var blk = arr[i]
                         if (blk.type !== "disk") continue
+                        if (blk.rm === true || blk.rm === 1 || blk.rm === "1") continue
                         var dname = blk.name || ""
                         if (dname.indexOf("zram") === 0) continue
                         if (dname.indexOf("loop") === 0) continue
