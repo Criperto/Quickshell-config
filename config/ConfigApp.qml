@@ -258,8 +258,17 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
+                // Si ConfigApp se está abriendo en el módulo storage,
+                // arrancar el polling (caso típico de abrir directamente
+                // a Almacenamiento).
+                if (ConfigAppState.activeModuleId === "storage") {
+                    StorageInfo.startRemovablePolling();
+                }
             } else {
                 lingerTimer.restart()
+                // Al cerrar ConfigApp, siempre detener el polling,
+                // sin importar en qué módulo estemos.
+                StorageInfo.stopRemovablePolling();
             }
         }
     }
@@ -943,6 +952,18 @@ Scope {
                                 function onActiveModuleIdChanged() {
                                     var newModuleId = ConfigAppState.activeModuleId;
                                     if (!newModuleId) return;
+
+                                    // Manejar el polling de discos extraíbles
+                                    // según el módulo activo. La vista
+                                    // StorageManager se mantiene viva dentro
+                                    // del Loader aunque no esté visible, así
+                                    // que no podemos depender de su
+                                    // Component.onDestruction.
+                                    if (newModuleId === "storage") {
+                                        StorageInfo.startRemovablePolling();
+                                    } else {
+                                        StorageInfo.stopRemovablePolling();
+                                    }
 
                                     contentPanel.updateTransitionDirection(newModuleId);
                                     contentPanel.useLoaderB = !contentPanel.useLoaderB;

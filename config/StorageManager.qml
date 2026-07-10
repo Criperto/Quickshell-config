@@ -24,10 +24,11 @@ Item {
 
     Component.onCompleted: {
         StorageInfo.refresh()
-        StorageInfo.startRemovablePolling()
-    }
-    Component.onDestruction: {
-        StorageInfo.stopRemovablePolling()
+        // El start/stop del polling se maneja desde ConfigApp.qml
+        // (basado en activeModuleId) porque el Loader de ConfigApp no
+        // destruye esta vista al cambiar entre módulos dentro de la app
+        // — solo la "esconde" con opacity — entonces Component.onDestruction
+        // no se dispara y el polling quedaba corriendo siempre.
     }
 
     property bool xdgExpanded: false
