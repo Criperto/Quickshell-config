@@ -765,6 +765,7 @@
     "removable_disks": "СЪЁМНЫЕ ДИСКИ",
     "no_removable": "Нет подключённых съёмных дисков",
     "removable_label": "Съёмный",
+    "not_mounted": "Не смонтирован",
     "select_folder": "Выбрать папку",
     "enter_folder_path": "Введите путь к папке…",
     "xdg": {
