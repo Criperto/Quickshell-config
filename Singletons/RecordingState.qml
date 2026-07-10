@@ -1,10 +1,11 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // RecordingState.qml  —  Singleton de estado de grabación de pantalla
 //
-// Centraliza polling de /dev/shm/rec-{status,pid} para que MainPanel,
-// RecordingApplet y RecordingMenu compartan la misma fuente de datos.
+// Centraliza vigilancia reactiva (inotifywait sobre el directorio) de
+// rec-{status,pid} para que MainPanel, RecordingApplet y RecordingMenu
+// compartan la misma fuente de datos.
 //
-// Polling cada 500 ms (sólo lee archivos en /dev/shm + verifica PID).
+// Vigila el DIRECTORIO (no los inodos) para sobrevivir a rm/recreate.
 // Provee start/stop/togglePause para disparar el script de grabación.
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -242,12 +243,16 @@ Singleton {
     }
 
     // ── Vigilancia reactiva con inotifywait (sin polling) ────────────────────
+    // Se vigila el DIRECTORIO (no los inodos) para detectar create/delete/move
+    // cuando el script borra o recrea rec-pid/rec-status entre grabaciones.
     Process {
         id: statusWatcherProc
         command: ["sh", "-c",
-            "touch " + root.pidFile + " " + root.statusFile + " && " +
-            "exec inotifywait -m -q -e close_write --format '%e' " +
-            root.pidFile + " " + root.statusFile
+            "d=$(dirname '" + root.pidFile + "'); " +
+            "mkdir -p \"$d\" 2>/dev/null; " +
+            "exec inotifywait -m -q " +
+            "-e close_write,create,delete,moved_to,moved_from " +
+            "--include 'rec-' --format '%e' \"$d\""
         ]
         running: true
         stdout: SplitParser {
