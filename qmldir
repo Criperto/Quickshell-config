@@ -37,6 +37,7 @@ singleton IconThemeState         1.0 config/Singletons/IconThemeState.qml
 singleton DateTimeState          1.0 config/Singletons/DateTimeState.qml
 singleton DockConfig             1.0 config/Singletons/DockConfig.qml
 singleton RecordingConfig        1.0 config/Singletons/RecordingConfig.qml
+singleton StorageInfo           1.0 config/Singletons/StorageInfo.qml
 singleton WallpaperConfig         1.0 Singletons/WallpaperConfig.qml
 singleton UsersState             1.0 Singletons/UsersState.qml
 singleton ThemeConfig            1.0 Singletons/ThemeConfig.qml
@@ -54,6 +55,7 @@ singleton HyprlandEvents        1.0 Singletons/HyprlandEvents.qml
 # Componentes raíz
 ConfigBinder         1.0 config/Singletons/ConfigBinder.qml
 ShortcutsManager     1.0 config/ShortcutsManager.qml
+StorageManager        1.0 config/StorageManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 launcher/AppLauncher.qml
