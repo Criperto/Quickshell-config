@@ -765,6 +765,7 @@
     "removable_disks": "",
     "no_removable": "",
     "removable_label": "",
+    "scanning_removable": "",
     "not_mounted": "",
     "select_folder": "",
     "enter_folder_path": "",
