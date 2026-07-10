@@ -762,6 +762,9 @@
     "no_secondary": "Keine sekundären Festplatten eingehängt",
     "gathering": "Speicherdaten werden abgerufen…",
     "default_folders": "STANDARDORDNER",
+    "removable_disks": "WECHSELDATENTRÄGER",
+    "no_removable": "Keine Wechseldatenträger verbunden",
+    "removable_label": "Wechselmedium",
     "select_folder": "Ordner auswählen",
     "enter_folder_path": "Ordnerpfad eingeben\u2026",
     "xdg": {

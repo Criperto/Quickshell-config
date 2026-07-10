@@ -762,6 +762,9 @@
     "no_secondary": "マウントされているセカンダリディスクはありません",
     "gathering": "ストレージデータを取得中…",
     "default_folders": "デフォルトフォルダ",
+    "removable_disks": "リムーバブルディスク",
+    "no_removable": "接続されているリムーバブルドライブはありません",
+    "removable_label": "リムーバブル",
     "select_folder": "フォルダを選択",
     "enter_folder_path": "フォルダパスを入力…",
     "xdg": {
