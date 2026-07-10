@@ -335,6 +335,7 @@
     "wallpaper": "Papel de parede",
     "recording": "Gravação de ecrã",
     "shortcuts": "Atalhos de teclado",
+    "storage": "Armazenamento",
     "theme": "Tema ou cores"
   },
   "users": {
@@ -752,5 +753,13 @@
     "audio_play": "Reproduzir / Pausar a reprodução de música.",
     "audio_prev": "Faixa de reprodução anterior.",
     "general_menu": "Abrir o menu de opções gerais."
+  },
+  "storage": {
+    "title": "Armazenamento",
+    "subtitle": "Uso de disco do sistema de arquivos raiz e volumes secundários",
+    "main_disk": "DISCO PRINCIPAL",
+    "secondary_disks": "DISCOS SECUNDÁRIOS",
+    "no_secondary": "Nenhum disco secundário montado",
+    "gathering": "Obtendo dados de armazenamento…"
   }
 }

@@ -335,7 +335,8 @@
     "wallpaper": "壁紙",
     "recording": "画面録画",
     "shortcuts": "キーボードショートカット",
-    "theme": "テーマと配色"
+    "theme": "テーマと配色",
+    "storage": "ストレージ"
   },
   "users": {
     "title": "ユーザー",
@@ -752,5 +753,13 @@
     "audio_play": "音楽の再生/一時停止を行う。",
     "audio_prev": "前の曲。",
     "general_menu": "一般オプションメニューを開く。"
+  },
+  "storage": {
+    "title": "ストレージ",
+    "subtitle": "ルートファイルシステムとセカンダリボリュームのディスク使用量",
+    "main_disk": "メインディスク",
+    "secondary_disks": "セカンダリディスク",
+    "no_secondary": "マウントされているセカンダリディスクはありません",
+    "gathering": "ストレージデータを取得中…"
   }
 }
