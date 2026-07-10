@@ -28,8 +28,6 @@ Singleton {
         root._refreshing = true
         root._dfReady = false
         root._lsblkReady = false
-        root.rootDisk = null
-        root.secondaryDisks = []
         dfProc.running = true
         lsblkProc.running = true
         refreshTimeout.restart()
