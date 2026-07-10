@@ -14,6 +14,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import "../.."
 
 Singleton {
     id: root
@@ -33,6 +34,7 @@ Singleton {
         lsblkProc.running = true
         xdgFile.reload()
         refreshTimeout.restart()
+        _restartRemovable()
     }
 
     // ── Safety timer: fuerza merge si un proceso nunca responde ──────
@@ -360,14 +362,26 @@ Singleton {
     }
 
     Timer {
+        id: removableRestartTimer
+        interval: 50
+        repeat: false
+        onTriggered: removableProc.running = true
+    }
+
+    function _restartRemovable() {
+        removableProc.running = false
+        removableRestartTimer.restart()
+    }
+
+    Timer {
         id: removableTimer
         interval: 3000
         repeat: true
-        running: root.removablePolling && !GamemodeService.gamemodeActive
+        running: root.removablePolling
         triggeredOnStart: true
         onTriggered: {
-            removableProc.running = false
-            removableProc.running = true
+            if (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive) return
+            _restartRemovable()
         }
     }
 
