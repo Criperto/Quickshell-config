@@ -765,6 +765,7 @@
     "removable_disks": "DISCOS EXTRAÍBLES",
     "no_removable": "No hay discos extraíbles conectados",
     "removable_label": "Removible",
+    "scanning_removable": "Buscando discos extraíbles…",
     "not_mounted": "No montado",
     "select_folder": "Seleccionar carpeta",
     "enter_folder_path": "Escribe la ruta de la carpeta…",

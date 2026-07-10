@@ -765,6 +765,7 @@
     "removable_disks": "WECHSELDATENTRÄGER",
     "no_removable": "Keine Wechseldatenträger verbunden",
     "removable_label": "Wechselmedium",
+    "scanning_removable": "Wechseldatenträger werden gesucht…",
     "not_mounted": "Nicht eingehängt",
     "select_folder": "Ordner auswählen",
     "enter_folder_path": "Ordnerpfad eingeben\u2026",
