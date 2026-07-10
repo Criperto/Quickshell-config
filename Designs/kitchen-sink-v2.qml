@@ -1068,8 +1068,7 @@ ShellRoot {
                                             Item { Layout.fillWidth: true }
                                             Rectangle {
                                                 width: 16; height: 16; radius: 8; color: Theme.accent
- font.family: Theme.fontFamily
-                                                Text { anchors.centerIn: parent; text: "1"; color: Theme.surface; font { pixelSize: 9; bold: true } }
+                                                Text { anchors.centerIn: parent; text: "1"; color: Theme.surface; font { pixelSize: 9; bold: true; family: Theme.fontFamily } }
                                             }
                                         }
 
@@ -1299,8 +1298,7 @@ ShellRoot {
                                             id: rowSuccess
                                             anchors { fill: parent; margins: 10 }
                                             spacing: 10
- font.family: Theme.fontFamily
-                                            Text { text: "✓"; color: Theme.success; font { pixelSize: 15; bold: true } }
+                                            Text { text: "✓"; color: Theme.success; font { pixelSize: 15; bold: true; family: Theme.fontFamily } }
                                             Text {
                                                 Layout.fillWidth: true; text: I18n.t("designs.banners.success_v2", "Task completed successfully. All telemetry packets verified.")
                                                 color: Theme.success
