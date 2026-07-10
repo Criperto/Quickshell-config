@@ -378,10 +378,7 @@ Singleton {
         repeat: true
         running: root.removablePolling
         triggeredOnStart: true
-        onTriggered: {
-            if (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive) return
-            _restartRemovable()
-        }
+        onTriggered: _restartRemovable()
     }
 
     function startRemovablePolling() {
@@ -451,6 +448,22 @@ Singleton {
                     })
                 }
 
+                // fallback: disk conectado pero sin particiones montadas
+                // mostrar el dispositivo entero con uso 0% (solo conectado)
+                if (partitions.length === 0 && children.length > 0) {
+                    var fallbackLabel = ""
+                    for (var fc = 0; fc < children.length; fc++) {
+                        fallbackLabel = children[fc].label || children[fc].partlabel || ""
+                        if (fallbackLabel !== "") break
+                    }
+                    partitions.push({
+                        partName: dname,
+                        mountpoint: "",
+                        label: fallbackLabel || diskModel || dname,
+                        size: diskTotalBytes
+                    })
+                }
+
                 for (var p = 0; p < partitions.length; p++) {
                     var part = partitions[p]
                     var usedBytes = usedMap[part.partName] || 0
@@ -474,7 +487,7 @@ Singleton {
             }
             root.removableDisks = list
         } catch (e) {
-            console.warn("[StorageInfo] removable parse error:", e)
+            console.warn("[StorageInfo] removable parse error:", e.message)
             root.removableDisks = []
         }
     }

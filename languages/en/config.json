@@ -765,6 +765,7 @@
     "removable_disks": "REMOVABLE DISKS",
     "no_removable": "No removable drives connected",
     "removable_label": "Removable",
+    "not_mounted": "Not mounted",
     "select_folder": "Select folder",
     "enter_folder_path": "Enter folder path…",
     "xdg": {
