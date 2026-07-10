@@ -20,7 +20,13 @@
     "searching": "正在搜索…",
     "copy": "复制",
     "copied": "已复制",
-    "select": "选择"
+    "select": "选择",
+    "cut": "剪切",
+    "paste": "粘贴",
+    "select_all": "全选",
+    "delete": "删除",
+    "undo": "撤销",
+    "redo": "重做"
   },
   "auth": {
     "password": "密码",
