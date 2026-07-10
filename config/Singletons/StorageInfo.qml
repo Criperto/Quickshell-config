@@ -525,6 +525,7 @@ Singleton {
     }
 
     function stopRemovablePolling() {
+        if (root._debug) console.log("[storage] stopRemovablePolling")
         root.removablePolling = false
         removableTimer.stop()
         if (removableProc.running) removableProc.running = false
