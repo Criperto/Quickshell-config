@@ -765,6 +765,7 @@
     "removable_disks": "可移动磁盘",
     "no_removable": "未连接可移动驱动器",
     "removable_label": "可移动",
+    "not_mounted": "未挂载",
     "select_folder": "选择文件夹",
     "enter_folder_path": "输入文件夹路径…",
     "xdg": {

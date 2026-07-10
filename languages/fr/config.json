@@ -765,6 +765,7 @@
     "removable_disks": "DISQUES AMOVIBLES",
     "no_removable": "Aucun disque amovible connecté",
     "removable_label": "Amovible",
+    "not_mounted": "Non monté",
     "select_folder": "Sélectionner un dossier",
     "enter_folder_path": "Saisissez le chemin du dossier\u2026",
     "xdg": {

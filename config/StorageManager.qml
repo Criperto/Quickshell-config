@@ -453,8 +453,14 @@ Item {
                             }
                         }
                         Text {
-                            text: "  " + modelData.mountpoint
-                            color: Theme.muted
+                            text: "  " + (modelData.mountpoint
+                                ? modelData.mountpoint
+                                : I18n.t("config.storage.not_mounted"))
+                            color: modelData.mountpoint ? Theme.muted : Qt.hsva(
+                                Theme.warning.hsvHue,
+                                Theme.warning.hsvSaturation,
+                                Theme.warning.hsvValue,
+                                0.55)
                             font {
                                 pixelSize: 11
                                 family: Theme.fontFamily
