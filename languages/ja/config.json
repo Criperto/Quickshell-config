@@ -765,6 +765,7 @@
     "removable_disks": "リムーバブルディスク",
     "no_removable": "接続されているリムーバブルドライブはありません",
     "removable_label": "リムーバブル",
+    "scanning_removable": "リムーバブルドライブをスキャン中…",
     "not_mounted": "未マウント",
     "select_folder": "フォルダを選択",
     "enter_folder_path": "フォルダパスを入力…",

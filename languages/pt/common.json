@@ -20,7 +20,13 @@
     "searching": "Buscando…",
     "copy": "Copiar",
     "copied": "Copiado",
-    "select": "Selecionar"
+    "select": "Selecionar",
+    "cut": "Recortar",
+    "paste": "Colar",
+    "select_all": "Selecionar tudo",
+    "delete": "Excluir",
+    "undo": "Desfazer",
+    "redo": "Refazer"
   },
   "auth": {
     "password": "Senha",
