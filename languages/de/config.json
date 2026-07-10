@@ -335,6 +335,7 @@
     "wallpaper": "Hintergrundbild",
     "recording": "Bildschirmaufzeichnung",
     "shortcuts": "Tastenkombinationen",
+    "storage": "Speicher",
     "theme": "Theme oder Farben"
   },
   "users": {
@@ -752,5 +753,13 @@
     "audio_play": "Musik abspielen / pausieren.",
     "audio_prev": "Vorheriger Musiktitel.",
     "general_menu": "Das allgemeine Optionsmenü öffnen."
+  },
+  "storage": {
+    "title": "Speicher",
+    "subtitle": "Festplattennutzung des Root-Dateisystems und sekundärer Volumes",
+    "main_disk": "HAUPTFESTPLATTE",
+    "secondary_disks": "SEKUNDÄRE FESTPLATTEN",
+    "no_secondary": "Keine sekundären Festplatten eingehängt",
+    "gathering": "Speicherdaten werden abgerufen…"
   }
 }

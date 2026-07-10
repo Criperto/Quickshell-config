@@ -335,6 +335,7 @@
     "wallpaper": "Fond d'écran",
     "recording": "Enregistrement d'écran",
     "shortcuts": "Raccourcis clavier",
+    "storage": "Stockage",
     "theme": "Thème ou couleurs"
   },
   "users": {
@@ -752,5 +753,13 @@
     "audio_play": "Lire / Mettre en pause la lecture de musique.",
     "audio_prev": "Piste de lecture précédente.",
     "general_menu": "Ouvrir le menu des options générales."
+  },
+  "storage": {
+    "title": "Stockage",
+    "subtitle": "Utilisation du disque du système de fichiers racine et des volumes secondaires",
+    "main_disk": "DISQUE PRINCIPAL",
+    "secondary_disks": "DISQUES SECONDAIRES",
+    "no_secondary": "Aucun disque secondaire monté",
+    "gathering": "Récupération des données de stockage…"
   }
 }

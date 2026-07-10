@@ -335,7 +335,8 @@
     "wallpaper": "壁纸",
     "recording": "屏幕录制",
     "shortcuts": "键盘快捷键",
-    "theme": "主题与配色"
+    "theme": "主题与配色",
+    "storage": "存储"
   },
   "users": {
     "title": "用户",
@@ -752,5 +753,13 @@
     "audio_play": "播放 / 暂停音乐播放。",
     "audio_prev": "上一首媒体曲目。",
     "general_menu": "打开常规选项菜单。"
+  },
+  "storage": {
+    "title": "存储",
+    "subtitle": "根文件系统和辅助卷的磁盘使用情况",
+    "main_disk": "主磁盘",
+    "secondary_disks": "辅助磁盘",
+    "no_secondary": "未挂载辅助磁盘",
+    "gathering": "正在获取存储数据…"
   }
 }
