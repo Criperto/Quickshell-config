@@ -59,6 +59,11 @@ QtObject {
                 "view": "EnergyManager",
                 "icon": "bolt.svg"
             }, {
+                "id": "storage",
+                "title": I18n.t("config.modules.storage"),
+                "view": "StorageManager",
+                "icon": "usage.svg"
+            }, {
                 "id": "language",
                 "title": I18n.t("config.modules.language"),
                 "view": "LanguageManager",
