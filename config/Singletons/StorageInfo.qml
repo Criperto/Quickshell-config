@@ -28,9 +28,15 @@ Singleton {
         root._refreshing = true
         root._dfReady = false
         root._lsblkReady = false
-        root._xdgSnapshotTaken = false
-        dfProc.running = true
-        lsblkProc.running = true
+        // NOTA: _xdgSnapshotTaken NO se resetea acá — el snapshot del valor
+        // original debe sobrevivir entre aperturas del panel, sino "reset"
+        // deja de volver al valor real de antes del primer cambio.
+        // Matar explícitamente cualquier instancia previa antes de relanzar
+        // (asignar true sobre true no hace nada en QML).
+        dfProc.running = false
+        lsblkProc.running = false
+        dfRestartTimer.restart()
+        lsblkRestartTimer.restart()
         xdgFile.reload()
         refreshTimeout.restart()
         // Mostrar spinner mientras llega el primer resultado del polling
@@ -53,6 +59,23 @@ Singleton {
         }
     }
 
+    // Timers de reinicio corto para dfProc/lsblkProc, mismo patrón que
+    // removableRestartTimer: garantiza matar cualquier instancia colgada
+    // antes de lanzar una nueva. Sin esto, asignar running=true sobre un
+    // proceso ya corriendo no hace nada en QML.
+    Timer {
+        id: dfRestartTimer
+        interval: 50
+        repeat: false
+        onTriggered: dfProc.running = true
+    }
+    Timer {
+        id: lsblkRestartTimer
+        interval: 50
+        repeat: false
+        onTriggered: lsblkProc.running = true
+    }
+
     // ── Internos ─────────────────────────────────────────────────────
 
     property var _disks: []
@@ -61,11 +84,14 @@ Singleton {
     property bool _lsblkReady: false
 
     // ── Process: df (uso por partición, en bytes) ───────────────────
+    // Pedimos SOLO source y used para evitar el problema de parseo
+    // cuando el mountpoint (columna target) contiene espacios.
+    // El mountpoint lo obtenemos desde lsblk (ver lsblkProc abajo).
     Process {
         id: dfProc
         running: false
         command: ["sh", "-c",
-            "df -B1 --output=source,fstype,target,size,used,avail,pcent 2>/dev/null"]
+            "df -B1 --output=source,used 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var map = ({})
@@ -73,12 +99,14 @@ Singleton {
                 for (var i = 1; i < lines.length; i++) {  // skip header localizado
                     var line = lines[i].trim()
                     if (line === "") continue
-                    var parts = line.split(/\s+/)
-                    if (parts.length < 7) continue
-                    var source = parts[0]
+                    var cols = line.split(/\s+/)
+                    if (cols.length < 2) continue
+                    var source = cols[0]
                     if (source.indexOf("/dev/") !== 0) continue
-                    var name = source.replace("/dev/", "")
-                    var used = Number(parts[4]) || 0
+                    // key = nombre simple ("vg-root" en LVM, "sda1" en plano)
+                    // para que matchee con el NAME de lsblk.
+                    var name = source.split("/").pop()
+                    var used = Number(cols[1]) || 0
                     map[name] = used
                 }
                 root._usedMap = map
@@ -86,6 +114,32 @@ Singleton {
                 root._merge()
             }
         }
+    }
+
+    // Aplanar el árbol de lsblk recursivamente. Devuelve SOLO los nodos
+    // que tienen un mountpoint real (no vacío, no [SWAP]), sin importar
+    // el type intermedio (part, crypt, lvm, raid, etc.). Esto hace que
+    // un / sobre LUKS (disk→part→crypt→mount) o sobre LVM
+    // (disk→part→lvm→mount) funcione sin cambios.
+    // Si includeWhole es true, también incluye el nodo raíz si tiene
+    // mountpoint (caso raro: disco entero con filesystem).
+    function _flattenLeaves(node, includeWhole) {
+        var leaves = []
+        var mp = node.mountpoint || ""
+        if (includeWhole && mp !== "" && mp.indexOf("[SWAP]") !== 0) {
+            leaves.push(node)
+        }
+        var children = node.children || []
+        for (var i = 0; i < children.length; i++) {
+            var child = children[i]
+            var cmp = child.mountpoint || ""
+            if (cmp !== "" && cmp.indexOf("[SWAP]") !== 0) {
+                leaves.push(child)
+            }
+            // seguir bajando para encontrar más mountpoints profundos
+            leaves = leaves.concat(_flattenLeaves(child, false))
+        }
+        return leaves
     }
 
     // ── Process: lsblk (árbol de discos y particiones, en bytes) ────
@@ -114,27 +168,14 @@ Singleton {
                         var diskLabel = blk.partlabel || blk.label || ""
 
                         var partitions = []
-
-                        // El disco mismo puede tener filesystem (raro, whole-disk)
-                        var blkMount = blk.mountpoint || ""
-                        if (blkMount !== "" && blkMount.indexOf("[SWAP]") !== 0) {
+                        // Bajar recursivamente por el árbol (LVM, LUKS, RAID, etc.)
+                        var leaves = _flattenLeaves(blk, true)
+                        for (var j = 0; j < leaves.length; j++) {
+                            var leaf = leaves[j]
                             partitions.push({
-                                partName: dname,
-                                mountpoint: blkMount,
-                                label: blk.label || blk.partlabel || ""
-                            })
-                        }
-
-                        // Hijos (particiones)
-                        var children = blk.children || []
-                        for (var j = 0; j < children.length; j++) {
-                            var child = children[j]
-                            var cmount = child.mountpoint || ""
-                            if (cmount === "" || cmount.indexOf("[SWAP]") === 0) continue
-                            partitions.push({
-                                partName: child.name || "",
-                                mountpoint: cmount,
-                                label: child.label || child.partlabel || ""
+                                partName: leaf.name || "",
+                                mountpoint: leaf.mountpoint || "",
+                                label: leaf.label || leaf.partlabel || ""
                             })
                         }
 
@@ -199,7 +240,7 @@ Singleton {
                 mountpoints: mountpoints,
                 totalBytes: disk.totalBytes,
                 usedBytes: usedBytes,
-                availBytes: disk.totalBytes - usedBytes,
+                availBytes: Math.max(0, disk.totalBytes - usedBytes),
                 usePercent: usePercent
             }
 
@@ -293,9 +334,16 @@ Singleton {
     }
 
     function resetXdgDir(key) {
+        // Preferencia: valor original de esta sesión (snapshot tomado al
+        // primer parseo de user-dirs.dirs), si existe. Si no hay snapshot
+        // todavía, fallback al default estándar (getXdgDefault) para no
+        // dejar al usuario sin acción posible.
         var orig = root._xdgOriginals[key]
         if (orig !== undefined && orig !== "") {
             root.setXdgDir(key, orig)
+        } else {
+            var def = root.getXdgDefault(key)
+            if (def) root.setXdgDir(key, def)
         }
     }
 
@@ -344,9 +392,10 @@ Singleton {
     Process {
         id: xdgUpdateProc
         running: false
-        command: ["sh", "-c",
-            "xdg-user-dirs-update --set " + root.xdgUpdateKey
-            + " " + root.xdgUpdatePath + " 2>/dev/null"]
+        // Array de argumentos: NO usar sh -c, evita command injection
+        // y problemas con paths que contienen espacios.
+        command: ["xdg-user-dirs-update", "--set",
+            root.xdgUpdateKey, root.xdgUpdatePath]
     }
 
     // ── Removable Disks ──────────────────────────────────────────────
@@ -358,8 +407,15 @@ Singleton {
     // Cuenta cuántos dispositivos están sin mountpoint en el último parseo.
     // Si > 0, el timer principal se acelera (1s) hasta que se monten o desaparezcan.
     property int _removablePending: 0
+    // Cuántos parseos consecutivos llevan dispositivos pendientes.
+    // Si supera el umbral, vuelve al intervalo lento aunque siga pendiente
+    // (P2-3: no quemar CPU en un disco que no se va a montar nunca).
+    property int _pendingTicks: 0
     // Set de device names ya montados (para detectar cambios)
     property var _lastMounted: ({})
+    // Activar logging verboso de polling/parse para troubleshooting.
+    // Los logs de ERROR (parse error, eject error) NO respetan este flag.
+    property bool _debug: false
 
     Process {
         id: removableProc
@@ -373,7 +429,18 @@ Singleton {
             // no los haya capturado todavía (timing del automounter).
             "cat /proc/mounts 2>/dev/null"]
         stdout: StdioCollector {
-            onStreamFinished: root._parseRemovable(text)
+            onStreamFinished: {
+                root._removableInFlight = false
+                root._removableSkipCount = 0
+                root._parseRemovable(text)
+            }
+        }
+        onRunningChanged: {
+            // Si pasó de true→false SIN disparar onStreamFinished (sin
+            // stdout, ej. el proceso falló o no produjo salida), bajamos
+            // el flag para que el próximo _restartRemovable() no quede
+            // esperando eternamente.
+            if (!running) root._removableInFlight = false
         }
     }
 
@@ -382,13 +449,39 @@ Singleton {
         interval: 50
         repeat: false
         onTriggered: {
-            console.log("[storage] removableProc.running = true")
+            if (root._debug) console.log("[storage] removableProc.running = true")
             removableProc.running = true
         }
     }
 
+    // Flag: true entre el lanzamiento de removableProc y onStreamFinished
+    // (o onRunningChanged(false) si falló sin stdout). Sirve para que
+    // _restartRemovable() no mate un proceso que todavía está corriendo
+    // en un disco lento (P2-2).
+    property bool _removableInFlight: false
+    // Contador de ticks "saltados" porque el proceso estaba corriendo.
+    // Si supera el umbral, forzamos kill de todos modos (defensa contra
+    // un disco que jamás responde).
+    property int _removableSkipCount: 0
+
     function _restartRemovable() {
-        console.log("[storage] _restartRemovable called, pending=" + root._removablePending)
+        if (root._debug) console.log("[storage] _restartRemovable called, pending="
+            + root._removablePending + ", inFlight=" + root._removableInFlight)
+        if (removableProc.running && root._removableInFlight) {
+            // Proceso anterior todavía corriendo. Si saltamos pocos ticks,
+            // esperar; si saltamos muchos, matar de todos modos.
+            root._removableSkipCount++
+            if (root._removableSkipCount < 5) {
+                if (root._debug) console.log("[storage] skip (slow disk), count="
+                    + root._removableSkipCount)
+                return  // el tick actual no hace nada; el próximo reintenta
+            }
+            console.warn("[storage] killing slow process after "
+                + root._removableSkipCount + " skips")
+        }
+        // Caso normal: matar y relanzar via timer
+        root._removableSkipCount = 0
+        root._removableInFlight = true
         removableProc.running = false
         removableRestartTimer.restart()
     }
@@ -397,7 +490,12 @@ Singleton {
         id: removableTimer
         // Acelera a 1s si hay dispositivos pendientes de montar;
         // vuelve a 3s cuando todos están montados.
-        interval: root._removablePending > 0 ? 1000 : 3000
+        // Si llevan mucho tiempo pendientes (_pendingTicks > 10), vuelve
+        // al intervalo lento igualmente (P2-3: no spammear CPU eternamente
+        // por un dispositivo que no se va a montar nunca: LUKS sin
+        // desbloquear, SD vacía, etc.).
+        interval: (root._removablePending > 0 && root._pendingTicks < 10)
+            ? 1000 : 3000
         repeat: true
         running: root.removablePolling
         triggeredOnStart: true
@@ -405,20 +503,21 @@ Singleton {
             // Forzar reinicio para que el nuevo intervalo tome efecto YA,
             // no en el próximo tick con el viejo intervalo.
             if (running) {
-                console.log("[storage] interval changed to " + interval
+                if (root._debug) console.log("[storage] interval changed to " + interval
                     + "ms, restarting timer")
                 restart()
             }
         }
         onTriggered: {
-            console.log("[storage] removableTimer tick (interval=" + interval
-                + "ms, pending=" + root._removablePending + ")")
+            if (root._debug) console.log("[storage] removableTimer tick (interval=" + interval
+                + "ms, pending=" + root._removablePending
+                + ", pendingTicks=" + root._pendingTicks + ")")
             _restartRemovable()
         }
     }
 
     function startRemovablePolling() {
-        console.log("[storage] startRemovablePolling")
+        if (root._debug) console.log("[storage] startRemovablePolling")
         root.removablePolling = true
         // Mostrar spinner inmediatamente; se apaga al primer parse exitoso
         root._removableLoading = true
@@ -432,7 +531,7 @@ Singleton {
     }
 
     function _parseRemovable(text) {
-        console.log("[storage] _parseRemovable start (text len=" + text.length + ")")
+        if (root._debug) console.log("[storage] _parseRemovable start (text len=" + text.length + ")")
         var marker = "___RUN_BEGIN___"
         var runStart = text.lastIndexOf(marker)
         if (runStart < 0) {
@@ -451,6 +550,8 @@ Singleton {
         var mountsPart = parts[2] || ""
 
         // 1) Parsear df → usedMap
+        //    key = nombre simple (source.split("/").pop()) para que matchee
+        //    con el NAME de lsblk (LVM: "vg-root", plano: "sda1").
         var usedMap = {}
         var dfLines = dfPart.split("\n")
         for (var i = 1; i < dfLines.length; i++) {
@@ -460,9 +561,9 @@ Singleton {
             if (cols.length < 2) continue
             var src = cols[0]
             if (src.indexOf("/dev/") !== 0) continue
-            usedMap[src.replace("/dev/", "")] = Number(cols[1]) || 0
+            usedMap[src.split("/").pop()] = Number(cols[1]) || 0
         }
-        console.log("[storage] usedMap keys: " + Object.keys(usedMap).join(","))
+        if (root._debug) console.log("[storage] usedMap keys: " + Object.keys(usedMap).join(","))
 
         // 2) Parsear /proc/mounts → mountMap (device → mountpoint)
         //    Esta es la fuente auxiliar: aunque lsblk aún no haya capturado
@@ -483,7 +584,7 @@ Singleton {
                 mountMap[mdev.replace("/dev/", "")] = mmount
             }
         }
-        console.log("[storage] mountMap: " + JSON.stringify(mountMap))
+        if (root._debug) console.log("[storage] mountMap: " + JSON.stringify(mountMap))
 
         // 3) Parsear lsblk y construir lista
         // IMPORTANTE: una entrada por DISCO, no por partición. Las particiones
@@ -496,6 +597,7 @@ Singleton {
             console.warn("[storage] lsblk JSON parse error:", e.message)
             root.removableDisks = []
             root._removablePending = 0
+            root._pendingTicks = 0
             root._removableLoading = false
             return
         }
@@ -538,9 +640,12 @@ Singleton {
                 if (blkMount === "") allMounted = false
             }
 
-            // Caso B: el disco tiene particiones
-            for (var ci = 0; ci < children.length; ci++) {
-                var child = children[ci]
+            // Caso B: el disco tiene particiones (recursivo: LVM/LUKS/RAID)
+            // Usamos el mismo _flattenLeaves que lsblkProc para no
+            // perder mountpoints profundos (ej. un USB con LUKS).
+            var leaves = _flattenLeaves(blk, false)
+            for (var ci = 0; ci < leaves.length; ci++) {
+                var child = leaves[ci]
                 var cname = child.name || ""
                 var cmount = child.mountpoint || ""
                 if (cmount === "") cmount = mountMap[cname] || ""
@@ -591,6 +696,14 @@ Singleton {
         }
         root.removableDisks = list
         root._removablePending = pending
+        // Acumular cuántos parseos llevan dispositivos pendientes.
+        // Reset a 0 si ya no hay pendientes (montaje completado o
+        // dispositivo removido).
+        if (pending > 0) {
+            root._pendingTicks++
+        } else {
+            root._pendingTicks = 0
+        }
         root._removableLoading = false
 
         // Detectar nuevos montajes para log
@@ -602,18 +715,18 @@ Singleton {
         }
         for (var mk in mountedNow) {
             if (!root._lastMounted[mk]) {
-                console.log("[storage] NUEVO montaje detectado: " + mk
+                if (root._debug) console.log("[storage] NUEVO montaje detectado: " + mk
                     + " -> " + mountedNow[mk])
             }
         }
         for (var uk in root._lastMounted) {
             if (!mountedNow[uk]) {
-                console.log("[storage] Dispositivo desmontado: " + uk)
+                if (root._debug) console.log("[storage] Dispositivo desmontado: " + uk)
             }
         }
         root._lastMounted = mountedNow
 
-        console.log("[storage] parsed " + list.length + " removable, "
+        if (root._debug) console.log("[storage] parsed " + list.length + " removable, "
             + pending + " pending mount, list: " + JSON.stringify(
                 list.map(function(d) { return ({
                     dev: d.device,
@@ -624,21 +737,44 @@ Singleton {
 
     function ejectDevice(diskName) {
         ejectDiskName = diskName
+        root.ejectError = ""  // limpiar error previo
         ejectProc.running = false
         ejectProc.running = true
     }
 
     property string ejectDiskName: ""
+    // Mensaje de error del último eject (vacío si OK). La UI lo muestra
+    // como toast o texto en rojo. Se limpia al iniciar un nuevo eject.
+    property string ejectError: ""
 
     Process {
         id: ejectProc
         running: false
         command: ["sh", "-c",
             "for p in /dev/" + root.ejectDiskName + "?*; do " +
-            "udisksctl unmount -b \"$p\" --no-user-interaction 2>/dev/null; " +
+            "[ -e \"$p\" ] && udisksctl unmount -b \"$p\" --no-user-interaction; " +
             "done; " +
             "udisksctl power-off -b /dev/" + root.ejectDiskName +
-            " --no-user-interaction 2>/dev/null"]
+            " --no-user-interaction"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var out = (text || "").trim()
+                if (out.length > 0) {
+                    // Si udisksctl escribió algo en stdout, generalmente es
+                    // informativo ("Unmounted /dev/sda1."). No es error.
+                    if (root._debug) console.log("[storage] eject stdout:", out)
+                }
+            }
+        }
+        stderr: StdioCollector {
+            onStreamFinished: {
+                var err = (text || "").trim()
+                if (err.length > 0) {
+                    root.ejectError = err
+                    console.warn("[storage] eject stderr:", err)
+                }
+            }
+        }
         onRunningChanged: {
             if (!running) removableProc.running = true
         }

@@ -33,9 +33,18 @@ Item {
     property bool xdgExpanded: false
 
     function _smart(bytes) {
-        var tb = 1099511627776
+        // Base binaria (1024). Aunque la convención IEC llamaría a esto
+        // "GiB"/"TiB", la convención popular (Windows, hdds) usa "GB"/"TB",
+        // así que mantenemos esa etiqueta.
+        var tb = 1099511627776   // 1024^4
+        var gb = 1073741824      // 1024^3
+        var mb = 1048576         // 1024^2
         if (bytes >= tb) return (bytes / tb).toFixed(1) + "TB"
-        return Math.round(bytes / 1073741824) + "GB"
+        if (bytes >= gb) return Math.round(bytes / gb) + "GB"
+        // Para <1GB mostrar en MB para no perder info en particiones
+        // chicas (EFI, boot, etc.) que de otro modo aparecerían como 0GB.
+        if (bytes >= mb) return Math.round(bytes / mb) + "MB"
+        return Math.max(0, Math.round(bytes / 1024)) + "KB"
     }
 
     function _barColor(pct) {
