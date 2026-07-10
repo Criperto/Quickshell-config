@@ -761,7 +761,7 @@
     "secondary_disks": "SECONDARY DISKS",
     "no_secondary": "No secondary disks mounted",
     "gathering": "Gathering storage data…",
-    "default_folders": "DEFAULT FOLDERS",
+    "default_folders": "Default folders",
     "select_folder": "Select folder",
     "enter_folder_path": "Enter folder path…",
     "xdg": {

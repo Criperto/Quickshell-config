@@ -479,22 +479,31 @@ Item {
                 }
             }
 
-            // ── Submenú expandible ───────────────────────────────────────
-            ColumnLayout {
+            // ── Submenú expandible (height animada) ────────────────────
+            Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
                 Layout.topMargin: 8
-                spacing: 6
-                visible: root.xdgExpanded && StorageInfo.xdgDirs.length > 0
-                opacity: root.xdgExpanded ? 1 : 0
-                Behavior on opacity {
+                clip: true
+                height: root.xdgExpanded && StorageInfo.xdgDirs.length > 0
+                    ? xdgSubmenu.implicitHeight
+                    : 0
+                visible: height > 0
+
+                Behavior on height {
                     enabled: !GamemodeService.gamemodeActive
                     NumberAnimation {
-                        duration: 180
-                        easing.type: Easing.OutQuad
+                        duration: 250
+                        easing.type: Easing.OutCubic
                     }
                 }
+
+                ColumnLayout {
+                    id: xdgSubmenu
+                    width: parent.width
+                    spacing: 6
+                    visible: root.xdgExpanded || height > 0
 
                 Repeater {
                     model: StorageInfo.xdgDirs
@@ -771,6 +780,7 @@ Item {
                             }
                         }
                     }
+                }
                 }
             }
 

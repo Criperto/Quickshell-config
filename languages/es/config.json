@@ -761,7 +761,7 @@
     "secondary_disks": "DISCOS SECUNDARIOS",
     "no_secondary": "No hay discos secundarios montados",
     "gathering": "Obteniendo datos de almacenamiento…",
-    "default_folders": "CARPETAS POR DEFECTO",
+    "default_folders": "Carpetas por defecto",
     "select_folder": "Seleccionar carpeta",
     "enter_folder_path": "Escribe la ruta de la carpeta…",
     "xdg": {
