@@ -415,13 +415,58 @@ Item {
 
             // ── SectionDivider "DISCOS EXTRAÍBLES" ───────────────────────
             SectionDivider {
+                // Visible solo cuando tenemos datos Y hay discos para mostrar.
+                // Mientras carga (loading) o cuando está vacío sin haber
+                // terminado de cargar, no mostramos el divider.
                 label: I18n.t("config.storage.removable_disks")
-                visible: StorageInfo.removableDisks.length > 0
+                visible: !StorageInfo._removableLoading
+                    && StorageInfo.removableDisks.length > 0
             }
 
-            // ── Empty state ──────────────────────────────────────────────
+            // ── Loading state (spinner + texto) ────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.topMargin: 12
+                Layout.bottomMargin: 12
+                spacing: 6
+                Layout.alignment: Qt.AlignHCenter
+                visible: StorageInfo._removableLoading
+
+                Image {
+                    id: removableLoadingIcon
+                    Layout.alignment: Qt.AlignHCenter
+                    width: 18; height: 18
+                    source: Theme.iconsPath + "refresh.svg"
+                    sourceSize: Qt.size(18, 18)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: Theme.muted
+                    }
+
+                    // Rotación continua mientras está cargando
+                    NumberAnimation on rotation {
+                        from: 0; to: 360
+                        loops: Animation.Infinite
+                        running: StorageInfo._removableLoading
+                            && !GamemodeService.gamemodeActive
+                        duration: 1200
+                    }
+                }
+
+                Text {
+                    Layout.alignment: Qt.AlignHCenter
+                    text: I18n.t("config.storage.scanning_removable")
+                    color: Theme.muted
+                    opacity: 0.65
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+            }
+
+            // ── Empty state (post-load) ───────────────────────────────────
             Text {
-                visible: StorageInfo.removableDisks.length === 0
+                visible: !StorageInfo._removableLoading
+                    && StorageInfo.removableDisks.length === 0
                 text: I18n.t("config.storage.no_removable")
                 color: Theme.muted
                 opacity: 0.55

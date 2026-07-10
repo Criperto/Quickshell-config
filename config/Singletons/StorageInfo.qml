@@ -33,7 +33,11 @@ Singleton {
         lsblkProc.running = true
         xdgFile.reload()
         refreshTimeout.restart()
-        if (root.removablePolling) _restartRemovable()
+        // Mostrar spinner mientras llega el primer resultado del polling
+        if (root.removablePolling) {
+            root._removableLoading = true
+            _restartRemovable()
+        }
     }
 
     // ── Safety timer: fuerza merge si un proceso nunca responde ──────
@@ -348,6 +352,14 @@ Singleton {
     // ── Removable Disks ──────────────────────────────────────────────
     property var removableDisks: []
     property bool removablePolling: false
+    // True desde que el polling arranca hasta el primer parse exitoso.
+    // La UI lo usa para mostrar un spinner ("cargando…") los primeros segundos.
+    property bool _removableLoading: false
+    // Cuenta cuántos dispositivos están sin mountpoint en el último parseo.
+    // Si > 0, el timer principal se acelera (1s) hasta que se monten o desaparezcan.
+    property int _removablePending: 0
+    // Set de device names ya montados (para detectar cambios)
+    property var _lastMounted: ({})
 
     Process {
         id: removableProc
@@ -355,7 +367,11 @@ Singleton {
         command: ["sh", "-c",
             "echo '___RUN_BEGIN___'; df -B1 --output=source,used 2>/dev/null; " +
             "echo '---SPLIT---'; " +
-            "lsblk -J -b -o NAME,SIZE,TYPE,RM,MOUNTPOINT,LABEL,MODEL,TRAN,ROTA,PARTLABEL 2>/dev/null"]
+            "lsblk -J -b -o NAME,SIZE,TYPE,RM,MOUNTPOINT,LABEL,MODEL,TRAN,ROTA,PARTLABEL 2>/dev/null; " +
+            "echo '---SPLIT---'; " +
+            // Fuente auxiliar: cat /proc/mounts para mountpoints aunque lsblk
+            // no los haya capturado todavía (timing del automounter).
+            "cat /proc/mounts 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: root._parseRemovable(text)
         }
@@ -365,25 +381,48 @@ Singleton {
         id: removableRestartTimer
         interval: 50
         repeat: false
-        onTriggered: removableProc.running = true
+        onTriggered: {
+            console.log("[storage] removableProc.running = true")
+            removableProc.running = true
+        }
     }
 
     function _restartRemovable() {
+        console.log("[storage] _restartRemovable called, pending=" + root._removablePending)
         removableProc.running = false
         removableRestartTimer.restart()
     }
 
     Timer {
         id: removableTimer
-        interval: 3000
+        // Acelera a 1s si hay dispositivos pendientes de montar;
+        // vuelve a 3s cuando todos están montados.
+        interval: root._removablePending > 0 ? 1000 : 3000
         repeat: true
         running: root.removablePolling
         triggeredOnStart: true
-        onTriggered: _restartRemovable()
+        onIntervalChanged: {
+            // Forzar reinicio para que el nuevo intervalo tome efecto YA,
+            // no en el próximo tick con el viejo intervalo.
+            if (running) {
+                console.log("[storage] interval changed to " + interval
+                    + "ms, restarting timer")
+                restart()
+            }
+        }
+        onTriggered: {
+            console.log("[storage] removableTimer tick (interval=" + interval
+                + "ms, pending=" + root._removablePending + ")")
+            _restartRemovable()
+        }
     }
 
     function startRemovablePolling() {
+        console.log("[storage] startRemovablePolling")
         root.removablePolling = true
+        // Mostrar spinner inmediatamente; se apaga al primer parse exitoso
+        root._removableLoading = true
+        _restartRemovable()
     }
 
     function stopRemovablePolling() {
@@ -393,16 +432,27 @@ Singleton {
     }
 
     function _parseRemovable(text) {
+        console.log("[storage] _parseRemovable start (text len=" + text.length + ")")
         var marker = "___RUN_BEGIN___"
         var runStart = text.lastIndexOf(marker)
-        if (runStart < 0) return
+        if (runStart < 0) {
+            console.warn("[storage] no RUN_BEGIN marker found")
+            return
+        }
         var runText = text.substring(runStart + marker.length)
         var parts = runText.split("---SPLIT---")
-        if (parts.length < 2) return
+        if (parts.length < 2) {
+            console.warn("[storage] expected 3 SPLIT parts, got " + parts.length)
+            return
+        }
 
-        var home = Quickshell.env("HOME") || ""
+        var dfPart = parts[0] || ""
+        var lsblkPart = parts[1] || ""
+        var mountsPart = parts[2] || ""
+
+        // 1) Parsear df → usedMap
         var usedMap = {}
-        var dfLines = parts[0].split("\n")
+        var dfLines = dfPart.split("\n")
         for (var i = 1; i < dfLines.length; i++) {
             var line = dfLines[i].trim()
             if (line === "") continue
@@ -412,89 +462,164 @@ Singleton {
             if (src.indexOf("/dev/") !== 0) continue
             usedMap[src.replace("/dev/", "")] = Number(cols[1]) || 0
         }
+        console.log("[storage] usedMap keys: " + Object.keys(usedMap).join(","))
 
+        // 2) Parsear /proc/mounts → mountMap (device → mountpoint)
+        //    Esta es la fuente auxiliar: aunque lsblk aún no haya capturado
+        //    el mountpoint, /proc/mounts lo tendrá en cuanto udisks monte.
+        var mountMap = {}
+        var mountLines = mountsPart.split("\n")
+        for (var m = 0; m < mountLines.length; m++) {
+            var mline = mountLines[m].trim()
+            if (mline === "") continue
+            // formato: /dev/sdb1 /media/user/KINGSTON vfat rw,...
+            var mcols = mline.split(/\s+/)
+            if (mcols.length < 2) continue
+            var mdev = mcols[0]
+            var mmount = mcols[1]
+            if (mdev.indexOf("/dev/") !== 0) continue
+            // Evitar superposiciones: si ya hay, no pisar (suele ser el mismo)
+            if (!mountMap[mdev.replace("/dev/", "")]) {
+                mountMap[mdev.replace("/dev/", "")] = mmount
+            }
+        }
+        console.log("[storage] mountMap: " + JSON.stringify(mountMap))
+
+        // 3) Parsear lsblk y construir lista
+        // IMPORTANTE: una entrada por DISCO, no por partición. Las particiones
+        // se agregan (usedBytes suma, mountpoints se concatenan, etc.).
+        // Así un USB con Ventoy (sdc1 = data + sdc2 = EFI) aparece UNA vez.
+        var arr = []
         try {
-            var arr = JSON.parse(parts[1]).blockdevices || []
-            var list = []
-            for (var j = 0; j < arr.length; j++) {
-                var blk = arr[j]
-                if (blk.type !== "disk") continue
-                if (blk.rm !== true && blk.rm !== 1 && blk.rm !== "1") continue
-                var dname = blk.name || ""
-                if (dname.indexOf("zram") === 0) continue
-                if (dname.indexOf("loop") === 0) continue
+            arr = JSON.parse(lsblkPart).blockdevices || []
+        } catch (e) {
+            console.warn("[storage] lsblk JSON parse error:", e.message)
+            root.removableDisks = []
+            root._removablePending = 0
+            root._removableLoading = false
+            return
+        }
+        var list = []
+        var pending = 0
+        for (var j = 0; j < arr.length; j++) {
+            var blk = arr[j]
+            if (blk.type !== "disk") continue
+            if (blk.rm !== true && blk.rm !== 1 && blk.rm !== "1") continue
+            var dname = blk.name || ""
+            if (dname.indexOf("zram") === 0) continue
+            if (dname.indexOf("loop") === 0) continue
 
-                var diskModel = (blk.model || "").trim()
-                var diskTransport = blk.tran || ""
-                var diskIsSSD = blk.rota === false || blk.rota === 0 || blk.rota === "0"
-                var diskTotalBytes = Number(blk.size) || 0
+            var diskModel = (blk.model || "").trim()
+            var diskTransport = blk.tran || ""
+            var diskIsSSD = blk.rota === false || blk.rota === 0 || blk.rota === "0"
+            var diskTotalBytes = Number(blk.size) || 0
 
-                var children = blk.children || []
-                var partitions = []
-                for (var c = 0; c < children.length; c++) {
-                    var child = children[c]
-                    var cmount = child.mountpoint || ""
-                    if (cmount === "" || cmount.indexOf("[SWAP]") === 0) continue
-                    partitions.push({
-                        partName: child.name || "",
-                        mountpoint: cmount,
-                        label: child.label || child.partlabel || "",
-                        size: Number(child.size) || 0
-                    })
-                }
+            var children = blk.children || []
 
-                var blkMount = blk.mountpoint || ""
-                if (blkMount !== "" && blkMount.indexOf("[SWAP]") !== 0) {
-                    partitions.push({
-                        partName: dname,
-                        mountpoint: blkMount,
-                        label: blk.label || blk.partlabel || "",
-                        size: diskTotalBytes
-                    })
-                }
+            // Acumular info de todas las particiones/particiones del disco
+            var usedBytes = 0
+            var mountpoints = []
+            var labels = []
+            var anyMounted = false
+            var allMounted = true
 
-                // fallback: disk conectado pero sin particiones montadas
-                // mostrar el dispositivo entero con uso 0% (solo conectado)
-                if (partitions.length === 0 && children.length > 0) {
-                    var fallbackLabel = ""
-                    for (var fc = 0; fc < children.length; fc++) {
-                        fallbackLabel = children[fc].label || children[fc].partlabel || ""
-                        if (fallbackLabel !== "") break
-                    }
-                    partitions.push({
-                        partName: dname,
-                        mountpoint: "",
-                        label: fallbackLabel || diskModel || dname,
-                        size: diskTotalBytes
-                    })
-                }
+            // Caso A: el disco entero tiene filesystem (sin tabla de particiones)
+            var blkMount = blk.mountpoint || ""
+            if (blkMount === "") blkMount = mountMap[dname] || ""
+            if (blkMount !== "" && blkMount.indexOf("[SWAP]") !== 0) {
+                usedBytes += usedMap[dname] || 0
+                mountpoints.push(blkMount)
+                if (blk.label) labels.push(blk.label)
+                anyMounted = true
+            } else if (children.length === 0) {
+                // disco sin particiones y sin mount: no mostrar
+                continue
+            } else {
+                if (blkMount === "") allMounted = false
+            }
 
-                for (var p = 0; p < partitions.length; p++) {
-                    var part = partitions[p]
-                    var usedBytes = usedMap[part.partName] || 0
-                    var usePercent = part.size > 0
-                        ? Math.min(100, Math.round(usedBytes / part.size * 100))
-                        : 0
-                    list.push({
-                        device: "/dev/" + part.partName,
-                        diskName: dname,
-                        displayName: part.label || diskModel || part.partName,
-                        model: diskModel,
-                        transport: diskTransport,
-                        isSSD: diskIsSSD,
-                        mountpoint: part.mountpoint,
-                        totalBytes: part.size,
-                        usedBytes: usedBytes,
-                        availBytes: part.size - usedBytes,
-                        usePercent: usePercent
-                    })
+            // Caso B: el disco tiene particiones
+            for (var ci = 0; ci < children.length; ci++) {
+                var child = children[ci]
+                var cname = child.name || ""
+                var cmount = child.mountpoint || ""
+                if (cmount === "") cmount = mountMap[cname] || ""
+                if (cmount.indexOf("[SWAP]") === 0) continue
+
+                var cbytes = usedMap[cname] || 0
+                usedBytes += cbytes
+
+                if (cmount !== "") {
+                    mountpoints.push(cmount)
+                    anyMounted = true
+                    if (child.label) labels.push(child.label)
+                } else {
+                    allMounted = false
                 }
             }
-            root.removableDisks = list
-        } catch (e) {
-            console.warn("[storage] removable parse error:", e.message)
-            root.removableDisks = []
+
+            // Si no se montó NADA, el disco sigue "pendiente"
+            // (el automounter todavía no terminó o no va a montar)
+            var isPending = !anyMounted
+
+            // Display name: primer label, o modelo, o nombre del disco
+            var displayName = labels[0] || diskModel || dname
+
+            var usePercent = diskTotalBytes > 0
+                ? Math.min(100, Math.round(usedBytes / diskTotalBytes * 100))
+                : 0
+
+            if (isPending) pending++
+
+            list.push({
+                device: "/dev/" + dname,
+                diskName: dname,
+                displayName: displayName,
+                model: diskModel,
+                transport: diskTransport,
+                isSSD: diskIsSSD,
+                // Primer mountpoint (la UI lo muestra simple)
+                mountpoint: mountpoints[0] || "",
+                // Lista completa por si la UI quiere mostrarla después
+                mountpoints: mountpoints,
+                totalBytes: diskTotalBytes,
+                usedBytes: usedBytes,
+                availBytes: Math.max(0, diskTotalBytes - usedBytes),
+                usePercent: usePercent,
+                _pending: isPending
+            })
         }
+        root.removableDisks = list
+        root._removablePending = pending
+        root._removableLoading = false
+
+        // Detectar nuevos montajes para log
+        var mountedNow = {}
+        for (var mi = 0; mi < list.length; mi++) {
+            if (list[mi].mountpoint !== "") {
+                mountedNow[list[mi].device] = list[mi].mountpoint
+            }
+        }
+        for (var mk in mountedNow) {
+            if (!root._lastMounted[mk]) {
+                console.log("[storage] NUEVO montaje detectado: " + mk
+                    + " -> " + mountedNow[mk])
+            }
+        }
+        for (var uk in root._lastMounted) {
+            if (!mountedNow[uk]) {
+                console.log("[storage] Dispositivo desmontado: " + uk)
+            }
+        }
+        root._lastMounted = mountedNow
+
+        console.log("[storage] parsed " + list.length + " removable, "
+            + pending + " pending mount, list: " + JSON.stringify(
+                list.map(function(d) { return ({
+                    dev: d.device,
+                    mp: d.mountpoint || "(none)",
+                    pct: d.usePercent
+                }) })))
     }
 
     function ejectDevice(diskName) {
