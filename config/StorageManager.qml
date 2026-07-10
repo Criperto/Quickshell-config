@@ -484,6 +484,7 @@ Item {
                 Layout.fillWidth: true
                 Layout.leftMargin: 4
                 Layout.rightMargin: 4
+                Layout.topMargin: 8
                 spacing: 6
                 visible: root.xdgExpanded && StorageInfo.xdgDirs.length > 0
                 opacity: root.xdgExpanded ? 1 : 0
@@ -590,6 +591,16 @@ Item {
                                         }
                                     }
 
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.RightButton
+                                        onClicked: (mouse) => {
+                                            if (mouse.button === Qt.RightButton) {
+                                                sharedContextMenu.open(parent)
+                                            }
+                                        }
+                                    }
+
                                     Text {
                                         text: I18n.t("config.storage.enter_folder_path")
                                         color: Theme.muted
@@ -655,6 +666,7 @@ Item {
                                 HoverHandler { id: xdgResetHov }
 
                                 Image {
+                                    id: xdgResetIcon
                                     anchors.centerIn: parent
                                     width: 14; height: 14
                                     source: Theme.iconsPath + "refresh.svg"
@@ -666,14 +678,25 @@ Item {
                                             ? Theme.accent
                                             : Theme.muted
                                     }
+                                    Behavior on rotation {
+                                        enabled: !GamemodeService.gamemodeActive
+                                        NumberAnimation {
+                                            duration: 500
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
                                 }
 
                                 MouseArea {
                                     id: xdgResetMa
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
-                                    onClicked: StorageInfo.resetXdgDir(
-                                        modelData.key)
+                                    onClicked: {
+                                        StorageInfo.resetXdgDir(modelData.key)
+                                        if (!GamemodeService.gamemodeActive) {
+                                            xdgResetIcon.rotation += 360
+                                        }
+                                    }
                                 }
                             }
 
@@ -774,5 +797,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }
