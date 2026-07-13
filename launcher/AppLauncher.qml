@@ -234,7 +234,6 @@ Scope {
     }
 
     // ── Filtrar apps ──────────────────────────────────────────────────────────
-    // ── Filtrar apps ──────────────────────────────────────────────────────────
     function filterApps(query) {
         calcResult = "";
         calcDebounce.stop();
@@ -242,9 +241,38 @@ Scope {
             baseFiltered = [];
             filteredApps = [];
             selectedIndex = 0;
+            currentBangMatch = null;
+            bangMode = false;
             filteredAppsChanged();
             return;
         }
+
+        // ── Detectar bang mode ─────────────────────────────────────────────
+        if (query.startsWith("!")) {
+            var bm = AppService.matchBang(query)
+            if (bm !== null) {
+                currentBangMatch = bm
+                if (!bm.partial) {
+                    // Bang completo (!yt algo): solo mostrar el item de bang
+                    bangMode = true
+                    baseFiltered = []
+                    selectedIndex = 0
+                    rebuildFiltered()
+                    return
+                } else {
+                    // Bang parcial (!y): filtrar apps normalmente pero marcar
+                    bangMode = false
+                    currentBangMatch = null
+                }
+            } else {
+                currentBangMatch = null
+                bangMode = false
+            }
+        } else {
+            currentBangMatch = null
+            bangMode = false
+        }
+
         var q = query.toLowerCase().trim();
         // Espacio solo → mostrar toda la lista; sino buscar
         baseFiltered = (q === "") ? AppService.apps.slice() : AppService.search(query);
@@ -594,13 +622,8 @@ done
                                 calcDebounce.stop()
                                 calcResult = ""
                                 clipFilterItems(text.slice(1))
-                            } else if (text.startsWith("!")) {
-                                clipMode = false
-                                filterApps(text)
                             } else {
                                 clipMode = false
-                                bangMode = false
-                                currentBangMatch = null
                                 filterApps(text)
                             }
                         }
