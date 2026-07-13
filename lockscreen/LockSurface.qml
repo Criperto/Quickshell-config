@@ -1892,21 +1892,18 @@ Rectangle {
 
                 // Tooltip compartido: mismo fondo para hover y confirmación.
                 // Si slideMode=false (primer apertura), el tip hace morph:
-                // el fondo se agranda con SpringAnimation y el contenido
-                // cambia de label a confirmación.
-                // Si slideMode=true (ya había confirmación abierta), el tip
-                // se queda en modo hover y el confirmPopup global desliza.
+                // Tooltip local: solo para hover. La confirmación usa
+                // siempre el confirmPopup global, así el morph no se
+                // "reinicia" al cambiar de botón por primera vez.
                 Item {
                     id: tip
-                    readonly property bool morphing: powerButtons.confirmingIndex === index && !powerButtons.slideMode
                     property bool shown: false
-                    readonly property bool active: shown || morphing
+                    readonly property bool active: shown
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 16
 
-                    // Tamaño: chico para hover, grande para morph (confirm).
-                    width:  morphing ? confirmCol.implicitWidth  + 32 : tipText.implicitWidth  + 16
-                    height: morphing ? confirmCol.implicitHeight + 28 : tipText.implicitHeight + 16
+                    width:  tipText.implicitWidth  + 16
+                    height: tipText.implicitHeight + 16
                     opacity: active ? 1 : 0
                     visible: opacity > 0
                     z: 10
@@ -1923,19 +1920,11 @@ Rectangle {
                     }
                     x: _clampedX
 
-                    Behavior on width {
-                        enabled: !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-                    }
-                    Behavior on height {
-                        enabled: !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-                    }
                     Behavior on opacity {
                         enabled: !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-                    // ── FONDO BLUR — mismo Item, se agranda con el tip ──
+                    // ── FONDO BLUR — recorte del wallpaper ──
                     ClippingRectangle {
                         anchors.fill: parent
                         radius: 8
@@ -1989,75 +1978,12 @@ Rectangle {
                         Component.onCompleted: requestPaint()
                     }
 
-                    // ── Contenido hover: solo nombre de la acción ──
                     Text {
                         id: tipText
-                        visible: opacity > 0
-                        opacity: tip.morphing ? 0 : 1
                         anchors.centerIn: parent
                         text: I18n.t(btn.modelData.labelKey)
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12 }
-                        Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
-                             NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-                    }
-
-                    // ── Contenido confirmación: texto + botón Confirmar ──
-                    ColumnLayout {
-                        id: confirmCol
-                        visible: opacity > 0
-                        opacity: tip.morphing ? 1 : 0
-                        anchors.centerIn: parent
-                        spacing: 10
-                        Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
-                             NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
-
-                        Text {
-                            id: confirmText
-                            Layout.alignment: Qt.AlignHCenter
-                            text: I18n.t("lockscreen.power.confirm_title")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 12 }
-                        }
-
-                        Rectangle {
-                            id: confirmBtn
-                            Layout.alignment: Qt.AlignHCenter
-                            implicitWidth: confirmBtnText.implicitWidth + 32
-                            implicitHeight: 34
-                            radius: 8
-                            color: confirmMA.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                                : confirmHov.hovered
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                            scale: confirmMA.pressed ? 0.94 : 1.0
-                            Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
-                                 ColorAnimation { duration: 80 } }
-                            Behavior on scale {
-                                enabled: !GamemodeService.gamemodeActive
-                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                            HoverHandler { id: confirmHov }
-                            Text {
-                                id: confirmBtnText
-                                anchors.centerIn: parent
-                                text: I18n.t("lockscreen.power.confirm_button")
-                                color: Theme.accent
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                            }
-                            MouseArea {
-                                id: confirmMA
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    btn.modelData.proc.running = true
-                                    powerButtons.setConfirming(-1)
-                                }
-                            }
-                        }
                     }
                 }
             }
@@ -2112,7 +2038,7 @@ Rectangle {
         // usamos la posición VIEJA, después vuelve a effX (nueva) y el
         // Behavior on x se encarga de la animación.
         visible: opacity > 0
-        opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
+        opacity: idx >= 0 ? 1 : 0
         z: 11
 
         // x NO tiene binding: lo asignamos imperativamente con slideTo() o
@@ -2121,7 +2047,7 @@ Rectangle {
         // popup ya está en la posición objetivo.
         width:  confirmPopupCol.implicitWidth + 32
         height: confirmPopupCol.implicitHeight + 28
-        scale: powerButtons.slideMode ? 1 : 0
+        scale: idx >= 0 ? 1 : 0
         transformOrigin: Item.Bottom
 
         // snapTo: asigna x/y instantáneamente sin animar. Usado en la
