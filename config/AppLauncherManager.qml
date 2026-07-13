@@ -16,8 +16,30 @@ import quickshell 1.0
 Item {
     id: root
 
-    // ── Componentes de Formulario Reutilizables (Estilo SchemaForm) ─────────────────────
+    // ── Estado Modal de Edición de Bangs ─────────────────────────────────────────
+    property bool   bangEditMode:   false
+    property int    bangEditIndex:  -1      // -1 = nuevo, >= 0 = editar
+    property string bangEditName:   ""
+    property string bangEditPrefix: "!"
+    property string bangEditUrl:    ""
 
+    // Validaciones para el modal
+    readonly property bool _bangPrefixValid:  bangEditPrefix.startsWith("!") && bangEditPrefix.length >= 2
+    readonly property bool _bangUrlValid:     bangEditUrl.indexOf("{query}") >= 0
+    readonly property bool _bangNameValid:    bangEditName.trim().length > 0
+    readonly property bool _bangNoDuplicate: {
+        if (!_bangPrefixValid) return true
+        var pLow = bangEditPrefix.toLowerCase()
+        var list = AppService.bangsList
+        for (var i = 0; i < list.length; i++) {
+            if (bangEditIndex >= 0 && i === bangEditIndex) continue
+            if (list[i].prefix.toLowerCase() === pLow) return false
+        }
+        return true
+    }
+    readonly property bool _bangCanSave: _bangPrefixValid && _bangUrlValid && _bangNameValid && _bangNoDuplicate
+
+    // ── Componentes de Formulario Reutilizables (Estilo SchemaForm) ────────────────
     component FormSwitch: Rectangle {
         id: sw
         property bool checked: false
@@ -517,7 +539,7 @@ Item {
                 onToggled: AppService.show_shortcut_hint = !AppService.show_shortcut_hint
             }
 
-            // ── Apariencia ──────────────────────────────────────────────────
+            // ── Apariencia ────────────────────────────────────────────────────────────
             FormHeader {
                 title: I18n.t("config.applauncher.header_appearance")
             }
@@ -529,6 +551,255 @@ Item {
                 maxV: 1.0
                 isInt: false
                 onMoved: (v) => { AppService.bgOpacity = v }
+            }
+
+            // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
+            FormHeader {
+                title: "Búsquedas rápidas (Bangs)"
+            }
+
+            Text {
+                text: "Escribí !prefijo texto en el lanzador para buscar directamente en el sitio."
+                color: Theme.muted
+                font { pixelSize: 11; family: Theme.fontFamily }
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+            }
+
+            // Lista de bangs
+            ColumnLayout {
+                id: bangsList
+                Layout.fillWidth: true
+                spacing: 6
+
+                Repeater {
+                    model: AppService.bangsList
+
+                    delegate: Rectangle {
+                        id: bangCard
+                        required property var modelData
+                        required property int index
+                        Layout.fillWidth: true
+                        height: 54
+                        radius: 8
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        border.width: 1
+
+                        HoverHandler { id: bangCardHov }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 10
+                            spacing: 10
+
+                            // Favicon
+                            Item {
+                                width: 28; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+
+                                Image {
+                                    id: bangFavico
+                                    anchors.fill: parent
+                                    source: {
+                                        var path = AppService.bangIconPath(modelData.prefix)
+                                        return "file://" + path
+                                    }
+                                    asynchronous: true
+                                    cache: false
+                                    smooth: true
+                                    fillMode: Image.PreserveAspectFit
+                                    sourceSize: Qt.size(28, 28)
+                                    visible: status === Image.Ready && paintedWidth > 0
+                                }
+                                Rectangle {
+                                    visible: !bangFavico.visible
+                                    anchors.fill: parent
+                                    radius: 7
+                                    color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.name ? modelData.name.charAt(0).toUpperCase() : "?"
+                                        color: Theme.accent
+                                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
+                            }
+
+                            // Info: nombre + prefijo + URL
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 2
+
+                                RowLayout {
+                                    spacing: 6
+                                    Text {
+                                        text: modelData.name
+                                        color: Theme.text
+                                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                    }
+                                    // Badge de prefijo
+                                    Rectangle {
+                                        height: 18
+                                        width: prefixLbl.implicitWidth + 12
+                                        radius: 4
+                                        color: Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.15)
+                                        border.color: Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, 0.35)
+                                        border.width: 1
+                                        Text {
+                                            id: prefixLbl
+                                            anchors.centerIn: parent
+                                            text: modelData.prefix
+                                            color: Theme.color2
+                                            font { pixelSize: 10; bold: true; family: "monospace" }
+                                        }
+                                    }
+                                }
+
+                                // URL con {query} resaltado
+                                Item {
+                                    Layout.fillWidth: true
+                                    height: urlRow.implicitHeight
+                                    clip: true
+
+                                    Row {
+                                        id: urlRow
+                                        spacing: 0
+                                        width: parent.width
+
+                                        property var _parts: {
+                                            var url = modelData.url || ""
+                                            var idx = url.indexOf("{query}")
+                                            if (idx < 0) return [{ text: url, isQuery: false }]
+                                            return [
+                                                { text: url.slice(0, idx), isQuery: false },
+                                                { text: "{query}", isQuery: true },
+                                                { text: url.slice(idx + 7), isQuery: false }
+                                            ]
+                                        }
+
+                                        Repeater {
+                                            model: urlRow._parts
+                                            delegate: Text {
+                                                required property var modelData
+                                                text: modelData.text
+                                                color: modelData.isQuery ? Theme.accent : Theme.muted
+                                                font {
+                                                    pixelSize: 10
+                                                    family: Theme.fontFamily
+                                                    bold: modelData.isQuery
+                                                }
+                                                elide: Text.ElideRight
+                                                width: Math.min(implicitWidth, urlRow.width)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Botones Editar / Eliminar
+                            RowLayout {
+                                spacing: 4
+                                opacity: bangCardHov.hovered ? 1.0 : 0.45
+                                Behavior on opacity { NumberAnimation { duration: 150 } }
+
+                                // Boton editar
+                                Rectangle {
+                                    width: 28; height: 28; radius: 6
+                                    color: editBangHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
+                                    HoverHandler { id: editBangHov }
+                                    Image {
+                                        anchors.centerIn: parent
+                                        source: Theme.iconsPath + "edit.svg"
+                                        sourceSize: Qt.size(15, 15)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            bangEditIndex = index
+                                            bangEditName = modelData.name
+                                            bangEditPrefix = modelData.prefix
+                                            bangEditUrl = modelData.url
+                                            bangEditNameInput.text = modelData.name
+                                            bangEditPrefixInput.text = modelData.prefix
+                                            bangEditUrlInput.text = modelData.url
+                                            bangEditMode = true
+                                        }
+                                    }
+                                }
+                                // Boton eliminar
+                                Rectangle {
+                                    width: 28; height: 28; radius: 6
+                                    color: delBangHov.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
+                                    HoverHandler { id: delBangHov }
+                                    Image {
+                                        anchors.centerIn: parent
+                                        source: Theme.iconsPath + "delete.svg"
+                                        sourceSize: Qt.size(15, 15)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: AppService.deleteBang(index)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Botón Añadir Bang
+            Rectangle {
+                id: addBangBtn
+                Layout.fillWidth: true
+                height: 38
+                radius: 8
+                color: addBangHov.containsMouse
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                border.width: 1
+                Behavior on color { ColorAnimation { duration: 120 } }
+
+                HoverHandler { id: addBangHov }
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Image {
+                        source: Theme.iconsPath + "add.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                    }
+                    Text {
+                        text: "Añadir búsqueda rápida"
+                        color: Theme.accent
+                        font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        bangEditIndex = -1
+                        bangEditName = ""
+                        bangEditPrefix = "!"
+                        bangEditUrl = ""
+                        bangEditNameInput.text = ""
+                        bangEditPrefixInput.text = "!"
+                        bangEditUrlInput.text = ""
+                        bangEditMode = true
+                    }
+                }
             }
 
             // ── Footer: Restaurar defaults ──────────────────────────────────
@@ -585,6 +856,7 @@ Item {
                             AppService.preview_height = 180;
                             AppService.show_shortcut_hint = true;
                             AppService.bgOpacity = 0.75;
+                            AppService.bangsJson = JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]);
                         }
                     }
 
@@ -598,6 +870,258 @@ Item {
                     Behavior on color {
                         ColorAnimation {
                             duration: 150
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── MODAL: Crear / Editar Bang ────────────────────────────────────────────────
+    Rectangle {
+        id: bangEditOverlay
+        anchors.fill: parent
+        color: "#D9050508"
+        visible: root.bangEditMode
+        z: 100
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: root.bangEditMode = false
+        }
+
+        Rectangle {
+            id: bangEditCard
+            anchors.centerIn: parent
+            width: 460
+            height: bangEditCardCol.implicitHeight + 48
+            radius: 16
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 1.0)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+            border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#E0000000"
+                shadowBlur: 0.8
+                shadowVerticalOffset: 12
+            }
+
+            MouseArea { anchors.fill: parent }
+
+            ColumnLayout {
+                id: bangEditCardCol
+                anchors {
+                    top: parent.top; left: parent.left; right: parent.right
+                    margins: 26
+                }
+                spacing: 14
+
+                // Título
+                Text {
+                    text: root.bangEditIndex >= 0 ? "MODIFICAR BÚSQL RAPIDA" : "NUEVA BÚSQL RAPIDA"
+                    color: Theme.accent
+                    font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
+                    Layout.alignment: Qt.AlignHCenter
+                }
+
+                // Campo Nombre
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text { text: "Nombre del sitio"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 36; radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        border.color: bangEditNameInput.activeFocus
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        border.width: 1
+                        TextInput {
+                            id: bangEditNameInput
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                            color: Theme.text
+                            font { pixelSize: 13; family: Theme.fontFamily }
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true; clip: true
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
+                            onTextChanged: root.bangEditName = text
+                            Text {
+                                text: "Ej: YouTube, DuckDuckGo..."
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                visible: parent.text === ""
+                                font: parent.font
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            cursorDelegate: Component {
+                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+                            }
+                        }
+                    }
+                }
+
+                // Campo Prefijo
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text { text: "Prefijo (debe comenzar con !)"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 36; radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        border.color: {
+                            if (bangEditPrefixInput.activeFocus) return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            if (root.bangEditPrefix.length > 0 && !root._bangPrefixValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
+                            if (!root._bangNoDuplicate) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
+                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        }
+                        border.width: 1
+                        TextInput {
+                            id: bangEditPrefixInput
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                            color: Theme.text
+                            font { pixelSize: 13; family: "monospace" }
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true; clip: true
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
+                            onTextChanged: root.bangEditPrefix = text
+                            Text {
+                                text: "Ej: !yt, !ddg, !gh..."
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                visible: parent.text === ""
+                                font: parent.font
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            cursorDelegate: Component {
+                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+                            }
+                        }
+                    }
+                    Text {
+                        visible: root.bangEditPrefix.length > 0 && !root._bangNoDuplicate
+                        text: "⚠️ Prefijo ya en uso"
+                        color: Theme.danger
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                    }
+                }
+
+                // Campo URL
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+                    Text { text: "URL de búsqueda (debe contener {query})"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Rectangle {
+                        Layout.fillWidth: true; height: 36; radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
+                        border.color: {
+                            if (bangEditUrlInput.activeFocus) return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            if (root.bangEditUrl.length > 0 && !root._bangUrlValid) return Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.65)
+                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        }
+                        border.width: 1
+                        TextInput {
+                            id: bangEditUrlInput
+                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
+                            color: Theme.text
+                            font { pixelSize: 12; family: Theme.fontFamily }
+                            verticalAlignment: TextInput.AlignVCenter
+                            selectByMouse: true; clip: true
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
+                            onTextChanged: root.bangEditUrl = text
+                            Text {
+                                text: "Ej: https://www.youtube.com/results?search_query={query}"
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                visible: parent.text === ""
+                                font: parent.font
+                                anchors.verticalCenter: parent.verticalCenter
+                            }
+                            cursorDelegate: Component {
+                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+                            }
+                        }
+                    }
+                    Text {
+                        visible: root.bangEditUrl.length > 0 && !root._bangUrlValid
+                        text: "⚠️ La URL debe contener {query}"
+                        color: Theme.danger
+                        font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                    }
+                }
+
+                // Botones
+                RowLayout {
+                    Layout.alignment: Qt.AlignHCenter
+                    spacing: 12
+
+                    // Guardar
+                    Rectangle {
+                        implicitWidth: saveBangLbl.implicitWidth + 28
+                        implicitHeight: 34
+                        radius: 8
+                        color: root._bangCanSave
+                            ? (saveBangMa.pressed
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.6)
+                                : (saveBangHov.containsMouse
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)))
+                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.15)
+                        scale: (root._bangCanSave && saveBangMa.pressed) ? 0.96 : 1
+                        Behavior on color { ColorAnimation { duration: 80 } }
+                        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                        HoverHandler { id: saveBangHov; enabled: root._bangCanSave }
+                        Text {
+                            id: saveBangLbl
+                            anchors.centerIn: parent
+                            text: "Guardar"
+                            color: root._bangCanSave ? Theme.accent : Theme.muted
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                        }
+                        MouseArea {
+                            id: saveBangMa
+                            anchors.fill: parent
+                            cursorShape: root._bangCanSave ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            enabled: root._bangCanSave
+                            onClicked: {
+                                if (root.bangEditIndex >= 0)
+                                    AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), root.bangEditPrefix.trim(), root.bangEditUrl.trim())
+                                else
+                                    AppService.addBang(root.bangEditName.trim(), root.bangEditPrefix.trim(), root.bangEditUrl.trim())
+                                root.bangEditMode = false
+                            }
+                        }
+                    }
+
+                    // Cancelar
+                    Rectangle {
+                        implicitWidth: cancelBangLbl.implicitWidth + 28
+                        implicitHeight: 34
+                        radius: 8
+                        color: cancelBangMa.pressed
+                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                            : (cancelBangHov.containsMouse
+                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                                : "transparent")
+                        scale: cancelBangMa.pressed ? 0.96 : 1
+                        Behavior on color { ColorAnimation { duration: 80 } }
+                        Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+
+                        HoverHandler { id: cancelBangHov }
+                        Text {
+                            id: cancelBangLbl
+                            anchors.centerIn: parent
+                            text: "Cancelar"
+                            color: Theme.text
+                            font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                        }
+                        MouseArea {
+                            id: cancelBangMa
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.bangEditMode = false
                         }
                     }
                 }
