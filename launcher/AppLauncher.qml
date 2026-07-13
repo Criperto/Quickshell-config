@@ -928,10 +928,13 @@ done
                                 rightMargin: 14
                             }
 
-                            Item {
+                            Rectangle {
                                 visible: !modelData.isCalc && !modelData.isBang
                                 width: 28
                                 height: 28
+                                radius: 6
+                                color: "transparent"
+                                clip: true
 
                                 Image {
                                     id: appIco
@@ -945,7 +948,7 @@ done
                                     cache: true
                                     smooth: true
                                     mipmap: false
-                                    fillMode: Image.PreserveAspectFit
+                                    fillMode: Image.PreserveAspectCrop
                                     sourceSize: _sizes[_try]
                                     source: resolveIcon(modelData.icon)
                                     visible: status === Image.Ready && paintedWidth > 0
@@ -991,17 +994,19 @@ done
                             }
 
                             // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
-                            Item {
+                            Rectangle {
                                 id: bangIcoItem
                                 visible: modelData.isBang || false
                                 width: 28
                                 height: 28
+                                radius: 6
+                                color: "transparent"
+                                clip: true
 
-                                // El source sólo se actualiza cuando el prefijo cambia
-                                // (no en cada keystroke del query), evitando el parpadeo
+                                // El source sólo se actualiza cuando el prefijo o la versión cambia
                                 readonly property string _stableSource: {
                                     if (!modelData.isBang || !modelData.bangIconPath) return ""
-                                    return "file://" + modelData.bangIconPath
+                                    return "file://" + modelData.bangIconPath + "?v=" + AppService.faviconVersion
                                 }
 
                                 Image {
@@ -1010,7 +1015,7 @@ done
                                     asynchronous: true
                                     cache: true
                                     smooth: true
-                                    fillMode: Image.PreserveAspectFit
+                                    fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(28, 28)
                                     source: bangIcoItem._stableSource
                                     visible: status === Image.Ready && paintedWidth > 0

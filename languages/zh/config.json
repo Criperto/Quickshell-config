@@ -178,7 +178,22 @@
     "show_hint_comment": "在输入框下方显示 Ctrl+1 / Ctrl+2 的提示条",
     "header_appearance": "外观",
     "bg_opacity": "背景透明度",
-    "config_header": "应用启动器与剪贴板 — 持久化配置"
+    "config_header": "应用启动器与剪贴板 — 持久化配置",
+    "header_bangs": "快速搜索 (Bangs)",
+    "bangs_description": "在启动器中输入 !前缀 文本即可直接在该网站搜索。",
+    "bang_add": "添加快速搜索",
+    "bang_name_label": "网站名称",
+    "bang_name_placeholder": "例如 YouTube、DuckDuckGo…",
+    "bang_prefix_label": "前缀（必须以 ! 开头）",
+    "bang_prefix_placeholder": "例如 !yt、!ddg、!gh…",
+    "bang_prefix_duplicate": "前缀已被使用",
+    "bang_url_label": "搜索 URL（必须包含 {query}）",
+    "bang_url_placeholder": "例如 https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "URL 必须包含 {query}",
+    "bang_modal_new": "新建快速搜索",
+    "bang_modal_edit": "编辑快速搜索",
+    "bang_save": "保存",
+    "bang_cancel": "取消"
   },
   "anime": {
     "title": "打开模式",
