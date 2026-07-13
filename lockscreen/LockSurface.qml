@@ -1904,7 +1904,6 @@ Rectangle {
                     readonly property bool active: shown || morphing
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 16
-                    anchors.horizontalCenter: parent.horizontalCenter
 
                     // Tamaño: chico para hover, grande para morph (confirm).
                     width:  morphing ? confirmCol.implicitWidth  + 32 : tipText.implicitWidth  + 16
@@ -1912,6 +1911,18 @@ Rectangle {
                     opacity: active ? 1 : 0
                     visible: opacity > 0
                     z: 10
+
+                    // x centrado en el botón, clampeado para no salir de pantalla.
+                    readonly property real _centeredX: btn.width / 2 - width / 2
+                    readonly property real _clampedX: {
+                        var absL = powerButtons.x + btn.x + _centeredX
+                        var absR = absL + width
+                        var pad  = 12
+                        if (absL < pad)      return _centeredX + (pad - absL)
+                        if (absR > root.width - pad) return _centeredX - (absR - (root.width - pad))
+                        return _centeredX
+                    }
+                    x: _clampedX
 
                     Behavior on width {
                         enabled: !GamemodeService.gamemodeActive
@@ -1956,18 +1967,24 @@ Rectangle {
                                        0.5)
                     }
 
-                    // ── Triángulo indicador ▼ (apunta al botón) ──
-                    Rectangle {
-                        width: 10; height: 10
+                    // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón) ──
+                    Item {
+                        width: 10; height: 5
+                        clip: true
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: -5
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        rotation: 45
-                        // Mismo color que el fondo, para que se funda.
-                        color: Qt.hsva(Theme.surface.hsvHue,
-                                       Theme.surface.hsvSaturation,
-                                       Theme.surface.hsvValue + 0.1,
-                                       0.5)
+                        // Dinámico: centrado sobre el botón, incluso si el tip está clampeado.
+                        x: (btn.width / 2) - tip.x - width / 2
+                        Rectangle {
+                            width: 10; height: 10
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            anchors.top: parent.top
+                            rotation: 45
+                            color: Qt.hsva(Theme.surface.hsvHue,
+                                           Theme.surface.hsvSaturation,
+                                           Theme.surface.hsvValue + 0.1,
+                                           0.5)
+                        }
                     }
 
                     // ── Contenido hover: solo nombre de la acción ──
@@ -2144,17 +2161,24 @@ Rectangle {
                            0.5)
         }
 
-        // ── Triángulo indicador ▼ (apunta al botón activo) ──
-        Rectangle {
-            width: 10; height: 10
+        // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón activo) ──
+        Item {
+            width: 10; height: 5
+            clip: true
             anchors.bottom: parent.bottom
             anchors.bottomMargin: -5
-            anchors.horizontalCenter: parent.horizontalCenter
-            rotation: 45
-            color: Qt.hsva(Theme.surface.hsvHue,
-                           Theme.surface.hsvSaturation,
-                           Theme.surface.hsvValue + 0.1,
-                           0.5)
+            // Dinámico: centrado sobre el botón, incluso si el popup está clampeado.
+            x: confirmPopup.targetX - confirmPopup.x - width / 2
+            Rectangle {
+                width: 10; height: 10
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.top: parent.top
+                rotation: 45
+                color: Qt.hsva(Theme.surface.hsvHue,
+                               Theme.surface.hsvSaturation,
+                               Theme.surface.hsvValue + 0.1,
+                               0.5)
+            }
         }
 
         ColumnLayout {
