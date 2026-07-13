@@ -44,8 +44,10 @@ Item {
         id: customCursor
         Rectangle {
             width: 2
+            height: parent ? parent.height - 8 : 14
             radius: 1
             color: Theme.accent
+            visible: parent ? parent.activeFocus : false
         }
     }
 
@@ -605,12 +607,10 @@ Item {
                             spacing: 10
 
                             // Favicon
-                            Rectangle {
+                            ClippingRectangle {
                                 width: 28; height: 28
-                                radius: 12
+                                radius: 6
                                 color: "transparent"
-                                clip: true
-                                layer.enabled: true
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Image {
@@ -630,7 +630,7 @@ Item {
                                 Rectangle {
                                     visible: !bangFavico.visible
                                     anchors.fill: parent
-                                    radius: 12
+                                    radius: 6
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
                                     Text {
                                         anchors.centerIn: parent
@@ -854,10 +854,10 @@ Item {
                     onClicked: {
                         bangEditIndex = -1
                         bangEditName = ""
-                        bangEditPrefix = "!"
+                        bangEditPrefix = ""
                         bangEditUrl = ""
                         bangEditNameInput.text = ""
-                        bangEditPrefixInput.text = "!"
+                        bangEditPrefixInput.text = ""
                         bangEditUrlInput.text = ""
                         bangEditMode = true
                     }
