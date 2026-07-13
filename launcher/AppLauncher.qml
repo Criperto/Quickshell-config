@@ -928,13 +928,10 @@ done
                                 rightMargin: 14
                             }
 
-                            Rectangle {
+                            Item {
                                 visible: !modelData.isCalc && !modelData.isBang
                                 width: 28
                                 height: 28
-                                radius: 6
-                                color: "transparent"
-                                clip: true
 
                                 Image {
                                     id: appIco
@@ -948,7 +945,7 @@ done
                                     cache: true
                                     smooth: true
                                     mipmap: false
-                                    fillMode: Image.PreserveAspectCrop
+                                    fillMode: Image.PreserveAspectFit
                                     sourceSize: _sizes[_try]
                                     source: resolveIcon(modelData.icon)
                                     visible: status === Image.Ready && paintedWidth > 0
@@ -999,9 +996,17 @@ done
                                 visible: modelData.isBang || false
                                 width: 28
                                 height: 28
-                                radius: 6
+                                radius: 12
                                 color: "transparent"
                                 clip: true
+
+                                Rectangle {
+                                    id: bangMask
+                                    width: parent.width; height: parent.height
+                                    radius: 12
+                                    color: "black"
+                                    visible: false
+                                }
 
                                 // El source sólo se actualiza cuando el prefijo o la versión cambia
                                 readonly property string _stableSource: {
@@ -1019,12 +1024,18 @@ done
                                     sourceSize: Qt.size(28, 28)
                                     source: bangIcoItem._stableSource
                                     visible: status === Image.Ready && paintedWidth > 0
+
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        maskEnabled: true
+                                        maskSource: bangMask
+                                    }
                                 }
 
                                 Rectangle {
                                     visible: !bangIco.visible
                                     anchors.fill: parent
-                                    radius: 7
+                                    radius: 12
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
 
                                     Text {

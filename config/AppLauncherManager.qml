@@ -607,10 +607,18 @@ Item {
                             // Favicon
                             Rectangle {
                                 width: 28; height: 28
-                                radius: 6
+                                radius: 12
                                 color: "transparent"
                                 clip: true
                                 Layout.alignment: Qt.AlignVCenter
+
+                                Rectangle {
+                                    id: favicoMask
+                                    width: parent.width; height: parent.height
+                                    radius: 12
+                                    color: "black"
+                                    visible: false
+                                }
 
                                 Image {
                                     id: bangFavico
@@ -625,11 +633,17 @@ Item {
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(28, 28)
                                     visible: status === Image.Ready && paintedWidth > 0
+
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        maskEnabled: true
+                                        maskSource: favicoMask
+                                    }
                                 }
                                 Rectangle {
                                     visible: !bangFavico.visible
                                     anchors.fill: parent
-                                    radius: 7
+                                    radius: 12
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
                                     Text {
                                         anchors.centerIn: parent
