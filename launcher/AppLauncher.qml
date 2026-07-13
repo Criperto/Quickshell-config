@@ -991,15 +991,13 @@ done
                             }
 
                             // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
-                            Rectangle {
+                            ClippingRectangle {
                                 id: bangIcoItem
                                 visible: modelData.isBang || false
                                 width: 28
                                 height: 28
-                                radius: 12
+                                radius: 6
                                 color: "transparent"
-                                clip: true
-                                layer.enabled: true
 
                                 // El source sólo se actualiza cuando el prefijo o la versión cambia
                                 readonly property string _stableSource: {
@@ -1022,7 +1020,7 @@ done
                                 Rectangle {
                                     visible: !bangIco.visible
                                     anchors.fill: parent
-                                    radius: 12
+                                    radius: 6
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
 
                                     Text {
