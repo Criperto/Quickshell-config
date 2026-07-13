@@ -56,6 +56,7 @@ singleton HyprlandEvents        1.0 Singletons/HyprlandEvents.qml
 ConfigBinder         1.0 config/Singletons/ConfigBinder.qml
 ShortcutsManager     1.0 config/ShortcutsManager.qml
 StorageManager        1.0 config/StorageManager.qml
+AppLauncherManager    1.0 config/AppLauncherManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 launcher/AppLauncher.qml

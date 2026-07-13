@@ -920,6 +920,7 @@ Scope {
                                 if (viewName === "RecordingManager") return recordingMgrComp;
                                 if (viewName === "ShortcutsManager") return shortcutsMgrComp;
                                 if (viewName === "StorageManager")   return storageMgrComp;
+                                if (viewName === "AppLauncherManager") return appLauncherMgrComp;
                                 return formComp;
                             }
 
@@ -1156,6 +1157,10 @@ Scope {
                 Component {
                     id: storageMgrComp
                     StorageManager {}
+                }
+                Component {
+                    id: appLauncherMgrComp
+                    AppLauncherManager {}
                 }
                 Component {
                     id: emptyView
