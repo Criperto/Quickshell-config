@@ -2157,14 +2157,37 @@ Rectangle {
         }
 
         // ── Triángulo indicador ▼ (apunta al botón activo) ──
-        // Se posiciona con el centro del botón activo (effX), no del popup
-        // actual, así sigue apuntando al botón correcto aunque el popup
-        // esté en medio de un slide.
+        // Se posiciona relativamente al popup: si el popup se mueve junto
+        // con el botón, la resta es constante y el triángulo parece soldado
+        // al fondo. Si el popup se frena en el borde pero el botón activo
+        // sigue cambiando, el triángulo se desplaza sobre el fondo estático.
         Canvas {
-            width: 14; height: 10
+            id: popupArrow
+            width: 14
+            height: 10
             anchors.bottom: parent.bottom
             anchors.bottomMargin: -10
-            x: confirmPopup.effX - confirmPopup.x - width / 2
+
+            readonly property real targetAbsoluteX: confirmPopup.targetBtn
+                ? (powerButtons.x + confirmPopup.targetBtn.x + confirmPopup.targetBtn.width / 2)
+                : 0
+            // Si no hay botón activo, posicionar centrado en el popup.
+            x: confirmPopup.targetBtn
+                ? (targetAbsoluteX - confirmPopup.x - width / 2)
+                : (confirmPopup.width / 2 - width / 2)
+
+            // Animación orgánica, similar al spring del popup pero más suave
+            // para que cuando el popup se frena en el borde, el triángulo
+            // se deslice "despegándose" del fondo.
+            Behavior on x {
+                enabled: !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring: 3.5
+                    damping: 0.6
+                    epsilon: 0.25
+                }
+            }
+
             onPaint: {
                 var ctx = getContext("2d")
                 ctx.reset()
