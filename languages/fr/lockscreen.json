@@ -4,6 +4,8 @@
     "logout": "Se déconnecter",
     "suspend": "Mettre en veille",
     "reboot": "Redémarrer",
-    "shutdown": "Éteindre"
+    "shutdown": "Éteindre",
+    "confirm_title": "Êtes-vous sûr de vouloir continuer ?",
+    "confirm_button": "Confirmer"
   }
 }

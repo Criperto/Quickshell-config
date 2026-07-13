@@ -4,6 +4,8 @@
     "logout": "",
     "suspend": "",
     "reboot": "",
-    "shutdown": ""
+    "shutdown": "",
+    "confirm_title": "",
+    "confirm_button": ""
   }
 }

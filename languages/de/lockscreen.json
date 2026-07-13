@@ -4,6 +4,8 @@
     "logout": "Abmelden",
     "suspend": "Bereitschaft",
     "reboot": "Neu starten",
-    "shutdown": "Herunterfahren"
+    "shutdown": "Herunterfahren",
+    "confirm_title": "Bist du sicher, dass du fortfahren möchtest?",
+    "confirm_button": "Bestätigen"
   }
 }
