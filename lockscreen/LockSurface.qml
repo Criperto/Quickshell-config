@@ -2095,7 +2095,7 @@ Rectangle {
                    Math.min(parent.width - w - sidePadding, rawX));
         }
         // x objetivo: centro del botón - width/2, clampeado.
-        readonly property real desiredX: clampX(targetX - width / 2, width)
+        readonly property real desiredX: clampX(confirmPopup.targetX - width / 2, width)
 
         visible: idx >= 0 && powerButtons.slideMode
         opacity: visible ? 1 : 0
@@ -2128,7 +2128,7 @@ Rectangle {
             enabled: !GamemodeService.gamemodeActive
              NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        y: targetY - height - 16
+        y: confirmPopup.targetY - height - 16
 
         // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
         ClippingRectangle {
