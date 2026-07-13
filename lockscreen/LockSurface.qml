@@ -1903,12 +1903,12 @@ Rectangle {
                     property bool shown: false
                     readonly property bool active: shown || morphing
                     anchors.bottom: parent.top
-                    anchors.bottomMargin: 8
+                    anchors.bottomMargin: 16
                     anchors.horizontalCenter: parent.horizontalCenter
 
                     // Tamaño: chico para hover, grande para morph (confirm).
                     width:  morphing ? confirmCol.implicitWidth  + 32 : tipText.implicitWidth  + 16
-                    height: morphing ? confirmCol.implicitHeight + 20 : tipText.implicitHeight + 8
+                    height: morphing ? confirmCol.implicitHeight + 28 : tipText.implicitHeight + 16
                     opacity: active ? 1 : 0
                     visible: opacity > 0
                     z: 10
@@ -1956,22 +1956,44 @@ Rectangle {
                                        0.5)
                     }
 
+                    // ── Triángulo indicador ▼ (apunta al botón) ──
+                    Rectangle {
+                        width: 10; height: 10
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: -5
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        rotation: 45
+                        // Mismo color que el fondo, para que se funda.
+                        color: Qt.hsva(Theme.surface.hsvHue,
+                                       Theme.surface.hsvSaturation,
+                                       Theme.surface.hsvValue + 0.1,
+                                       0.5)
+                    }
+
                     // ── Contenido hover: solo nombre de la acción ──
                     Text {
                         id: tipText
-                        visible: !tip.morphing
+                        visible: opacity > 0
+                        opacity: tip.morphing ? 0 : 1
                         anchors.centerIn: parent
                         text: I18n.t(btn.modelData.labelKey)
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12 }
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
                     }
 
                     // ── Contenido confirmación: texto + botón Confirmar ──
                     ColumnLayout {
                         id: confirmCol
-                        visible: tip.morphing
+                        visible: opacity > 0
+                        opacity: tip.morphing ? 1 : 0
                         anchors.centerIn: parent
                         spacing: 10
+                        Behavior on opacity {
+                            enabled: !GamemodeService.gamemodeActive
+                             NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                         Text {
                             id: confirmText
@@ -2064,7 +2086,7 @@ Rectangle {
 
         x: desiredX
         width: confirmPopupCol.implicitWidth + 32
-        height: confirmPopupCol.implicitHeight + 20
+        height: confirmPopupCol.implicitHeight + 28
 
         // skipAnim: el primer frame del slide no debe animar x/width/height
         // porque los valores aún no están listos.
@@ -2089,7 +2111,7 @@ Rectangle {
             enabled: !GamemodeService.gamemodeActive
              NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
-        y: targetY - height - 8
+        y: targetY - height - 16
 
         // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
         ClippingRectangle {
@@ -2116,6 +2138,19 @@ Rectangle {
         Rectangle {
             anchors.fill: parent
             radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Theme.surface.hsvSaturation,
+                           Theme.surface.hsvValue + 0.1,
+                           0.5)
+        }
+
+        // ── Triángulo indicador ▼ (apunta al botón activo) ──
+        Rectangle {
+            width: 10; height: 10
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: -5
+            anchors.horizontalCenter: parent.horizontalCenter
+            rotation: 45
             color: Qt.hsva(Theme.surface.hsvHue,
                            Theme.surface.hsvSaturation,
                            Theme.surface.hsvValue + 0.1,
