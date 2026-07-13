@@ -1765,6 +1765,19 @@ Rectangle {
         // índice del botón que está en modo "confirmación" (-1 = ninguno)
         property int confirmingIndex: -1
 
+        // _lastIdx guarda el valor anterior de confirmingIndex.
+        // slideMode = true cuando cambiamos de un botón a otro
+        // (ambos índices >= 0). En ese caso usamos confirmPopup para
+        // el deslizamiento. Si es false, el tip per-button hace morph.
+        property int _lastIdx: -1
+        property bool slideMode: false
+        onConfirmingIndexChanged: {
+            var wasOpen = (_lastIdx >= 0)
+            var isOpen  = (confirmingIndex >= 0)
+            slideMode = wasOpen && isOpen
+            _lastIdx = confirmingIndex
+        }
+
         opacity: root.mediaExpanded ? 0 : 1
         visible: opacity > 0
         Behavior on opacity {
@@ -1878,24 +1891,41 @@ Rectangle {
                     }
                 }
 
-                // Tooltip de hover — solo nombre de la acción. Se oculta
-                // cuando hay un confirm abierto (otro botón tiene la
-                // confirmación) para no duplicar info.
+                // Tooltip compartido: mismo fondo para hover y confirmación.
+                // Si slideMode=false (primer apertura), el tip hace morph:
+                // el fondo se agranda con SpringAnimation y el contenido
+                // cambia de label a confirmación.
+                // Si slideMode=true (ya había confirmación abierta), el tip
+                // se queda en modo hover y el confirmPopup global desliza.
                 Item {
                     id: tip
+                    readonly property bool morphing: powerButtons.confirmingIndex === index && !powerButtons.slideMode
                     property bool shown: false
+                    readonly property bool active: shown || morphing
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 8
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width:  tipText.implicitWidth + 16
-                    height: tipText.implicitHeight + 8
-                    opacity: shown ? 1 : 0
+
+                    // Tamaño: chico para hover, grande para morph (confirm).
+                    width:  morphing ? confirmCol.implicitWidth  + 32 : tipText.implicitWidth  + 16
+                    height: morphing ? confirmCol.implicitHeight + 20 : tipText.implicitHeight + 8
+                    opacity: active ? 1 : 0
                     visible: opacity > 0
+                    z: 10
+
+                    Behavior on width {
+                        enabled: !GamemodeService.gamemodeActive
+                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+                    }
+                    Behavior on height {
+                        enabled: !GamemodeService.gamemodeActive
+                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+                    }
                     Behavior on opacity {
                         enabled: !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
-                    z: 10
 
+                    // ── FONDO BLUR — mismo Item, se agranda con el tip ──
                     ClippingRectangle {
                         anchors.fill: parent
                         radius: 8
@@ -1926,12 +1956,67 @@ Rectangle {
                                        0.5)
                     }
 
+                    // ── Contenido hover: solo nombre de la acción ──
                     Text {
                         id: tipText
+                        visible: !tip.morphing
                         anchors.centerIn: parent
                         text: I18n.t(btn.modelData.labelKey)
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12 }
+                    }
+
+                    // ── Contenido confirmación: texto + botón Confirmar ──
+                    ColumnLayout {
+                        id: confirmCol
+                        visible: tip.morphing
+                        anchors.centerIn: parent
+                        spacing: 10
+
+                        Text {
+                            id: confirmText
+                            Layout.alignment: Qt.AlignHCenter
+                            text: I18n.t("lockscreen.power.confirm_title")
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 12 }
+                        }
+
+                        Rectangle {
+                            id: confirmBtn
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: confirmBtnText.implicitWidth + 32
+                            implicitHeight: 34
+                            radius: 8
+                            color: confirmMA.pressed
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                                : confirmHov.hovered
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                            scale: confirmMA.pressed ? 0.94 : 1.0
+                            Behavior on color {
+                                enabled: !GamemodeService.gamemodeActive
+                                 ColorAnimation { duration: 80 } }
+                            Behavior on scale {
+                                enabled: !GamemodeService.gamemodeActive
+                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                            HoverHandler { id: confirmHov }
+                            Text {
+                                id: confirmBtnText
+                                anchors.centerIn: parent
+                                text: I18n.t("lockscreen.power.confirm_button")
+                                color: Theme.accent
+                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                            }
+                            MouseArea {
+                                id: confirmMA
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    btn.modelData.proc.running = true
+                                    powerButtons.confirmingIndex = -1
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -1973,35 +2058,31 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(targetX - width / 2, width)
 
-        visible: idx >= 0
+        visible: idx >= 0 && powerButtons.slideMode
         opacity: visible ? 1 : 0
         z: 11
 
-        // El primer frame: arrancar en la posición del botón activo (sin
-        // desplazamiento visible desde la izquierda). Las siguientes
-        // transiciones sí animan con spring.
         x: desiredX
-        width: confirmCol.implicitWidth + 32
-        height: confirmCol.implicitHeight + 20
+        width: confirmPopupCol.implicitWidth + 32
+        height: confirmPopupCol.implicitHeight + 20
 
-        // skipAnim: en el primer frame los valores de powerButtons.x / btn.x
-        // aún no están listos y springAnimation tiraría desde una posición
-        // incorrecta. Lo deshabilitamos hasta el segundo ciclo de layout.
+        // skipAnim: el primer frame del slide no debe animar x/width/height
+        // porque los valores aún no están listos.
         property bool skipAnim: true
         Component.onCompleted: {
             Qt.callLater(function() { skipAnim = false })
         }
 
         Behavior on x {
-            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
         Behavior on width {
-            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
         Behavior on height {
-            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
         Behavior on opacity {
@@ -2042,12 +2123,12 @@ Rectangle {
         }
 
         ColumnLayout {
-            id: confirmCol
+            id: confirmPopupCol
             anchors.centerIn: parent
             spacing: 10
 
             Text {
-                id: confirmText
+                id: confirmPopupText
                 Layout.alignment: Qt.AlignHCenter
                 text: I18n.t("lockscreen.power.confirm_title")
                 color: Theme.text
@@ -2057,33 +2138,33 @@ Rectangle {
             // Botón "Confirmar" — estilo idéntico al "Aplicar" de
             // config/FontManager.qml, config/IconThemeManager.qml, etc.
             Rectangle {
-                id: confirmBtn
+                id: confirmPopupBtn
                 Layout.alignment: Qt.AlignHCenter
-                implicitWidth: confirmBtnText.implicitWidth + 32
+                implicitWidth: confirmPopupBtnText.implicitWidth + 32
                 implicitHeight: 34
                 radius: 8
-                color: confirmMA.pressed
+                color: confirmPopupMA.pressed
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                    : confirmHov.hovered
+                    : confirmPopupHov.hovered
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                scale: confirmMA.pressed ? 0.94 : 1.0
+                scale: confirmPopupMA.pressed ? 0.94 : 1.0
                 Behavior on color {
                     enabled: !GamemodeService.gamemodeActive
                      ColorAnimation { duration: 80 } }
                 Behavior on scale {
                     enabled: !GamemodeService.gamemodeActive
                      NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                HoverHandler { id: confirmHov }
+                HoverHandler { id: confirmPopupHov }
                 Text {
-                    id: confirmBtnText
+                    id: confirmPopupBtnText
                     anchors.centerIn: parent
                     text: I18n.t("lockscreen.power.confirm_button")
                     color: Theme.accent
                     font { pixelSize: 13; bold: true; family: Theme.fontFamily }
                 }
                 MouseArea {
-                    id: confirmMA
+                    id: confirmPopupMA
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
