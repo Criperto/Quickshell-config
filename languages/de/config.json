@@ -178,7 +178,22 @@
     "show_hint_comment": "Die Textleiste mit Ctrl+1 / Ctrl+2 unter der Eingabe anzeigen",
     "header_appearance": "Erscheinungsbild",
     "bg_opacity": "Hintergrundtransparenz",
-    "config_header": "App-Launcher + Zwischenablage — dauerhafte Konfiguration"
+    "config_header": "App-Launcher + Zwischenablage — dauerhafte Konfiguration",
+    "header_bangs": "Schnellsuchen (Bangs)",
+    "bangs_description": "Gib !Präfix Text in den Launcher ein, um direkt auf der Seite zu suchen.",
+    "bang_add": "Schnellsuche hinzufügen",
+    "bang_name_label": "Seitenname",
+    "bang_name_placeholder": "z.B. YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Präfix (muss mit ! beginnen)",
+    "bang_prefix_placeholder": "z.B. !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "Präfix bereits vergeben",
+    "bang_url_label": "Such-URL (muss {query} enthalten)",
+    "bang_url_placeholder": "z.B. https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "URL muss {query} enthalten",
+    "bang_modal_new": "Neue Schnellsuche",
+    "bang_modal_edit": "Schnellsuche bearbeiten",
+    "bang_save": "Speichern",
+    "bang_cancel": "Abbrechen"
   },
   "anime": {
     "title": "Öffnungsmodus",

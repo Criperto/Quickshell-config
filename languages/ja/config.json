@@ -178,7 +178,22 @@
     "show_hint_comment": "入力欄の下に Ctrl+1 / Ctrl+2 などのキーヒントを表示します",
     "header_appearance": "外観",
     "bg_opacity": "背景の透明度",
-    "config_header": "アプリランチャー + クリップボード — 永続構成"
+    "config_header": "アプリランチャー + クリップボード — 永続構成",
+    "header_bangs": "クイック検索 (Bangs)",
+    "bangs_description": "ランチャーに !プレフィックス テキストを入力して、そのサイトを直接検索します。",
+    "bang_add": "クイック検索を追加",
+    "bang_name_label": "サイト名",
+    "bang_name_placeholder": "例：YouTube、DuckDuckGo…",
+    "bang_prefix_label": "プレフィックス（!で始める必要があります）",
+    "bang_prefix_placeholder": "例：!yt、!ddg、!gh…",
+    "bang_prefix_duplicate": "プレフィックスは既に使用されています",
+    "bang_url_label": "検索URL（{query}を含める必要があります）",
+    "bang_url_placeholder": "例：https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "URLには{query}を含める必要があります",
+    "bang_modal_new": "新しいクイック検索",
+    "bang_modal_edit": "クイック検索を編集",
+    "bang_save": "保存",
+    "bang_cancel": "キャンセル"
   },
   "anime": {
     "title": "表示モード",

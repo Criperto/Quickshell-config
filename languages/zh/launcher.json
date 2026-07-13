@@ -51,5 +51,9 @@
     "remove_pkg_placeholder": "选择要从 {pm} 卸载的软件包...",
     "empty_search": "输入以搜索软件包...",
     "empty_search_installed": "输入以搜索已安装的软件包..."
+  },
+  "bang": {
+    "open_in": "在…中打开",
+    "placeholder": "!bang + 搜索词…"
   }
 }

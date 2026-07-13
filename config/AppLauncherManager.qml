@@ -20,16 +20,16 @@ Item {
     property bool   bangEditMode:   false
     property int    bangEditIndex:  -1      // -1 = nuevo, >= 0 = editar
     property string bangEditName:   ""
-    property string bangEditPrefix: "!"
+    property string bangEditPrefix: ""
     property string bangEditUrl:    ""
 
     // Validaciones para el modal
-    readonly property bool _bangPrefixValid:  bangEditPrefix.startsWith("!") && bangEditPrefix.length >= 2
+    readonly property bool _bangPrefixValid:  bangEditPrefix.trim().length >= 1
     readonly property bool _bangUrlValid:     bangEditUrl.indexOf("{query}") >= 0
     readonly property bool _bangNameValid:    bangEditName.trim().length > 0
     readonly property bool _bangNoDuplicate: {
         if (!_bangPrefixValid) return true
-        var pLow = bangEditPrefix.toLowerCase()
+        var pLow = "!" + bangEditPrefix.toLowerCase().trim()
         var list = AppService.bangsList
         for (var i = 0; i < list.length; i++) {
             if (bangEditIndex >= 0 && i === bangEditIndex) continue
@@ -38,6 +38,16 @@ Item {
         return true
     }
     readonly property bool _bangCanSave: _bangPrefixValid && _bangUrlValid && _bangNameValid && _bangNoDuplicate
+
+    // Declaración del cursor de texto custom reutilizable
+    Component {
+        id: customCursor
+        Rectangle {
+            width: 2
+            radius: 1
+            color: Theme.accent
+        }
+    }
 
     // ── Componentes de Formulario Reutilizables (Estilo SchemaForm) ────────────────
     component FormSwitch: Rectangle {
@@ -595,8 +605,11 @@ Item {
                             spacing: 10
 
                             // Favicon
-                            Item {
+                            Rectangle {
                                 width: 28; height: 28
+                                radius: 6
+                                color: "transparent"
+                                clip: true
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Image {
@@ -604,12 +617,12 @@ Item {
                                     anchors.fill: parent
                                     source: {
                                         var path = AppService.bangIconPath(modelData.prefix)
-                                        return "file://" + path
+                                        return "file://" + path + "?v=" + AppService.faviconVersion
                                     }
                                     asynchronous: true
-                                    cache: false
+                                    cache: true
                                     smooth: true
-                                    fillMode: Image.PreserveAspectFit
+                                    fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(28, 28)
                                     visible: status === Image.Ready && paintedWidth > 0
                                 }
@@ -698,56 +711,104 @@ Item {
                                 }
                             }
 
-                            // Botones Editar / Eliminar
+                            // Botones Editar / Eliminar (Estilo ShortcutsManager)
                             RowLayout {
-                                spacing: 4
+                                spacing: 6
                                 opacity: bangCardHov.hovered ? 1.0 : 0.45
                                 Behavior on opacity { NumberAnimation { duration: 150 } }
 
-                                // Boton editar
-                                Rectangle {
-                                    width: 28; height: 28; radius: 6
-                                    color: editBangHov.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.10) : "transparent"
-                                    HoverHandler { id: editBangHov }
-                                    Image {
-                                        anchors.centerIn: parent
-                                        source: Theme.iconsPath + "edit.svg"
-                                        sourceSize: Qt.size(15, 15)
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                                // Botón editar
+                                Button {
+                                    id: editBangBtn
+                                    flat: true
+                                    implicitWidth: 32; implicitHeight: 32
+                                    background: Rectangle {
+                                        radius: 6
+                                        color: parent.hovered ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08) : "transparent"
                                     }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            bangEditIndex = index
-                                            bangEditName = modelData.name
-                                            bangEditPrefix = modelData.prefix
-                                            bangEditUrl = modelData.url
-                                            bangEditNameInput.text = modelData.name
-                                            bangEditPrefixInput.text = modelData.prefix
-                                            bangEditUrlInput.text = modelData.url
-                                            bangEditMode = true
+                                    contentItem: Image {
+                                        source: Theme.iconsPath + "edit.svg"
+                                        sourceSize: Qt.size(16, 16)
+                                        anchors.centerIn: parent
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.text
                                         }
                                     }
+                                    ToolTip {
+                                        id: editTip
+                                        visible: editBangBtn.hovered
+                                        text: I18n.t("config.applauncher.bang_modal_edit")
+                                        delay: 350
+                                        padding: 8
+                                        leftPadding: 12
+                                        rightPadding: 12
+                                        background: Rectangle {
+                                            radius: 8
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                            border.width: 1
+                                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                        }
+                                        contentItem: Text {
+                                            text: editTip.text
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: 12 }
+                                        }
+                                    }
+                                    onClicked: {
+                                        bangEditIndex = index
+                                        bangEditName = modelData.name
+                                        var cleanPrefix = modelData.prefix.startsWith("!") ? modelData.prefix.slice(1) : modelData.prefix
+                                        bangEditPrefix = cleanPrefix
+                                        bangEditUrl = modelData.url
+                                        bangEditNameInput.text = modelData.name
+                                        bangEditPrefixInput.text = cleanPrefix
+                                        bangEditUrlInput.text = modelData.url
+                                        bangEditMode = true
+                                    }
                                 }
-                                // Boton eliminar
-                                Rectangle {
-                                    width: 28; height: 28; radius: 6
-                                    color: delBangHov.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
-                                    HoverHandler { id: delBangHov }
-                                    Image {
-                                        anchors.centerIn: parent
+
+                                // Botón eliminar
+                                Button {
+                                    id: delBangBtn
+                                    flat: true
+                                    implicitWidth: 32; implicitHeight: 32
+                                    background: Rectangle {
+                                        radius: 6
+                                        color: parent.hovered ? Qt.rgba(Theme.danger.r, Theme.danger.g, Theme.danger.b, 0.12) : "transparent"
+                                    }
+                                    contentItem: Image {
                                         source: Theme.iconsPath + "delete.svg"
-                                        sourceSize: Qt.size(15, 15)
+                                        sourceSize: Qt.size(16, 16)
+                                        anchors.centerIn: parent
                                         layer.enabled: true
-                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
+                                        layer.effect: MultiEffect {
+                                            colorization: 1.0
+                                            colorizationColor: Theme.danger
+                                        }
                                     }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: AppService.deleteBang(index)
+                                    ToolTip {
+                                        id: delTip
+                                        visible: delBangBtn.hovered
+                                        text: "Eliminar búsqueda rápida"
+                                        delay: 350
+                                        padding: 8
+                                        leftPadding: 12
+                                        rightPadding: 12
+                                        background: Rectangle {
+                                            radius: 8
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 1.0)
+                                            border.width: 1
+                                            border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                                        }
+                                        contentItem: Text {
+                                            text: delTip.text
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: 12 }
+                                        }
                                     }
+                                    onClicked: AppService.deleteBang(index)
                                 }
                             }
                         }
@@ -957,14 +1018,21 @@ Item {
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            cursorDelegate: Component {
-                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+                            cursorDelegate: customCursor
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
                             }
                         }
                     }
                 }
 
-                // Campo Prefijo
+                // Campo Prefijo (Diseño con '!' rígido a la izquierda y el text input a la derecha)
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
@@ -979,25 +1047,47 @@ Item {
                             return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                         }
                         border.width: 1
-                        TextInput {
-                            id: bangEditPrefixInput
-                            anchors.fill: parent; anchors.leftMargin: 12; anchors.rightMargin: 12
-                            color: Theme.text
-                            font { pixelSize: 13; family: "monospace" }
-                            verticalAlignment: TextInput.AlignVCenter
-                            selectByMouse: true; clip: true
-                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                            selectedTextColor: Theme.text
-                            onTextChanged: root.bangEditPrefix = text
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 2
+
                             Text {
-                                text: I18n.t("config.applauncher.bang_prefix_placeholder")
-                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-                                visible: parent.text === ""
-                                font: parent.font
-                                anchors.verticalCenter: parent.verticalCenter
+                                text: "!"
+                                color: Theme.accent
+                                font { pixelSize: 14; bold: true; family: "monospace" }
+                                Layout.alignment: Qt.AlignVCenter
                             }
-                            cursorDelegate: Component {
-                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+
+                            TextInput {
+                                id: bangEditPrefixInput
+                                Layout.fillWidth: true
+                                color: Theme.text
+                                font { pixelSize: 13; family: "monospace" }
+                                verticalAlignment: TextInput.AlignVCenter
+                                selectByMouse: true; clip: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.text
+                                onTextChanged: root.bangEditPrefix = text
+                                Text {
+                                    text: "yt, ddg, gh..."
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+                                    visible: parent.text === ""
+                                    font: parent.font
+                                    anchors.verticalCenter: parent.verticalCenter
+                                }
+                                cursorDelegate: customCursor
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                             }
                         }
                     }
@@ -1040,8 +1130,15 @@ Item {
                                 font: parent.font
                                 anchors.verticalCenter: parent.verticalCenter
                             }
-                            cursorDelegate: Component {
-                                Rectangle { width: 2; radius: 1; color: Theme.accent }
+                            cursorDelegate: customCursor
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        sharedContextMenu.open(parent)
+                                    }
+                                }
                             }
                         }
                     }
@@ -1088,10 +1185,11 @@ Item {
                             cursorShape: root._bangCanSave ? Qt.PointingHandCursor : Qt.ArrowCursor
                             enabled: root._bangCanSave
                             onClicked: {
+                                var finalPrefix = "!" + root.bangEditPrefix.trim()
                                 if (root.bangEditIndex >= 0)
-                                    AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), root.bangEditPrefix.trim(), root.bangEditUrl.trim())
+                                    AppService.editBang(root.bangEditIndex, root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
                                 else
-                                    AppService.addBang(root.bangEditName.trim(), root.bangEditPrefix.trim(), root.bangEditUrl.trim())
+                                    AppService.addBang(root.bangEditName.trim(), finalPrefix, root.bangEditUrl.trim())
                                 root.bangEditMode = false
                             }
                         }
@@ -1129,5 +1227,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

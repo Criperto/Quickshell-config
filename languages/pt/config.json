@@ -178,7 +178,22 @@
     "show_hint_comment": "Mostrar a barra de texto com Ctrl+1 / Ctrl+2 abaixo do campo de entrada",
     "header_appearance": "Aparência",
     "bg_opacity": "Transparência do fundo",
-    "config_header": "Lançador de apps + Área de transferência — Configuração persistente"
+    "config_header": "Lançador de apps + Área de transferência — Configuração persistente",
+    "header_bangs": "Pesquisas rápidas (Bangs)",
+    "bangs_description": "Digite !prefixo texto no lançador para pesquisar diretamente no site.",
+    "bang_add": "Adicionar pesquisa rápida",
+    "bang_name_label": "Nome do site",
+    "bang_name_placeholder": "ex. YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Prefixo (deve começar com !)",
+    "bang_prefix_placeholder": "ex. !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "Prefixo já em uso",
+    "bang_url_label": "URL de pesquisa (deve conter {query})",
+    "bang_url_placeholder": "ex. https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "A URL deve conter {query}",
+    "bang_modal_new": "Nova pesquisa rápida",
+    "bang_modal_edit": "Editar pesquisa rápida",
+    "bang_save": "Salvar",
+    "bang_cancel": "Cancelar"
   },
   "anime": {
     "title": "Modo de abertura",

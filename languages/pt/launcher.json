@@ -51,5 +51,9 @@
     "remove_pkg_placeholder": "Selecione o pacote para remover do {pm}...",
     "empty_search": "Digite para pesquisar pacotes...",
     "empty_search_installed": "Digite para pesquisar pacotes instalados..."
+  },
+  "bang": {
+    "open_in": "Abrir em",
+    "placeholder": "!bang + termo de pesquisa…"
   }
 }

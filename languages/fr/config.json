@@ -178,7 +178,22 @@
     "show_hint_comment": "Afficher la barre de texte avec Ctrl+1 / Ctrl+2 sous le champ de saisie",
     "header_appearance": "Apparence",
     "bg_opacity": "Transparence du fond",
-    "config_header": "Lanceur d'applications + Presse-papiers — Configuration persistante"
+    "config_header": "Lanceur d'applications + Presse-papiers — Configuration persistante",
+    "header_bangs": "Recherches rapides (Bangs)",
+    "bangs_description": "Tapez !préfixe texte dans le lanceur pour chercher directement sur le site.",
+    "bang_add": "Ajouter une recherche rapide",
+    "bang_name_label": "Nom du site",
+    "bang_name_placeholder": "ex. YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Préfixe (doit commencer par !)",
+    "bang_prefix_placeholder": "ex. !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "Préfixe déjà utilisé",
+    "bang_url_label": "URL de recherche (doit contenir {query})",
+    "bang_url_placeholder": "ex. https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "L'URL doit contenir {query}",
+    "bang_modal_new": "Nouvelle recherche rapide",
+    "bang_modal_edit": "Modifier la recherche rapide",
+    "bang_save": "Enregistrer",
+    "bang_cancel": "Annuler"
   },
   "anime": {
     "title": "Mode d'ouverture",

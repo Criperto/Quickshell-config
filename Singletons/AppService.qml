@@ -365,6 +365,18 @@ for base_dir in dirs:
         bangIconFetchProc.running = true
     }
 
+    property int faviconVersion: 0
+
+    Timer {
+        id: faviconRefreshTimer
+        interval: 1000
+        repeat: false
+        onTriggered: {
+            root.faviconVersion++
+            root.bangsListChanged()
+        }
+    }
+
     // Descarga el favicon usando Python/urllib y lo guarda en caché
     // El comando se construye en _processNextBangIcon() para evitar bindings estáticos
     Process {
@@ -375,7 +387,9 @@ for base_dir in dirs:
         running: false
         onExited: {
             root._processNextBangIcon()
+            root.faviconVersion++
             root.bangsListChanged()
+            faviconRefreshTimer.start()
         }
     }
 
@@ -385,6 +399,7 @@ for base_dir in dirs:
         list.push({ name: name, prefix: prefix, url: url, icon: "" })
         bangsList = list
         bangsJson = JSON.stringify(list)
+        faviconRefreshTimer.start()
         // Descargar favicon del nuevo bang
         var domain = _extractDomain(url)
         if (domain) {
@@ -399,6 +414,7 @@ for base_dir in dirs:
         list[index] = { name: name, prefix: prefix, url: url, icon: list[index].icon }
         bangsList = list
         bangsJson = JSON.stringify(list)
+        faviconRefreshTimer.start()
         // Re-descargar favicon si la URL cambió
         var domain = _extractDomain(url)
         if (domain) {

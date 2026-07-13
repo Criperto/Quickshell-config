@@ -178,7 +178,22 @@
     "show_hint_comment": "Показывать текстовую панель с Ctrl+1 / Ctrl+2 под полем ввода",
     "header_appearance": "Внешний вид",
     "bg_opacity": "Прозрачность фона",
-    "config_header": "Запуск приложений + Буфер обмена — постоянная конфигурация"
+    "config_header": "Запуск приложений + Буфер обмена — постоянная конфигурация",
+    "header_bangs": "Быстрый поиск (Bangs)",
+    "bangs_description": "Введите !префикс текст в лаунчере для прямого поиска на сайте.",
+    "bang_add": "Добавить быстрый поиск",
+    "bang_name_label": "Название сайта",
+    "bang_name_placeholder": "например YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Префикс (должен начинаться с !)",
+    "bang_prefix_placeholder": "например !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "Префикс уже используется",
+    "bang_url_label": "URL поиска (должен содержать {query})",
+    "bang_url_placeholder": "например https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "URL должен содержать {query}",
+    "bang_modal_new": "Новый быстрый поиск",
+    "bang_modal_edit": "Редактировать быстрый поиск",
+    "bang_save": "Сохранить",
+    "bang_cancel": "Отмена"
   },
   "anime": {
     "title": "Режим открытия",

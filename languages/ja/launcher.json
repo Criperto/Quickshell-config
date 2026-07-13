@@ -51,5 +51,9 @@
     "remove_pkg_placeholder": "{pm} から削除するパッケージを選択...",
     "empty_search": "入力してパッケージを検索...",
     "empty_search_installed": "入力してインストール済みパッケージを検索..."
+  },
+  "bang": {
+    "open_in": "開く",
+    "placeholder": "!bang + 検索語…"
   }
 }
