@@ -1859,7 +1859,7 @@ Rectangle {
                     id: tipTimer
                     interval: 600
                     repeat: false
-                    running: powerHov.hovered && powerButtons.confirmingIndex !== index
+                    running: powerHov.hovered && powerButtons.confirmingIndex < 0
                     onTriggered: tip.shown = true
                 }
                 Connections {
@@ -1868,52 +1868,34 @@ Rectangle {
                         if (!powerHov.hovered) tip.shown = false
                     }
                 }
-                // Si se abre la confirmación de ESTE botón, ocultar su hover
-                // tooltip inmediatamente.
+                // Si se abre o se mueve una confirmación, ocultar TODOS los
+                // tooltips de hover (este y los de los otros botones) para
+                // que no aparezcan dos tooltips al mismo tiempo.
                 Connections {
                     target: powerButtons
                     function onConfirmingIndexChanged() {
-                        if (powerButtons.confirmingIndex === index) tip.shown = false
+                        if (powerButtons.confirmingIndex >= 0) tip.shown = false
                     }
                 }
 
-                // Tooltip compartido: vive anclado a este botón.
-                // Arranca chico (solo nombre) y se agranda con spring para
-                // mostrar la confirmación si este botón es el confirmingIndex.
-                // Como el fondo es el mismo, la transición es un morfismo
-                // limpio (mismo patrón que AppletPopup.morphBg).
+                // Tooltip de hover — solo nombre de la acción. Se oculta
+                // cuando hay un confirm abierto (otro botón tiene la
+                // confirmación) para no duplicar info.
                 Item {
                     id: tip
-                    readonly property bool confirming: powerButtons.confirmingIndex === index
                     property bool shown: false
-                    readonly property bool active: shown || confirming
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 8
                     anchors.horizontalCenter: parent.horizontalCenter
-
-                    // Tamaño objetivo: chico si solo hover, grande si confirmando.
-                    // Anchors explícitos de width/height: permiten que el
-                    // SpringAnimation anime el resize sin que se reposicione
-                    // el padre.
-                    width:  confirming ? confirmCol.implicitWidth  + 32 : tipText.implicitWidth  + 16
-                    height: confirming ? confirmCol.implicitHeight + 20 : tipText.implicitHeight + 8
-                    opacity: active ? 1 : 0
+                    width:  tipText.implicitWidth + 16
+                    height: tipText.implicitHeight + 8
+                    opacity: shown ? 1 : 0
                     visible: opacity > 0
-                    z: 10
-
-                    Behavior on width {
-                        enabled: !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-                    }
-                    Behavior on height {
-                        enabled: !GamemodeService.gamemodeActive
-                        SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-                    }
                     Behavior on opacity {
                         enabled: !GamemodeService.gamemodeActive
                          NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                    z: 10
 
-                    // ── FONDO BLUR — mismo Item, se agranda con el tip ──
                     ClippingRectangle {
                         anchors.fill: parent
                         radius: 8
@@ -1944,69 +1926,171 @@ Rectangle {
                                        0.5)
                     }
 
-                    // ── Contenido hover: solo nombre de la acción ──
                     Text {
                         id: tipText
-                        visible: !tip.confirming
                         anchors.centerIn: parent
                         text: I18n.t(btn.modelData.labelKey)
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12 }
                     }
+                }
+            }
+        }
+    }
 
-                    // ── Contenido confirmación: texto + botón Confirmar ──
-                    ColumnLayout {
-                        id: confirmCol
-                        visible: tip.confirming
-                        anchors.centerIn: parent
-                        spacing: 10
+    // ─────────────────────────────────────────────────────────────────────────
+    // POPUP DE CONFIRMACIÓN — contenedor único compartido por los 4 botones
+    //
+    // Vive como hijo del root Rectangle (NO del powerButtons Row) para que
+    // su tamaño no influya en el layout del Row. Su x se anima con spring
+    // hacia la posición del botón activo: al cambiar de botón, el popup
+    // "se desliza" en lugar de aparecer y desaparecer.
+    //
+    // El clampX asegura que el popup nunca se sale del padding lateral de
+    // la pantalla (importante para el botón de apagar, que está pegado a
+    // la derecha).
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: confirmPopup
+        readonly property int idx: powerButtons.confirmingIndex
+        readonly property var targetBtn: idx >= 0
+            ? powerButtonsRepeater.itemAt(idx)
+            : null
+        // targetX / targetY: centro del botón activo en coords del root.
+        readonly property real targetX: targetBtn
+            ? (powerButtons.x + targetBtn.x + targetBtn.width / 2)
+            : 0
+        readonly property real targetY: targetBtn
+            ? (powerButtons.y + targetBtn.y)
+            : 0
+        readonly property real sidePadding: 12
 
-                        Text {
-                            id: confirmText
-                            Layout.alignment: Qt.AlignHCenter
-                            text: I18n.t("lockscreen.power.confirm_title")
-                            color: Theme.text
-                            font { family: Theme.fontFamily; pixelSize: 12 }
+        // Clamp horizontal: el popup nunca se sale del padding lateral.
+        function clampX(rawX, w) {
+            return Math.max(sidePadding,
+                   Math.min(parent.width - w - sidePadding, rawX));
+        }
+        // x objetivo: centro del botón - width/2, clampeado.
+        readonly property real desiredX: clampX(targetX - width / 2, width)
+
+        visible: idx >= 0
+        opacity: visible ? 1 : 0
+        z: 11
+
+        // El primer frame: arrancar en la posición del botón activo (sin
+        // desplazamiento visible desde la izquierda). Las siguientes
+        // transiciones sí animan con spring.
+        x: desiredX
+        width: confirmCol.implicitWidth + 32
+        height: confirmCol.implicitHeight + 20
+
+        // skipAnim: en el primer frame los valores de powerButtons.x / btn.x
+        // aún no están listos y springAnimation tiraría desde una posición
+        // incorrecta. Lo deshabilitamos hasta el segundo ciclo de layout.
+        property bool skipAnim: true
+        Component.onCompleted: {
+            Qt.callLater(function() { skipAnim = false })
+        }
+
+        Behavior on x {
+            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+        }
+        Behavior on width {
+            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+        }
+        Behavior on height {
+            enabled: !GamemodeService.gamemodeActive && !skipAnim
+            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+        }
+        Behavior on opacity {
+            enabled: !GamemodeService.gamemodeActive
+             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+
+        y: targetY - height - 8
+
+        // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
+        ClippingRectangle {
+            anchors.fill: parent
+            radius: 8
+            color: "transparent"
+            Image {
+                source: root.context.wallpaperPath
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                x: wallpaper.x - confirmPopup.x
+                y: wallpaper.y - confirmPopup.y
+                width:  wallpaper.width
+                height: wallpaper.height
+                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.effect: MultiEffect {
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blur: 1
+                    blurMax: HyprlandConfig.quickshellBlurMax
+                }
+            }
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Theme.surface.hsvSaturation,
+                           Theme.surface.hsvValue + 0.1,
+                           0.5)
+        }
+
+        ColumnLayout {
+            id: confirmCol
+            anchors.centerIn: parent
+            spacing: 10
+
+            Text {
+                id: confirmText
+                Layout.alignment: Qt.AlignHCenter
+                text: I18n.t("lockscreen.power.confirm_title")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 12 }
+            }
+
+            // Botón "Confirmar" — estilo idéntico al "Aplicar" de
+            // config/FontManager.qml, config/IconThemeManager.qml, etc.
+            Rectangle {
+                id: confirmBtn
+                Layout.alignment: Qt.AlignHCenter
+                implicitWidth: confirmBtnText.implicitWidth + 32
+                implicitHeight: 34
+                radius: 8
+                color: confirmMA.pressed
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    : confirmHov.hovered
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                scale: confirmMA.pressed ? 0.94 : 1.0
+                Behavior on color {
+                    enabled: !GamemodeService.gamemodeActive
+                     ColorAnimation { duration: 80 } }
+                Behavior on scale {
+                    enabled: !GamemodeService.gamemodeActive
+                     NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                HoverHandler { id: confirmHov }
+                Text {
+                    id: confirmBtnText
+                    anchors.centerIn: parent
+                    text: I18n.t("lockscreen.power.confirm_button")
+                    color: Theme.accent
+                    font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                }
+                MouseArea {
+                    id: confirmMA
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (confirmPopup.targetBtn) {
+                            confirmPopup.targetBtn.modelData.proc.running = true
                         }
-
-                        // Botón "Confirmar" — estilo idéntico al "Aplicar" de
-                        // config/FontManager.qml, config/IconThemeManager.qml, etc.
-                        Rectangle {
-                            id: confirmBtn
-                            Layout.alignment: Qt.AlignHCenter
-                            implicitWidth: confirmBtnText.implicitWidth + 32
-                            implicitHeight: 34
-                            radius: 8
-                            color: confirmMA.pressed
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                                : confirmHov.hovered
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                            scale: confirmMA.pressed ? 0.94 : 1.0
-                            Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
-                                 ColorAnimation { duration: 80 } }
-                            Behavior on scale {
-                                enabled: !GamemodeService.gamemodeActive
-                                 NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
-                            HoverHandler { id: confirmHov }
-                            Text {
-                                id: confirmBtnText
-                                anchors.centerIn: parent
-                                text: I18n.t("lockscreen.power.confirm_button")
-                                color: Theme.accent
-                                font { pixelSize: 13; bold: true; family: Theme.fontFamily }
-                            }
-                            MouseArea {
-                                id: confirmMA
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    btn.modelData.proc.running = true
-                                    powerButtons.confirmingIndex = -1
-                                }
-                            }
-                        }
+                        powerButtons.confirmingIndex = -1
                     }
                 }
             }
