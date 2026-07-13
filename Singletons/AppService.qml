@@ -448,6 +448,22 @@ for base_dir in dirs:
 
     ConfigBinder { target: root; configName: "applauncher" }
 
+    Component.onCompleted: {
+        // Forzar parse inicial de bangsJson (el ConfigBinder puede haber
+        // seteado la propiedad antes de que el handler onBangsJsonChanged esté listo)
+        Qt.callLater(function() {
+            try {
+                var parsed = JSON.parse(bangsJson)
+                if (Array.isArray(parsed) && parsed.length > 0) {
+                    bangsList = parsed
+                    _queueMissingFavicons()
+                }
+            } catch(e) {
+                console.warn("[AppService] Component.onCompleted bangsJson parse error:", e)
+            }
+        })
+    }
+
     function getActions(appId) {
         if (!appId) return []
         if (root.appActions[appId]) return root.appActions[appId]
