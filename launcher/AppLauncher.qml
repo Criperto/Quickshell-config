@@ -567,7 +567,7 @@ done
 
                         Image {
                             anchors.fill: parent
-                            source: Theme.iconsPath + (clipMode ? "clipboard.svg" : (bangMode ? "send.svg" : "search.svg"))
+                            source: Theme.iconsPath + (clipMode ? "clipboard.svg" : (bangMode ? "travel-explore.svg" : "search.svg"))
                             sourceSize: Qt.size(20, 20)
                             opacity: 0.5
                             smooth: true; mipmap: false
@@ -999,14 +999,7 @@ done
                                 radius: 12
                                 color: "transparent"
                                 clip: true
-
-                                Rectangle {
-                                    id: bangMask
-                                    width: parent.width; height: parent.height
-                                    radius: 12
-                                    color: "black"
-                                    visible: false
-                                }
+                                layer.enabled: true
 
                                 // El source sólo se actualiza cuando el prefijo o la versión cambia
                                 readonly property string _stableSource: {
@@ -1024,12 +1017,6 @@ done
                                     sourceSize: Qt.size(28, 28)
                                     source: bangIcoItem._stableSource
                                     visible: status === Image.Ready && paintedWidth > 0
-
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        maskEnabled: true
-                                        maskSource: bangMask
-                                    }
                                 }
 
                                 Rectangle {

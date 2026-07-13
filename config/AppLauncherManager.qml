@@ -610,15 +610,8 @@ Item {
                                 radius: 12
                                 color: "transparent"
                                 clip: true
+                                layer.enabled: true
                                 Layout.alignment: Qt.AlignVCenter
-
-                                Rectangle {
-                                    id: favicoMask
-                                    width: parent.width; height: parent.height
-                                    radius: 12
-                                    color: "black"
-                                    visible: false
-                                }
 
                                 Image {
                                     id: bangFavico
@@ -633,12 +626,6 @@ Item {
                                     fillMode: Image.PreserveAspectCrop
                                     sourceSize: Qt.size(28, 28)
                                     visible: status === Image.Ready && paintedWidth > 0
-
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        maskEnabled: true
-                                        maskSource: favicoMask
-                                    }
                                 }
                                 Rectangle {
                                     visible: !bangFavico.visible
