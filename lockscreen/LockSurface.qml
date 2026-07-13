@@ -1778,6 +1778,7 @@ Rectangle {
             delegate: Item {
                 id: btn
                 required property var modelData
+                required property int index
                 width: 44; height: 44
 
                 HoverHandler { id: powerHov }
