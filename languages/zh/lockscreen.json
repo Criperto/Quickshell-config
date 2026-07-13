@@ -4,6 +4,8 @@
     "logout": "注销",
     "suspend": "挂起",
     "reboot": "重启",
-    "shutdown": "关机"
+    "shutdown": "关机",
+    "confirm_title": "确定要继续吗？",
+    "confirm_button": "确认"
   }
 }

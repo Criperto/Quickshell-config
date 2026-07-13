@@ -4,6 +4,8 @@
     "logout": "Log out",
     "suspend": "Suspend",
     "reboot": "Reboot",
-    "shutdown": "Shut down"
+    "shutdown": "Shut down",
+    "confirm_title": "Are you sure you want to continue?",
+    "confirm_button": "Confirm"
   }
 }

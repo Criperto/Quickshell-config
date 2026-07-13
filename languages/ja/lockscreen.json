@@ -4,6 +4,8 @@
     "logout": "ログアウト",
     "suspend": "サスペンド",
     "reboot": "再起動",
-    "shutdown": "シャットダウン"
+    "shutdown": "シャットダウン",
+    "confirm_title": "続行してもよろしいですか？",
+    "confirm_button": "確認"
   }
 }
