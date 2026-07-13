@@ -146,6 +146,7 @@ QtObject {
                 "id": "applauncher",
                 "title": I18n.t("config.modules.applauncher"),
                 "singleton": AppService,
+                "view": "AppLauncherManager",
                 "icon": "apps.svg"
             }]
         }, {
