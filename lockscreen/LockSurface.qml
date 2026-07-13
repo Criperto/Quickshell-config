@@ -1769,13 +1769,15 @@ Rectangle {
         // slideMode = true cuando cambiamos de un botón a otro
         // (ambos índices >= 0). En ese caso usamos confirmPopup para
         // el deslizamiento. Si es false, el tip per-button hace morph.
-        property int _lastIdx: -1
-        property bool slideMode: false
-        onConfirmingIndexChanged: {
-            var wasOpen = (_lastIdx >= 0)
-            var isOpen  = (confirmingIndex >= 0)
-            slideMode = wasOpen && isOpen
-            _lastIdx = confirmingIndex
+        property int _prevIdx: -1
+        readonly property bool slideMode: _prevIdx >= 0 && confirmingIndex >= 0
+        // Único punto de entrada para cambiar confirmingIndex: actualiza
+        // _prevIdx ANTES de cambiar confirmingIndex, para que los bindings
+        // que dependen de slideMode (que a su vez depende de _prevIdx) se
+        // evalúen correctamente en el mismo frame.
+        function setConfirming(newIdx) {
+            _prevIdx = confirmingIndex
+            confirmingIndex = newIdx
         }
 
         opacity: root.mediaExpanded ? 0 : 1
@@ -1853,17 +1855,17 @@ Rectangle {
                         // → segundo click = confirmar la acción.
                         if (powerButtons.confirmingIndex === index) {
                             btn.modelData.proc.running = true
-                            powerButtons.confirmingIndex = -1
+                            powerButtons.setConfirming(-1)
                             return
                         }
                         // Si hay otra confirmación abierta
                         // → moverla a este botón (animación de desplazamiento).
                         if (powerButtons.confirmingIndex >= 0) {
-                            powerButtons.confirmingIndex = index
+                            powerButtons.setConfirming(index)
                             return
                         }
                         // Sin confirmación activa → abrir la de este botón.
-                        powerButtons.confirmingIndex = index
+                        powerButtons.setConfirming(index)
                     }
                 }
 
@@ -1967,24 +1969,27 @@ Rectangle {
                                        0.5)
                     }
 
-                    // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón) ──
-                    Item {
-                        width: 12; height: 7
-                        clip: true
+                    // ── Triángulo indicador ▼ (apunta al botón) ──
+                    Canvas {
+                        width: 12; height: 8
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -7
-                        // Dinámico: centrado sobre el botón, incluso si el tip está clampeado.
+                        anchors.bottomMargin: -2
                         x: (btn.width / 2) - tip.x - width / 2
-                        Rectangle {
-                            width: 8; height: 8
-                            anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.bottom: parent.bottom
-                            rotation: 45
-                            color: Qt.hsva(Theme.surface.hsvHue,
-                                           Theme.surface.hsvSaturation,
-                                           Theme.surface.hsvValue + 0.1,
-                                           0.5)
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            ctx.reset()
+                            ctx.beginPath()
+                            ctx.moveTo(0, 0)
+                            ctx.lineTo(width, 0)
+                            ctx.lineTo(width / 2, height)
+                            ctx.closePath()
+                            ctx.fillStyle = Qt.hsva(Theme.surface.hsvHue,
+                                                     Theme.surface.hsvSaturation,
+                                                     Theme.surface.hsvValue + 0.1,
+                                                     0.5)
+                            ctx.fill()
                         }
+                        Component.onCompleted: requestPaint()
                     }
 
                     // ── Contenido hover: solo nombre de la acción ──
@@ -2052,7 +2057,7 @@ Rectangle {
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: {
                                     btn.modelData.proc.running = true
-                                    powerButtons.confirmingIndex = -1
+                                    powerButtons.setConfirming(-1)
                                 }
                             }
                         }
@@ -2087,6 +2092,15 @@ Rectangle {
         readonly property real targetY: targetBtn
             ? (powerButtons.y + targetBtn.y)
             : 0
+        // Guardar última posición válida para que al cerrar el popup
+        // se encoja en el sitio del último botón y no vuele a x=0.
+        property real _lastX: 0
+        property real _lastY: 0
+        onTargetXChanged: if (targetX > 0) _lastX = targetX
+        onTargetYChanged: if (targetY > 0) _lastY = targetY
+        readonly property real effX: idx >= 0 ? targetX : _lastX
+        readonly property real effY: idx >= 0 ? targetY : _lastY
+
         readonly property real sidePadding: 12
 
         // Clamp horizontal: el popup nunca se sale del padding lateral.
@@ -2095,7 +2109,7 @@ Rectangle {
                    Math.min(parent.width - w - sidePadding, rawX));
         }
         // x objetivo: centro del botón - width/2, clampeado.
-        readonly property real desiredX: clampX(confirmPopup.targetX - width / 2, width)
+        readonly property real desiredX: clampX(effX - width / 2, width)
 
         // visible mientras haya opacidad, para que el spring de cierre se vea.
         visible: opacity > 0
@@ -2103,10 +2117,11 @@ Rectangle {
         z: 11
 
         x: desiredX
-        // Cuando slideMode es false (cerrando), colapsa a 0 para que el spring
-        // anime el cierre con un efecto de "encogerse" en vez de solo fade.
-        width:  powerButtons.slideMode ? confirmPopupCol.implicitWidth + 32 : 0
-        height: powerButtons.slideMode ? confirmPopupCol.implicitHeight + 28 : 0
+        width:  confirmPopupCol.implicitWidth + 32
+        height: confirmPopupCol.implicitHeight + 28
+        // scale con spring para el cierre: se encoge hacia el botón (Bottom).
+        scale: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
+        transformOrigin: Item.Bottom
 
         // skipAnim: el primer frame del slide no debe animar x/width/height
         // porque los valores aún no están listos.
@@ -2129,9 +2144,13 @@ Rectangle {
         }
         Behavior on opacity {
             enabled: !GamemodeService.gamemodeActive
-             NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+             NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            enabled: !GamemodeService.gamemodeActive
+            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+        }
 
-        y: confirmPopup.targetY - height - 16
+        y: confirmPopup.effY - height - 16
 
         // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
         ClippingRectangle {
@@ -2164,24 +2183,27 @@ Rectangle {
                            0.5)
         }
 
-        // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón activo) ──
-        Item {
-            width: 12; height: 7
-            clip: true
+        // ── Triángulo indicador ▼ (apunta al botón activo) ──
+        Canvas {
+            width: 12; height: 8
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -7
-            // Dinámico: centrado sobre el botón, incluso si el popup está clampeado.
-            x: confirmPopup.targetX - confirmPopup.x - width / 2
-            Rectangle {
-                width: 8; height: 8
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                rotation: 45
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Theme.surface.hsvSaturation,
-                               Theme.surface.hsvValue + 0.1,
-                               0.5)
+            anchors.bottomMargin: -2
+            x: confirmPopup.effX - confirmPopup.x - width / 2
+            onPaint: {
+                var ctx = getContext("2d")
+                ctx.reset()
+                ctx.beginPath()
+                ctx.moveTo(0, 0)
+                ctx.lineTo(width, 0)
+                ctx.lineTo(width / 2, height)
+                ctx.closePath()
+                ctx.fillStyle = Qt.hsva(Theme.surface.hsvHue,
+                                         Theme.surface.hsvSaturation,
+                                         Theme.surface.hsvValue + 0.1,
+                                         0.5)
+                ctx.fill()
             }
+            Component.onCompleted: requestPaint()
         }
 
         ColumnLayout {
@@ -2233,7 +2255,7 @@ Rectangle {
                         if (confirmPopup.targetBtn) {
                             confirmPopup.targetBtn.modelData.proc.running = true
                         }
-                        powerButtons.confirmingIndex = -1
+                        powerButtons.setConfirming(-1)
                     }
                 }
             }
@@ -2253,7 +2275,7 @@ Rectangle {
         enabled: powerButtons.confirmingIndex >= 0
         visible: enabled
         hoverEnabled: false
-        onClicked: powerButtons.confirmingIndex = -1
+        onClicked: powerButtons.setConfirming(-1)
     }
 
     // ─────────────────────────────────────────────────────────────────────────
