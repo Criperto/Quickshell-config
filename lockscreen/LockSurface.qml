@@ -1845,26 +1845,25 @@ Rectangle {
                     interval: 600
                     repeat: false
                     running: powerHov.hovered && powerButtons.confirmingIndex !== index
-                    onTriggered: tip.hoverShown = true
+                    onTriggered: tip.shown = true
                 }
                 Connections {
                     target: powerHov
                     function onHoveredChanged() {
-                        if (!powerHov.hovered) tip.hoverShown = false
+                        if (!powerHov.hovered) tip.shown = false
                     }
                 }
 
                 Item {
                     id: tip
                     readonly property bool confirming: powerButtons.confirmingIndex === index
-                    property bool hoverShown: false
-                    readonly property bool shown: hoverShown || confirming
+                    property bool shown: false
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 8
                     anchors.horizontalCenter: parent.horizontalCenter
                     width: confirming ? confirmLayout.implicitWidth + 32 : tipText.implicitWidth + 16
                     height: confirming ? confirmLayout.implicitHeight + 20 : tipText.implicitHeight + 8
-                    opacity: shown ? 1 : 0
+                    opacity: shown || confirming ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity {
                         enabled: !GamemodeService.gamemodeActive
