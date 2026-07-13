@@ -1978,7 +1978,7 @@ Rectangle {
                         Rectangle {
                             width: 10; height: 10
                             anchors.horizontalCenter: parent.horizontalCenter
-                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
                             rotation: 45
                             color: Qt.hsva(Theme.surface.hsvHue,
                                            Theme.surface.hsvSaturation,
@@ -2172,7 +2172,7 @@ Rectangle {
             Rectangle {
                 width: 10; height: 10
                 anchors.horizontalCenter: parent.horizontalCenter
-                anchors.top: parent.top
+                anchors.bottom: parent.bottom
                 rotation: 45
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Theme.surface.hsvSaturation,
