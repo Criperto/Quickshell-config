@@ -1771,27 +1771,8 @@ Rectangle {
         // el deslizamiento. Si es false, el tip per-button hace morph.
         property int _prevIdx: -1
         readonly property bool slideMode: _prevIdx >= 0 && confirmingIndex >= 0
-        readonly property bool sliding: slideMode && _prevIdx !== confirmingIndex
-        property real _slideFromX: 0
-        property real _slideFromY: 0
-        // _useOld: durante el primer frame de un slide, x se mantiene en la
-        // posición VIEJA para que el Behavior on x detecte un cambio cuando
-        // _useOld se desactive (en el siguiente callLater) y el binding
-        // cambie a effX (nueva). Sin esto, si el popup ya estaba en la
-        // posición vieja, el binding no cambia y el spring no arranca.
-        property bool _useOld: false
         // Único punto de entrada para cambiar confirmingIndex.
         function setConfirming(newIdx) {
-            if (confirmingIndex >= 0 && newIdx >= 0) {
-                var oldBtn = powerButtonsRepeater.itemAt(confirmingIndex)
-                if (oldBtn) {
-                    _slideFromX = powerButtons.x + oldBtn.x + oldBtn.width / 2
-                    _slideFromY = powerButtons.y + oldBtn.y
-                    // Disparar el flag para que el popup mantenga posición vieja
-                    _useOld = true
-                    Qt.callLater(function() { _useOld = false })
-                }
-            }
             _prevIdx = confirmingIndex
             confirmingIndex = newIdx
         }
@@ -2134,15 +2115,73 @@ Rectangle {
         opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
         z: 11
 
-        x: powerButtons._useOld
-            ? clampX(powerButtons._slideFromX - width / 2, width)
-            : clampX(effX - width / 2, width)
+        // x NO tiene binding: lo asignamos imperativamente con slideTo() o
+        // snapTo() según el caso. Esto evita el problema de que el binding
+        // no cambie (y por tanto el Behavior on x no arranque) cuando el
+        // popup ya está en la posición objetivo.
         width:  confirmPopupCol.implicitWidth + 32
         height: confirmPopupCol.implicitHeight + 28
-        // scale con spring solo para el CIERRE (no para el slide, que
-        // aparece a escala completa desde el primer frame).
         scale: powerButtons.slideMode ? 1 : 0
         transformOrigin: Item.Bottom
+
+        // snapTo: asigna x/y instantáneamente sin animar. Usado en la
+        // primera apertura (morph), donde el spring del scale + opacity
+        // ya da la animación de entrada.
+        function snapTo(centerX, centerY) {
+            xAnim.stop()
+            yAnim.stop()
+            x = clampX(centerX - width / 2, width)
+            y = centerY - height - 16
+        }
+
+        // slideTo: anima x/y con NumberAnimation desde el valor actual
+        // hasta la posición del nuevo botón. Animación explícita para
+        // garantizar que se dispare siempre, incluso si el from y el to
+        // están muy cerca o si el popup ya estaba en el from.
+        function slideTo(centerX, centerY) {
+            xAnim.stop()
+            yAnim.stop()
+            var targetXRaw = centerX - width / 2
+            xAnim.from = x
+            xAnim.to   = clampX(targetXRaw, width)
+            yAnim.from = y
+            yAnim.to   = centerY - height - 16
+            xAnim.restart()
+            yAnim.restart()
+        }
+
+        NumberAnimation {
+            id: xAnim
+            target: confirmPopup
+            property: "x"
+            duration: 320
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            id: yAnim
+            target: confirmPopup
+            property: "y"
+            duration: 320
+            easing.type: Easing.OutCubic
+        }
+
+        // Reaccionar a cambios de confirmingIndex
+        onIdxChanged: {
+            if (idx < 0) return
+            var newBtn = powerButtonsRepeater.itemAt(idx)
+            if (!newBtn) return
+            var newCenterX = powerButtons.x + newBtn.x + newBtn.width / 2
+            var newCenterY = powerButtons.y + newBtn.y
+            // ¿Veníamos de un slide (otro botón activo) o es primera apertura?
+            var prevIdx = powerButtons._prevIdx
+            if (prevIdx >= 0 && prevIdx !== idx) {
+                // Slide: animar desde posición actual
+                slideTo(newCenterX, newCenterY)
+            } else {
+                // Morph (primera apertura o mismo botón): snap
+                snapTo(newCenterX, newCenterY)
+            }
+        }
 
         // skipAnim: el primer frame del slide no debe animar x/width/height
         // porque los valores aún no están listos.
@@ -2151,31 +2190,14 @@ Rectangle {
             Qt.callLater(function() { skipAnim = false })
         }
 
-        Behavior on x {
-            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-        }
-        Behavior on y {
-            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-        }
-        Behavior on width {
-            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-        }
-        Behavior on height {
-            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
-        }
+        // y es asignado imperativamente por snapTo/slideTo.
         Behavior on opacity {
             enabled: !GamemodeService.gamemodeActive
              NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            enabled: !GamemodeService.gamemodeActive && !powerButtons.sliding
+            enabled: !GamemodeService.gamemodeActive
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
-
-        y: confirmPopup.startY - height - 16
 
         // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
         ClippingRectangle {
@@ -2209,6 +2231,9 @@ Rectangle {
         }
 
         // ── Triángulo indicador ▼ (apunta al botón activo) ──
+        // Se posiciona con el centro del botón activo (effX), no del popup
+        // actual, así sigue apuntando al botón correcto aunque el popup
+        // esté en medio de un slide.
         Canvas {
             width: 14; height: 10
             anchors.bottom: parent.bottom
