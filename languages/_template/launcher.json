@@ -45,5 +45,9 @@
     "remove_pkg_placeholder": "",
     "empty_search": "",
     "empty_search_installed": ""
+  },
+  "bang": {
+    "open_in": "",
+    "placeholder": ""
   }
 }

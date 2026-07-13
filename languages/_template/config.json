@@ -178,7 +178,22 @@
     "show_hint_comment": "",
     "header_appearance": "",
     "bg_opacity": "",
-    "config_header": ""
+    "config_header": "",
+    "header_bangs": "",
+    "bangs_description": "",
+    "bang_add": "",
+    "bang_name_label": "",
+    "bang_name_placeholder": "",
+    "bang_prefix_label": "",
+    "bang_prefix_placeholder": "",
+    "bang_prefix_duplicate": "",
+    "bang_url_label": "",
+    "bang_url_placeholder": "",
+    "bang_url_missing_query": "",
+    "bang_modal_new": "",
+    "bang_modal_edit": "",
+    "bang_save": "",
+    "bang_cancel": ""
   },
   "anime": {
     "title": "",
