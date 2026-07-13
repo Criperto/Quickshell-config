@@ -1774,9 +1774,7 @@ Rectangle {
         readonly property bool sliding: slideMode && _prevIdx !== confirmingIndex
         property real _slideFromX: 0
         property real _slideFromY: 0
-        // Único punto de entrada para cambiar confirmingIndex: actualiza
-        // _prevIdx ANTES de cambiar confirmingIndex y guarda la posición
-        // del botón viejo para que el popup pueda "deslizarse" desde ahí.
+        // Único punto de entrada para cambiar confirmingIndex.
         function setConfirming(newIdx) {
             if (confirmingIndex >= 0 && newIdx >= 0) {
                 var oldBtn = powerButtonsRepeater.itemAt(confirmingIndex)
@@ -2120,27 +2118,34 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(effX - width / 2, width)
 
-        // Cuando sliding=true es porque venimos de OTRO botón: el popup debe
-        // dibujarse en la posición VIEJA y deslizarse a la nueva. _slideFromX/Y
-        // se setea en setConfirming() con el centro del botón anterior, antes
-        // de cambiar confirmingIndex. Mantenemos startX/Y como _slideFromX/Y
-        // durante TODO el slide (no solo el primer frame), así el spring tiene
-        // un valor estable desde donde arrancar.
-        // Se desactiva cuando slideMode baja a false (cierre) o cuando el
-        // usuario clickea dos veces el mismo botón (slideMode se mantiene pero
-        // _prevIdx === confirmingIndex → sliding false → effX).
-        readonly property real startX: powerButtons.sliding
-            ? powerButtons._slideFromX
-            : effX
-        readonly property real startY: powerButtons.sliding
-            ? powerButtons._slideFromY
-            : effY
+        // Popup x: si estamos mid-slide, queremos la posición VIEJA en el
+        // primer frame para que el spring detecte un cambio. Pero si el popup
+        // YA ESTÁ en la posición vieja, el binding no cambia y no hay spring.
+        // Truco: usar un flag _useOld que se desactiva en el siguiente frame
+        // vía Qt.callLater. Mientras está activo, x = _slideFromX (forzado);
+        // cuando se desactiva, x binding cambia a effX y spring arranca.
+        property bool _useOld: false
+        onSlidingChangedInternal: {}
+        readonly property bool slidingChanged: false
+
+        // Reaccionar a cambios de sliding
+        Connections {
+            target: powerButtons
+            function onSlidingChanged() {
+                if (powerButtons.sliding) {
+                    confirmPopup._useOld = true
+                    Qt.callLater(function() { confirmPopup._useOld = false })
+                }
+            }
+        }
 
         visible: opacity > 0
         opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
         z: 11
 
-        x: clampX(startX - width / 2, width)
+        x: _useOld
+            ? clampX(powerButtons._slideFromX - width / 2, width)
+            : clampX(effX - width / 2, width)
         width:  confirmPopupCol.implicitWidth + 32
         height: confirmPopupCol.implicitHeight + 28
         // scale con spring solo para el CIERRE (no para el slide, que
