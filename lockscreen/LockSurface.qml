@@ -1969,14 +1969,14 @@ Rectangle {
 
                     // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón) ──
                     Item {
-                        width: 6; height: 7
+                        width: 12; height: 7
                         clip: true
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: -7
                         // Dinámico: centrado sobre el botón, incluso si el tip está clampeado.
                         x: (btn.width / 2) - tip.x - width / 2
                         Rectangle {
-                            width: 6; height: 14
+                            width: 8; height: 8
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             rotation: 45
@@ -2097,13 +2097,16 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(confirmPopup.targetX - width / 2, width)
 
-        visible: idx >= 0 && powerButtons.slideMode
-        opacity: visible ? 1 : 0
+        // visible mientras haya opacidad, para que el spring de cierre se vea.
+        visible: opacity > 0
+        opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
         z: 11
 
         x: desiredX
-        width: confirmPopupCol.implicitWidth + 32
-        height: confirmPopupCol.implicitHeight + 28
+        // Cuando slideMode es false (cerrando), colapsa a 0 para que el spring
+        // anime el cierre con un efecto de "encogerse" en vez de solo fade.
+        width:  powerButtons.slideMode ? confirmPopupCol.implicitWidth + 32 : 0
+        height: powerButtons.slideMode ? confirmPopupCol.implicitHeight + 28 : 0
 
         // skipAnim: el primer frame del slide no debe animar x/width/height
         // porque los valores aún no están listos.
@@ -2163,14 +2166,14 @@ Rectangle {
 
         // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón activo) ──
         Item {
-            width: 6; height: 7
+            width: 12; height: 7
             clip: true
             anchors.bottom: parent.bottom
             anchors.bottomMargin: -7
             // Dinámico: centrado sobre el botón, incluso si el popup está clampeado.
             x: confirmPopup.targetX - confirmPopup.x - width / 2
             Rectangle {
-                width: 6; height: 14
+                width: 8; height: 8
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 rotation: 45
