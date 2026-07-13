@@ -2118,21 +2118,23 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(effX - width / 2, width)
 
-        // Popup x: si estamos mid-slide, queremos la posición VIEJA en el
-        // primer frame para que el spring detecte un cambio. Pero si el popup
-        // YA ESTÁ en la posición vieja, el binding no cambia y no hay spring.
-        // Truco: usar un flag _useOld que se desactiva en el siguiente frame
-        // vía Qt.callLater. Mientras está activo, x = _slideFromX (forzado);
-        // cuando se desactiva, x binding cambia a effX y spring arranca.
+        // x: durante un slide, fuerza el valor del binding a la posición
+        // VIEJA por un frame. Al cambiar _useOld de true a false en el
+        // siguiente frame, el binding re-evalúa a effX (nueva) y el Behavior
+        // on x dispara la animación.
         property bool _useOld: false
-        onSlidingChangedInternal: {}
-        readonly property bool slidingChanged: false
-
-        // Reaccionar a cambios de sliding
         Connections {
             target: powerButtons
             function onSlidingChanged() {
                 if (powerButtons.sliding) {
+                    // Resetear x a la posición vieja para forzar que el
+                    // Behavior on x detecte un cambio cuando el binding
+                    // vuelva a effX. Usamos un offset minúsculo para
+                    // garantizar que el valor realmente cambie.
+                    confirmPopup.x = confirmPopup.clampX(
+                        powerButtons._slideFromX - confirmPopup.width / 2,
+                        confirmPopup.width
+                    )
                     confirmPopup._useOld = true
                     Qt.callLater(function() { confirmPopup._useOld = false })
                 }
