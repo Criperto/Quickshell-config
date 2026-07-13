@@ -1969,14 +1969,14 @@ Rectangle {
 
                     // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón) ──
                     Item {
-                        width: 10; height: 5
+                        width: 6; height: 7
                         clip: true
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -5
+                        anchors.bottomMargin: -7
                         // Dinámico: centrado sobre el botón, incluso si el tip está clampeado.
                         x: (btn.width / 2) - tip.x - width / 2
                         Rectangle {
-                            width: 10; height: 10
+                            width: 6; height: 14
                             anchors.horizontalCenter: parent.horizontalCenter
                             anchors.bottom: parent.bottom
                             rotation: 45
@@ -2163,14 +2163,14 @@ Rectangle {
 
         // ── Triángulo indicador ▼ (solo mitad inferior, apunta al botón activo) ──
         Item {
-            width: 10; height: 5
+            width: 6; height: 7
             clip: true
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -5
+            anchors.bottomMargin: -7
             // Dinámico: centrado sobre el botón, incluso si el popup está clampeado.
             x: confirmPopup.targetX - confirmPopup.x - width / 2
             Rectangle {
-                width: 10; height: 10
+                width: 6; height: 14
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.bottom
                 rotation: 45
