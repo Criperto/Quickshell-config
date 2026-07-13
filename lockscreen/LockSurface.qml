@@ -2120,28 +2120,21 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(effX - width / 2, width)
 
-        // visible mientras haya opacidad, para que el spring de cierre se vea.
-        // Cuando sliding=true es porque venimos de otro botón: el popup debe
-        // dibujarse en la posición VIEJA y deslizarse a la nueva. Para eso
-        // usamos _oldX/Y en el primer frame del slide.
-        property bool _useOld: false
-        Timer {
-            id: slideRestore
-            interval: 1
-            repeat: false
-            onTriggered: confirmPopup._useOld = false
-        }
-        Connections {
-            target: powerButtons
-            function onSlidingChanged() {
-                if (powerButtons.sliding) {
-                    confirmPopup._useOld = true
-                    slideRestore.restart()
-                }
-            }
-        }
-        readonly property real startX: _useOld ? powerButtons._slideFromX : effX
-        readonly property real startY: _useOld ? powerButtons._slideFromY : effY
+        // Cuando sliding=true es porque venimos de OTRO botón: el popup debe
+        // dibujarse en la posición VIEJA y deslizarse a la nueva. _slideFromX/Y
+        // se setea en setConfirming() con el centro del botón anterior, antes
+        // de cambiar confirmingIndex. Mantenemos startX/Y como _slideFromX/Y
+        // durante TODO el slide (no solo el primer frame), así el spring tiene
+        // un valor estable desde donde arrancar.
+        // Se desactiva cuando slideMode baja a false (cierre) o cuando el
+        // usuario clickea dos veces el mismo botón (slideMode se mantiene pero
+        // _prevIdx === confirmingIndex → sliding false → effX).
+        readonly property real startX: powerButtons.sliding
+            ? powerButtons._slideFromX
+            : effX
+        readonly property real startY: powerButtons.sliding
+            ? powerButtons._slideFromY
+            : effY
 
         visible: opacity > 0
         opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
