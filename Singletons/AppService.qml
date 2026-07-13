@@ -457,7 +457,11 @@ for base_dir in dirs:
         if (!bang || !bang.url) return
         var encoded = encodeURIComponent(query)
         var url = bang.url.replace("{query}", encoded)
-        _doLaunchShell("xdg-open '" + url.replace(/'/g, "'\\''" ) + "'")
+        // Si no tiene esquema (http/https), forzar https:// para que
+        // xdg-open la trate como URL web y no como ruta de archivo local
+        if (!url.match(/^https?:\/\//i))
+            url = "https://" + url
+        _doLaunchShell("xdg-open '" + url.replace(/'/g, "'\\''") + "'")
     }
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
