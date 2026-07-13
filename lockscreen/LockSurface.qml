@@ -1771,11 +1771,20 @@ Rectangle {
         // el deslizamiento. Si es false, el tip per-button hace morph.
         property int _prevIdx: -1
         readonly property bool slideMode: _prevIdx >= 0 && confirmingIndex >= 0
+        readonly property bool sliding: slideMode && _prevIdx !== confirmingIndex
+        property real _slideFromX: 0
+        property real _slideFromY: 0
         // Único punto de entrada para cambiar confirmingIndex: actualiza
-        // _prevIdx ANTES de cambiar confirmingIndex, para que los bindings
-        // que dependen de slideMode (que a su vez depende de _prevIdx) se
-        // evalúen correctamente en el mismo frame.
+        // _prevIdx ANTES de cambiar confirmingIndex y guarda la posición
+        // del botón viejo para que el popup pueda "deslizarse" desde ahí.
         function setConfirming(newIdx) {
+            if (confirmingIndex >= 0 && newIdx >= 0) {
+                var oldBtn = powerButtonsRepeater.itemAt(confirmingIndex)
+                if (oldBtn) {
+                    _slideFromX = powerButtons.x + oldBtn.x + oldBtn.width / 2
+                    _slideFromY = powerButtons.y + oldBtn.y
+                }
+            }
             _prevIdx = confirmingIndex
             confirmingIndex = newIdx
         }
@@ -1973,7 +1982,7 @@ Rectangle {
                     Canvas {
                         width: 12; height: 8
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -2
+                        anchors.bottomMargin: -4
                         x: (btn.width / 2) - tip.x - width / 2
                         onPaint: {
                             var ctx = getContext("2d")
@@ -2112,15 +2121,38 @@ Rectangle {
         readonly property real desiredX: clampX(effX - width / 2, width)
 
         // visible mientras haya opacidad, para que el spring de cierre se vea.
+        // Cuando sliding=true es porque venimos de otro botón: el popup debe
+        // dibujarse en la posición VIEJA y deslizarse a la nueva. Para eso
+        // usamos _oldX/Y en el primer frame del slide.
+        property bool _useOld: false
+        Timer {
+            id: slideRestore
+            interval: 1
+            repeat: false
+            onTriggered: confirmPopup._useOld = false
+        }
+        Connections {
+            target: powerButtons
+            function onSlidingChanged() {
+                if (powerButtons.sliding) {
+                    confirmPopup._useOld = true
+                    slideRestore.restart()
+                }
+            }
+        }
+        readonly property real startX: _useOld ? powerButtons._slideFromX : effX
+        readonly property real startY: _useOld ? powerButtons._slideFromY : effY
+
         visible: opacity > 0
         opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
         z: 11
 
-        x: desiredX
+        x: clampX(startX - width / 2, width)
         width:  confirmPopupCol.implicitWidth + 32
         height: confirmPopupCol.implicitHeight + 28
-        // scale con spring para el cierre: se encoge hacia el botón (Bottom).
-        scale: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
+        // scale con spring solo para el CIERRE (no para el slide, que
+        // aparece a escala completa desde el primer frame).
+        scale: powerButtons.slideMode ? 1 : 0
         transformOrigin: Item.Bottom
 
         // skipAnim: el primer frame del slide no debe animar x/width/height
@@ -2131,6 +2163,10 @@ Rectangle {
         }
 
         Behavior on x {
+            enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
+            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+        }
+        Behavior on y {
             enabled: !GamemodeService.gamemodeActive && !confirmPopup.skipAnim
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
@@ -2146,11 +2182,11 @@ Rectangle {
             enabled: !GamemodeService.gamemodeActive
              NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: !GamemodeService.gamemodeActive && !powerButtons.sliding
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
 
-        y: confirmPopup.effY - height - 16
+        y: confirmPopup.startY - height - 16
 
         // ── FONDO BLUR — recorte del wallpaper en la posición del popup ──
         ClippingRectangle {
@@ -2187,7 +2223,7 @@ Rectangle {
         Canvas {
             width: 12; height: 8
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -2
+            anchors.bottomMargin: -4
             x: confirmPopup.effX - confirmPopup.x - width / 2
             onPaint: {
                 var ctx = getContext("2d")
