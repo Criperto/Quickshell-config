@@ -281,6 +281,12 @@ for base_dir in dirs:
         { header: I18n.t("config.applauncher.header_appearance"),
           key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
           label: I18n.t("config.applauncher.bg_opacity") },
+
+        { header: "Búsquedas rápidas (Bangs)",
+          key: "bangsJson",           type: "string",
+          default: JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]),
+          label: "Bangs (JSON)",
+          comment: "Lista de búsquedas rápidas en formato JSON. Usa el panel de configuración para editar." },
     ]
 
     property bool   search_generic_name: true
@@ -291,6 +297,152 @@ for base_dir in dirs:
     property int    preview_height:      180
     property bool   show_shortcut_hint:  true
     property real   bgOpacity:           0.75
+    property string bangsJson:           JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}])
+
+    // ── Bangs: lista reactiva parseada desde bangsJson ─────────────────────────
+    property var bangsList: []
+
+    // Directorio de caché de iconos de bangs
+    readonly property string _bangsCacheDir: (Quickshell.env("HOME") ?? "") + "/.cache/quickshell/bangs"
+
+    // Cola de descargas de favicon pendientes
+    property var _bangIconQueue: []
+    property bool _bangIconBusy: false
+
+    onBangsJsonChanged: {
+        try {
+            var parsed = JSON.parse(bangsJson)
+            if (Array.isArray(parsed)) {
+                bangsList = parsed
+                // Disparar descarga de iconos faltantes
+                Qt.callLater(function() { _queueMissingFavicons() })
+            }
+        } catch(e) {
+            console.warn("[AppService] bangsJson parse error:", e)
+        }
+    }
+
+    // Obtiene la ruta de caché del icono para un bang
+    function bangIconPath(prefix) {
+        var clean = prefix.replace(/[^a-zA-Z0-9]/g, "")
+        return _bangsCacheDir + "/" + clean + ".png"
+    }
+
+    // Encola descargas de favicons para bangs sin icono cacheado
+    function _queueMissingFavicons() {
+        for (var i = 0; i < bangsList.length; i++) {
+            var bang = bangsList[i]
+            // extraer dominio de la url
+            var domain = _extractDomain(bang.url)
+            if (!domain) continue
+            var path = bangIconPath(bang.prefix)
+            _bangIconQueue.push({ path: path, domain: domain, prefix: bang.prefix })
+        }
+        if (!_bangIconBusy) _processNextBangIcon()
+    }
+
+    function _extractDomain(url) {
+        try {
+            var m = url.match(/https?:\/\/([^/]+)/)
+            return m ? m[1] : ""
+        } catch(e) { return "" }
+    }
+
+    function _processNextBangIcon() {
+        if (_bangIconQueue.length === 0) { _bangIconBusy = false; return }
+        _bangIconBusy = true
+        var item = _bangIconQueue.shift()
+        bangIconFetchProc.targetPath = item.path
+        bangIconFetchProc.domain = item.domain
+        // Construir el comando con los valores actuales
+        var cacheDir = root._bangsCacheDir
+        var script = "import os,urllib.request; " +
+            "os.makedirs('" + cacheDir + "', exist_ok=True); " +
+            "p='" + item.path + "'; " +
+            "(not os.path.exists(p)) and urllib.request.urlretrieve('https://www.google.com/s2/favicons?domain=" + item.domain + "&sz=64', p)"
+        bangIconFetchProc.command = ["python3", "-c", script]
+        bangIconFetchProc.running = false
+        bangIconFetchProc.running = true
+    }
+
+    // Descarga el favicon usando Python/urllib y lo guarda en caché
+    // El comando se construye en _processNextBangIcon() para evitar bindings estáticos
+    Process {
+        id: bangIconFetchProc
+        property string targetPath: ""
+        property string domain: ""
+        command: ["true"]
+        running: false
+        onExited: {
+            root._processNextBangIcon()
+            root.bangsListChanged()
+        }
+    }
+
+    // ── CRUD de Bangs ──────────────────────────────────────────────────────────
+    function addBang(name, prefix, url) {
+        var list = bangsList.slice()
+        list.push({ name: name, prefix: prefix, url: url, icon: "" })
+        bangsList = list
+        bangsJson = JSON.stringify(list)
+        // Descargar favicon del nuevo bang
+        var domain = _extractDomain(url)
+        if (domain) {
+            _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
+            if (!_bangIconBusy) _processNextBangIcon()
+        }
+    }
+
+    function editBang(index, name, prefix, url) {
+        if (index < 0 || index >= bangsList.length) return
+        var list = bangsList.slice()
+        list[index] = { name: name, prefix: prefix, url: url, icon: list[index].icon }
+        bangsList = list
+        bangsJson = JSON.stringify(list)
+        // Re-descargar favicon si la URL cambió
+        var domain = _extractDomain(url)
+        if (domain) {
+            _bangIconQueue.push({ path: bangIconPath(prefix), domain: domain, prefix: prefix })
+            if (!_bangIconBusy) _processNextBangIcon()
+        }
+    }
+
+    function deleteBang(index) {
+        if (index < 0 || index >= bangsList.length) return
+        var list = bangsList.slice()
+        list.splice(index, 1)
+        bangsList = list
+        bangsJson = JSON.stringify(list)
+    }
+
+    // Devuelve el bang que coincide con el input (ej: "!yt algo" → {bang, query})
+    function matchBang(inputText) {
+        if (!inputText || !inputText.startsWith("!")) return null
+        var lower = inputText.toLowerCase()
+        var list = bangsList
+        for (var i = 0; i < list.length; i++) {
+            var prefix = list[i].prefix.toLowerCase()
+            if (lower === prefix || lower.startsWith(prefix + " ")) {
+                var query = inputText.slice(list[i].prefix.length).trim()
+                return { bang: list[i], query: query, index: i }
+            }
+        }
+        // Coincidencia parcial (usuario aún escribiendo el prefijo)
+        for (var j = 0; j < list.length; j++) {
+            var p = list[j].prefix.toLowerCase()
+            if (p.startsWith(lower)) {
+                return { bang: list[j], query: "", index: j, partial: true }
+            }
+        }
+        return null
+    }
+
+    function openBang(bang, query) {
+        if (!bang || !bang.url) return
+        var encoded = encodeURIComponent(query)
+        var url = bang.url.replace("{query}", encoded)
+        _doLaunchShell("xdg-open '" + url.replace(/'/g, "'\\''" ) + "'")
+    }
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
 
