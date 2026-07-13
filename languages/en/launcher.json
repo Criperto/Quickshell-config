@@ -51,5 +51,9 @@
     "remove_pkg_placeholder": "Select package to remove from {pm}...",
     "empty_search": "Type to search packages...",
     "empty_search_installed": "Type to search installed packages..."
+  },
+  "bang": {
+    "open_in": "Open in",
+    "placeholder": "!bang + search term…"
   }
 }

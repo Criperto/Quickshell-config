@@ -178,7 +178,22 @@
     "show_hint_comment": "Muestra la barra de texto con Ctrl+1 / Ctrl+2 debajo del input",
     "header_appearance": "Apariencia",
     "bg_opacity": "Transparencia del fondo",
-    "config_header": "App Launcher + Clipboard — Configuración Persistente"
+    "config_header": "App Launcher + Clipboard — Configuración Persistente",
+    "header_bangs": "Búsquedas rápidas (Bangs)",
+    "bangs_description": "Escribí !prefijo texto en el lanzador para buscar directamente en el sitio.",
+    "bang_add": "Añadir búsqueda rápida",
+    "bang_name_label": "Nombre del sitio",
+    "bang_name_placeholder": "Ej: YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Prefijo (debe comenzar con !)",
+    "bang_prefix_placeholder": "Ej: !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "\u26a0\ufe0f Prefijo ya en uso",
+    "bang_url_label": "URL de búsqueda (debe contener {query})",
+    "bang_url_placeholder": "Ej: https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "\u26a0\ufe0f La URL debe contener {query}",
+    "bang_modal_new": "NUEVA BÚSQL RAPIDA",
+    "bang_modal_edit": "MODIFICAR BÚSQL RAPIDA",
+    "bang_save": "Guardar",
+    "bang_cancel": "Cancelar"
   },
   "anime": {
     "title": "Modo de apertura",

@@ -178,7 +178,22 @@
     "show_hint_comment": "Show the text bar with Ctrl+1 / Ctrl+2 below the input",
     "header_appearance": "Appearance",
     "bg_opacity": "Background opacity",
-    "config_header": "App Launcher + Clipboard — Persistent configuration"
+    "config_header": "App Launcher + Clipboard — Persistent configuration",
+    "header_bangs": "Quick searches (Bangs)",
+    "bangs_description": "Type !prefix text in the launcher to search directly on that site.",
+    "bang_add": "Add quick search",
+    "bang_name_label": "Site name",
+    "bang_name_placeholder": "e.g. YouTube, DuckDuckGo…",
+    "bang_prefix_label": "Prefix (must start with !)",
+    "bang_prefix_placeholder": "e.g. !yt, !ddg, !gh…",
+    "bang_prefix_duplicate": "\u26a0\ufe0f Prefix already in use",
+    "bang_url_label": "Search URL (must contain {query})",
+    "bang_url_placeholder": "e.g. https://www.youtube.com/results?search_query={query}",
+    "bang_url_missing_query": "\u26a0\ufe0f URL must contain {query}",
+    "bang_modal_new": "NEW QUICK SEARCH",
+    "bang_modal_edit": "EDIT QUICK SEARCH",
+    "bang_save": "Save",
+    "bang_cancel": "Cancel"
   },
   "anime": {
     "title": "Opening mode",
