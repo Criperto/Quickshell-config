@@ -216,10 +216,9 @@ Scope {
         // Inyectar elemento de bang si hay coincidencia
         if (currentBangMatch && !currentBangMatch.partial) {
             var bang = currentBangMatch.bang
-            var query = currentBangMatch.query
             var iconPath = AppService.bangIconPath(bang.prefix)
             res.unshift({
-                "name": "Abrir en " + bang.name + (query ? ": " + query : ""),
+                "name": I18n.t("launcher.bang.open_in") + " " + bang.name,
                 "isBang": true,
                 "bangData": currentBangMatch,
                 "command": [],
@@ -251,18 +250,30 @@ Scope {
         if (query.startsWith("!")) {
             var bm = AppService.matchBang(query)
             if (bm !== null) {
-                currentBangMatch = bm
                 if (!bm.partial) {
                     // Bang completo (!yt algo): solo mostrar el item de bang
+                    // Si el bang activo no cambió, solo actualizar el query
+                    // sin recrear filteredApps (evita parpadeo del ícono)
+                    var sameBang = currentBangMatch !== null &&
+                                   currentBangMatch.bang.prefix === bm.bang.prefix
+                    currentBangMatch = bm
                     bangMode = true
+                    if (sameBang) {
+                        // Solo actualizar el bangData dentro del item existente
+                        // para que launchSelected() use el query correcto
+                        if (filteredApps.length > 0 && filteredApps[0].isBang) {
+                            filteredApps[0].bangData = bm
+                        }
+                        return
+                    }
                     baseFiltered = []
                     selectedIndex = 0
                     rebuildFiltered()
                     return
                 } else {
-                    // Bang parcial (!y): filtrar apps normalmente pero marcar
-                    bangMode = false
+                    // Bang parcial (!y): filtrar apps normalmente
                     currentBangMatch = null
+                    bangMode = false
                 }
             } else {
                 currentBangMatch = null
@@ -981,19 +992,27 @@ done
 
                             // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
                             Item {
+                                id: bangIcoItem
                                 visible: modelData.isBang || false
                                 width: 28
                                 height: 28
+
+                                // El source sólo se actualiza cuando el prefijo cambia
+                                // (no en cada keystroke del query), evitando el parpadeo
+                                readonly property string _stableSource: {
+                                    if (!modelData.isBang || !modelData.bangIconPath) return ""
+                                    return "file://" + modelData.bangIconPath
+                                }
 
                                 Image {
                                     id: bangIco
                                     anchors.fill: parent
                                     asynchronous: true
-                                    cache: false
+                                    cache: true
                                     smooth: true
                                     fillMode: Image.PreserveAspectFit
                                     sourceSize: Qt.size(28, 28)
-                                    source: (modelData.isBang && modelData.bangIconPath) ? "file://" + modelData.bangIconPath : ""
+                                    source: bangIcoItem._stableSource
                                     visible: status === Image.Ready && paintedWidth > 0
                                 }
 

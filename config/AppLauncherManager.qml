@@ -555,11 +555,11 @@ Item {
 
             // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
             FormHeader {
-                title: "Búsquedas rápidas (Bangs)"
+                title: I18n.t("config.applauncher.header_bangs")
             }
 
             Text {
-                text: "Escribí !prefijo texto en el lanzador para buscar directamente en el sitio."
+                text: I18n.t("config.applauncher.bangs_description")
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily }
                 Layout.fillWidth: true
@@ -780,7 +780,7 @@ Item {
                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                     }
                     Text {
-                        text: "Añadir búsqueda rápida"
+                        text: I18n.t("config.applauncher.bang_add")
                         color: Theme.accent
                         font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                     }
@@ -920,7 +920,9 @@ Item {
 
                 // Título
                 Text {
-                    text: root.bangEditIndex >= 0 ? "MODIFICAR BÚSQL RAPIDA" : "NUEVA BÚSQL RAPIDA"
+                    text: root.bangEditIndex >= 0
+                        ? I18n.t("config.applauncher.bang_modal_edit")
+                        : I18n.t("config.applauncher.bang_modal_new")
                     color: Theme.accent
                     font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 1.0 }
                     Layout.alignment: Qt.AlignHCenter
@@ -930,7 +932,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: "Nombre del sitio"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.applauncher.bang_name_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
@@ -949,7 +951,7 @@ Item {
                             selectedTextColor: Theme.text
                             onTextChanged: root.bangEditName = text
                             Text {
-                                text: "Ej: YouTube, DuckDuckGo..."
+                                text: I18n.t("config.applauncher.bang_name_placeholder")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -966,7 +968,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: "Prefijo (debe comenzar con !)"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.applauncher.bang_prefix_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
@@ -988,7 +990,7 @@ Item {
                             selectedTextColor: Theme.text
                             onTextChanged: root.bangEditPrefix = text
                             Text {
-                                text: "Ej: !yt, !ddg, !gh..."
+                                text: I18n.t("config.applauncher.bang_prefix_placeholder")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -1001,7 +1003,7 @@ Item {
                     }
                     Text {
                         visible: root.bangEditPrefix.length > 0 && !root._bangNoDuplicate
-                        text: "⚠️ Prefijo ya en uso"
+                        text: I18n.t("config.applauncher.bang_prefix_duplicate")
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                     }
@@ -1011,7 +1013,7 @@ Item {
                 ColumnLayout {
                     Layout.fillWidth: true
                     spacing: 4
-                    Text { text: "URL de búsqueda (debe contener {query})"; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                    Text { text: I18n.t("config.applauncher.bang_url_label"); color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
                     Rectangle {
                         Layout.fillWidth: true; height: 36; radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1.0)
@@ -1032,7 +1034,7 @@ Item {
                             selectedTextColor: Theme.text
                             onTextChanged: root.bangEditUrl = text
                             Text {
-                                text: "Ej: https://www.youtube.com/results?search_query={query}"
+                                text: I18n.t("config.applauncher.bang_url_placeholder")
                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
                                 visible: parent.text === ""
                                 font: parent.font
@@ -1045,7 +1047,7 @@ Item {
                     }
                     Text {
                         visible: root.bangEditUrl.length > 0 && !root._bangUrlValid
-                        text: "⚠️ La URL debe contener {query}"
+                        text: I18n.t("config.applauncher.bang_url_missing_query")
                         color: Theme.danger
                         font { pixelSize: 10; bold: true; family: Theme.fontFamily }
                     }
@@ -1076,7 +1078,7 @@ Item {
                         Text {
                             id: saveBangLbl
                             anchors.centerIn: parent
-                            text: "Guardar"
+                            text: I18n.t("config.applauncher.bang_save")
                             color: root._bangCanSave ? Theme.accent : Theme.muted
                             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                         }
@@ -1113,7 +1115,7 @@ Item {
                         Text {
                             id: cancelBangLbl
                             anchors.centerIn: parent
-                            text: "Cancelar"
+                            text: I18n.t("config.applauncher.bang_cancel")
                             color: Theme.text
                             font { pixelSize: 12; bold: true; family: Theme.fontFamily }
                         }

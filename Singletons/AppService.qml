@@ -282,11 +282,11 @@ for base_dir in dirs:
           key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
           label: I18n.t("config.applauncher.bg_opacity") },
 
-        { header: "Búsquedas rápidas (Bangs)",
+        { header: I18n.t("config.applauncher.header_bangs"),
           key: "bangsJson",           type: "string",
           default: JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]),
           label: "Bangs (JSON)",
-          comment: "Lista de búsquedas rápidas en formato JSON. Usa el panel de configuración para editar." },
+          comment: I18n.t("config.applauncher.bangs_description") },
     ]
 
     property bool   search_generic_name: true
