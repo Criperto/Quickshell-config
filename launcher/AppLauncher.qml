@@ -49,6 +49,10 @@ Scope {
     property string calcQuery: ""
     readonly property int _deCount: AppService.apps.length
 
+    // ── Estado Bang ─────────────────────────────────────────────────────
+    property bool bangMode: false
+    property var  currentBangMatch: null
+
     // ── Estado Clipboard ──────────────────────────────────────────────────────
     property bool clipMode: false
     property var  clipAllItems:      []
@@ -167,6 +171,8 @@ Scope {
         selectedIndex = 0
         selectedActionIndex = 0
         clipMode = false
+        bangMode = false
+        currentBangMatch = null
         clipSelectedIndex = 0
         clipHoveredIndex  = -1
         clipAllItems      = []
@@ -194,7 +200,7 @@ Scope {
         show(text)
     }
 
-    // ── Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] ─────
+    // ── Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] + [bangItem?] ────
     function rebuildFiltered() {
         var res = baseFiltered.slice();
         if (calcResult !== "")
@@ -206,6 +212,22 @@ Scope {
             "icon": "",
             "runInTerminal": false
         });
+
+        // Inyectar elemento de bang si hay coincidencia
+        if (currentBangMatch && !currentBangMatch.partial) {
+            var bang = currentBangMatch.bang
+            var query = currentBangMatch.query
+            var iconPath = AppService.bangIconPath(bang.prefix)
+            res.unshift({
+                "name": "Abrir en " + bang.name + (query ? ": " + query : ""),
+                "isBang": true,
+                "bangData": currentBangMatch,
+                "command": [],
+                "icon": "",
+                "bangIconPath": iconPath,
+                "runInTerminal": false
+            })
+        }
 
         filteredApps = res;
         filteredAppsChanged();
@@ -247,6 +269,11 @@ Scope {
 
         var idx = Math.max(0, Math.min(selectedIndex, filteredApps.length - 1));
         var app = filteredApps[idx];
+        if (app.isBang) {
+            AppService.openBang(app.bangData.bang, app.bangData.query);
+            root.hide();
+            return;
+        }
         if (app.isCalc) {
             wlCopyProc.valueToCopy = app.calcValue;
             wlCopyProc.running = true;
@@ -501,12 +528,15 @@ done
 
                         Image {
                             anchors.fill: parent
-                            source: Theme.iconsPath + (clipMode ? "clipboard.svg" : "search.svg")
+                            source: Theme.iconsPath + (clipMode ? "clipboard.svg" : (bangMode ? "send.svg" : "search.svg"))
                             sourceSize: Qt.size(20, 20)
                             opacity: 0.5
                             smooth: true; mipmap: false
                             layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1; colorizationColor: clipMode ? Theme.accent : Theme.text }
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: clipMode ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
+                            }
                             Behavior on opacity {
                                 enabled: !GamemodeService.gamemodeActive
                                  NumberAnimation { duration: 160 } }
@@ -559,11 +589,18 @@ done
                         onTextChanged: {
                             if (text.startsWith(":")) {
                                 clipMode = true
+                                bangMode = false
+                                currentBangMatch = null
                                 calcDebounce.stop()
                                 calcResult = ""
                                 clipFilterItems(text.slice(1))
+                            } else if (text.startsWith("!")) {
+                                clipMode = false
+                                filterApps(text)
                             } else {
                                 clipMode = false
+                                bangMode = false
+                                currentBangMatch = null
                                 filterApps(text)
                             }
                         }
@@ -858,7 +895,7 @@ done
                             }
 
                             Item {
-                                visible: !modelData.isCalc
+                                visible: !modelData.isCalc && !modelData.isBang
                                 width: 28
                                 height: 28
 
@@ -917,6 +954,39 @@ done
 
                                 }
 
+                            }
+
+                            // ── Ícono de Bang (favicon cacheado) ─────────────────────────────────
+                            Item {
+                                visible: modelData.isBang || false
+                                width: 28
+                                height: 28
+
+                                Image {
+                                    id: bangIco
+                                    anchors.fill: parent
+                                    asynchronous: true
+                                    cache: false
+                                    smooth: true
+                                    fillMode: Image.PreserveAspectFit
+                                    sourceSize: Qt.size(28, 28)
+                                    source: (modelData.isBang && modelData.bangIconPath) ? "file://" + modelData.bangIconPath : ""
+                                    visible: status === Image.Ready && paintedWidth > 0
+                                }
+
+                                Rectangle {
+                                    visible: !bangIco.visible
+                                    anchors.fill: parent
+                                    radius: 7
+                                    color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: modelData.bangData ? modelData.bangData.bang.name.charAt(0).toUpperCase() : "B"
+                                        color: Theme.accent
+                                        font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                                    }
+                                }
                             }
 
                             Image {
