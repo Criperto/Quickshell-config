@@ -1980,9 +1980,9 @@ Rectangle {
 
                     // ── Triángulo indicador ▼ (apunta al botón) ──
                     Canvas {
-                        width: 12; height: 8
+                        width: 14; height: 10
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -4
+                        anchors.bottomMargin: -6
                         x: (btn.width / 2) - tip.x - width / 2
                         onPaint: {
                             var ctx = getContext("2d")
@@ -2221,9 +2221,9 @@ Rectangle {
 
         // ── Triángulo indicador ▼ (apunta al botón activo) ──
         Canvas {
-            width: 12; height: 8
+            width: 14; height: 10
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -4
+            anchors.bottomMargin: -6
             x: confirmPopup.effX - confirmPopup.x - width / 2
             onPaint: {
                 var ctx = getContext("2d")
