@@ -1982,7 +1982,7 @@ Rectangle {
                     Canvas {
                         width: 14; height: 10
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -12
+                        anchors.bottomMargin: -11
                         x: (btn.width / 2) - tip.x - width / 2
                         onPaint: {
                             var ctx = getContext("2d")
@@ -2223,7 +2223,7 @@ Rectangle {
         Canvas {
             width: 14; height: 10
             anchors.bottom: parent.bottom
-            anchors.bottomMargin: -12
+            anchors.bottomMargin: -11
             x: confirmPopup.effX - confirmPopup.x - width / 2
             onPaint: {
                 var ctx = getContext("2d")
