@@ -4,6 +4,8 @@
     "logout": "Cerrar sesión",
     "suspend": "Suspender",
     "reboot": "Reiniciar",
-    "shutdown": "Apagar"
+    "shutdown": "Apagar",
+    "confirm_title": "¿Estás seguro de querer continuar?",
+    "confirm_button": "Confirmar"
   }
 }

@@ -1757,7 +1757,11 @@ Rectangle {
         anchors.rightMargin:  24
         anchors.bottomMargin: 24
         spacing: 10
-        z: 3
+        z: confirmingIndex >= 0 ? 8 : 3
+
+        // índice del botón que está en modo "confirmación" (-1 = ninguno)
+        property int confirmingIndex: -1
+
         opacity: root.mediaExpanded ? 0 : 1
         visible: opacity > 0
         Behavior on opacity {
@@ -1825,7 +1829,14 @@ Rectangle {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: btn.modelData.proc.running = true
+                    onClicked: {
+                        if (powerButtons.confirmingIndex === index) return
+                        if (powerButtons.confirmingIndex >= 0) {
+                            powerButtons.confirmingIndex = -1
+                            return
+                        }
+                        powerButtons.confirmingIndex = index
+                    }
                 }
 
                 // ── TOOLTIP — aparece tras 600ms de hover ─────────────────
@@ -1833,24 +1844,26 @@ Rectangle {
                     id: tipTimer
                     interval: 600
                     repeat: false
-                    running: powerHov.hovered
-                    onTriggered: tip.shown = true
+                    running: powerHov.hovered && powerButtons.confirmingIndex !== index
+                    onTriggered: tip.hoverShown = true
                 }
                 Connections {
                     target: powerHov
                     function onHoveredChanged() {
-                        if (!powerHov.hovered) tip.shown = false
+                        if (!powerHov.hovered) tip.hoverShown = false
                     }
                 }
 
                 Item {
                     id: tip
-                    property bool shown: false
+                    readonly property bool confirming: powerButtons.confirmingIndex === index
+                    property bool hoverShown: false
+                    readonly property bool shown: hoverShown || confirming
                     anchors.bottom: parent.top
                     anchors.bottomMargin: 8
                     anchors.horizontalCenter: parent.horizontalCenter
-                    width:  tipText.implicitWidth + 16
-                    height: tipText.implicitHeight + 8
+                    width: confirming ? confirmLayout.implicitWidth + 32 : tipText.implicitWidth + 16
+                    height: confirming ? confirmLayout.implicitHeight + 20 : tipText.implicitHeight + 8
                     opacity: shown ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity {
@@ -1888,16 +1901,72 @@ Rectangle {
                                        0.5)
                     }
 
+                    // ── Hover tooltip: muestra el nombre de la acción ──
                     Text {
                         id: tipText
+                        visible: !tip.confirming
                         anchors.centerIn: parent
                         text: I18n.t(btn.modelData.labelKey)
                         color: Theme.text
                         font { family: Theme.fontFamily; pixelSize: 12 }
                     }
+
+                    // ── Modo confirmación: mensaje + botón ──
+                    ColumnLayout {
+                        id: confirmLayout
+                        visible: tip.confirming
+                        anchors.centerIn: parent
+                        spacing: 10
+                        Text {
+                            id: confirmText
+                            Layout.alignment: Qt.AlignHCenter
+                            text: I18n.t("lockscreen.power.confirm_title")
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 12 }
+                        }
+                        Rectangle {
+                            id: confirmBtn
+                            Layout.alignment: Qt.AlignHCenter
+                            implicitWidth: confirmBtnText.implicitWidth + 24
+                            implicitHeight: 30
+                            radius: 8
+                            color: Theme.accent
+                            Text {
+                                id: confirmBtnText
+                                anchors.centerIn: parent
+                                text: I18n.t("lockscreen.power.confirm_button")
+                                color: MediaColors.textOn(Theme.accent)
+                                font { family: Theme.fontFamily; pixelSize: 12; weight: Font.Bold }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    btn.modelData.proc.running = true
+                                    powerButtons.confirmingIndex = -1
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CAPA DE DISMISS para confirmaciones de botones de energía
+    // Cubre toda la pantalla mientras hay una confirmación activa.
+    // z:5 → debajo de los powerButtons (z:8) cuando confirman, pero encima
+    // del resto del contenido (wallpaper, reloj). Así clicks en espacio
+    // vacío dismissan, pero los botones y el tooltip siguen respondiendo.
+    // ─────────────────────────────────────────────────────────────────────────
+    MouseArea {
+        anchors.fill: parent
+        z: 5
+        enabled: powerButtons.confirmingIndex >= 0
+        visible: enabled
+        hoverEnabled: false
+        onClicked: powerButtons.confirmingIndex = -1
     }
 
     // ─────────────────────────────────────────────────────────────────────────
