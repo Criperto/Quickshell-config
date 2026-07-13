@@ -1774,6 +1774,12 @@ Rectangle {
         readonly property bool sliding: slideMode && _prevIdx !== confirmingIndex
         property real _slideFromX: 0
         property real _slideFromY: 0
+        // _useOld: durante el primer frame de un slide, x se mantiene en la
+        // posición VIEJA para que el Behavior on x detecte un cambio cuando
+        // _useOld se desactive (en el siguiente callLater) y el binding
+        // cambie a effX (nueva). Sin esto, si el popup ya estaba en la
+        // posición vieja, el binding no cambia y el spring no arranca.
+        property bool _useOld: false
         // Único punto de entrada para cambiar confirmingIndex.
         function setConfirming(newIdx) {
             if (confirmingIndex >= 0 && newIdx >= 0) {
@@ -1781,6 +1787,9 @@ Rectangle {
                 if (oldBtn) {
                     _slideFromX = powerButtons.x + oldBtn.x + oldBtn.width / 2
                     _slideFromY = powerButtons.y + oldBtn.y
+                    // Disparar el flag para que el popup mantenga posición vieja
+                    _useOld = true
+                    Qt.callLater(function() { _useOld = false })
                 }
             }
             _prevIdx = confirmingIndex
@@ -2118,34 +2127,14 @@ Rectangle {
         // x objetivo: centro del botón - width/2, clampeado.
         readonly property real desiredX: clampX(effX - width / 2, width)
 
-        // x: durante un slide, fuerza el valor del binding a la posición
-        // VIEJA por un frame. Al cambiar _useOld de true a false en el
-        // siguiente frame, el binding re-evalúa a effX (nueva) y el Behavior
-        // on x dispara la animación.
-        property bool _useOld: false
-        Connections {
-            target: powerButtons
-            function onSlidingChanged() {
-                if (powerButtons.sliding) {
-                    // Resetear x a la posición vieja para forzar que el
-                    // Behavior on x detecte un cambio cuando el binding
-                    // vuelva a effX. Usamos un offset minúsculo para
-                    // garantizar que el valor realmente cambie.
-                    confirmPopup.x = confirmPopup.clampX(
-                        powerButtons._slideFromX - confirmPopup.width / 2,
-                        confirmPopup.width
-                    )
-                    confirmPopup._useOld = true
-                    Qt.callLater(function() { confirmPopup._useOld = false })
-                }
-            }
-        }
-
+        // x binding: durante el primer frame de un slide (_useOld=true)
+        // usamos la posición VIEJA, después vuelve a effX (nueva) y el
+        // Behavior on x se encarga de la animación.
         visible: opacity > 0
         opacity: (idx >= 0 && powerButtons.slideMode) ? 1 : 0
         z: 11
 
-        x: _useOld
+        x: powerButtons._useOld
             ? clampX(powerButtons._slideFromX - width / 2, width)
             : clampX(effX - width / 2, width)
         width:  confirmPopupCol.implicitWidth + 32
