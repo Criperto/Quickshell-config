@@ -74,10 +74,56 @@ Singleton {
         }
     }
 
+    // ── Debounce + trigger seguro para pw-dump ───────────────────────────────
+    property bool _pwDirty: false
+    Timer {
+        id: pwDebounceTimer
+        interval: 200
+        repeat: false
+        onTriggered: {
+            if (root._pwDirty) {
+                root._pwDirty = false
+                _startPwQuery()
+            }
+        }
+    }
+
+    function _schedulePwQuery() {
+        root._pwDirty = true
+        pwDebounceTimer.restart()
+    }
+
+    function _startPwQuery() {
+        pwQueryProc.running = false
+        pwQueryProc.running = true
+    }
+
+    // ── Debounce + trigger seguro para SSH ───────────────────────────────────
+    property bool _sshDirty: false
+    Timer {
+        id: sshDebounceTimer
+        interval: 500
+        repeat: false
+        onTriggered: {
+            if (root._sshDirty) {
+                root._sshDirty = false
+                _startSshQuery()
+            }
+        }
+    }
+
+    function _scheduleSshQuery() {
+        root._sshDirty = true
+        sshDebounceTimer.restart()
+    }
+
+    function _startSshQuery() {
+        sshQueryProc.running = false
+        sshQueryProc.running = true
+    }
+
     // =========================================================================
     // 1. CAMARA — inotifywait sobre /dev/ con filtro video[0-9]
-    //    Se usa /dev/ como directorio (no archivos individuales) porque
-    //    inotify sobre un archivo device directo no resuelve %f en --format.
     // =========================================================================
     Process {
         id: camEventProc
@@ -85,7 +131,7 @@ Singleton {
             "inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
         running: true
         stdout: SplitParser {
-            onRead: (line) => {
+            onRead: line => {
                 var parts = line.trim().split(":")
                 if (parts.length < 2) return
                 var event = parts[0]
@@ -101,7 +147,7 @@ Singleton {
     }
 
     // =========================================================================
-    // 2. MICROFONO + CAST — pactl subscribe (escucha pasiva) + pw-dump bajo demanda
+    // 2. MICROFONO + CAST — pactl subscribe + pw-dump con debounce
     // =========================================================================
     Process {
         id: pwSubscribeProc
@@ -109,8 +155,8 @@ Singleton {
             "pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input'"]
         running: true
         stdout: SplitParser {
-            onRead: (line) => {
-                if (!pwQueryProc.running) pwQueryProc.running = true
+            onRead: line => {
+                root._schedulePwQuery()
             }
         }
     }
@@ -130,7 +176,7 @@ Singleton {
             "'"]
         running: false
         stdout: SplitParser {
-            onRead: (line) => {
+            onRead: line => {
                 var name = line.trim()
                 if (!name) return
                 if (name.indexOf("MIC:") === 0) {
@@ -155,7 +201,7 @@ Singleton {
     }
 
     // =========================================================================
-    // 3. SSH — gdbus monitor sobre login1 (escucha pasiva) + loginctl bajo demanda
+    // 3. SSH — gdbus monitor sobre login1 + loginctl con debounce
     // =========================================================================
     Process {
         id: sshSubscribeProc
@@ -163,8 +209,8 @@ Singleton {
             "gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | grep --line-buffered -E 'SessionNew|SessionRemoved'"]
         running: true
         stdout: SplitParser {
-            onRead: (line) => {
-                if (!sshQueryProc.running) sshQueryProc.running = true
+            onRead: line => {
+                root._scheduleSshQuery()
             }
         }
     }
@@ -180,7 +226,7 @@ Singleton {
             "ps -eo args= 2>/dev/null | awk '/^sshd: [^ ]+@notty/ {sub(/^sshd: /,\"\"); sub(/@notty/,\"\"); print $0\" (sftp)\"}'"]
         running: false
         stdout: SplitParser {
-            onRead: (line) => {
+            onRead: line => {
                 var name = line.trim()
                 if (name) sshQueryProc.buf.push(name)
             }
@@ -193,12 +239,24 @@ Singleton {
     }
 
     // =========================================================================
-    // 4. INICIALIZACION — estado base al arrancar (cubre el arranque en frio)
-    //    Las suscripciones solo detectan cambios; queries únicas al inicio
-    //    sincronizan el estado actual.
+    // 4. INICIALIZACION + TIMER DE SEGURIDAD (fallback polling cada 30s)
+    //    Las suscripciones solo detectan cambios; el estado inicial requiere
+    //    una consulta al inicio. El timer de seguridad cubre edge cases donde
+    //    la deteccion reactiva podria fallar (ej: camara ya abierta al arrancar).
     // =========================================================================
     Component.onCompleted: {
-        pwQueryProc.running  = true
-        sshQueryProc.running = true
+        _startPwQuery()
+        _startSshQuery()
+    }
+
+    Timer {
+        interval: 30000
+        repeat: true
+        running: true
+        triggeredOnStart: false
+        onTriggered: {
+            if (!pwQueryProc.running) _startPwQuery()
+            if (!sshQueryProc.running) _startSshQuery()
+        }
     }
 }
