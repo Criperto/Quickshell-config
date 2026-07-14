@@ -292,7 +292,7 @@ Scope {
             for (var i = 0; i < tls.length; i++) {
                 if (tls[i].title !== "qs-config") continue
                 var tlWs = tls[i].workspace?.id ?? -1
-                if (tlWs !== curWs && tlWs !== -1) {
+                if (tlWs !== curWs) {
                     Hyprland.dispatch("movetoworkspacesilent " + curWs + ",address:" + tls[i].address)
                 }
                 running = false

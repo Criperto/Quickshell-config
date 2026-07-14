@@ -198,6 +198,23 @@ ShellRoot {
         return s === "1" || s === "true" || s === "yes" || s === "on";
     }
 
+    // ── Fase 5: Filtrado de acentos ───────────────────────────────────────────
+    property bool ignoreAccents: {
+        var v = Quickshell.env("CUSTOM_IGNORE_ACCENTS");
+        if (v === null || v === "") return true; // Activo por defecto
+        var s = String(v).trim().toLowerCase();
+        return s === "1" || s === "true" || s === "yes" || s === "on";
+    }
+
+    function cleanText(str) {
+        if (!str) return "";
+        if (!ignoreAccents) return str.toLowerCase();
+        return str.normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+    }
+
     // ── Component.onCompleted ────────────────────────────────────────────────
     Component.onCompleted: {
         // Read format
@@ -488,7 +505,7 @@ ShellRoot {
 
     function calculateItemScore(item, tokens) {
         var score = 0
-        var display = (item.display || "").toLowerCase()
+        var display = cleanText(item.display || "")
         
         for (var t = 0; t < tokens.length; t++) {
             var token = tokens[t]
@@ -559,19 +576,19 @@ ShellRoot {
             filteredItems = []
             allItemsChanged()
             filteredItemsChanged()
-            searchProc.command = ["/bin/sh", "-c", "eval \"$0\"", execSearchCmd, query]
+            searchProc.command = ["/bin/sh", "-c", "eval "$0"", execSearchCmd, query]
             searchProc.running = true
             selectedIndex = customFormat === "f" ? -1 : 0
             return
         }
 
-        // Modo local
-        if (query.trim() === "") {
+        // Modo local con limpieza de acentos/signos
+        var q = cleanText(query)
+        if (q.trim() === "") {
             filteredItems = allItems.slice()
             selectedIndex = customFormat === "f" ? -1 : 0
             filteredItemsChanged()
         } else {
-            var q = query.toLowerCase()
             var tokens = tokenize ? q.split(/\s+/).filter(t => t.length > 0) : [q]
             var scoredResults = []
             for (var i = 0; i < allItems.length; i++) {
@@ -581,7 +598,7 @@ ShellRoot {
                 }
             }
             
-            // Sort descending by score
+            // Ordenar de forma descendente por puntuación
             scoredResults.sort(function(a, b) {
                 return b.score - a.score
             })

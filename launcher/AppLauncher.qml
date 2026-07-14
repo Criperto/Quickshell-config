@@ -29,6 +29,15 @@ Scope {
     // resolveIcon delegado a AppService
     function resolveIcon(iconName) { return AppService.resolveIcon(iconName) }
 
+    // Normaliza el texto quitando acentos y signos de puntuación comunes
+    function cleanText(str) {
+        if (!str) return "";
+        return str.normalize("NFD")
+                  .replace(/[\u0300-\u036f]/g, "")
+                  .toLowerCase()
+                  .replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "");
+    }
+
 
     // Calculadora y búsqueda (estado local del launcher)
 
@@ -116,11 +125,11 @@ Scope {
             clipFilteredItemsChanged()
             return
         }
-        var q = query.toLowerCase()
+        var q = cleanText(query)
         var tokens = q.split(/\s+/).filter(t => t.length > 0)
         var res = []
         for (var i = 0; i < clipAllItems.length; i++) {
-            var hay = (clipAllItems[i].display + " " + clipAllItems[i].meta).toLowerCase()
+            var hay = cleanText(clipAllItems[i].display + " " + clipAllItems[i].meta)
             var ok = true
             for (var t = 0; t < tokens.length; t++)
                 if (hay.indexOf(tokens[t]) === -1) { ok = false; break }
@@ -251,16 +260,11 @@ Scope {
             var bm = AppService.matchBang(query)
             if (bm !== null) {
                 if (!bm.partial) {
-                    // Bang completo (!yt algo): solo mostrar el item de bang
-                    // Si el bang activo no cambió, solo actualizar el query
-                    // sin recrear filteredApps (evita parpadeo del ícono)
                     var sameBang = currentBangMatch !== null &&
                                    currentBangMatch.bang.prefix === bm.bang.prefix
                     currentBangMatch = bm
                     bangMode = true
                     if (sameBang) {
-                        // Solo actualizar el bangData dentro del item existente
-                        // para que launchSelected() use el query correcto
                         if (filteredApps.length > 0 && filteredApps[0].isBang) {
                             filteredApps[0].bangData = bm
                         }
@@ -271,7 +275,6 @@ Scope {
                     rebuildFiltered()
                     return
                 } else {
-                    // Bang parcial (!y): filtrar apps normalmente
                     currentBangMatch = null
                     bangMode = false
                 }
@@ -284,13 +287,53 @@ Scope {
             bangMode = false
         }
 
-        var q = query.toLowerCase().trim();
-        // Espacio solo → mostrar toda la lista; sino buscar
-        baseFiltered = (q === "") ? AppService.apps.slice() : AppService.search(query);
+        // Filtrado insensible a acentos y puntuación para apps
+        var q = cleanText(query);
+        if (q === "") {
+            baseFiltered = AppService.apps.slice();
+        } else {
+            var tokens = q.split(/\s+/).filter(t => t.length > 0);
+            var scoredResults = [];
+            for (var i = 0; i < AppService.apps.length; i++) {
+                var app = AppService.apps[i];
+                var score = 0;
+                var appName = cleanText(app.name || "");
+                var appComment = cleanText(app.comment || "");
+                var appExec = cleanText(app.exec || "");
+                
+                var match = true;
+                for (var t = 0; t < tokens.length; t++) {
+                    var token = tokens[t];
+                    var nameIdx = appName.indexOf(token);
+                    if (nameIdx !== -1) {
+                        if (nameIdx === 0) score += 1000; // Coincidencia al inicio
+                        else score += 500;                 // Subcadena
+                    } else if (appComment.indexOf(token) !== -1) {
+                        score += 100;
+                    } else if (appExec.indexOf(token) !== -1) {
+                        score += 50;
+                    } else {
+                        match = false;
+                        break;
+                    }
+                }
+                if (match) {
+                    scoredResults.push({ app: app, score: score });
+                }
+            }
+            
+            // Ordenar por score descendente (las mejores coincidencias primero)
+            scoredResults.sort((a, b) => b.score - a.score);
+            baseFiltered = scoredResults.map(r => r.app);
+        }
+
         selectedIndex = 0;
         rebuildFiltered();
-        if (looksLikeMath(q)) {
-            calcQuery = q;
+
+        // El cálculo matemático mantiene la query original para preservar operadores
+        var rawQ = query.toLowerCase().trim();
+        if (looksLikeMath(rawQ)) {
+            calcQuery = rawQ;
             calcDebounce.restart();
         }
     }
@@ -877,12 +920,12 @@ done
 
                                 Text {
                                     id: clipTextA
-                                    x: offset
+                                    x: clipTextClipItem.offset
                                     text: modelData.display || ""
                                     color: isSel ? Theme.accent : Theme.text
                                     font { pixelSize: 14; family: Theme.fontFamily }
-                                    elide: (overflows && isSel) ? Text.ElideNone : Text.ElideRight
-                                    width: (overflows && isSel) ? undefined : parent.width
+                                    elide: (clipTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
+                                    width: (clipTextClipItem.overflows && isSel) ? undefined : parent.width
 
                                     Behavior on color {
                                         enabled: !GamemodeService.gamemodeActive
@@ -891,8 +934,8 @@ done
                                 }
 
                                 Text {
-                                    x: offset + stride
-                                    visible: overflows && isSel
+                                    x: clipTextClipItem.offset + clipTextClipItem.stride
+                                    visible: clipTextClipItem.overflows && isSel
                                     text: clipTextA.text
                                     color: clipTextA.color
                                     font: clipTextA.font
