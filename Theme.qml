@@ -65,9 +65,10 @@ Singleton {
 
     // ── Tipografía ────────────────────────────────────────────────────────────
     // Cambiá acá para migrar fuentes globalmente (ej. de "Google Sans" a "Google Sans").
-    readonly property string fontFamily:        FontConfig.fontFamily
-    readonly property string fontFamilyDisplay: FontConfig.fontFamilyDisplay
-    readonly property string fontFamilyRounded: FontConfig.fontFamilyRounded
+    readonly property string fontFamily:          FontConfig.fontFamily
+    readonly property string fontFamilyDisplay:   FontConfig.fontFamilyDisplay
+    readonly property string fontFamilyRounded:   FontConfig.fontFamilyRounded
+    readonly property string fontFamilyMonospace: FontConfig.systemMonospaceFontFamily
 
     // ── Helper functions for adaptive text color (WCAG Luminance) ─────────────
     // Converts sRGB component (0..1) to linear space.

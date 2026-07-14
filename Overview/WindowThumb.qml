@@ -473,8 +473,8 @@ Item {
             layer.enabled: true
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: true
-                blurMax: 64
+                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2
             }

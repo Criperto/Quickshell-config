@@ -423,7 +423,8 @@ ShellRoot {
                     Behavior on opacity { NumberAnimation { duration: 250 } }
                     layer.enabled: !GamemodeService.gamemodeActive
                     layer.effect: MultiEffect {
-                        blurEnabled: !GamemodeService.gamemodeActive
+                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.85
                     }
                 }
@@ -847,7 +848,7 @@ ShellRoot {
                                             return modelData.toString();
                                         }
                                         color: Theme.color15
-                                        font { pixelSize: 10; bold: true; family: "monospace" }
+                                        font { pixelSize: 10; bold: true; family: Theme.fontFamilyMonospace }
                                     }
                                 }
                             }
@@ -887,7 +888,7 @@ ShellRoot {
                         color: Theme.muted
                         elide: Text.ElideRight
                         Layout.fillWidth: true
-                        font { pixelSize: 10; family: "monospace" }
+                        font { pixelSize: 10; family: Theme.fontFamilyMonospace }
                         opacity: hoverHandler.hovered ? 0.8 : 0.0
                         visible: opacity > 0.0
 

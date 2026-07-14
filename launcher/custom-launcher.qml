@@ -1175,6 +1175,7 @@ ShellRoot {
                                         from: 0; to: 1; duration: 220
                                         easing.type: Easing.OutBack
                                         easing.overshoot: 2.5
+                                        enabled: !GamemodeService.gamemodeActive
                                     }
                                 }
                             }

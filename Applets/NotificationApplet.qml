@@ -762,6 +762,7 @@ Scope {
                                                     Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                     SequentialAnimation {
                                                         id: openFlashAnim
+                                                        enabled: !GamemodeService.gamemodeActive
                                                         NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
                                                         NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
                                                     }
@@ -804,6 +805,7 @@ Scope {
                                                         Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                         SequentialAnimation {
                                                             id: extraFlashAnim
+                                                            enabled: !GamemodeService.gamemodeActive
                                                             NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
                                                             NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
                                                         }
