@@ -259,6 +259,11 @@ Text {
 .conf en disco → FileView → singleton.applyConfig() → UI modifica → saveConfig() → .conf
 ```
 
+**Arquitectura de rendimiento**:
+
+- **Pool de módulos con preload progresivo**: al abrir la ventana, solo se carga el módulo activo. Un timer escalonado (30ms entre módulos) precarga el resto en background, manteniéndolos en memoria mediante un pool de `Loader`s con `Repeater`. Al cambiar de módulo solo se alterna visibilidad (fade), sin destruir/recrear componentes. Al cerrar la ventana, el LazyLoader destruye todo el pool, liberando memoria.
+- **Sidebar con cache de filtrado**: el modelo del sidebar se precomputa una sola vez cuando cambia la query de búsqueda o el idioma, eliminando la evaluación JS por-frame que causaba micro-stutter al scrollear.
+
 **Cómo agregar un módulo configurable**:
 
 1. Crear singleton en `Singletons/` o `config/Singletons/` con `readonly property var schema` y propiedades tuneables.
@@ -275,6 +280,11 @@ Text {
 ```
 .conf on disk → FileView → singleton.applyConfig() → UI changes → saveConfig() → .conf
 ```
+
+**Performance architecture**:
+
+- **Module pool with progressive preload**: when the window opens, only the active module loads. A staggered timer (30ms between modules) preloads the rest in the background, keeping them in memory via a `Loader` pool with `Repeater`. Switching modules only toggles visibility (fade), without destroying/recreating components. When the window closes, the LazyLoader destroys the entire pool, freeing memory.
+- **Sidebar with filter cache**: the sidebar model is precomputed once when the search query or language changes, eliminating per-frame JS evaluation that caused micro-stutter during scrolling.
 
 **How to add a configurable module**:
 
