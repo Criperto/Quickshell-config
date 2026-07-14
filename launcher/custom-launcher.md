@@ -52,6 +52,7 @@ CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/launcher/
 | `CUSTOM_AUTO_SELECT` | `0` | `1` = ejecutar si queda 1 solo ítem |
 | `CUSTOM_NO_MATCH_EXEC` | `0` | `1` = Enter sin match envía el texto literal |
 | `CUSTOM_EXEC_SEARCH_CMD` | `""` | Búsqueda dinámica: query como `$1`, stdout = lista |
+| `CUSTOM_IGNORE_ACCENTS` | `1` | `1` = ignorar acentos/diacríticos y puntuación (default) |
 
 ### UI / Comportamiento
 
@@ -76,6 +77,12 @@ CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/launcher/
 | `CUSTOM_MULTI_SELECT` | `0` | `1` = Tab marca, Enter envía todos |
 | `CUSTOM_OUTPUT_SEP` | `\n` | Separador en salida multi-select |
 | `CUSTOM_KEY_CUSTOM_1`..`9` | `""` | Comandos para `Ctrl+1`..`Ctrl+9` |
+
+### Fase 5: filtrado de acentos y puntuación
+
+| Variable | Default | Descripción |
+|---|---|---|
+| `CUSTOM_IGNORE_ACCENTS` | `1` | Define si se deben ignorar acentos/diacríticos y signos de puntuación comunes al filtrar. Valores: `1`, `true`, `yes`, `on` (activo) \| `0`, `false`, `no`, `off` (desactivo). **Ejemplo**: Si está activo y buscas `camara`, coincidirá con un elemento llamado `Cámara`. |
 
 ---
 
