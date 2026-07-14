@@ -953,11 +953,21 @@ Scope {
                                         visible: opacity > 0
                                         opacity: isActive ? 1.0 : 0.0
 
-                                        sourceComponent: modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
+                                        sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
 
                                         Behavior on opacity {
                                             enabled: !GamemodeService.gamemodeActive
                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                        }
+
+                                        onActiveChanged: {
+                                            if (!active) {
+                                                sourceComponent = undefined
+                                                return
+                                            }
+                                            if (!sourceComponent) {
+                                                sourceComponent = modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
+                                            }
                                         }
 
                                         onIsActiveChanged: {
