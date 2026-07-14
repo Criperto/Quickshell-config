@@ -343,7 +343,9 @@ for base_dir in dirs:
 
     function _extractDomain(url) {
         try {
-            var m = url.match(/https?:\/\/([^/]+)/)
+            // Si no tiene esquema, agregar https:// para que el regex lo parsee bien
+            var normalized = url.match(/^https?:\/\//i) ? url : "https://" + url
+            var m = normalized.match(/^https?:\/\/([^/?#]+)/i)
             return m ? m[1] : ""
         } catch(e) { return "" }
     }
