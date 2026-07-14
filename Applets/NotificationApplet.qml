@@ -741,29 +741,43 @@ Scope {
                                                 spacing: 5
                                                 visible: notifDel.itemBtns.length > 0 || notifDel.itemDefId !== ""
 
-                                                // Botón default ("Abrir") — estilo neutro
+                                                // Botón default ("Abrir") — estilo Primary (accent)
                                                 Rectangle {
                                                     visible: notifDel.itemDefId !== ""
-                                                    height:  22
-                                                    width:   openLabel.implicitWidth + 16
-                                                    radius:  height / 2
-                                                    color: openHov.containsMouse
-                                                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.22)
-                                                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.09)
-                                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
-                                                    border.width: 1
+                                                    height:  24
+                                                    width:   openLabel.implicitWidth + 18
+                                                    radius:  8
+                                                    scale: openMa.pressed ? 0.94 : 1.0
+                                                    Behavior on scale {
+                                                        enabled: !GamemodeService.gamemodeActive
+                                                         NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                                                    color: openMa.pressed
+                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                                        : openHov.containsMouse
+                                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                                     Behavior on color {
                                                         enabled: !GamemodeService.gamemodeActive
-                                                         ColorAnimation { duration: 80 } }
+                                                         ColorAnimation { duration: 100 } }
+                                                    Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                                    SequentialAnimation {
+                                                        id: openFlashAnim
+                                                        NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
+                                                        NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
+                                                    }
                                                     Text {
                                                         id: openLabel;  anchors.centerIn: parent
-                                                        text: I18n.t("common.actions.open");  color: Theme.text
+                                                        text: I18n.t("common.actions.open");  color: Theme.accent
                                                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                                     }
                                                     HoverHandler { id: openHov }
                                                     MouseArea {
+                                                        id: openMa
                                                         anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                                        onClicked: NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
+                                                        onClicked: {
+                                                            openFlashAnim.restart()
+                                                            NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
+                                                        }
                                                     }
                                                 }
 
@@ -772,16 +786,27 @@ Scope {
                                                 Repeater {
                                                     model: notifDel.itemBtns  // array JS parseado de JSON string
                                                     delegate: Rectangle {
-                                                        height:  22
-                                                        width:   extraLabel.implicitWidth + 16
-                                                        radius:  height / 2
-                                                        color: extraHov.containsMouse
-                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                                                        border.color: Theme.accent;  border.width: 1
+                                                        height:  24
+                                                        width:   extraLabel.implicitWidth + 18
+                                                        radius:  8
+                                                        scale: extraMa.pressed ? 0.94 : 1.0
+                                                        Behavior on scale {
+                                                            enabled: !GamemodeService.gamemodeActive
+                                                             NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                                                        color: extraMa.pressed
+                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                                            : extraHov.containsMouse
+                                                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                                         Behavior on color {
                                                             enabled: !GamemodeService.gamemodeActive
-                                                             ColorAnimation { duration: 80 } }
+                                                             ColorAnimation { duration: 100 } }
+                                                        Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                                        SequentialAnimation {
+                                                            id: extraFlashAnim
+                                                            NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
+                                                            NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
+                                                        }
                                                         Text {
                                                             id: extraLabel;  anchors.centerIn: parent
                                                             text:  modelData.text || ""
@@ -790,10 +815,13 @@ Scope {
                                                         }
                                                         HoverHandler { id: extraHov }
                                                         MouseArea {
+                                                            id: extraMa
                                                             anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                                            // notifDel.itemId: prop cacheada, sin shadowing
-                                                            onClicked: NotificationStore.invokeAction(
-                                                                notifDel.itemId, modelData.identifier)
+                                                            onClicked: {
+                                                                extraFlashAnim.restart()
+                                                                NotificationStore.invokeAction(
+                                                                    notifDel.itemId, modelData.identifier)
+                                                            }
                                                         }
                                                     }
                                                 }

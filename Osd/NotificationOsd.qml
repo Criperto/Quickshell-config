@@ -571,21 +571,35 @@ Scope {
 
                                 Rectangle {
                                     visible: del.defaultIdentifier !== ""
-                                    height: 26;  width: defaultLabel.implicitWidth + 20;  radius: height / 2
-                                    color: defaultHov.containsMouse
-                                        ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.2)
-                                        : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
-                                    border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.3)
-                                    border.width: 1
-                                    Text { id: defaultLabel; anchors.centerIn: parent; text: "Abrir"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
-                                    HoverHandler { id: defaultHov }
-                                    MouseArea {
-                                        anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                        onClicked: NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
-                                    }
+                                    height: 28;  width: defaultLabel.implicitWidth + 22;  radius: 8
+                                    scale: defaultMa.pressed ? 0.94 : 1.0
+                                    Behavior on scale {
+                                        enabled: !GamemodeService.gamemodeActive
+                                         NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                                    color: defaultMa.pressed
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                        : defaultHov.containsMouse
+                                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                     Behavior on color {
                                         enabled: !GamemodeService.gamemodeActive
-                                         ColorAnimation { duration: 80 } }
+                                         ColorAnimation { duration: 100 } }
+                                    Rectangle { id: defaultFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                    SequentialAnimation {
+                                        id: defaultFlashAnim
+                                        NumberAnimation { target: defaultFlash; property: "opacity"; to: 0.35; duration: 60 }
+                                        NumberAnimation { target: defaultFlash; property: "opacity"; to: 0; duration: 200 }
+                                    }
+                                    Text { id: defaultLabel; anchors.centerIn: parent; text: "Abrir"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
+                                    HoverHandler { id: defaultHov }
+                                    MouseArea {
+                                        id: defaultMa
+                                        anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            defaultFlashAnim.restart()
+                                            NotificationStore.invokeAction(del.nid, del.defaultIdentifier)
+                                        }
+                                    }
                                 }
 
                                 Repeater {
@@ -593,20 +607,35 @@ Scope {
                                     delegate: Rectangle {
                                         property string label: modelData.text       || ""
                                         property string actId: modelData.identifier || ""
-                                        height: 26;  width: actLabel.implicitWidth + 20;  radius: height / 2
-                                        color: actHov.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                                        border.color: Theme.accent;  border.width: 1
+                                        height: 28;  width: actLabel.implicitWidth + 22;  radius: 8
+                                        scale: actMa.pressed ? 0.94 : 1.0
+                                        Behavior on scale {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+                                        color: actMa.pressed
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                                            : actHov.containsMouse
+                                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+                                        Behavior on color {
+                                            enabled: !GamemodeService.gamemodeActive
+                                             ColorAnimation { duration: 100 } }
+                                        Rectangle { id: actFlashRect; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
+                                        SequentialAnimation {
+                                            id: actFlashAnim
+                                            NumberAnimation { target: actFlashRect; property: "opacity"; to: 0.35; duration: 60 }
+                                            NumberAnimation { target: actFlashRect; property: "opacity"; to: 0; duration: 200 }
+                                        }
                                         Text { id: actLabel; anchors.centerIn: parent; text: label; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 12; bold: true } }
                                         HoverHandler { id: actHov }
                                         MouseArea {
+                                            id: actMa
                                             anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
-                                            onClicked: NotificationStore.invokeAction(del.nid, actId)
+                                            onClicked: {
+                                                actFlashAnim.restart()
+                                                NotificationStore.invokeAction(del.nid, actId)
+                                            }
                                         }
-                                        Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
-                                             ColorAnimation { duration: 80 } }
                                     }
                                 }
                             }
