@@ -78,12 +78,13 @@ Singleton {
     property bool _pwDirty: false
     Timer {
         id: pwDebounceTimer
-        interval: 200
+        interval: 350
         repeat: false
         onTriggered: {
             if (root._pwDirty) {
                 root._pwDirty = false
-                _startPwQuery()
+                pwQueryProc.running = false
+                pwQueryProc.running = true
             }
         }
     }
@@ -91,11 +92,6 @@ Singleton {
     function _schedulePwQuery() {
         root._pwDirty = true
         pwDebounceTimer.restart()
-    }
-
-    function _startPwQuery() {
-        pwQueryProc.running = false
-        pwQueryProc.running = true
     }
 
     // ── Debounce + trigger seguro para SSH ───────────────────────────────────
@@ -107,7 +103,8 @@ Singleton {
         onTriggered: {
             if (root._sshDirty) {
                 root._sshDirty = false
-                _startSshQuery()
+                sshQueryProc.running = false
+                sshQueryProc.running = true
             }
         }
     }
@@ -115,11 +112,6 @@ Singleton {
     function _scheduleSshQuery() {
         root._sshDirty = true
         sshDebounceTimer.restart()
-    }
-
-    function _startSshQuery() {
-        sshQueryProc.running = false
-        sshQueryProc.running = true
     }
 
     // =========================================================================
@@ -168,7 +160,9 @@ Singleton {
         command: ["sh", "-c",
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\" and (.info.props[\"stream.capture.sink\"] == null or ((.info.props[\"stream.capture.sink\"] | tostring | ascii_downcase) | (. != \"true\" and . != \"1\")))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[] | \"MIC:\" + .) as $mic | " +
+            // Mic: cualquier Stream/Input/Audio corriendo
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\")) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique[] | \"MIC:\" + .) as $mic | " +
+            // Cast: screen sharing via portal/xdpw/screencast
             "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
             "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
             "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[] | \"CAST:\" + .) as $cast | " +
@@ -245,18 +239,20 @@ Singleton {
     //    la deteccion reactiva podria fallar (ej: camara ya abierta al arrancar).
     // =========================================================================
     Component.onCompleted: {
-        _startPwQuery()
-        _startSshQuery()
+        pwQueryProc.running = true
+        sshQueryProc.running = true
     }
 
     Timer {
-        interval: 30000
+        interval: 10000
         repeat: true
         running: true
         triggeredOnStart: false
         onTriggered: {
-            if (!pwQueryProc.running) _startPwQuery()
-            if (!sshQueryProc.running) _startSshQuery()
+            pwQueryProc.running = false
+            pwQueryProc.running = true
+            sshQueryProc.running = false
+            sshQueryProc.running = true
         }
     }
 }
