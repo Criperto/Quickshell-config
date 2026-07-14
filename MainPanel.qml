@@ -185,15 +185,24 @@ Scope {
         }
     }
 
+    // ── VENTANA DEL PUNTO DE PRIVACIDAD (VERSIÓN SUPREMA ZERO-RESIZE) ───────────
     PanelWindow {
         id: privacyDotWindow
         screen: screenScope.modelData
+
         visible: BarStyleConfig.privacyDot && (PrivacyState.iconCount > 0) && (!screenScope._barShown || screenScope._hasFullscreenWindow)
+
         anchors.right:  true
         anchors.top:    BarStyleConfig.barPosition !== "bottom"
         anchors.bottom: BarStyleConfig.barPosition === "bottom"
-        implicitWidth:  16
-        implicitHeight: 16
+
+        property bool isExpanded: false
+
+        readonly property int targetPillWidth: (4 + PrivacyState.iconCount * 24)
+
+        implicitWidth:  targetPillWidth + 8
+        implicitHeight: 24
+
         color: "transparent"
         WlrLayershell.namespace: "privacy_dot"
         WlrLayershell.layer: WlrLayer.Overlay
@@ -202,18 +211,107 @@ Scope {
         WlrLayershell.margins.right:  4
         WlrLayershell.margins.top:    BarStyleConfig.barPosition !== "bottom" ? 4 : 0
         WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
+
         mask: Region {}
 
-        Rectangle {
-            id: dot
-            width: 8
-            height: 8
-            radius: 4
-            anchors.centerIn: parent
+        readonly property string activeSensorsKey: [
+            PrivacyState.cameraActive,
+            PrivacyState.micActive,
+            PrivacyState.castActive,
+            PrivacyState.sshActive
+        ].join("-")
+
+        onActiveSensorsKeyChanged: {
+            if (BarStyleConfig.privacyDotAnimation && PrivacyState.iconCount > 0) {
+                privacyDotWindow.isExpanded = true
+                expansionTimer.restart()
+            }
+        }
+
+        Timer {
+            id: expansionTimer
+            interval: 4000
+            repeat: false
+            onTriggered: privacyDotWindow.isExpanded = false
+        }
+
+        ClippingRectangle {
+            id: morphingDot
+
+            anchors.right:           parent.right
+            anchors.verticalCenter:  parent.verticalCenter
+            anchors.rightMargin:     4
+
+            width:  privacyDotWindow.isExpanded ? privacyDotWindow.targetPillWidth : 8
+            height: privacyDotWindow.isExpanded ? 20 : 8
+            radius: privacyDotWindow.isExpanded ? 10 : 4
+
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
-            Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
-                 ColorAnimation { duration: 200 } }
+
+            Behavior on width  { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
+            Behavior on color  { ColorAnimation  { duration: 200 } }
+
+            Row {
+                id: iconRow
+                anchors.centerIn: parent
+                spacing:          5
+
+                opacity: privacyDotWindow.isExpanded ? 1.0 : 0.0
+                scale:   privacyDotWindow.isExpanded ? 1.0 : 0.4
+
+                Behavior on opacity { NumberAnimation { duration: 150 } }
+                Behavior on scale   { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
+
+                Image {
+                    visible:    PrivacyState.cameraActive
+                    width:      13; height: 13
+                    source:     Theme.iconsPath + "camera.svg"
+                    sourceSize: Qt.size(13, 13)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization:      1.0
+                        colorizationColor: "#000000"
+                    }
+                }
+
+                Image {
+                    visible:    PrivacyState.micActive
+                    width:      13; height: 13
+                    source:     Theme.iconsPath + "microphone.svg"
+                    sourceSize: Qt.size(13, 13)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization:      1.0
+                        colorizationColor: "#000000"
+                    }
+                }
+
+                Image {
+                    visible:    PrivacyState.castActive
+                    width:      13; height: 13
+                    source:     Theme.iconsPath + "cast.svg"
+                    sourceSize: Qt.size(13, 13)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization:      1.0
+                        colorizationColor: "#000000"
+                    }
+                }
+
+                Image {
+                    visible:    PrivacyState.sshActive
+                    width:      13; height: 13
+                    source:     Theme.iconsPath + "terminal.svg"
+                    sourceSize: Qt.size(13, 13)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization:      1.0
+                        colorizationColor: "#000000"
+                    }
+                }
+            }
         }
     }
 

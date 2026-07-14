@@ -49,7 +49,11 @@ Singleton {
         { key: "privacyDot", type: "bool",
           default: true,
           label: I18n.t("bar.privacy_dot.title"),
-          comment: I18n.t("bar.privacy_dot.comment") }
+          comment: I18n.t("bar.privacy_dot.comment") },
+        { key: "privacyDotAnimation", type: "bool",
+          default: true,
+          label: I18n.t("bar.privacy_dot_animation.title"),
+          comment: I18n.t("bar.privacy_dot_animation.comment") }
     ]
 
     property string barStyle: "bar"
@@ -62,6 +66,7 @@ Singleton {
     property int barHeight: 30
     property int notchSpace: 0
     property bool privacyDot: true
+    property bool privacyDotAnimation: true
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : appletOpacity

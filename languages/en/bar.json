@@ -36,6 +36,10 @@
     "title": "Privacy dot",
     "comment": "Show a privacy indicator dot when the status bar is hidden or covered"
   },
+  "privacy_dot_animation": {
+    "title": "Privacy dot animation",
+    "comment": "Expand the dot into a detailed pill when a sensor becomes active"
+  },
   "notch_space": {
     "title": "Notch space",
     "comment": "Separation space in pixels (0-500) to accommodate a notch (e.g. MacBook-like)"
