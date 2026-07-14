@@ -576,7 +576,7 @@ ShellRoot {
             filteredItems = []
             allItemsChanged()
             filteredItemsChanged()
-            searchProc.command = ["/bin/sh", "-c", "eval "$0"", execSearchCmd, query]
+            searchProc.command = ["/bin/sh", "-c", "eval \"$0\"", execSearchCmd, query]
             searchProc.running = true
             selectedIndex = customFormat === "f" ? -1 : 0
             return
@@ -1167,7 +1167,12 @@ ShellRoot {
                                     color: Theme.text
                                     scale: isNew ? 0 : 1
 
-                                    Component.onCompleted: { if (isNew) pwdDotAnim.start() }
+                                    Component.onCompleted: {
+                                        if (isNew) {
+                                            if (GamemodeService.gamemodeActive) pwdDot.scale = 1
+                                            else pwdDotAnim.start()
+                                        }
+                                    }
 
                                     NumberAnimation {
                                         id: pwdDotAnim
@@ -1175,7 +1180,6 @@ ShellRoot {
                                         from: 0; to: 1; duration: 220
                                         easing.type: Easing.OutBack
                                         easing.overshoot: 2.5
-                                        enabled: !GamemodeService.gamemodeActive
                                     }
                                 }
                             }

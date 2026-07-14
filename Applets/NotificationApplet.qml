@@ -762,7 +762,6 @@ Scope {
                                                     Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                     SequentialAnimation {
                                                         id: openFlashAnim
-                                                        enabled: !GamemodeService.gamemodeActive
                                                         NumberAnimation { target: openFlash; property: "opacity"; to: 0.35; duration: 60 }
                                                         NumberAnimation { target: openFlash; property: "opacity"; to: 0; duration: 200 }
                                                     }
@@ -776,7 +775,7 @@ Scope {
                                                         id: openMa
                                                         anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
-                                                            openFlashAnim.restart()
+                                                            if (!GamemodeService.gamemodeActive) openFlashAnim.restart()
                                                             NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
                                                         }
                                                     }
@@ -805,7 +804,6 @@ Scope {
                                                         Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                         SequentialAnimation {
                                                             id: extraFlashAnim
-                                                            enabled: !GamemodeService.gamemodeActive
                                                             NumberAnimation { target: extraFlash; property: "opacity"; to: 0.35; duration: 60 }
                                                             NumberAnimation { target: extraFlash; property: "opacity"; to: 0; duration: 200 }
                                                         }
@@ -820,7 +818,7 @@ Scope {
                                                             id: extraMa
                                                             anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
-                                                                extraFlashAnim.restart()
+                                                                if (!GamemodeService.gamemodeActive) extraFlashAnim.restart()
                                                                 NotificationStore.invokeAction(
                                                                     notifDel.itemId, modelData.identifier)
                                                             }
