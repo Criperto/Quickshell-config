@@ -155,6 +155,29 @@ Scope {
     property bool   _pendingWifiRequiresPassword: false
     readonly property string searchQuery: ConfigAppState.searchQuery
 
+    property var _filterCache: ({})
+    property string _filterRebuildKey: ""
+
+    function _rebuildFilterCache() {
+        var result = {}
+        var cats = ConfigRegistry.categories
+        for (var i = 0; i < cats.length; i++) {
+            result[cats[i].id] = root.getFilteredModules(cats[i].modules)
+        }
+        root._filterRebuildKey = root.searchQuery === "" ? ":" : root.searchQuery
+        root._filterCache = result
+    }
+
+    readonly property string _i18nWatch: I18n.currentLanguage
+    on_I18nWatchChanged: { root._rebuildFilterCache() }
+
+    Connections {
+        target: ConfigAppState
+        function onSearchQueryChanged() {
+            root._rebuildFilterCache()
+        }
+    }
+
 
 
     function getTranslationKeysForModule(moduleId) {
@@ -258,16 +281,13 @@ Scope {
             if (ConfigAppState.visible) {
                 lingerTimer.stop()
                 root.keepActive = true
-                // Si ConfigApp se está abriendo en el módulo storage,
-                // arrancar el polling (caso típico de abrir directamente
-                // a Almacenamiento).
+                root._rebuildFilterCache()
                 if (ConfigAppState.activeModuleId === "storage") {
                     StorageInfo.startRemovablePolling();
                 }
             } else {
                 lingerTimer.restart()
-                // Al cerrar ConfigApp, siempre detener el polling,
-                // sin importar en qué módulo estemos.
+                contentPanel.preloadCount = 0
                 StorageInfo.stopRemovablePolling();
             }
         }
@@ -301,6 +321,20 @@ Scope {
         }
     }
 
+    Timer {
+        id: preloadTimer
+        interval: 30
+        repeat: true
+        running: false
+        onTriggered: {
+            if (contentPanel.preloadCount < contentPanel.flatModules.length) {
+                contentPanel.preloadCount++
+            } else {
+                running = false
+            }
+        }
+    }
+
     LazyLoader {
         id: loader
         active: root.keepActive
@@ -318,6 +352,9 @@ Scope {
                 if (visible) {
                     workspaceFixTimer._tries = 0
                     workspaceFixTimer.running = true
+                    preloadTimer.running = true
+                } else {
+                    preloadTimer.running = false
                 }
             }
 
@@ -599,9 +636,9 @@ Scope {
                                                 Layout.fillWidth: true
                                                 spacing: 2
                                                 visible: {
-                                                    var lang = I18n.currentLanguage; // Forzar reactividad
-                                                    var strings = I18n.strings; // Forzar reactividad a las traducciones
-                                                    return root.countVisibleModules(modelData.modules) > 0;
+                                                    var lang = I18n.currentLanguage
+                                                    var cached = root._filterCache[catLayout.modelData.id]
+                                                    return cached ? cached.length > 0 : root.countVisibleModules(modelData.modules) > 0
                                                 }
 
                                                 // Header categoría
@@ -640,10 +677,8 @@ Scope {
                                                 // Submódulos
                                                 Repeater {
                                                     model: {
-                                                        var lang = I18n.currentLanguage; // Forzar reactividad
-                                                        var strings = I18n.strings; // Forzar reactividad a las traducciones
-                                                         var query = root.searchQuery; // Forzar reactividad a la búsqueda
-                                                         return root.getFilteredModules(catLayout.modelData.modules);
+                                                        var lang = I18n.currentLanguage
+                                                        return root._filterCache[catLayout.modelData.id] || catLayout.modelData.modules
                                                     }
 
                                                     delegate: Rectangle {
@@ -740,10 +775,21 @@ Scope {
                             clip: true
 
                             // ── Propiedades de Transición y Resaltado ──────
-                            property string lastModuleId: ""
-                            property int slideDirection: 1
-                            property bool useLoaderB: false
                             property var activeHighlights: []
+
+                            readonly property var flatModules: {
+                                var list = []
+                                var cats = ConfigRegistry.categories
+                                for (var i = 0; i < cats.length; i++) {
+                                    var mods = cats[i].modules
+                                    for (var j = 0; j < mods.length; j++) {
+                                        list.push(mods[j])
+                                    }
+                                }
+                                return list
+                            }
+                            property int preloadCount: 1
+                            property Item activeLoaderItem: null
 
                             // ── Funciones de Resaltado y Desplazamiento ───
                             function clearHighlights() {
@@ -754,30 +800,6 @@ Scope {
                                     }
                                 }
                                 activeHighlights = [];
-                            }
-
-                            function adjustFlickables(item) {
-                                if (GamemodeService.gamemodeActive) return;
-                                if (!item) return;
-                                if (item.contentY !== undefined && item.contentHeight !== undefined) {
-                                    item.leftMargin = 8;
-                                    item.rightMargin = 8;
-                                    if (item.flickableDirection !== undefined) {
-                                        item.flickableDirection = Flickable.VerticalFlick;
-                                    }
-                                }
-
-                                if (item.item !== undefined && item.item !== null) {
-                                    adjustFlickables(item.item);
-                                }
-                                if (item.contentItem !== undefined && item.contentItem !== null) {
-                                    adjustFlickables(item.contentItem);
-                                }
-                                if (item.children) {
-                                    for (var i = 0; i < item.children.length; i++) {
-                                        adjustFlickables(item.children[i]);
-                                    }
-                                }
                             }
 
                             function autoScrollAndHighlight(rootItem) {
@@ -874,33 +896,7 @@ Scope {
                                 }
                             }
 
-                            // ── Auxiliares de Navegación ──────────────────
-                            function getModuleGlobalIndex(moduleId) {
-                                var index = 0;
-                                var cats = ConfigRegistry.categories;
-                                for (var i = 0; i < cats.length; i++) {
-                                    var mods = cats[i].modules;
-                                    for (var j = 0; j < mods.length; j++) {
-                                        if (mods[j].id === moduleId) {
-                                            return index;
-                                        }
-                                        index++;
-                                    }
-                                }
-                                return -1;
-                            }
-
-                            function updateTransitionDirection(newModuleId) {
-                                if (lastModuleId !== "" && newModuleId !== lastModuleId) {
-                                    var oldIdx = getModuleGlobalIndex(lastModuleId);
-                                    var newIdx = getModuleGlobalIndex(newModuleId);
-                                    if (oldIdx !== -1 && newIdx !== -1) {
-                                        slideDirection = (newIdx > oldIdx) ? -1 : 1;
-                                    }
-                                }
-                                lastModuleId = newModuleId;
-                            }
-
+                            // ── Mapeo de módulo → Component ──────────────────
                             function getModuleComponent(viewName) {
                                 if (viewName === "WallpaperManager") return wallpaperMgrComp;
                                 if (viewName === "ThemeManager")     return themeMgrComp;
@@ -926,69 +922,10 @@ Scope {
 
                             // ── Inicialización en Carga ───────────────────
                             Component.onCompleted: {
-                                var mid = ConfigAppState.activeModuleId;
-                                var m = ConfigRegistry.findModule(mid);
-                                if (m) {
-                                    loaderA.activeModuleId = mid;
-                                    loaderA.sourceComponent = getModuleComponent(m.view);
-                                    loaderA.opacity = 1.0;
-                                    loaderA.y = 0;
-                                }
+                                root._rebuildFilterCache()
                             }
 
-                            // ── Conexión de Estado del Módulo ─────────────
-                            Connections {
-                                target: ConfigAppState
-                                function onSearchQueryChanged() {
-                                    if (ConfigAppState.searchQuery === "") {
-                                        contentPanel.clearHighlights();
-                                    }
-                                    var activeItem = contentPanel.useLoaderB ? loaderB.item : loaderA.item;
-                                    if (activeItem) {
-                                        Qt.callLater(function() {
-                                            contentPanel.autoScrollAndHighlight(activeItem);
-                                        });
-                                    }
-                                }
-                                function onActiveModuleIdChanged() {
-                                    var newModuleId = ConfigAppState.activeModuleId;
-                                    if (!newModuleId) return;
-
-                                    // Manejar el polling de discos extraíbles
-                                    // según el módulo activo. La vista
-                                    // StorageManager se mantiene viva dentro
-                                    // del Loader aunque no esté visible, así
-                                    // que no podemos depender de su
-                                    // Component.onDestruction.
-                                    if (newModuleId === "storage") {
-                                        StorageInfo.startRemovablePolling();
-                                    } else {
-                                        StorageInfo.stopRemovablePolling();
-                                    }
-
-                                    contentPanel.updateTransitionDirection(newModuleId);
-                                    contentPanel.useLoaderB = !contentPanel.useLoaderB;
-
-                                    var newModule = ConfigRegistry.findModule(newModuleId);
-                                    var comp = newModule ? contentPanel.getModuleComponent(newModule.view) : null;
-
-                                    if (contentPanel.useLoaderB) {
-                                        loaderB.opacity = 0.0;
-                                        loaderB.y = -contentPanel.slideDirection * wrapper.height;
-                                        loaderB.activeModuleId = newModuleId;
-                                        loaderB.sourceComponent = comp;
-                                    } else {
-                                        loaderA.opacity = 0.0;
-                                        loaderA.y = -contentPanel.slideDirection * wrapper.height;
-                                        loaderA.activeModuleId = newModuleId;
-                                        loaderA.sourceComponent = comp;
-                                    }
-
-                                    transitionAnimation.restart();
-                                }
-                            }
-
-                            // ── Animadores ────────────────────────────────
+                            // ── Scroll animator mantenido para autoScrollTo ──
                             NumberAnimation {
                                 id: scrollAnimator
                                 property: "contentY"
@@ -996,82 +933,52 @@ Scope {
                                 easing.type: Easing.OutCubic
                             }
 
-                            ParallelAnimation {
-                                id: transitionAnimation
-
-                                NumberAnimation {
-                                    target: loaderA
-                                    property: "opacity"
-                                    to: contentPanel.useLoaderB ? 0.0 : 1.0
-                                    duration: GamemodeService.gamemodeActive ? 0 : 220
-                                    easing.type: Easing.OutCubic
-                                }
-                                NumberAnimation {
-                                    target: loaderA
-                                    property: "y"
-                                    to: contentPanel.useLoaderB ? (contentPanel.slideDirection * wrapper.height) : 0
-                                    duration: GamemodeService.gamemodeActive ? 0 : 220
-                                    easing.type: Easing.OutCubic
-                                }
-
-                                NumberAnimation {
-                                    target: loaderB
-                                    property: "opacity"
-                                    to: contentPanel.useLoaderB ? 1.0 : 0.0
-                                    duration: GamemodeService.gamemodeActive ? 0 : 220
-                                    easing.type: Easing.OutCubic
-                                }
-                                NumberAnimation {
-                                    target: loaderB
-                                    property: "y"
-                                    to: contentPanel.useLoaderB ? 0 : (-contentPanel.slideDirection * wrapper.height)
-                                    duration: GamemodeService.gamemodeActive ? 0 : 220
-                                    easing.type: Easing.OutCubic
-                                }
-
-                                onFinished: {
-                                    if (contentPanel.useLoaderB) {
-                                        loaderA.sourceComponent = null;
-                                    } else {
-                                        loaderB.sourceComponent = null;
-                                    }
-                                }
-                            }
-
+                            // ── Pool de módulos (preload progresivo) ─────────
                             Item {
                                 id: wrapper
                                 anchors.fill: parent
                                 anchors.margins: 14
 
-                                Loader {
-                                    id: loaderA
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    y: 0
-                                    height: parent.height
-                                    opacity: 1.0
-                                    property string activeModuleId: ""
-                                    sourceComponent: null
+                                Repeater {
+                                    model: contentPanel.flatModules
 
-                                    onLoaded: {
-                                        contentPanel.adjustFlickables(item);
-                                        contentPanel.autoScrollAndHighlight(item);
-                                    }
-                                }
+                                    Loader {
+                                        id: modLoader
+                                        readonly property string modId: modelData.id
+                                        readonly property bool isActive: ConfigAppState.activeModuleId === modId
 
-                                Loader {
-                                    id: loaderB
-                                    anchors.left: parent.left
-                                    anchors.right: parent.right
-                                    y: 0
-                                    height: parent.height
-                                    opacity: 0.0
-                                    property string activeModuleId: ""
-                                    sourceComponent: null
+                                        anchors.fill: parent
 
-                                    onLoaded: {
-                                        contentPanel.adjustFlickables(item);
-                                        contentPanel.autoScrollAndHighlight(item);
+                                        active: index < contentPanel.preloadCount || isActive
+                                        visible: opacity > 0
+                                        opacity: isActive ? 1.0 : 0.0
+
+                                        sourceComponent: modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp
+
+                                        Behavior on opacity {
+                                            enabled: !GamemodeService.gamemodeActive
+                                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                        }
+
+                                        onIsActiveChanged: {
+                                            if (isActive) {
+                                                contentPanel.activeLoaderItem = item
+                                                if (item) {
+                                                    Qt.callLater(function() {
+                                                        contentPanel.autoScrollAndHighlight(item)
+                                                    })
+                                                }
+                                            }
+                                        }
+
+                                        onLoaded: {
+                                            if (isActive && item) {
+                                                contentPanel.activeLoaderItem = item
+                                                Qt.callLater(function() {
+                                                    contentPanel.autoScrollAndHighlight(item)
+                                                })
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1083,7 +990,7 @@ Scope {
                 Component {
                     id: formComp
                     SchemaForm {
-                        moduleId: parent && parent.activeModuleId !== undefined ? parent.activeModuleId : ""
+                        moduleId: parent && parent.modId !== undefined ? parent.modId : ""
                     }
                 }
                 Component {

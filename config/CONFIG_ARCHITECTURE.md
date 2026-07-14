@@ -219,12 +219,40 @@ Scope (root)
 │   └── FloatingWindow (920×620)       ← solo existe cuando keepActive=true
 │       └── RowLayout
 │           ├── Sidebar (260px)        ← header usuario + lista categorías/módulos
-│           └── Content Panel          ← Loader que cambia según el módulo activo
+│           └── Content Panel          ← Pool de Loaders con preload progresivo
 ```
+
+### Pool de módulos con preload progresivo
+
+En lugar del antiguo patrón A/B de 2 Loaders que destruía y recreaba componentes
+en cada cambio de módulo, el content panel usa un **Repeater con un Loader por
+módulo**:
+
+1. **Apertura**: solo se carga el módulo activo (rápido, respuesta inmediata).
+2. **Preload**: un timer escalonado (30ms entre módulos) activa los Loaders
+   restantes en background, sin bloquear el UI thread.
+3. **Cambio de módulo**: solo se alterna `opacity` (fade 200ms) entre el Loader
+   que sale y el que entra. No se destruye ni recrea nada mientras la ventana
+   está abierta.
+4. **Cierre**: al ocultar la ventana, `preloadCount` vuelve a 0. Los Loaders se
+   desactivan y el LazyLoader destruye todo el árbol, liberando memoria.
+
+Esto elimina el stutter al cambiar entre módulos (especialmente notable en
+managers pesados como WifiManager ~2700 líneas, SchemaForm ~3500 líneas).
+
+### Sidebar con cache de filtrado
+
+El modelo del sidebar filtra módulos por la query de búsqueda. La versión
+anterior ejecutaba `getFilteredModules()` + `matchModule()` + `containsText()`
+en cada re-evaluación de binding de QML, causando micro-stutter al scrollear.
+
+Ahora los resultados se precomputan en `root._filterCache` una sola vez cuando
+cambia `searchQuery` o `I18n.currentLanguage`, y el Repeater referencia la
+cache directamente sin ejecutar JS por frame.
 
 ### Lógica del content Loader
 
-El `Loader` central decide qué componente mostrar según el `module.view`:
+Cada Loader del pool decide qué componente mostrar según el `module.view`:
 
 | `module.view`       | Componente cargado    |
 |---------------------|-----------------------|
