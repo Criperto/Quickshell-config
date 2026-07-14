@@ -791,6 +791,28 @@ Scope {
                 onTriggered: screenScope._hovered = false
             }
 
+            // Cuando un popup (preview o context menu) se cierra, reiniciar el
+            // hideDebounce incondicionalmente. El popup en capa Overlay puede
+            // bloquear los eventos de leave del card HoverHandler (capa Top),
+            // dejando _hovered atascado en true al cerrar. Si el cursor está
+            // realmente sobre el card, el HoverHandler cancelará el debounce
+            // inmediatamente al recibir el enter de vuelta. Si no, el dock se
+            // cerrará tras los 400ms.
+            Connections {
+                target: previewMenu
+                function onActiveChanged() {
+                    if (!previewMenu.active && !contextMenu.active)
+                        hideDebounce.restart()
+                }
+            }
+            Connections {
+                target: contextMenu
+                function onActiveChanged() {
+                    if (!previewMenu.active && !contextMenu.active)
+                        hideDebounce.restart()
+                }
+            }
+
             // Bloquea el debounce durante la animación de slide-in (240ms + buffer).
             // Solo bloquea - NO inicia debounce al terminar (eso lo hace el HoverHandler).
             Timer {
@@ -936,20 +958,6 @@ Scope {
                 property bool isHoveredNow: false
                 onVisibleChanged: { if (!visible) isHoveredNow = false }
 
-                HoverHandler {
-                    onHoveredChanged: {
-                        dockWin.isHoveredNow = hovered
-                        if (hovered) {
-                            hideDebounce.stop()
-                            revealGuard.stop()
-                            screenScope._hovered = true
-                        } else {
-                            if (!revealGuard.running)
-                                hideDebounce.restart()
-                        }
-                    }
-                }
-
                 // ─ Contenedor visual ────────────────────────────────────
                 // Sin layer.enabled ni shadow → permite que el compositor
                 // (Hyprland) aplique blur sobre toda el área translúcida.
@@ -977,6 +985,36 @@ Scope {
                     // y Qt redondeaba x y width de forma independiente cada frame.
                     // Como en el eje fijo card == parent (ancho o alto), centerIn = y:0 / x:0.
                     anchors.centerIn: parent
+
+                    // El HoverHandler va dentro de card (no de dockWin) para que
+                    // la detección se limite al ancho real del dock (_animLen).
+                    // dockWin ocupa todo el ancho de pantalla por su anclaje;
+                    // sin esto, el cursor fuera del dock pero dentro de la franja
+                    // inferior mantendría el dock abierto injustificadamente.
+                    HoverHandler {
+                        onHoveredChanged: {
+                            dockWin.isHoveredNow = hovered
+                            if (hovered) {
+                                hideDebounce.stop()
+                                revealGuard.stop()
+                                screenScope._hovered = true
+                            } else {
+                                if (!revealGuard.running)
+                                    hideDebounce.restart()
+
+                                // El cursor salió del card. Si fue lateral
+                                // (dentro de la franja del dock), las ventanas
+                                // overlay no reciben eventos de movimiento en
+                                // esa franja (margin) y su _checkProx no puede
+                                // detectar la salida. Programamos el cierre
+                                // de la preview con debounce. Si el cursor en
+                                // realidad subió al overlay, el HoverHandler
+                                // del preview cancelará este cierre.
+                                if (previewMenu.active)
+                                    previewMenu.scheduleClose()
+                            }
+                        }
+                    }
 
                     // ── Layout dinámico (Row o Column según orientación) ──
                     // INVISIBLE: solo define celdas para posicionar iconos visuales.
