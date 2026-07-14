@@ -1786,7 +1786,6 @@ Rectangle {
         Repeater {
             id: powerButtonsRepeater
             model: [
-                { icon: "play.svg",     proc: powerTestProc,     labelKey: "lockscreen.power.logout"   },
                 { icon: "logout.svg",   proc: powerLogoutProc,  labelKey: "lockscreen.power.logout"   },
                 { icon: "suspend.svg",  proc: powerSuspendProc, labelKey: "lockscreen.power.suspend"  },
                 { icon: "reboot.svg",   proc: powerRebootProc,  labelKey: "lockscreen.power.reboot"   },

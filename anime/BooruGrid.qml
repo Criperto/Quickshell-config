@@ -113,17 +113,6 @@ Item {
         maximumFlickVelocity: 8000
         visible: BooruService.posts.length > 0
 
-        WheelHandler {
-            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-            target: null
-            onWheel: event => {
-                var dy = -event.angleDelta.y * 0.5
-                flick.contentY = Math.max(-flick.topMargin, Math.min(
-                    flick.contentHeight - flick.height + flick.bottomMargin,
-                    flick.contentY + dy))
-            }
-        }
-
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: size < 1.0
