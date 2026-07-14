@@ -2101,9 +2101,9 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            blurEnabled: true
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             blur: 0.65
-            blurMax: 32
+            blurMax: HyprlandConfig.quickshellBlurMax
         }
 
         ScrollBar.vertical: ScrollBar {

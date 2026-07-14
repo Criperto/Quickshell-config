@@ -909,7 +909,7 @@ Item {
                         text: sb.value.toString()
                         inputMethodHints: Qt.ImhDigitsOnly
                         validator: IntValidator { bottom: sb.minVal; top: sb.maxVal }
-                        font { pixelSize: 12; family: "Monospace" }
+                        font { pixelSize: 12; family: Theme.fontFamilyMonospace }
                         clip: true
                         readOnly: !sb.active
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)

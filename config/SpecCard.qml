@@ -133,7 +133,7 @@ Rectangle {
 
                             font {
                                 pixelSize: 12
-                                family: "Monospace"
+                                family: Theme.fontFamilyMonospace
                             }
 
                             cursorDelegate: Component {

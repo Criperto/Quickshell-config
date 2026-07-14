@@ -2016,7 +2016,7 @@ Item {
                                             onTextChanged: ConfigAppState.hotspotEditPass = text
 
                                             font {
-                                                family: hsPassWrapper.showPassword ? Theme.fontFamily : "Monospace"
+                                                family: hsPassWrapper.showPassword ? Theme.fontFamily : Theme.fontFamilyMonospace
                                                 pixelSize: 12
                                             }
 
@@ -2153,7 +2153,7 @@ Item {
 
                             font {
                                 pixelSize: 11
-                                family: "Monospace"
+                                family: Theme.fontFamilyMonospace
                             }
 
                         }
@@ -2164,7 +2164,7 @@ Item {
 
                             font {
                                 pixelSize: 11
-                                family: "Monospace"
+                                family: Theme.fontFamilyMonospace
                             }
 
                         }
@@ -2293,7 +2293,7 @@ Item {
 
                             font {
                                 pixelSize: 11
-                                family: "Monospace"
+                                family: Theme.fontFamilyMonospace
                             }
 
                         }
@@ -2323,9 +2323,9 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            blurEnabled: true
+            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
             blur: 0.65
-            blurMax: 32
+            blurMax: HyprlandConfig.quickshellBlurMax
         }
 
         ScrollBar.vertical: ScrollBar {
@@ -2454,7 +2454,7 @@ Item {
                         font {
                             pixelSize: 12
                             bold: true
-                            family: "Monospace"
+                            family: Theme.fontFamilyMonospace
                         }
 
                     }

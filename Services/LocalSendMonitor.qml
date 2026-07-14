@@ -1,7 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // LocalSendMonitor.qml  —  Monitor de descargas de LocalSend en background
 //
-// Reemplaza a /home/tomas/.config/hypr/scripts/localsend.sh
+// Reemplaza a $HOME/.config/hypr/scripts/localsend.sh
 // Corre en background si NotifOsdConfig.localsendEnabled es true.
 // ─────────────────────────────────────────────────────────────────────────────
 
