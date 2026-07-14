@@ -76,9 +76,10 @@ Singleton {
 
     // ── Debounce + trigger seguro para pw-dump ───────────────────────────────
     property bool _pwDirty: false
+    property bool _pwInitialized: false
     Timer {
         id: pwDebounceTimer
-        interval: 350
+        interval: 150
         repeat: false
         onTriggered: {
             if (root._pwDirty) {
@@ -144,7 +145,7 @@ Singleton {
     Process {
         id: pwSubscribeProc
         command: ["sh", "-c",
-            "pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input'"]
+            "pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input|client|source'"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -160,13 +161,11 @@ Singleton {
         command: ["sh", "-c",
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
-            // Mic: cualquier Stream/Input/Audio corriendo
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and .info.props[\"media.class\"] == \"Stream/Input/Audio\")) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique[] | \"MIC:\" + .) as $mic | " +
-            // Cast: screen sharing via portal/xdpw/screencast
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and ((.info.props[\"media.class\"] // \"\") as $mc | $mc == \"Stream/Input/Audio\" or $mc == \"Audio/Source\" or ($mc | startswith(\"Stream/Input\"))))) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique) as $mics | " +
             "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
             "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
-            "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique[] | \"CAST:\" + .) as $cast | " +
-            "$mic, $cast" +
+            "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique) as $casts | " +
+            "($mics[] | \"MIC:\" + .), ($casts[] | \"CAST:\" + .)" +
             "'"]
         running: false
         stdout: SplitParser {
@@ -174,7 +173,9 @@ Singleton {
                 var name = line.trim()
                 if (!name) return
                 if (name.indexOf("MIC:") === 0) {
-                    pwQueryProc.micBuf.push(name.substring(4))
+                    var micName = name.substring(4)
+                    if (micName && micName !== "null")
+                        pwQueryProc.micBuf.push(micName)
                 } else if (name.indexOf("CAST:") === 0) {
                     if (!RecordingState.recording)
                         pwQueryProc.castBuf.push(name.substring(5))
@@ -189,6 +190,10 @@ Singleton {
             }
             root._diffModel(micAppsModel,  micBuf,  "appName")
             root._diffModel(castAppsModel, castBuf, "appName")
+            if (!root._pwInitialized) {
+                root._pwInitialized = true
+                console.log("✓ pw-dump inicializado (mic + cast)")
+            }
             micBuf = []
             castBuf = []
         }
@@ -241,10 +246,25 @@ Singleton {
     Component.onCompleted: {
         pwQueryProc.running = true
         sshQueryProc.running = true
+        // Query inicial inmediata de mic/ssh para detectar estado anterior
+        var retries = 0
+        var initialCheckTimer = Qt.createQmlObject("import QtQuick; Timer { interval: 100; repeat: true; triggeredOnStart: true }", root)
+        initialCheckTimer.onTriggered.connect(function() {
+            retries++
+            if (retries > 30) {
+                initialCheckTimer.stop()
+                initialCheckTimer.destroy()
+                return
+            }
+            if (root._pwInitialized) {
+                initialCheckTimer.stop()
+                initialCheckTimer.destroy()
+            }
+        })
     }
 
     Timer {
-        interval: 10000
+        interval: 30000
         repeat: true
         running: true
         triggeredOnStart: false
