@@ -884,7 +884,7 @@ Item {
                         color: Theme.text
                         text: (input.activeFocus && sb.value === 0) ? "" : (sb.value === 0 ? I18n.t("config.recording.automatic", "Automático") : sb.value.toString())
                         inputMethodHints: Qt.ImhDigitsOnly
-                        font { pixelSize: 12; family: "Monospace" }
+                        font { pixelSize: 12; family: Theme.fontFamilyMonospace }
                         clip: true
                         readOnly: !sb.active
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)

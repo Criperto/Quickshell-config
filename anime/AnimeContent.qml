@@ -102,7 +102,8 @@ Item {
                      NumberAnimation { duration: 300 } }
                 layer.enabled: true
                 layer.effect: MultiEffect {
-                    blurEnabled: true
+                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurMax: HyprlandConfig.quickshellBlurMax
                     blur: 0.9
                 }
             }

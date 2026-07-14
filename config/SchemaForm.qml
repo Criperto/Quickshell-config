@@ -615,7 +615,7 @@ Item {
 
                         font {
                             pixelSize: 12
-                            family: "Monospace"
+                            family: Theme.fontFamilyMonospace
                         }
 
                     }
@@ -1133,7 +1133,7 @@ Item {
 
                             font {
                                 pixelSize: 12
-                                family: "Monospace"
+                                family: Theme.fontFamilyMonospace
                             }
 
                             IntValidator {
@@ -2436,7 +2436,7 @@ Item {
 
             font {
                 pixelSize: 12
-                family: "Monospace"
+                family: Theme.fontFamilyMonospace
             }
 
         }
@@ -2667,7 +2667,7 @@ Item {
 
                                 font {
                                     pixelSize: 12
-                                    family: "Monospace"
+                                    family: Theme.fontFamilyMonospace
                                 }
 
                                 cursorDelegate: Component {
@@ -3367,7 +3367,7 @@ Item {
 
                         font {
                             pixelSize: 12
-                            family: pf.showPassword ? Theme.fontFamily : "Monospace"
+                            family: pf.showPassword ? Theme.fontFamily : Theme.fontFamilyMonospace
                         }
 
                         cursorDelegate: Component {

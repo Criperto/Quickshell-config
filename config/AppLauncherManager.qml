@@ -666,7 +666,7 @@ Item {
                                             anchors.centerIn: parent
                                             text: modelData.prefix
                                             color: Theme.color2
-                                            font { pixelSize: 10; bold: true; family: "monospace" }
+                                            font { pixelSize: 10; bold: true; family: Theme.fontFamilyMonospace }
                                         }
                                     }
                                 }
@@ -1058,7 +1058,7 @@ Item {
                             Text {
                                 text: "!"
                                 color: Theme.accent
-                                font { pixelSize: 14; bold: true; family: "monospace" }
+                                font { pixelSize: 14; bold: true; family: Theme.fontFamilyMonospace }
                                 Layout.alignment: Qt.AlignVCenter
                             }
 
@@ -1066,7 +1066,7 @@ Item {
                                 id: bangEditPrefixInput
                                 Layout.fillWidth: true
                                 color: Theme.text
-                                font { pixelSize: 13; family: "monospace" }
+                                font { pixelSize: 13; family: Theme.fontFamilyMonospace }
                                 verticalAlignment: TextInput.AlignVCenter
                                 selectByMouse: true; clip: true
                                 selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)

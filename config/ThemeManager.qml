@@ -373,7 +373,7 @@ Item {
 
                                 font {
                                     pixelSize: 12
-                                    family: "Monospace"
+                                    family: Theme.fontFamilyMonospace
                                 }
 
                                 cursorDelegate: Component {
@@ -1184,7 +1184,7 @@ Item {
                                     font {
                                         pixelSize: 10
                                         bold: true
-                                        family: "Monospace"
+                                        family: Theme.fontFamilyMonospace
                                     }
 
                                 }
@@ -1240,7 +1240,7 @@ Item {
 
                                     font {
                                         pixelSize: 11
-                                        family: "Monospace"
+                                        family: Theme.fontFamilyMonospace
                                     }
 
                                     // Keep text in sync with external updates (like theme presets)

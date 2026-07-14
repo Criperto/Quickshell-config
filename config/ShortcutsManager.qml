@@ -272,7 +272,7 @@ Item {
                     return kcp.keyName;
                 }
                 color: Theme.color15
-                font { pixelSize: 10; bold: true; family: "monospace" }
+                font { pixelSize: 10; bold: true; family: Theme.fontFamilyMonospace }
             }
         }
     }

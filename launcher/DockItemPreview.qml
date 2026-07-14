@@ -372,8 +372,8 @@ Scope {
                                 layer.enabled: true
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
-                                    blurEnabled: true
-                                    blurMax: 64
+                                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                    blurMax: HyprlandConfig.quickshellBlurMax
                                     blur: DockConfig.previewUseOverviewBlur ? (OverviewState?.blurStrength ?? 0) : 0
                                     blurMultiplier: 1.2
                                 }

@@ -1335,7 +1335,7 @@ Item {
 
                                                     font {
                                                         pixelSize: 10
-                                                        family: "Monospace"
+                                                        family: Theme.fontFamilyMonospace
                                                     }
 
                                                 }
@@ -1525,7 +1525,7 @@ Item {
 
                     font {
                         pixelSize: 10
-                        family: "Monospace"
+                        family: Theme.fontFamilyMonospace
                     }
 
                 }
