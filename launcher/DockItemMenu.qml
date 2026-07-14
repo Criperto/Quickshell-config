@@ -181,7 +181,7 @@ Scope {
                 + (root.showForceClose ? 1 : 0)  // botón forzar cierre (sin sep propio)
             // Ancho dinámico al texto más largo
             width: Math.min(320, Math.max(220, longestTxt.implicitWidth + 36))
-            height: rowCount * itemH + 24
+            height: rowCount * itemH + 32
 
             // Posición:
             //  • Eje paralelo al dock (horizontal/vertical): anchorX/Y → coord de pantalla
@@ -242,7 +242,10 @@ Scope {
 
             ColumnLayout {
                 anchors.fill: parent
-                anchors.margins: 6
+                anchors.topMargin: 8
+                anchors.bottomMargin: 8
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
                 spacing: 2
 
                 // ── Desktop actions ──────────────────────────────────────
