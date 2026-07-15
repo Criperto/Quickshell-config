@@ -161,7 +161,9 @@ Singleton {
         command: ["sh", "-c",
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and ((.info.props[\"media.class\"] // \"\") as $mc | $mc == \"Stream/Input/Audio\" or $mc == \"Audio/Source\" or ($mc | startswith(\"Stream/Input\"))))) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique) as $mics | " +
+            "($data | map(select((.type | contains(\"Node\")) and (.info.props[\"node.name\"] // \"\" | contains(\".monitor\")))) | map(.id)) as $monitor_ids | " +
+            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $monitor_ids | index($out)))) | map(.info[\"input-node-id\"])) as $desktop_audio_ids | " +
+            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and ((.info.props[\"media.class\"] // \"\") as $mc | $mc == \"Stream/Input/Audio\" or ($mc | startswith(\"Stream/Input\"))) and (.id as $id | $desktop_audio_ids | index($id) | not))) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique) as $mics | " +
             "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
             "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
             "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique) as $casts | " +
