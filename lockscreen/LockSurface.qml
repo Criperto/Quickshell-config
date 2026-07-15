@@ -1732,6 +1732,8 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !mediaBox.player || !mediaBox.player.trackArtUrl
                 source: Theme.iconsPath + "music-note.svg"
+                sourceSize.width: width
+                sourceSize.height: height
                 width:  parent.width * 0.4     // ← tamaño relativo del ícono fallback
                 height: parent.width * 0.4
                 opacity: 0.4
