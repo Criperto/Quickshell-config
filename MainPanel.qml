@@ -185,7 +185,7 @@ Scope {
         }
     }
 
-    // ── VENTANA DEL PUNTO DE PRIVACIDAD (SISTEMA ASIMÉTRICO INMUNE A CLIPPING) ──
+    // ── VENTANA DEL PUNTO DE PRIVACIDAD (SISTEMA ASIMÉTRICO HORIZONTAL + ALTO ESTÁTICO) ──
     PanelWindow {
         id: privacyDotWindow
         screen: screenScope.modelData
@@ -199,10 +199,8 @@ Scope {
         property bool isExpanded: false
 
         property int physicalWidth: 16
-        property int physicalHeight: 16
-
         implicitWidth:  physicalWidth
-        implicitHeight: physicalHeight
+        implicitHeight: 24
 
         color: "transparent"
         WlrLayershell.namespace: "privacy_dot"
@@ -219,11 +217,9 @@ Scope {
         readonly property int targetVisualHeight: isExpanded ? 20 : 8
 
         property int pendingPhysicalWidth: 16
-        property int pendingPhysicalHeight: 16
 
         function updatePhysicalDimensions() {
             var nextWidth = targetVisualWidth + 8
-            var nextHeight = targetVisualHeight + 4
 
             if (nextWidth > physicalWidth) {
                 physicalWidth = nextWidth
@@ -232,31 +228,15 @@ Scope {
                 pendingPhysicalWidth = nextWidth
                 widthShrinkTimer.restart()
             }
-
-            if (nextHeight > physicalHeight) {
-                physicalHeight = nextHeight
-                heightShrinkTimer.stop()
-            } else if (nextHeight < physicalHeight) {
-                pendingPhysicalHeight = nextHeight
-                heightShrinkTimer.restart()
-            }
         }
 
-        onTargetVisualWidthChanged:  updatePhysicalDimensions()
-        onTargetVisualHeightChanged: updatePhysicalDimensions()
+        onTargetVisualWidthChanged: updatePhysicalDimensions()
 
         Timer {
             id: widthShrinkTimer
             interval: 300
             repeat: false
             onTriggered: privacyDotWindow.physicalWidth = privacyDotWindow.pendingPhysicalWidth
-        }
-
-        Timer {
-            id: heightShrinkTimer
-            interval: 300
-            repeat: false
-            onTriggered: privacyDotWindow.physicalHeight = privacyDotWindow.pendingPhysicalHeight
         }
 
         readonly property string activeSensorsKey: [
