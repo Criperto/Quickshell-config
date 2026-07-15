@@ -185,7 +185,7 @@ Scope {
         }
     }
 
-    // ── VENTANA DEL PUNTO DE PRIVACIDAD (SISTEMA ASIMÉTRICO HORIZONTAL + ALTO ESTÁTICO) ──
+    // ── VENTANA DEL PUNTO DE PRIVACIDAD (VERSIÓN SUPREMA 100% ESTÁTICA - ZERO RESIZE) ──
     PanelWindow {
         id: privacyDotWindow
         screen: screenScope.modelData
@@ -198,8 +198,7 @@ Scope {
 
         property bool isExpanded: false
 
-        property int physicalWidth: 16
-        implicitWidth:  physicalWidth
+        implicitWidth:  108
         implicitHeight: 24
 
         color: "transparent"
@@ -212,32 +211,6 @@ Scope {
         WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
 
         mask: Region {}
-
-        readonly property int targetVisualWidth: isExpanded ? (4 + PrivacyState.iconCount * 24) : 8
-        readonly property int targetVisualHeight: isExpanded ? 20 : 8
-
-        property int pendingPhysicalWidth: 16
-
-        function updatePhysicalDimensions() {
-            var nextWidth = targetVisualWidth + 8
-
-            if (nextWidth > physicalWidth) {
-                physicalWidth = nextWidth
-                widthShrinkTimer.stop()
-            } else if (nextWidth < physicalWidth) {
-                pendingPhysicalWidth = nextWidth
-                widthShrinkTimer.restart()
-            }
-        }
-
-        onTargetVisualWidthChanged: updatePhysicalDimensions()
-
-        Timer {
-            id: widthShrinkTimer
-            interval: 300
-            repeat: false
-            onTriggered: privacyDotWindow.physicalWidth = privacyDotWindow.pendingPhysicalWidth
-        }
 
         readonly property string activeSensorsKey: [
             PrivacyState.cameraActive,
@@ -267,8 +240,8 @@ Scope {
             anchors.verticalCenter: parent.verticalCenter
             anchors.rightMargin:    4
 
-            width:  privacyDotWindow.targetVisualWidth
-            height: privacyDotWindow.targetVisualHeight
+            width:  privacyDotWindow.isExpanded ? (4 + PrivacyState.iconCount * 24) : 8
+            height: privacyDotWindow.isExpanded ? 20 : 8
             radius: privacyDotWindow.isExpanded ? 10 : 4
 
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
