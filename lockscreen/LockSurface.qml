@@ -472,20 +472,31 @@ Rectangle {
                     color: Theme.text
                     renderType: Text.NativeRendering
                     opacity: 1
+                    transform: Scale {
+                        id: currentScale
+                        yScale: 1
+                        origin.y: currentText.height
+                    }
                 }
 
-                // ── Texto entrante (empieza arriba, fuera de clip) ──
+                // ── Texto entrante (enclima del actual, aplastado) ──
                 // SIN binding — se setea en onDigitChanged antes de animar.
+                // yScale:0 lo hace invisible; se despliega durante la animación.
                 Text {
                     id: incomingText
                     text: ""
                     anchors.horizontalCenter: parent.horizontalCenter
-                    y: -digitRoot.height  // arriba, fuera de vista
+                    y: 0
                     font.pointSize: 120
                     font.family: Theme.fontFamilyDisplay
                     color: Theme.text
                     renderType: Text.NativeRendering
                     opacity: 0
+                    transform: Scale {
+                        id: incomingScale
+                        yScale: 0
+                        origin.y: 0
+                    }
                 }
 
                 // Valor inicial: sin animación, solo mostrar el dígito
@@ -508,58 +519,48 @@ Rectangle {
                     }
                 }
 
-                // ── Animación de transición ──
+                // ── Animación de transición (fold) ──
                 // Fase 1: pausa (stagger)
-                // Fase 2: ambos textos se mueven simultáneamente
-                //         - currentText: 0 → +height (sale por abajo, shrink + fade out)
-                //         - incomingText: -height → 0 (entra desde arriba, grow + fade in)
-                // Fase 3: ScriptAction resetea posiciones y sincroniza texto
+                // Fase 2: el dígito viejo se aplasta verticalmente (scaleY 1→0)
+                //         con origen en la base, como una persiana que se cierra.
+                // Fase 3: el dígito nuevo se despliega desde arriba (scaleY 0→1)
+                //         con origen en el tope, como una persiana que se abre.
+                // Fase 4: ScriptAction resetea estados y sincroniza texto.
                 SequentialAnimation {
                     id: slideAnim
 
                     PauseAnimation { duration: digitRoot.staggerDelay }
 
+                    // Fase 2: aplastar el viejo
                     ParallelAnimation {
-                        // currentText sale hacia abajo
                         NumberAnimation {
-                            target: currentText; property: "y"
-                            from: 0; to: digitRoot.height * 0.6
-                            duration: 400
-                            easing.type: Easing.InQuart
+                            target: currentScale; property: "yScale"
+                            from: 1; to: 0
+                            duration: 200
+                            easing.type: Easing.InQuad
                         }
                         NumberAnimation {
                             target: currentText; property: "opacity"
                             from: 1; to: 0
-                            duration: 350
+                            duration: 160
                             easing.type: Easing.InQuad
                         }
-                        // Scale down sutil al salir
-                        NumberAnimation {
-                            target: currentText; property: "scale"
-                            from: 1; to: 0.85
-                            duration: 400
-                            easing.type: Easing.InQuart
-                        }
+                    }
 
-                        // incomingText entra desde arriba
+                    // Fase 3: desplegar el nuevo
+                    ParallelAnimation {
                         NumberAnimation {
-                            target: incomingText; property: "y"
-                            from: -digitRoot.height * 0.6; to: 0
-                            duration: 400
-                            easing.type: Easing.OutCubic
+                            target: incomingScale; property: "yScale"
+                            from: 0; to: 1
+                            duration: 200
+                            easing.type: Easing.OutBack
+                            easing.overshoot: 1.2
                         }
                         NumberAnimation {
                             target: incomingText; property: "opacity"
                             from: 0; to: 1
-                            duration: 350
+                            duration: 160
                             easing.type: Easing.OutQuad
-                        }
-                        // Scale up sutil del entrante
-                        NumberAnimation {
-                            target: incomingText; property: "scale"
-                            from: 1.05; to: 1.0
-                            duration: 400
-                            easing.type: Easing.OutCubic
                         }
                     }
 
@@ -567,12 +568,10 @@ Rectangle {
                     ScriptAction {
                         script: {
                             currentText.text = digitRoot.digit
-                            currentText.y = 0
                             currentText.opacity = 1
-                            currentText.scale = 1
-                            incomingText.y = -digitRoot.height
+                            currentScale.yScale = 1
                             incomingText.opacity = 0
-                            incomingText.scale = 1.05
+                            incomingScale.yScale = 0
                         }
                     }
                 }
@@ -582,7 +581,7 @@ Rectangle {
             Row {
                 id: clockRow
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: -4
+                spacing: -8
 
                 ClockDigit {
                     digit: clock.h1
