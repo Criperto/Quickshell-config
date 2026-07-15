@@ -206,8 +206,8 @@ ShellRoot {
                     visible: win.drawing
 
                     // Parámetros estéticos unificados
-                    readonly property real pillLen: 12
-                    readonly property real pillSpacing: 8
+                    readonly property real pillLen: 6
+                    readonly property real pillSpacing: 6
                     readonly property real pillThickness: 4 // Grosor unificado a 4px para coincidir con las esquinas
                     readonly property color borderColor: Quickshell.env("SLURP_BORDER_COLOR") || Theme.accent
                     readonly property real bracketSize: 24
@@ -432,7 +432,7 @@ ShellRoot {
                     visible: Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false"
 
                     color: "transparent"
-                    border.width: 1.5
+                    border.width: 2
                     border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
 
                     // Posicionar la lupa compensando los límites de pantalla
