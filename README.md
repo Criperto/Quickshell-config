@@ -189,6 +189,7 @@ Text {
 8. **Canvas sobre Repeater**: para patrones repetitivos cambiantes, usar un solo `Canvas` con `setLineDash()` en lugar de cientos de `Rectangle`.
 9. **Campos de texto consistentes**: cursor y selección con acento; menú contextual custom con undo/redo/cut/copy/paste/delete/select-all.
 10. **Models con strings**: usar `labelKey`/`titleKey`/`subKey` en vez de strings directos, y resolver con `I18n.t()` en el delegate.
+11. **SVG icons con sourceSize**: todo `Image` con fuente `.svg` debe declarar `sourceSize: Qt.size(width, height)` (o `sourceSize.width: width; sourceSize.height: height`) para forzar a Qt a rasterizar el vector a la resolución de display, no al tamaño nativo del archivo.
 
 **EN**:
 
@@ -206,6 +207,7 @@ Text {
 8. **Canvas over Repeater**: for changing repeated patterns, use a single `Canvas` with `setLineDash()` instead of hundreds of `Rectangle`s.
 9. **Consistent text fields**: cursor and selection with accent color; custom context menu with undo/redo/cut/copy/paste/delete/select-all.
 10. **Models with strings**: use `labelKey`/`titleKey`/`subKey` instead of raw strings, and resolve with `I18n.t()` in the delegate.
+11. **SVG icons with sourceSize**: every `Image` with an `.svg` source must declare `sourceSize: Qt.size(width, height)` (or `sourceSize.width: width; sourceSize.height: height`) to force Qt to rasterize the vector at display resolution, not at the file's native size.
 
 ---
 

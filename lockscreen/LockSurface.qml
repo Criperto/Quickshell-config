@@ -805,6 +805,8 @@ Rectangle {
                     Image {
                         id: send
                         source: Theme.iconsPath + "send.svg"
+                        sourceSize.width: width
+                        sourceSize.height: height
                         anchors.centerIn: parent
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -1060,7 +1062,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignVCenter
                     Image {
                         anchors.centerIn: parent; source: Theme.iconsPath + "skip-back.svg"
-                        width: 18; height: 18; layer.enabled: true
+                        sourceSize: Qt.size(18, 18); width: 18; height: 18; layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
                     MouseArea {
@@ -1080,7 +1082,7 @@ Rectangle {
                         anchors.centerIn: parent
                         source: compactPlay.playing
                                 ? Theme.iconsPath + "pause.svg" : Theme.iconsPath + "play.svg"
-                        width: 18; height: 18; layer.enabled: true
+                        sourceSize: Qt.size(18, 18); width: 18; height: 18; layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
                     MouseArea {
@@ -1095,7 +1097,7 @@ Rectangle {
                     Layout.alignment: Qt.AlignVCenter
                     Image {
                         anchors.centerIn: parent; source: Theme.iconsPath + "skip-forward.svg"
-                        width: 18; height: 18; layer.enabled: true
+                        sourceSize: Qt.size(18, 18); width: 18; height: 18; layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
                     MouseArea {
@@ -1484,7 +1486,7 @@ Rectangle {
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "shuffle.svg"
-                    width: 20; height: 20; layer.enabled: true
+                    sourceSize: Qt.size(20, 20); width: 20; height: 20; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: expandedShuffle.active ? root.mediaIconText : root.mediaAccent
@@ -1508,7 +1510,7 @@ Rectangle {
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-back.svg"
-                    width: 24; height: 24; layer.enabled: true
+                    sourceSize: Qt.size(24, 24); width: 24; height: 24; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
@@ -1534,7 +1536,7 @@ Rectangle {
                     anchors.centerIn: parent
                     source: expandedPlay.playing
                             ? Theme.iconsPath + "pause.svg" : Theme.iconsPath + "play.svg"
-                    width: 24; height: 24; layer.enabled: true
+                    sourceSize: Qt.size(24, 24); width: 24; height: 24; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
@@ -1555,7 +1557,7 @@ Rectangle {
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-forward.svg"
-                    width: 24; height: 24; layer.enabled: true
+                    sourceSize: Qt.size(24, 24); width: 24; height: 24; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: root.mediaIconText
@@ -1596,7 +1598,7 @@ Rectangle {
                     source: expandedRepeat.isTrack
                             ? Theme.iconsPath + "repeat-one.svg"
                             : Theme.iconsPath + "repeat.svg"
-                    width: 20; height: 20; layer.enabled: true
+                    sourceSize: Qt.size(20, 20); width: 20; height: 20; layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1
                         colorizationColor: expandedRepeat.active ? root.mediaIconText : root.mediaAccent
@@ -1841,6 +1843,7 @@ Rectangle {
                 Image {
                     anchors.centerIn: parent
                     source: Theme.iconsPath + btn.modelData.icon
+                    sourceSize: Qt.size(20, 20)
                     width: 20; height: 20
                     layer.enabled: true
                     layer.effect: MultiEffect { colorization: 1; colorizationColor: Theme.text }
