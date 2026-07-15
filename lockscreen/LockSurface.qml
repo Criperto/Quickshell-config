@@ -421,7 +421,7 @@ Rectangle {
             height: clockRow.height
             clip: true
             anchors.top: parent.top
-            anchors.topMargin: parent.height * 0.01   // ← margen superior del reloj
+            anchors.topMargin: parent.height * 0.08   // ← margen superior del reloj
             z: 2
 
             Timer {
@@ -443,24 +443,18 @@ Rectangle {
                 property string digit: "0"
                 property int staggerDelay: 0
 
-                // Ancho dinámico basado en el dígito actual ("1" es más
-                // angosto que "8", etc.). La altura es fija basada en "0".
-                width: currentText.implicitWidth
+                // Ancho fijo basado en "0" para evitar que el layout tiemble
+                // cuando cambian dígitos de distinto ancho (ej: "1" vs "8").
+                width: heightRef.implicitWidth
                 height: heightRef.implicitHeight
                 clip: true
-
-                Behavior on width {
-                    enabled: !GamemodeService.gamemodeActive
-                    
-                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-                }
 
                 // Solo para medir la altura (siempre la del "0")
                 Text {
                     id: heightRef
                     text: "0"
                     visible: false
-                    font.pointSize: 150
+                    font.pointSize: 120
                     font.family: Theme.fontFamilyDisplay
                     renderType: Text.NativeRendering
                 }
@@ -473,7 +467,7 @@ Rectangle {
                     text: ""  // se setea en Component.onCompleted
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: 0
-                    font.pointSize: 150
+                    font.pointSize: 120
                     font.family: Theme.fontFamilyDisplay
                     color: Theme.text
                     renderType: Text.NativeRendering
@@ -487,7 +481,7 @@ Rectangle {
                     text: ""
                     anchors.horizontalCenter: parent.horizontalCenter
                     y: -digitRoot.height  // arriba, fuera de vista
-                    font.pointSize: 150
+                    font.pointSize: 120
                     font.family: Theme.fontFamilyDisplay
                     color: Theme.text
                     renderType: Text.NativeRendering
@@ -531,7 +525,7 @@ Rectangle {
                             target: currentText; property: "y"
                             from: 0; to: digitRoot.height * 0.6
                             duration: 400
-                            easing.type: Easing.InCubic
+                            easing.type: Easing.InQuart
                         }
                         NumberAnimation {
                             target: currentText; property: "opacity"
@@ -539,12 +533,12 @@ Rectangle {
                             duration: 350
                             easing.type: Easing.InQuad
                         }
-                        // Scale down más notorio al salir
+                        // Scale down sutil al salir
                         NumberAnimation {
                             target: currentText; property: "scale"
-                            from: 1; to: 0.7
+                            from: 1; to: 0.85
                             duration: 400
-                            easing.type: Easing.InCubic
+                            easing.type: Easing.InQuart
                         }
 
                         // incomingText entra desde arriba
@@ -560,10 +554,10 @@ Rectangle {
                             duration: 350
                             easing.type: Easing.OutQuad
                         }
-                        // Scale up del entrante (de pequeño a normal)
+                        // Scale up sutil del entrante
                         NumberAnimation {
                             target: incomingText; property: "scale"
-                            from: 1.15; to: 1.0
+                            from: 1.05; to: 1.0
                             duration: 400
                             easing.type: Easing.OutCubic
                         }
@@ -578,7 +572,7 @@ Rectangle {
                             currentText.scale = 1
                             incomingText.y = -digitRoot.height
                             incomingText.opacity = 0
-                            incomingText.scale = 1.15
+                            incomingText.scale = 1.05
                         }
                     }
                 }
@@ -588,7 +582,7 @@ Rectangle {
             Row {
                 id: clockRow
                 anchors.horizontalCenter: parent.horizontalCenter
-                spacing: -12
+                spacing: -4
 
                 ClockDigit {
                     digit: clock.h1
@@ -603,10 +597,18 @@ Rectangle {
                 Text {
                     id: colonText
                     text: ":"
-                    font.pointSize: 150
+                    font.pointSize: 120
                     font.family: Theme.fontFamilyDisplay
                     color: Theme.text
                     renderType: Text.NativeRendering
+
+                    SequentialAnimation on opacity {
+                        running: true
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: 500 }
+                        NumberAnimation { from: 1; to: 0.4; duration: 150; easing.type: Easing.InOutQuad }
+                        NumberAnimation { from: 0.4; to: 1; duration: 350; easing.type: Easing.InOutQuad }
+                    }
                 }
 
                 ClockDigit {
@@ -627,7 +629,7 @@ Rectangle {
             width: parent.width
             horizontalAlignment: Text.AlignHCenter
             anchors.top: clock.bottom
-            anchors.topMargin: -32             // ← separación entre reloj y fecha
+            anchors.topMargin: -16             // ← separación entre reloj y fecha
             z: 2
             font.pointSize: 18
             font.family: Theme.fontFamily
