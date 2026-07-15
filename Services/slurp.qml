@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Shapes 1.15
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
@@ -7,6 +8,8 @@ import quickshell 1.0
 
 ShellRoot {
     id: root
+
+    readonly property string screenshotPath: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")) + "/qs_screengrab.png"
 
     // Proceso asíncrono para capturar la ventana activa de Hyprland si es un clic simple (Puntual)
     Process {
@@ -78,7 +81,7 @@ ShellRoot {
                 // Captura estática del escritorio al inicializar
                 Image {
                     id: screenshotBuffer
-                    source: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs_screengrab.png"
+                    source: root.screenshotPath
                     cache: false
                     fillMode: Image.Stretch
                     anchors.fill: parent
@@ -143,7 +146,7 @@ ShellRoot {
 
                     Image {
                         id: brightScreenshot
-                        source: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs_screengrab.png"
+                        source: root.screenshotPath
                         cache: false
                         fillMode: Image.Stretch
                         x: -selectionCutout.x
@@ -227,56 +230,57 @@ ShellRoot {
                         anchors.fill: parent
                         visible: !win.isSmall
 
-                        // Canvas para dibujar las líneas discontinuas (dashed borders) de manera altamente eficiente
-                        Canvas {
-                            id: dashedBorderCanvas
+                        // Shape para dibujar las líneas discontinuas con aceleración por GPU
+                        Shape {
+                            id: dashedBorderShape
                             anchors.fill: parent
-                            
-                            // Re-dibujar el canvas cuando cambie el tamaño del rectángulo
-                            onWidthChanged: requestPaint()
-                            onHeightChanged: requestPaint()
 
-                            onPaint: {
-                                var ctx = getContext("2d");
-                                ctx.clearRect(0, 0, width, height);
-                                
-                                var w = width;
-                                var h = height;
-                                var t = selectionRect.pillThickness;
-                                var gap = selectionRect.bracketSize + selectionRect.pillSpacing;
-                                
-                                ctx.lineWidth = t;
-                                ctx.strokeStyle = selectionRect.borderColor;
-                                ctx.setLineDash([selectionRect.pillLen, selectionRect.pillSpacing]);
-                                
-                                // Solo dibujar si el espacio es suficiente
-                                if (w > gap * 2) {
-                                    // Borde Superior
-                                    ctx.beginPath();
-                                    ctx.moveTo(gap, t / 2);
-                                    ctx.lineTo(w - gap, t / 2);
-                                    ctx.stroke();
-                                    
-                                    // Borde Inferior
-                                    ctx.beginPath();
-                                    ctx.moveTo(gap, h - t / 2);
-                                    ctx.lineTo(w - gap, h - t / 2);
-                                    ctx.stroke();
-                                }
-                                
-                                if (h > gap * 2) {
-                                    // Borde Izquierdo
-                                    ctx.beginPath();
-                                    ctx.moveTo(t / 2, gap);
-                                    ctx.lineTo(t / 2, h - gap);
-                                    ctx.stroke();
-                                    
-                                    // Borde Derecho
-                                    ctx.beginPath();
-                                    ctx.moveTo(w - t / 2, gap);
-                                    ctx.lineTo(w - t / 2, h - gap);
-                                    ctx.stroke();
-                                }
+                            ShapePath {
+                                strokeColor: selectionRect.borderColor
+                                strokeWidth: selectionRect.pillThickness
+                                strokeStyle: ShapePath.DashLine
+                                dashPattern: [selectionRect.pillLen, selectionRect.pillSpacing]
+                                fillColor: "transparent"
+                                capStyle: ShapePath.FlatCap
+                                startX: selectionRect.bracketSize + selectionRect.pillSpacing
+                                startY: selectionRect.pillThickness / 2
+                                PathLine { x: dashedBorderShape.width - (selectionRect.bracketSize + selectionRect.pillSpacing); y: selectionRect.pillThickness / 2 }
+                            }
+
+                            ShapePath {
+                                strokeColor: selectionRect.borderColor
+                                strokeWidth: selectionRect.pillThickness
+                                strokeStyle: ShapePath.DashLine
+                                dashPattern: [selectionRect.pillLen, selectionRect.pillSpacing]
+                                fillColor: "transparent"
+                                capStyle: ShapePath.FlatCap
+                                startX: selectionRect.bracketSize + selectionRect.pillSpacing
+                                startY: dashedBorderShape.height - selectionRect.pillThickness / 2
+                                PathLine { x: dashedBorderShape.width - (selectionRect.bracketSize + selectionRect.pillSpacing); y: dashedBorderShape.height - selectionRect.pillThickness / 2 }
+                            }
+
+                            ShapePath {
+                                strokeColor: selectionRect.borderColor
+                                strokeWidth: selectionRect.pillThickness
+                                strokeStyle: ShapePath.DashLine
+                                dashPattern: [selectionRect.pillLen, selectionRect.pillSpacing]
+                                fillColor: "transparent"
+                                capStyle: ShapePath.FlatCap
+                                startX: selectionRect.pillThickness / 2
+                                startY: selectionRect.bracketSize + selectionRect.pillSpacing
+                                PathLine { x: selectionRect.pillThickness / 2; y: dashedBorderShape.height - (selectionRect.bracketSize + selectionRect.pillSpacing) }
+                            }
+
+                            ShapePath {
+                                strokeColor: selectionRect.borderColor
+                                strokeWidth: selectionRect.pillThickness
+                                strokeStyle: ShapePath.DashLine
+                                dashPattern: [selectionRect.pillLen, selectionRect.pillSpacing]
+                                fillColor: "transparent"
+                                capStyle: ShapePath.FlatCap
+                                startX: dashedBorderShape.width - selectionRect.pillThickness / 2
+                                startY: selectionRect.bracketSize + selectionRect.pillSpacing
+                                PathLine { x: dashedBorderShape.width - selectionRect.pillThickness / 2; y: dashedBorderShape.height - (selectionRect.bracketSize + selectionRect.pillSpacing) }
                             }
                         }
 
@@ -428,7 +432,8 @@ ShellRoot {
                     visible: Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false"
 
                     color: "transparent"
-                    border.width: 0 // Sin bordes
+                    border.width: 1.5
+                    border.color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45)
 
                     // Posicionar la lupa compensando los límites de pantalla
                     readonly property real posX: mouseArea.mouseX + 25
