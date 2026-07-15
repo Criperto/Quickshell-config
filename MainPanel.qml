@@ -185,7 +185,7 @@ Scope {
         }
     }
 
-    // ── VENTANA DEL PUNTO DE PRIVACIDAD (VERSIÓN SUPREMA ZERO-RESIZE) ───────────
+    // ── VENTANA DEL PUNTO DE PRIVACIDAD (SISTEMA ASIMÉTRICO INMUNE A CLIPPING) ──
     PanelWindow {
         id: privacyDotWindow
         screen: screenScope.modelData
@@ -198,10 +198,11 @@ Scope {
 
         property bool isExpanded: false
 
-        readonly property int targetPillWidth: (4 + PrivacyState.iconCount * 24)
+        property int physicalWidth: 16
+        property int physicalHeight: 16
 
-        implicitWidth:  targetPillWidth + 8
-        implicitHeight: 24
+        implicitWidth:  physicalWidth
+        implicitHeight: physicalHeight
 
         color: "transparent"
         WlrLayershell.namespace: "privacy_dot"
@@ -213,6 +214,50 @@ Scope {
         WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
 
         mask: Region {}
+
+        readonly property int targetVisualWidth: isExpanded ? (4 + PrivacyState.iconCount * 24) : 8
+        readonly property int targetVisualHeight: isExpanded ? 20 : 8
+
+        property int pendingPhysicalWidth: 16
+        property int pendingPhysicalHeight: 16
+
+        function updatePhysicalDimensions() {
+            var nextWidth = targetVisualWidth + 8
+            var nextHeight = targetVisualHeight + 4
+
+            if (nextWidth > physicalWidth) {
+                physicalWidth = nextWidth
+                widthShrinkTimer.stop()
+            } else if (nextWidth < physicalWidth) {
+                pendingPhysicalWidth = nextWidth
+                widthShrinkTimer.restart()
+            }
+
+            if (nextHeight > physicalHeight) {
+                physicalHeight = nextHeight
+                heightShrinkTimer.stop()
+            } else if (nextHeight < physicalHeight) {
+                pendingPhysicalHeight = nextHeight
+                heightShrinkTimer.restart()
+            }
+        }
+
+        onTargetVisualWidthChanged:  updatePhysicalDimensions()
+        onTargetVisualHeightChanged: updatePhysicalDimensions()
+
+        Timer {
+            id: widthShrinkTimer
+            interval: 300
+            repeat: false
+            onTriggered: privacyDotWindow.physicalWidth = privacyDotWindow.pendingPhysicalWidth
+        }
+
+        Timer {
+            id: heightShrinkTimer
+            interval: 300
+            repeat: false
+            onTriggered: privacyDotWindow.physicalHeight = privacyDotWindow.pendingPhysicalHeight
+        }
 
         readonly property string activeSensorsKey: [
             PrivacyState.cameraActive,
@@ -238,12 +283,12 @@ Scope {
         ClippingRectangle {
             id: morphingDot
 
-            anchors.right:           parent.right
-            anchors.verticalCenter:  parent.verticalCenter
-            anchors.rightMargin:     4
+            anchors.right:          parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            anchors.rightMargin:    4
 
-            width:  privacyDotWindow.isExpanded ? privacyDotWindow.targetPillWidth : 8
-            height: privacyDotWindow.isExpanded ? 20 : 8
+            width:  privacyDotWindow.targetVisualWidth
+            height: privacyDotWindow.targetVisualHeight
             radius: privacyDotWindow.isExpanded ? 10 : 4
 
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
