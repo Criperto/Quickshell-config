@@ -126,6 +126,7 @@ Item {
                 bottomPadding: bottomFloatingPill.height + 32
                 leftPadding: 16
                 rightPadding: 16
+                isResizing: root.isResizing
             }
         }
     }
