@@ -18,6 +18,16 @@ Item {
     id: root
     required property var post
 
+    property bool isResizing: false
+
+    property real _stableSourceWidth: 0
+
+    onIsResizingChanged: {
+        if (!isResizing) {
+            _stableSourceWidth = Math.max(160, Math.round(root.width * 1.6))
+        }
+    }
+
     // ── Helpers ───────────────────────────────────────────────────────────────
     function _getDomain(url) {
         if (!url) return ""
@@ -71,6 +81,7 @@ Item {
     }
 
     Component.onCompleted: {
+        _stableSourceWidth = Math.max(160, Math.round(root.width * 1.6))
         if (root.post && root.post.preview_url !== "") {
             cacheLoader.running = true
         }
@@ -208,7 +219,7 @@ Item {
             fillMode: Image.PreserveAspectCrop
             asynchronous: true
             cache: true
-            sourceSize.width: Math.max(160, Math.round(root.width * 1.6))
+            sourceSize.width: root.isResizing ? root._stableSourceWidth : Math.max(160, Math.round(root.width * 1.6))
         }
 
         // Spinner

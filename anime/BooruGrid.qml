@@ -19,10 +19,23 @@ Item {
     property real bottomPadding: 4
     property real leftPadding: 16
     property real rightPadding: 16
+    property bool isResizing: false
 
     readonly property int cellGap: 8
-    readonly property int cols: Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+
+    property int _stableCols: 2
+    readonly property int cols: isResizing ? _stableCols : Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
     readonly property real cellW: (width - leftPadding - rightPadding - (cols - 1) * cellGap) / cols
+
+    Component.onCompleted: {
+        _stableCols = Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+    }
+
+    onIsResizingChanged: {
+        if (!isResizing) {
+            _stableCols = Math.max(2, Math.floor((width - leftPadding - rightPadding) / 220))
+        }
+    }
 
     // ── Banner de error ───────────────────────────────────────────────────────
     Rectangle {
@@ -135,6 +148,7 @@ Item {
                     post: modelData
                     width: root.cellW
                     height: width / ratio
+                    isResizing: root.isResizing
                 }
             }
         }
