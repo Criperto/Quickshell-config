@@ -20,9 +20,16 @@ import quickshell 1.0
 Item {
     id: sudoRoot
 
-    property string currentUser: ""
-    property string promptText: I18n.t("common.auth.sudo")
-    property string fifoPath: ""
+    // 📋 Cola de peticiones pendientes
+    property var requestQueue: []
+    
+    // 🔍 Petición activa (siempre la primera de la cola)
+    readonly property var currentRequest: requestQueue.length > 0 ? requestQueue[0] : null
+
+    // 🔄 Propiedades reactivas vinculadas al elemento actual de la cola
+    property string currentUser: currentRequest ? currentRequest.user : ""
+    property string promptText: currentRequest ? currentRequest.prompt : I18n.t("common.auth.sudo")
+    property string fifoPath: currentRequest ? currentRequest.fifo : ""
 
     function closeWith(pass) {
         focusTimer.stop();
@@ -39,15 +46,27 @@ Item {
         target: "asksudo"
 
         function ask(fifo: string, prompt: string, user: string): void {
-            sudoRoot.fifoPath = fifo;
-            sudoRoot.promptText = prompt && prompt.length > 0 ? prompt : I18n.t("common.auth.sudo");
-            sudoRoot.currentUser = user || "";
-            passwordInput.text = "";
-            sudoWin.visible = true;
-            focusTimer.start();
-            Qt.callLater(function() {
-                passwordInput.forceActiveFocus();
-            });
+            // 1. Crear el objeto con los datos de la nueva petición
+            var newRequest = {
+                fifo: fifo,
+                prompt: prompt && prompt.length > 0 ? prompt : I18n.t("common.auth.sudo"),
+                user: user || ""
+            };
+
+            // 2. Agregar a la cola y reasignar para forzar la actualización en QML
+            var queue = sudoRoot.requestQueue;
+            queue.push(newRequest);
+            sudoRoot.requestQueue = queue;
+
+            // 3. Si es la única petición en la cola, mostrar la UI de inmediato
+            if (sudoRoot.requestQueue.length === 1) {
+                passwordInput.text = "";
+                sudoWin.visible = true;
+                focusTimer.start();
+                Qt.callLater(function() {
+                    passwordInput.forceActiveFocus();
+                });
+            }
         }
 
         function cancelAsk(): void {
@@ -60,8 +79,22 @@ Item {
 
         stdinEnabled: true
         onExited: {
-            sudoWin.visible = false;
-            sudoRoot.fifoPath = "";
+            // 1. Remover de la cola la petición que acaba de ser procesada
+            var queue = sudoRoot.requestQueue;
+            queue.shift();
+            sudoRoot.requestQueue = queue;
+
+            // 2. Evaluar si quedan más procesos sudo en espera
+            if (sudoRoot.requestQueue.length > 0) {
+                passwordInput.text = "";
+                focusTimer.start();
+                Qt.callLater(function() {
+                    passwordInput.forceActiveFocus();
+                });
+            } else {
+                // Si la cola quedó vacía, ocultar la interfaz por completo
+                sudoWin.visible = false;
+            }
         }
     }
 
