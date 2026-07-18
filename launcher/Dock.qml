@@ -1520,7 +1520,7 @@ Scope {
                                                         ? AppService.appByWindowClass(dockItem.item.windowClass)
                                                         : null)
                                                 var candidates = app && app.icon
-                                                    ? [AppService.resolveIcon(app.icon)]
+                                                    ? AppService.iconNameCandidates(app.icon)
                                                     : AppService.iconCandidates(dockItem.fallbackIcon)
                                                 // Fallbacks genéricos del tema (mismo set que AppIcon.qml)
                                                 // para apps sin .desktop que el Overview sí resuelve.

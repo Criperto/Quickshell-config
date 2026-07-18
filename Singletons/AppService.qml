@@ -530,20 +530,43 @@ for base_dir in dirs:
         _doLaunchShell(cleanCmd)
     }
 
-    function resolveIcon(iconName) {
-        if (!iconName) return ""
+    // Expande un valor Icon= de .desktop a candidatos ordenados.
+    // Los file:// reales (índice fresco de IconResolver) van PRIMERO:
+    // image://icon/ cachea el índice del tema una vez por proceso
+    // (QIconLoader, sin watching) y para iconos instalados después del
+    // boot devuelve un pixmap "missing" con status Ready → falso éxito
+    // permanente hasta reiniciar. Con file:// primero, el icono nuevo
+    // se resuelve en caliente apenas IconResolver re-escanea.
+    function iconNameCandidates(iconName) {
+        if (!iconName) return []
         var s = iconName.toString().trim()
-        if (!s || s.length === 0) return ""
+        if (s.length === 0) return []
 
         if (s.startsWith("~/"))
             s = root.homeDir + s.substring(1)
 
         if (s.startsWith("/"))
-            return "file://" + s
+            return ["file://" + s]
 
-        if (s.startsWith("file://")) return s
+        if (s.startsWith("file://")) return [s]
 
-        return "image://icon/" + s.replace(/\.(png|svg|svgz|xpm)$/i, "")
+        var base = s.replace(/\.(png|svg|svgz|xpm)$/i, "")
+        var out = []
+
+        if (typeof IconResolver !== "undefined") {
+            var cands = IconResolver.candidates(base)
+            for (var i = 0; i < cands.length; i++)
+                out.push(cands[i])
+        }
+        // Último recurso: provider del tema. Solo se alcanza si no hay
+        // file:// conocido (p.ej. icono en tema heredado no indexado).
+        out.push("image://icon/" + base)
+        return out
+    }
+
+    function resolveIcon(iconName) {
+        var cands = root.iconNameCandidates(iconName)
+        return cands.length > 0 ? cands[0] : ""
     }
 
     function iconFileCandidates(iconName) {
@@ -630,7 +653,20 @@ for base_dir in dirs:
 
     Connections {
         target: DesktopEntries.applications
-        function onValuesChanged() { root._buildAppList() }
+        function onValuesChanged() { xdgRefreshTimer.restart() }
+    }
+
+    // Instalar/desinstalar apps dispara varios valuesChanged seguidos.
+    // Debounce + re-parseo completo para traer hide/actions/meta frescos
+    // de las apps nuevas (onExited de xdgFilterProc llama a _buildAppList).
+    Timer {
+        id: xdgRefreshTimer
+        interval: 800
+        repeat: false
+        onTriggered: {
+            xdgFilterProc.running = false
+            xdgFilterProc.running = true
+        }
     }
 
     Connections {
@@ -803,18 +839,24 @@ for base_dir in dirs:
 
         // 1. Lookup directo por appId
         var appDirect = appById(classOrId)
-        if (appDirect && appDirect.icon) add(resolveIcon(appDirect.icon))
+        if (appDirect && appDirect.icon) {
+            var directCands = iconNameCandidates(appDirect.icon)
+            for (var d = 0; d < directCands.length; d++) add(directCands[d])
+        }
 
         // 2. Buscar DesktopEntry matching
         var app = appByWindowClass(classOrId)
-        if (app && app.icon) add(resolveIcon(app.icon))
+        if (app && app.icon) {
+            var appCands = iconNameCandidates(app.icon)
+            for (var a = 0; a < appCands.length; a++) add(appCands[a])
+        }
 
         // 3. Variantes del nombre (YA VIENEN ORDENADAS por prioridad)
         var variants = _nameVariants(classOrId)
         for (var i = 0; i < variants.length; i++) {
             var variant = variants[i]
-            
-            // Usar IconResolver para buscar la ruta real del icono en el tema activo
+
+            // file:// reales del índice fresco (IconResolver)
             if (typeof IconResolver !== "undefined") {
                 var iconResCands = IconResolver.candidates(variant)
                 for (var k = 0; k < iconResCands.length; k++) {
@@ -822,16 +864,16 @@ for base_dir in dirs:
                 }
             }
 
-            // Agregar image://icon como último recurso para la variante si existe
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
-                add("image://icon/" + variant)
-                add("image://icon/" + variant + "-symbolic")
-            }
-
             // Fallbacks file:// heredados para cada variante
             var fileCands = iconFileCandidates(variant)
             for (var j = 0; j < fileCands.length; j++) {
                 add(fileCands[j])
+            }
+
+            // image://icon como último recurso para la variante si existe
+            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
+                add("image://icon/" + variant)
+                add("image://icon/" + variant + "-symbolic")
             }
         }
 
