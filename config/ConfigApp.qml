@@ -287,7 +287,6 @@ Scope {
                 }
             } else {
                 lingerTimer.restart()
-                contentPanel.preloadCount = 0
                 StorageInfo.stopRemovablePolling();
             }
         }
@@ -321,20 +320,6 @@ Scope {
         }
     }
 
-    Timer {
-        id: preloadTimer
-        interval: 30
-        repeat: true
-        running: false
-        onTriggered: {
-            if (contentPanel.preloadCount < contentPanel.flatModules.length) {
-                contentPanel.preloadCount++
-            } else {
-                running = false
-            }
-        }
-    }
-
     LazyLoader {
         id: loader
         active: root.keepActive
@@ -355,6 +340,7 @@ Scope {
                     preloadTimer.running = true
                 } else {
                     preloadTimer.running = false
+                    contentPanel.preloadCount = 0
                 }
             }
 
@@ -365,6 +351,20 @@ Scope {
                 focus: true
 
                 Keys.onEscapePressed: ConfigAppState.close()
+
+                Timer {
+                    id: preloadTimer
+                    interval: 30
+                    repeat: true
+                    running: false
+                    onTriggered: {
+                        if (contentPanel.preloadCount < contentPanel.flatModules.length) {
+                            contentPanel.preloadCount++
+                        } else {
+                            running = false
+                        }
+                    }
+                }
 
                 // ── Card background (kitchen-sink L209-222) ──────────────
                 Rectangle {
