@@ -26,8 +26,18 @@ import Quickshell.Widgets
 
 Scope {
 
-    // resolveIcon delegado a AppService
-    function resolveIcon(iconName) { return AppService.resolveIcon(iconName) }
+    // Ícono de ítem de lista: usa la cadena COMPLETA de candidatos de
+    // AppService.iconCandidates() (appId directo → window-class →
+    // variantes de nombre → tema activo vía IconResolver → hicolor),
+    // la misma que usa AppIcon.qml. AppService.resolveIcon() (legado)
+    // sólo probaba el nombre literal del campo Icon= del .desktop, sin
+    // variantes ni fallback real — por eso caía directo al ícono default
+    // apenas ese nombre no calzaba exacto con un archivo indexado.
+    function resolveAppIcon(entry) {
+        if (!entry) return ""
+        var cands = AppService.iconCandidates(entry.id || entry.icon || "")
+        return cands.length > 0 ? cands[0] : ""
+    }
 
     // Normaliza el texto quitando acentos y signos de puntuación comunes
     function cleanText(str) {
@@ -990,7 +1000,7 @@ done
                                     mipmap: false
                                     fillMode: Image.PreserveAspectFit
                                     sourceSize: _sizes[_try]
-                                    source: resolveIcon(modelData.icon)
+                                    source: resolveAppIcon(modelData)
                                     visible: status === Image.Ready && paintedWidth > 0
 
                                     onStatusChanged: {
