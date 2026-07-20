@@ -1,6 +1,10 @@
 // IconResolver.qml — resuelve nombre/class de app → URL de ícono.
 // Estrategia:
-//   1. Cadena de candidatos GTK theme → hicolor → pixmaps.
+//   1. Detectar el tema de iconos activo priorizando la fuente Qt
+//      (qt6ct/qt5ct/kdeglobals — la misma que usa internamente el
+//      provider image://icon/ de Quickshell), cayendo a GTK sólo si
+//      no hay integración Qt configurada en el sistema.
+//   2. Cadena de candidatos <tema activo> → hicolor → pixmaps.
 
 pragma Singleton
 import QtQuick
@@ -11,6 +15,10 @@ Singleton {
     id: root
 
     readonly property string homeDir: Quickshell.env("HOME") ?? ""
+    // Nombre del tema de iconos activo, resuelto en el Process de más
+    // abajo (prioridad Qt: qt6ct/qt5ct/kdeglobals, fallback GTK). El
+    // nombre de la propiedad se mantiene por compatibilidad con el
+    // resto del código que la referencia.
     property string gtkIconTheme: "hicolor"
 
     readonly property string shellRoot: Quickshell.shellDir.toString().replace("file://", "")
@@ -57,9 +65,57 @@ Singleton {
         }
     }
 
+    // Detecta el tema de iconos activo. Prioridad:
+    //   0. QS_ICON_THEME       → override manual explícito
+    //   1. qs-icon-theme.txt   → caché del sync GTK↔Qt (si ya corrió)
+    //   2. qt6ct/qt5ct/kde     → según indique $QT_QPA_PLATFORMTHEME
+    //   3. qt6ct/qt5ct/kde     → probados igual aunque la env var no
+    //                            haya llegado al proceso del shell
+    //   4. GTK (gsettings / gtk-3.0 settings.ini) → sólo si no hay
+    //                            ninguna integración Qt configurada
+    //   5. hicolor
     Process {
-        command: ["/bin/sh", "-c",
-            "cat \"$HOME/.cache/qs-icon-theme.txt\" 2>/dev/null || gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d \"'\" || grep '^gtk-icon-theme-name' \"$HOME/.config/gtk-3.0/settings.ini\" 2>/dev/null | cut -d= -f2 || echo hicolor"]
+        command: ["/bin/sh", "-c", `
+ini_val() {
+    # $1=archivo $2=seccion(sin corchetes) $3=clave
+    [ -f "$1" ] || return 1
+    awk -F'=' -v section="[$2]" -v key="$3" '
+        { sub(/\r$/, "") }
+        $0 == section { insec=1; next }
+        /^\[/ { insec=0 }
+        insec && $1 == key && $2 != "" { print $2; exit }
+    ' "$1"
+}
+
+if [ -n "$QS_ICON_THEME" ]; then
+    echo "$QS_ICON_THEME"; exit 0
+fi
+
+if [ -s "$HOME/.cache/qs-icon-theme.txt" ]; then
+    cat "$HOME/.cache/qs-icon-theme.txt"; exit 0
+fi
+
+case "$QT_QPA_PLATFORMTHEME" in
+    *qt6ct*) v=$(ini_val "$HOME/.config/qt6ct/qt6ct.conf" Appearance icon_theme) ;;
+    *qt5ct*) v=$(ini_val "$HOME/.config/qt5ct/qt5ct.conf" Appearance icon_theme) ;;
+    *kde*)   v=$(ini_val "$HOME/.config/kdeglobals" Icons Theme) ;;
+esac
+[ -n "$v" ] && { echo "$v"; exit 0; }
+
+v=$(ini_val "$HOME/.config/qt6ct/qt6ct.conf" Appearance icon_theme)
+[ -n "$v" ] && { echo "$v"; exit 0; }
+v=$(ini_val "$HOME/.config/qt5ct/qt5ct.conf" Appearance icon_theme)
+[ -n "$v" ] && { echo "$v"; exit 0; }
+v=$(ini_val "$HOME/.config/kdeglobals" Icons Theme)
+[ -n "$v" ] && { echo "$v"; exit 0; }
+
+v=$(gsettings get org.gnome.desktop.interface icon-theme 2>/dev/null | tr -d "'")
+[ -n "$v" ] && { echo "$v"; exit 0; }
+v=$(grep '^gtk-icon-theme-name' "$HOME/.config/gtk-3.0/settings.ini" 2>/dev/null | cut -d= -f2)
+[ -n "$v" ] && { echo "$v"; exit 0; }
+
+echo hicolor
+        `]
         running: true
         stdout: StdioCollector {
             onStreamFinished: {
@@ -92,7 +148,7 @@ Singleton {
     }
 
     // Devuelve lista de URLs candidatas para `name`.
-    // Cadena GTK theme.
+    // Cadena: tema activo (Qt-first, ver gtkIconTheme) → hicolor.
     function candidates(name) {
         if (!name) return []
         var srcs = []
