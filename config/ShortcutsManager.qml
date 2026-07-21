@@ -956,7 +956,7 @@ Item {
                                     Row {
                                         Layout.fillWidth: false
                                         spacing: 4
-                                        anchors.verticalCenter: parent.verticalCenter
+                                        Layout.alignment: Qt.AlignVCenter
                                         visible: modelData.is_assigned && card.shortcutKeys.length > 0 && root.width > 500
 
                                         Repeater {
