@@ -154,11 +154,16 @@ def scan_theme(theme_name, bases):
     """
     Para un tema, parsea Directories= y escanea cada subdir declarado
     en cada base donde el theme exista. Acepta ambas estructuras:
-    - Antigua: <theme>/<size>/<category>/    (subdir='22/apps' → 22/apps)
-    - Moderna: <theme>/<category>/<size>/    (subdir='apps/22' → apps/22)
+    - Antigua: <theme>/<size>/<category>/    (hicolor: scalable/apps/)
+    - Moderna: <theme>/<category>/<size>/    (KDE: apps/scalable/)
 
-    Se decide probando el path completo: si existe, se escanea; si no,
-    se prueba el path invertido. Así nunca asumimos estructura.
+    Se decide probando el path completo: si la entrada declarada existe
+    tal cual, se escanea; si no, se prueba con las dos primeras partes
+    invertidas. NO filtramos por "categoría conocida": la lista
+    Directories= ya está curada por el autor del tema. Filtrar
+    ciegamente por nombre rompía el escaneo de hicolor (donde la
+    primera parte es el tamaño: "scalable/apps", "16x16/apps", etc.)
+    dejando hicolor con 0 URLs indexadas.
     """
     urls = set()
     names = set()
@@ -168,24 +173,23 @@ def scan_theme(theme_name, bases):
             continue
         declared = parse_theme_directories(theme_dir)
         if not declared:
-            # Sin index.theme: fallback a las categorías conocidas en la
-            # estructura estándar (size/category) — al menos hicolor funciona.
+            # Sin index.theme: fallback mínimo a hicolor-style (size/category).
             for cat in RELEVANT_CATEGORIES:
                 declared.add(f"32/{cat}")
                 declared.add(f"scalable/{cat}")
                 declared.add(f"symbolic/{cat}")
         for sub in declared:
-            # parts = ['apps', '22'] o ['22', 'apps']
+            # Probar el path literal; si no existe, invertir las dos
+            # primeras partes. Acepta subdirs con 2+ partes (p.ej.
+            # "stock/chart" en hicolor no ocurre acá porque el
+            # escaneo es de 2 partes: size/cat o cat/size).
             parts = sub.split("/")
-            if len(parts) != 2:
+            if len(parts) < 2:
                 continue
-            cat, size = parts[0], parts[1]
-            if cat not in RELEVANT_CATEGORIES:
-                continue
-            # Probar ambas estructuras; usar la que exista
+            a, b = parts[0], parts[1]
             for path in (
-                os.path.join(theme_dir, size, cat),  # antigua
-                os.path.join(theme_dir, cat, size),  # moderna
+                os.path.join(theme_dir, a, b),  # literal (hicolor: scalable/apps)
+                os.path.join(theme_dir, b, a),  # invertido (KDE: apps/scalable)
             ):
                 if os.path.isdir(path):
                     u, n = scan_subdir(path)
