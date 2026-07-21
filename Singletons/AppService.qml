@@ -558,9 +558,25 @@ for base_dir in dirs:
             for (var i = 0; i < cands.length; i++)
                 out.push(cands[i])
         }
-        // Último recurso: provider del tema. Solo se alcanza si no hay
-        // file:// conocido (p.ej. icono en tema heredado no indexado).
+        // Último recurso: provider QIconLoader. SIEMPRE lo probamos
+        // para el nombre base, su versión en minúsculas y el último
+        // segmento tras un punto. QIconLoader puede resolver nombres
+        // que el índice fresco de IconResolver no detectó (herencia de
+        // temas, theme aliases, nombres con case distinto, etc.).
+        var bl = base.toLowerCase()
+        var lastDot = bl.lastIndexOf(".")
+        var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1)
+                     ? bl.substring(lastDot + 1) : ""
         out.push("image://icon/" + base)
+        out.push("image://icon/" + base + "-symbolic")
+        if (bl !== base) {
+            out.push("image://icon/" + bl)
+            out.push("image://icon/" + bl + "-symbolic")
+        }
+        if (lastSeg !== "" && lastSeg !== bl) {
+            out.push("image://icon/" + lastSeg)
+            out.push("image://icon/" + lastSeg + "-symbolic")
+        }
         return out
     }
 
@@ -720,6 +736,10 @@ for base_dir in dirs:
 
     // ── PRIORIDAD 3: Nombre original (si es válido) ──
     addBoth(lower)
+    // Case original también: el FS es case-sensitive y algunas claves
+    // del índice están en lowercase tras stripping. Cubre nombres como
+    // "org.gnome.Nautilus" → el FS tiene exactamente ese case.
+    if (name !== lower) addBoth(name)
 
     // ── PRIORIDAD 4: Variantes con espacios convertidos ──
     if (/\s/.test(lower)) {
@@ -870,11 +890,11 @@ for base_dir in dirs:
                 add(fileCands[j])
             }
 
-            // image://icon como último recurso para la variante si existe
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
-                add("image://icon/" + variant)
-                add("image://icon/" + variant + "-symbolic")
-            }
+            // image://icon como último recurso - SIEMPRE se prueba para
+            // cada variante. QIconLoader puede resolver herencia de temas
+            // o nombres con case distinto que el índice no detectó.
+            add("image://icon/" + variant)
+            add("image://icon/" + variant + "-symbolic")
         }
 
         // 4. Fallback final: primer token alfabético
@@ -890,9 +910,7 @@ for base_dir in dirs:
                     add(tokenResCands[tk])
                 }
             }
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(token)) {
-                add("image://icon/" + token)
-            }
+            add("image://icon/" + token)
         }
 
         return srcs
