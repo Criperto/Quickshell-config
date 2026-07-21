@@ -87,17 +87,26 @@ Singleton {
     //   4. GTK (gsettings / gtk-3.0 settings.ini) → sólo si no hay
     //                            ninguna integración Qt configurada
     //   5. hicolor
+    //
+    // Se re-ejecuta cuando el watcher (themeConfigWatcher) detecta un
+    // cambio en qt6ct.conf / qt5ct.conf / kdeglobals / gtk-3.0/settings.ini
+    // o en ~/.cache/qs-icon-theme.txt (que el Config App escribe al
+    // aplicar un tema via su UI). Si el theme resuelto no cambió, no
+    // re-escaneamos iconos.
     Process {
+        id: themeDetectProc
         command: ["/bin/sh", "-c", `
+
 ini_val() {
     # $1=archivo $2=seccion(sin corchetes) $3=clave
+    # Usamos grep en vez de awk para evitar regex chars que QML
+    # interpreta como escapes (\\d, \\xNN) en el template literal.
+    # Estrategia: encontrar la seccion, tomar la primera clave dentro.
     [ -f "$1" ] || return 1
-    awk -F'=' -v section="[$2]" -v key="$3" '
-        { sub(/\r$/, "") }
-        $0 == section { insec=1; next }
-        /^\[/ { insec=0 }
-        insec && $1 == key && $2 != "" { print $2; exit }
-    ' "$1"
+    grep -A 9999 "^\\[$2\\]" "$1" 2>/dev/null \
+        | grep "^$3=" \
+        | head -1 \
+        | cut -d= -f2-
 }
 
 if [ -n "$QS_ICON_THEME" ]; then
@@ -133,10 +142,142 @@ echo hicolor
         stdout: StdioCollector {
             onStreamFinished: {
                 var v = text.trim()
-                if (v) {
+                if (v && v !== root.gtkIconTheme) {
+                    // Theme realment cambió → re-escaneo. La cache del
+                    // script usa el nombre del theme como key, así que
+                    // el miss es natural y se re-indexa para el nuevo.
                     root.gtkIconTheme = v
+                    root.startSearch(true)
+                } else if (!root.ready) {
+                    // Primera detección: aún si el theme "coincide" con
+                    // el default (hicolor), necesitamos el primer escaneo.
+                    root.startSearch(true)
                 }
-                root.startSearch(true)
+            }
+        }
+    }
+
+    // ── Watcher de archivos de config de tema ─────────────────────────────────
+    // Detecta cambios en qt6ct.conf, qt5ct.conf, kdeglobals,
+    // gtk-3.0/settings.ini y ~/.cache/qs-icon-theme.txt (este último es
+    // el que escribe el Config App al aplicar un tema via UI).
+    //
+    // Por qué vigilar DIRECTORIOS y no los archivos: `sed -i`, los
+    // editores, y muchas herramientas hacen "atomic save" (crean un
+    // tempfile + rename). Esto reemplaza el inodo del archivo original
+    // sin disparar close_write sobre el path. Vigilar el directorio
+    // captura los CREATE/CLOSE_WRITE del tempfile Y los MOVED_TO del
+    // rename. Filtramos por nombre para no reaccionar a otros archivos
+    // en el mismo directorio.
+    //
+    // Por qué inotifywait y no FileView (QFileSystemWatcher): el watcher
+    // de Qt pierde el watch en algunos casos de replace, y consume más
+    // CPU. inotifywait a nivel kernel es robusto.
+    property int _themeWatchFailures: 0
+    property string _lastWatchedBase: ""
+    Timer {
+        id: themeWatchRestartTimer
+        interval: 5000
+        running: false
+        repeat: false
+        onTriggered: themeConfigWatcher.running = true
+    }
+    Timer {
+        id: themeWatchDebounce
+        interval: 300
+        running: false
+        repeat: false
+        onTriggered: {
+            // Si lo que cambió fue un config real (qt6ct.conf, kdeglobals,
+            // gtk-3.0/settings.ini) y NO el sync cache del Config App,
+            // invalidar el sync cache: tiene prioridad 1 en la detección
+            // y un valor stale enmascararía el cambio real.
+            // El sync cache está en ~/.cache/qs-icon-theme.txt.
+            if (root._lastWatchedBase !== "qs-icon-theme.txt") {
+                var syncCache = (Quickshell.env("HOME") ?? "") + "/.cache/qs-icon-theme.txt"
+                try { Qt.resolvedUrl("file://" + syncCache) } catch(e) {}
+                // Borrar via un Process ephemeral para no bloquear el UI thread
+                rmSyncCacheProc.command = ["/bin/rm", "-f", syncCache]
+                rmSyncCacheProc.running = false
+                rmSyncCacheProc.running = true
+            }
+            // Re-detectar el theme. El onStreamFinished de themeDetectProc
+            // ya se encarga de comparar y re-escanear si cambió.
+            themeDetectProc.running = false
+            themeDetectProc.running = true
+        }
+    }
+    Process {
+        id: rmSyncCacheProc
+        command: ["/bin/rm", "-f", "/dev/null"]
+        running: false
+    }
+    // Archivos que nos interesan. El watcher emite líneas tipo
+    // "DIR CREATE|CLOSE_WRITE|MOVED_TO filename" — matcheamos basename.
+    readonly property var _watchedBasenames: ({
+        "qt6ct.conf":         true,
+        "qt5ct.conf":         true,
+        "kdeglobals":         true,
+        "settings.ini":       true,
+        "qs-icon-theme.txt":  true
+    })
+    Process {
+        id: themeConfigWatcher
+        command: ["/bin/sh", "-c", `
+mkdir -p "$HOME/.cache/quickshell"
+# touch los archivos a vigilar si no existen (para que inotifywait los
+# pueda ver; inotifywait no vigila inodes que no existen)
+[ -f "$HOME/.config/qt6ct/qt6ct.conf" ]      || touch "$HOME/.config/qt6ct/qt6ct.conf"
+[ -f "$HOME/.config/qt5ct/qt5ct.conf" ]      || touch "$HOME/.config/qt5ct/qt5ct.conf"
+[ -f "$HOME/.config/kdeglobals" ]            || touch "$HOME/.config/kdeglobals"
+mkdir -p "$HOME/.config/gtk-3.0"
+[ -f "$HOME/.config/gtk-3.0/settings.ini" ]  || touch "$HOME/.config/gtk-3.0/settings.ini"
+[ -f "$HOME/.cache/qs-icon-theme.txt" ]      || touch "$HOME/.cache/qs-icon-theme.txt"
+
+# Vigilar los DIRECTORIOS. --format "%w%f %e" da el path completo del
+# archivo afectado + eventos, separados por TAB.
+exec inotifywait -m -q -e close_write,create,moved_to,delete \
+    "$HOME/.config/qt6ct/" \
+    "$HOME/.config/qt5ct/" \
+    "$HOME/.config/" \
+    "$HOME/.config/gtk-3.0/" \
+    "$HOME/.cache/" 2>/dev/null
+        `]
+        running: true
+        // StdioCollector (no SplitParser) para recibir lineas completas con TABs
+        // o espacios — SplitParser parte por newline, lo que está bien.
+        stdout: SplitParser {
+            onRead: function(line) {
+                if (!line) return
+                // Formato: "DIR EVENT filename" o "DIR EVENT,OTHER filename"
+                // Filtramos por basename. Como varios archivos en el
+                // directorio pueden dispararse, el debounce los colapsa.
+                var parts = line.split(/\s+/)
+                if (parts.length < 3) return
+                var fname = parts[parts.length - 1]
+                if (root._watchedBasenames[fname]) {
+                    // Trackear qué archivo disparó el evento más reciente
+                    // para que el onTriggered del debounce sepa si fue
+                    // el sync cache (no invalidar) o un config real
+                    // (invalidar el sync cache para que no enmascare).
+                    root._lastWatchedBase = fname
+                    themeWatchDebounce.restart()
+                }
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                _themeWatchFailures = 0
+            }
+        }
+        onExited: {
+            _themeWatchFailures++
+            if (_themeWatchFailures <= 3) {
+                themeWatchRestartTimer.start()
+            } else {
+                console.warn("[IconResolver] themeConfigWatcher falló "
+                    + _themeWatchFailures + " veces (¿inotifywait no instalado?). "
+                    + "Los cambios de tema en runtime no se detectarán.")
             }
         }
     }
