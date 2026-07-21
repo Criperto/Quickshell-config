@@ -22,6 +22,12 @@ sin prefijo de categoría.)
 import os
 import sys
 import json
+import time
+
+# TTL del caché en segundos. 24h es suficiente para que cubra una sesión
+# larga de Quickshell; cambios de theme o instalación de apps fuerzan
+# invalidación explícita (--no-cache) por IconResolver.qml.
+CACHE_TTL = 86400
 
 # Categorías que nos interesan para .desktop y D-Bus notifs.
 # Se escanean SI el theme las declara en Directories=.
@@ -200,11 +206,48 @@ def scan_theme(theme_name, bases):
 
 
 def main():
-    if len(sys.argv) < 2:
-        theme = "hicolor"
-    else:
-        theme = sys.argv[1]
+    args = sys.argv[1:]
 
+    theme = "hicolor"
+    cache_path = os.path.expanduser("~/.cache/quickshell/icon-index.json")
+    no_cache = False
+
+    # CLI: python3 find-existing-icons.py <theme> [--cache-path <path>] [--no-cache]
+    i = 0
+    while i < len(args):
+        a = args[i]
+        if a == "--cache-path" and i + 1 < len(args):
+            cache_path = args[i + 1]
+            i += 2
+        elif a == "--no-cache":
+            no_cache = True
+            i += 1
+        elif a.startswith("--"):
+            i += 1  # flag desconocido, ignorar
+        else:
+            theme = a
+            i += 1
+
+    # ── Intentar caché primero ─────────────────────────────────────────────
+    # Hit = mismo theme + TTL no expirado. La clave es el NOMBRE del tema:
+    # cuando el usuario cambia el tema (vía Config App), la próxima llamada
+    # ya tiene theme distinto → miss natural → re-escaneo.
+    if not no_cache and cache_path and os.path.isfile(cache_path):
+        try:
+            with open(cache_path, "r", encoding="utf-8") as f:
+                cache = json.load(f)
+            if (cache.get("theme") == theme
+                    and (time.time() - cache.get("timestamp", 0)) < CACHE_TTL):
+                # Cache hit: emitir el JSON que IconResolver espera y salir
+                print(json.dumps({
+                    "urls":  cache.get("urls",  {}),
+                    "names": cache.get("names", {}),
+                }))
+                return
+        except Exception:
+            pass  # caché corrupto o ilegible → ignorar y re-escanear
+
+    # ── Cache miss o --no-cache: escaneo completo ──────────────────────────
     bases = get_bases()
     themes = get_theme_inherits(theme, bases)
     if "hicolor" not in themes:
@@ -229,6 +272,29 @@ def main():
             existing_urls[url] = True
         for name in n:
             existing_names[name] = True
+
+    # ── Guardar caché (escritura atómica vía .tmp + rename) ───────────────
+    # Best-effort: si falla (FS read-only, permisos, etc.) seguimos emitiendo
+    # el resultado por stdout igual. La próxima invocación re-escanea.
+    if not no_cache and cache_path:
+        try:
+            os.makedirs(os.path.dirname(cache_path), exist_ok=True)
+            payload = {
+                "theme":     theme,
+                "timestamp": int(time.time()),
+                "urls":      existing_urls,
+                "names":     existing_names,
+            }
+            tmp_path = cache_path + ".tmp"
+            with open(tmp_path, "w", encoding="utf-8") as f:
+                json.dump(payload, f)
+            os.replace(tmp_path, cache_path)
+        except Exception:
+            try:
+                if os.path.exists(cache_path + ".tmp"):
+                    os.remove(cache_path + ".tmp")
+            except Exception:
+                pass
 
     print(json.dumps({"urls": existing_urls, "names": existing_names}))
 
