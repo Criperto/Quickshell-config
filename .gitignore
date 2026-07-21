@@ -6,3 +6,4 @@ TEST/
 anime/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
+scripts/__pycache__/

@@ -23,6 +23,11 @@ Singleton {
 
     readonly property string shellRoot: Quickshell.shellDir.toString().replace("file://", "")
     readonly property string findIconsScript: shellRoot + "/scripts/find-existing-icons.py"
+    // Caché persistente en disco. El script lo lee/escribe atómicamente
+    // (.tmp + rename) y lo invalida si el theme no coincide o pasaron
+    // más de 24h. Forzamos --no-cache en install/uninstall de apps.
+    readonly property string cachePath:
+        (Quickshell.env("HOME") ?? "") + "/.cache/quickshell/icon-index.json"
 
     property var existingIcons: ({})
     property var existingNames: ({})
@@ -38,11 +43,19 @@ Singleton {
         return !!existingNames[nameLower]
     }
 
-    function startSearch(isInitial) {
+    function startSearch(isInitial, forceRefresh) {
         if (isInitial === true) {
             ready = false
         }
-        findIconsProc.command = ["python3", findIconsScript, root.gtkIconTheme]
+        // --cache-path siempre: el script escribe el caché después de
+        // re-escanear. --no-cache cuando se instaló/desinstaló una app
+        // (señal de DesktopEntries) o cuando se llamó explícitamente.
+        // Cambio de tema no necesita --no-cache: el caché lleva el
+        // nombre del tema y al cambiar hay miss natural.
+        var args = ["python3", findIconsScript, root.gtkIconTheme,
+                    "--cache-path", root.cachePath]
+        if (forceRefresh === true) args.push("--no-cache")
+        findIconsProc.command = args
         findIconsProc.running = false
         findIconsProc.running = true
     }
@@ -130,6 +143,13 @@ echo hicolor
 
     Connections {
         target: DesktopEntries.applications
+        // valuesChanged se dispara al instalar/desinstalar una app
+        // (la librería DesktopEntries re-escanea /usr/share/applications
+        // y similares). En ese caso forzamos --no-cache para que la
+        // próxima corrida traiga los iconos de las apps nuevas
+        // (no estarán en el caché porque el escaneo previo era
+        // anterior al install). El debounceTimer evita spam cuando
+        // llegan varios events seguidos.
         function onValuesChanged() {
             if (root.ready) {
                 searchDebounceTimer.restart()
@@ -143,7 +163,7 @@ echo hicolor
         running: false
         repeat: false
         onTriggered: {
-            root.startSearch(false)
+            root.startSearch(false, true)
         }
     }
 
