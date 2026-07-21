@@ -346,16 +346,33 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         for (var ti = 0; ti < themes.length; ti++) {
             for (var di = 0; di < bases.length; di++) {
                 for (var si = 0; si < sizes.length; si++) {
-                    var prefix = bases[di] + themes[ti] + "/" + sizes[si] + "/apps/"
+                    // CRÍTICO: generar URLs en AMBAS estructuras de
+                    // directorios porque distintos themes usan convenciones
+                    // diferentes:
+                    //   Antigua (hicolor):       <theme>/<size>/<category>/
+                    //   Moderna (KDE / user's):  <theme>/<category>/<size>/
+                    // El script Python indexa las dos (escanea on-disk), pero
+                    // aquí tenemos que generar AMBAS formas para que el
+                    // filtro existingIcons[url] matchee. Si solo generamos
+                    // la antigua, los themes KDE (Win11-black-dark,
+                    // Tela-red, etc.) no devuelven candidatos aunque
+                    // existan los archivos → la app cae al image://icon/
+                    // genérico o al fallback "primera letra".
+                    var prefixOld    = bases[di] + themes[ti] + "/" + sizes[si] + "/apps/"
+                    var prefixModern = bases[di] + themes[ti] + "/apps/" + sizes[si] + "/"
                     for (var vi = 0; vi < variants.length; vi++) {
                         var v = variants[vi]
-                        srcs.push(prefix + v + ".svg")
-                        srcs.push(prefix + v + ".png")
+                        srcs.push(prefixOld    + v + ".svg")
+                        srcs.push(prefixOld    + v + ".png")
+                        srcs.push(prefixModern + v + ".svg")
+                        srcs.push(prefixModern + v + ".png")
                         // En /symbolic/apps/ los archivos suelen llevar
                         // sufijo -symbolic en el nombre. Cubrimos ambos.
                         if (sizes[si] === "symbolic") {
-                            srcs.push(prefix + v + "-symbolic.svg")
-                            srcs.push(prefix + v + "-symbolic.png")
+                            srcs.push(prefixOld    + v + "-symbolic.svg")
+                            srcs.push(prefixOld    + v + "-symbolic.png")
+                            srcs.push(prefixModern + v + "-symbolic.svg")
+                            srcs.push(prefixModern + v + "-symbolic.png")
                         }
                     }
                 }
