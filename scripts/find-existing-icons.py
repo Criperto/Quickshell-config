@@ -1,7 +1,38 @@
 #!/usr/bin/env python3
+"""
+find-existing-icons.py — indexa iconos existentes en disco para IconResolver.
+
+Recorre la cadena de temas (activo + Inherits= recursivo) y todas las
+categorías que cada tema declara en su index.theme (Directorios= /
+ScaledDirectories=). Soporta AMBAS estructuras:
+
+  Antigua (hicolor):           <theme>/<size>/<category>/
+  Moderna (KDE / user's):      <theme>/<category>/<size>/
+
+Detectar la estructura mirando la lista Directories= del index.theme es
+mucho más robusto que asumir una de las dos: cada tema (sea hicolor,
+Win11-black, Tela-red, breeze…) publica exactamente sus subdirs reales.
+
+Categorías escaneadas: apps, actions, mimes, places, devices, categories,
+status, emblems, preferences, animations, emotes. (apps es la más común
+para .desktop; las demás cubren íconos que algunos .desktop referencian
+sin prefijo de categoría.)
+"""
+
 import os
 import sys
 import json
+
+# Categorías que nos interesan para .desktop y D-Bus notifs.
+# Se escanean SI el theme las declara en Directories=.
+RELEVANT_CATEGORIES = (
+    "apps", "actions", "mimes", "places", "devices",
+    "categories", "status", "emblems", "preferences",
+    "animations", "emotes",
+)
+
+ICON_EXTS = (".png", ".svg", ".xpm", ".svgz")
+
 
 def get_bases():
     home = os.environ.get("HOME")
@@ -15,93 +46,188 @@ def get_bases():
     bases.append("/usr/share/icons")
     return bases
 
+
 def get_theme_inherits(theme_name, bases, visited=None):
+    """Devuelve [theme_name, padre1, padre2, ...] resolviendo Inherits= recursivo."""
     if visited is None:
         visited = set()
     if not theme_name or theme_name in visited:
         return []
     visited.add(theme_name)
-    
+
     inherits = []
-    # Search index.theme in bases
     for base in bases:
-        theme_path = os.path.join(base, theme_name)
-        if not os.path.isdir(theme_path):
+        index_path = os.path.join(base, theme_name, "index.theme")
+        if not os.path.isfile(index_path):
             continue
-        index_path = os.path.join(theme_path, "index.theme")
-        if os.path.isfile(index_path):
-            try:
-                with open(index_path, "r", encoding="utf-8", errors="ignore") as f:
-                    for line in f:
-                        if line.startswith("Inherits="):
-                            parents = line.split("=", 1)[1].strip().split(",")
-                            for p in parents:
-                                p = p.strip()
-                                if p:
-                                    inherits.append(p)
-                            break
-            except Exception:
-                pass
-            break
-            
-    # Recursively get parents' inherits
+        try:
+            with open(index_path, "r", encoding="utf-8", errors="ignore") as f:
+                for line in f:
+                    if line.startswith("Inherits="):
+                        for p in line.split("=", 1)[1].strip().split(","):
+                            p = p.strip()
+                            if p:
+                                inherits.append(p)
+                        break
+        except Exception:
+            pass
+        break  # usar solo el primer index.theme encontrado
+
     all_themes = [theme_name]
     for p in inherits:
         all_themes.extend(get_theme_inherits(p, bases, visited))
     return all_themes
+
+
+def parse_theme_directories(theme_dir):
+    """
+    Lee index.theme y devuelve el set de subdirectorios declarados.
+    Cada entrada es tipo 'apps/22', 'apps/scalable', 'apps/symbolic',
+    'actions/symbolic', etc.
+
+    Soporta la sintaxis KDE: ScaledDirectories=apps/22@2x,apps/32@2x,...
+    donde el sufijo @Nx representa factor de escalado (se ignora para
+    nuestros efectos: solo importa el path base apps/22, etc.).
+    """
+    declared = set()
+    index_path = os.path.join(theme_dir, "index.theme")
+    if not os.path.isfile(index_path):
+        return declared
+    try:
+        with open(index_path, "r", encoding="utf-8", errors="ignore") as f:
+            in_section = False
+            for line in f:
+                s = line.strip()
+                if s.startswith("["):
+                    in_section = (s == "[Icon Theme]")
+                    continue
+                if not in_section:
+                    continue
+                if s.startswith("Directories="):
+                    for d in s.split("=", 1)[1].strip().split(","):
+                        d = d.strip()
+                        # Quitar sufijo @Nx (ScaledDirectories ya se parsea
+                        # en la misma línea en algunos themes viejos).
+                        d = d.split("@", 1)[0]
+                        if d:
+                            declared.add(d)
+                elif s.startswith("ScaledDirectories="):
+                    for d in s.split("=", 1)[1].strip().split(","):
+                        d = d.strip().split("@", 1)[0]
+                        if d:
+                            declared.add(d)
+    except Exception:
+        pass
+    return declared
+
+
+def scan_subdir(subdir_path):
+    """
+    Walk de un subdir (e.g. <theme>/apps/scalable) y devuelve:
+      urls_set  : {'file:///abs/path/...', ...}
+      names_set : {'org.gnome.nautilus', 'firefox', ...}  (lowercase, sin ext)
+    """
+    urls = set()
+    names = set()
+    if not os.path.isdir(subdir_path):
+        return urls, names
+    try:
+        for root_dir, _dirs, files in os.walk(subdir_path):
+            for f in files:
+                ext = os.path.splitext(f)[1].lower()
+                if ext not in ICON_EXTS:
+                    continue
+                full_path = os.path.join(root_dir, f)
+                urls.add("file://" + full_path)
+                name = os.path.splitext(f)[0].lower()
+                # Strip -symbolic suffix para que hasIcon("foo") matchee
+                # tanto foo.svg como foo-symbolic.svg.
+                if name.endswith("-symbolic"):
+                    name = name[: -len("-symbolic")]
+                names.add(name)
+    except Exception:
+        pass
+    return urls, names
+
+
+def scan_theme(theme_name, bases):
+    """
+    Para un tema, parsea Directories= y escanea cada subdir declarado
+    en cada base donde el theme exista. Acepta ambas estructuras:
+    - Antigua: <theme>/<size>/<category>/    (subdir='22/apps' → 22/apps)
+    - Moderna: <theme>/<category>/<size>/    (subdir='apps/22' → apps/22)
+
+    Se decide probando el path completo: si existe, se escanea; si no,
+    se prueba el path invertido. Así nunca asumimos estructura.
+    """
+    urls = set()
+    names = set()
+    for base in bases:
+        theme_dir = os.path.join(base, theme_name)
+        if not os.path.isdir(theme_dir):
+            continue
+        declared = parse_theme_directories(theme_dir)
+        if not declared:
+            # Sin index.theme: fallback a las categorías conocidas en la
+            # estructura estándar (size/category) — al menos hicolor funciona.
+            for cat in RELEVANT_CATEGORIES:
+                declared.add(f"32/{cat}")
+                declared.add(f"scalable/{cat}")
+                declared.add(f"symbolic/{cat}")
+        for sub in declared:
+            # parts = ['apps', '22'] o ['22', 'apps']
+            parts = sub.split("/")
+            if len(parts) != 2:
+                continue
+            cat, size = parts[0], parts[1]
+            if cat not in RELEVANT_CATEGORIES:
+                continue
+            # Probar ambas estructuras; usar la que exista
+            for path in (
+                os.path.join(theme_dir, size, cat),  # antigua
+                os.path.join(theme_dir, cat, size),  # moderna
+            ):
+                if os.path.isdir(path):
+                    u, n = scan_subdir(path)
+                    urls.update(u)
+                    names.update(n)
+                    break
+    return urls, names
+
 
 def main():
     if len(sys.argv) < 2:
         theme = "hicolor"
     else:
         theme = sys.argv[1]
-        
+
     bases = get_bases()
     themes = get_theme_inherits(theme, bases)
     if "hicolor" not in themes:
         themes.append("hicolor")
-        
+
     existing_urls = {}
     existing_names = {}
-    
-    # 1. Scan themes (only 'apps' subdirectories to avoid huge CPU and memory usage)
+
+    # 1. Temas de la cadena (activo + Inherits recursivo)
     for t in themes:
-        for base in bases:
-            theme_dir = os.path.join(base, t)
-            if not os.path.isdir(theme_dir):
-                continue
-            try:
-                for size_dir in os.listdir(theme_dir):
-                    apps_dir = os.path.join(theme_dir, size_dir, "apps")
-                    if os.path.isdir(apps_dir):
-                        for root_dir, dirs, files in os.walk(apps_dir):
-                            for f in files:
-                                ext = os.path.splitext(f)[1].lower()
-                                if ext in (".png", ".svg", ".xpm", ".svgz"):
-                                    full_path = os.path.join(root_dir, f)
-                                    url = "file://" + full_path
-                                    existing_urls[url] = True
-                                    
-                                    name = os.path.splitext(f)[0].lower()
-                                    existing_names[name] = True
-            except Exception:
-                pass
-                        
-    # 2. Scan pixmaps
+        u, n = scan_theme(t, bases)
+        for url in u:
+            existing_urls[url] = True
+        for name in n:
+            existing_names[name] = True
+
+    # 2. Pixmaps del sistema (legacy, no parte de ningún theme)
     pixmaps_dir = "/usr/share/pixmaps"
     if os.path.isdir(pixmaps_dir):
-        for root_dir, dirs, files in os.walk(pixmaps_dir):
-            for f in files:
-                ext = os.path.splitext(f)[1].lower()
-                if ext in (".png", ".svg", ".xpm", ".svgz"):
-                    full_path = os.path.join(root_dir, f)
-                    url = "file://" + full_path
-                    existing_urls[url] = True
-                    
-                    name = os.path.splitext(f)[0].lower()
-                    existing_names[name] = True
+        u, n = scan_subdir(pixmaps_dir)
+        for url in u:
+            existing_urls[url] = True
+        for name in n:
+            existing_names[name] = True
 
     print(json.dumps({"urls": existing_urls, "names": existing_names}))
+
 
 if __name__ == "__main__":
     main()

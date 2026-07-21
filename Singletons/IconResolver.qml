@@ -176,16 +176,26 @@ echo hicolor
 
         var theme = root.gtkIconTheme || "hicolor"
         var themes = (theme !== "hicolor") ? [theme, "hicolor"] : ["hicolor"]
+        // 'symbolic' al final: en muchos temas los iconos full-color NO
+        // existen pero los symbolic sí (p.ej. Win11-black-dark para
+        // Nautilus). El sufijo -symbolic se prueba aparte más abajo.
         var sizes = ["scalable","256x256","128x128","96x96",
-                     "64x64","48x48","32x32","22x22","16x16"]
+                     "64x64","48x48","32x32","22x22","16x16","symbolic"]
 
         for (var ti = 0; ti < themes.length; ti++) {
             for (var di = 0; di < bases.length; di++) {
                 for (var si = 0; si < sizes.length; si++) {
                     var prefix = bases[di] + themes[ti] + "/" + sizes[si] + "/apps/"
                     for (var vi = 0; vi < variants.length; vi++) {
-                        srcs.push(prefix + variants[vi] + ".svg")
-                        srcs.push(prefix + variants[vi] + ".png")
+                        var v = variants[vi]
+                        srcs.push(prefix + v + ".svg")
+                        srcs.push(prefix + v + ".png")
+                        // En /symbolic/apps/ los archivos suelen llevar
+                        // sufijo -symbolic en el nombre. Cubrimos ambos.
+                        if (sizes[si] === "symbolic") {
+                            srcs.push(prefix + v + "-symbolic.svg")
+                            srcs.push(prefix + v + "-symbolic.png")
+                        }
                     }
                 }
             }
