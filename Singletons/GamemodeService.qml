@@ -43,8 +43,6 @@ Singleton {
 
     onGamemodeActiveChanged: {
         activeFile.setText(gamemodeActive ? "true" : "false")
-        // No disparamos hyprctl reload: los bindings `enabled: !gamemodeActive`
-        // en Behaviors/animaciones se actualizan reactivamente al cambiar esta
-        // propiedad, y recargar todo el shell es caro (reinstancia todo).
+        Quickshell.exec("hyprctl reload")
     }
 }
