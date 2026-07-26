@@ -1,7 +1,7 @@
 # Maintainer: Tomas
 pkgname=quickshell-deps
 pkgver=1.0
-pkgrel=1
+pkgrel=3
 pkgdesc="Meta-paquete con todas las dependencias del proyecto quickshell de Tomas"
 arch=('any')
 url="https://github.com/tomas/quickshell-deps"

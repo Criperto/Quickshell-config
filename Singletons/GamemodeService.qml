@@ -43,6 +43,6 @@ Singleton {
 
     onGamemodeActiveChanged: {
         activeFile.setText(gamemodeActive ? "true" : "false")
-        Quickshell.exec("hyprctl reload")
+        Quickshell.execDetached(["hyprctl", "reload"])
     }
 }
