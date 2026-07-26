@@ -708,7 +708,21 @@
     "xwayland_zero_scaling": "强制 XWayland 零缩放",
     "xwayland_zero_scaling_comment": "避免旧版 X11 应用在 HiDPI 屏幕上显示模糊",
     "no_update_news": "禁用 Hyprland 新闻推送",
-    "no_update_news_comment": "阻止下载来自窗口管理器官方的新闻更新"
+    "no_update_news_comment": "阻止下载来自窗口管理器官方的新闻更新",
+    "active_opacity": "Active window opacity",
+    "active_opacity_comment": "Opacity level of the focused window (0.1 to 1.0)",
+    "inactive_opacity": "Inactive window opacity",
+    "inactive_opacity_comment": "Opacity level of unfocused windows (0.1 to 1.0)",
+    "tap_to_click": "Tap to click (touchpad)",
+    "tap_to_click_comment": "Enable tap-to-click on the touchpad",
+    "disable_while_typing": "Disable while typing (touchpad)",
+    "disable_while_typing_comment": "Disable touchpad while typing to avoid accidental touches",
+    "workspace_swipe": "Workspace swipe gesture",
+    "workspace_swipe_comment": "Enable 3-finger horizontal swipe to change workspaces",
+    "enable_swallow": "Enable window swallowing",
+    "enable_swallow_comment": "Terminal windows swallow child processes (e.g. when opening a file from terminal)",
+    "disable_hyprland_logo": "Hide Hyprland logo",
+    "disable_hyprland_logo_comment": "Remove the random Hyprland logo from the background"
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",

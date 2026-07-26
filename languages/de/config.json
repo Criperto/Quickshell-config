@@ -708,7 +708,21 @@
     "xwayland_zero_scaling": "Null-Skalierung auf XWayland erzwingen",
     "xwayland_zero_scaling_comment": "Vermeidet verschwommene alte X11-Fenster auf HiDPI-Bildschirmen",
     "no_update_news": "Hyprland-News deaktivieren",
-    "no_update_news_comment": "Verhindert das Herunterladen von News-Updates des Composers"
+    "no_update_news_comment": "Verhindert das Herunterladen von News-Updates des Composers",
+    "active_opacity": "Deckkraft aktives Fenster",
+    "active_opacity_comment": "Deckkraft des fokussierten Fensters (0.1 bis 1.0)",
+    "inactive_opacity": "Deckkraft inaktives Fenster",
+    "inactive_opacity_comment": "Deckkraft von unfokussierten Fenstern (0.1 bis 1.0)",
+    "tap_to_click": "Tippen zum Klicken (Touchpad)",
+    "tap_to_click_comment": "Tippen zum Klicken auf dem Touchpad aktivieren",
+    "disable_while_typing": "Bei Eingabe deaktivieren (Touchpad)",
+    "disable_while_typing_comment": "Touchpad während des Tippens deaktivieren",
+    "workspace_swipe": "Wischgeste für Arbeitsflächen",
+    "workspace_swipe_comment": "3-Finger-Wischgeste zum Wechseln von Arbeitsflächen aktivieren",
+    "enable_swallow": "Fenster-Swallowing aktivieren",
+    "enable_swallow_comment": "Terminal-Fenster schlucken Kindprozesse",
+    "disable_hyprland_logo": "Hyprland-Logo ausblenden",
+    "disable_hyprland_logo_comment": "Entfernt das zufällige Hyprland-Logo vom Hintergrund"
   },
   "password": {
     "stored_in_keyring": "Im System-Schlüsselbund gespeichert",
