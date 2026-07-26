@@ -708,7 +708,21 @@
     "xwayland_zero_scaling": "Forcer la mise à l'échelle zéro sur XWayland",
     "xwayland_zero_scaling_comment": "Évite le flou des applications X11 héritées sur les écrans HiDPI",
     "no_update_news": "Désactiver les actualités Hyprland",
-    "no_update_news_comment": "Empêche le téléchargement des actualités du compositeur"
+    "no_update_news_comment": "Empêche le téléchargement des actualités du compositeur",
+    "active_opacity": "Active window opacity",
+    "active_opacity_comment": "Opacity level of the focused window (0.1 to 1.0)",
+    "inactive_opacity": "Inactive window opacity",
+    "inactive_opacity_comment": "Opacity level of unfocused windows (0.1 to 1.0)",
+    "tap_to_click": "Tap to click (touchpad)",
+    "tap_to_click_comment": "Enable tap-to-click on the touchpad",
+    "disable_while_typing": "Disable while typing (touchpad)",
+    "disable_while_typing_comment": "Disable touchpad while typing to avoid accidental touches",
+    "workspace_swipe": "Workspace swipe gesture",
+    "workspace_swipe_comment": "Enable 3-finger horizontal swipe to change workspaces",
+    "enable_swallow": "Enable window swallowing",
+    "enable_swallow_comment": "Terminal windows swallow child processes (e.g. when opening a file from terminal)",
+    "disable_hyprland_logo": "Hide Hyprland logo",
+    "disable_hyprland_logo_comment": "Remove the random Hyprland logo from the background"
   },
   "password": {
     "stored_in_keyring": "Stocké dans le trousseau système",

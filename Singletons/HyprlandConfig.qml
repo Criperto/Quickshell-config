@@ -61,6 +61,12 @@ Singleton {
         { key: "smartSplit", type: "bool", default: false,
           label: I18n.t("config.hyprland.smart_split"),
           comment: I18n.t("config.hyprland.smart_split_comment") },
+        { key: "activeOpacity", type: "real", min: 0.1, max: 1.0, default: 1.0,
+          label: I18n.t("config.hyprland.active_opacity"),
+          comment: I18n.t("config.hyprland.active_opacity_comment") },
+        { key: "inactiveOpacity", type: "real", min: 0.1, max: 1.0, default: 0.9,
+          label: I18n.t("config.hyprland.inactive_opacity"),
+          comment: I18n.t("config.hyprland.inactive_opacity_comment") },
 
         { header: I18n.t("config.hyprland.header_input"),
           key: "followMouse", type: "enum", default: "1",
@@ -79,6 +85,15 @@ Singleton {
         { key: "naturalScroll", type: "bool", default: false,
           label: I18n.t("config.hyprland.natural_scroll"),
           comment: I18n.t("config.hyprland.natural_scroll_comment") },
+        { key: "tapToClick", type: "bool", default: true,
+          label: I18n.t("config.hyprland.tap_to_click"),
+          comment: I18n.t("config.hyprland.tap_to_click_comment") },
+        { key: "disableWhileTyping", type: "bool", default: true,
+          label: I18n.t("config.hyprland.disable_while_typing"),
+          comment: I18n.t("config.hyprland.disable_while_typing_comment") },
+        { key: "workspaceSwipe", type: "bool", default: true,
+          label: I18n.t("config.hyprland.workspace_swipe"),
+          comment: I18n.t("config.hyprland.workspace_swipe_comment") },
 
         { header: I18n.t("config.hyprland.header_windows"),
           key: "xwaylandZeroScaling", type: "bool", default: true,
@@ -86,7 +101,13 @@ Singleton {
           comment: I18n.t("config.hyprland.xwayland_zero_scaling_comment") },
         { key: "noUpdateNews", type: "bool", default: true,
           label: I18n.t("config.hyprland.no_update_news"),
-          comment: I18n.t("config.hyprland.no_update_news_comment") }
+          comment: I18n.t("config.hyprland.no_update_news_comment") },
+        { key: "enableSwallow", type: "bool", default: true,
+          label: I18n.t("config.hyprland.enable_swallow"),
+          comment: I18n.t("config.hyprland.enable_swallow_comment") },
+        { key: "disableHyprlandLogo", type: "bool", default: true,
+          label: I18n.t("config.hyprland.disable_hyprland_logo"),
+          comment: I18n.t("config.hyprland.disable_hyprland_logo_comment") }
     ]
 
     // ── Properties reactivas ─────────────────────────────────────────────
@@ -111,6 +132,16 @@ Singleton {
 
     property bool xwaylandZeroScaling: true
     property bool noUpdateNews: true
+
+    property real activeOpacity: 1.0
+    property real inactiveOpacity: 0.9
+
+    property bool tapToClick: true
+    property bool disableWhileTyping: true
+    property bool workspaceSwipe: true
+
+    property bool enableSwallow: true
+    property bool disableHyprlandLogo: true
 
     // Evita loops infinitos de actualización al leer el archivo.
     property bool _loading: false
@@ -205,6 +236,15 @@ Singleton {
 
         var mSmartSplit = content.match(/dwindle\s*=\s*\{[^}]*smart_split\s*=\s*(true|false)/)
         if (mSmartSplit) smartSplit = (mSmartSplit[1] === "true")
+
+        var mActiveOpacity = content.match(/active_opacity\s*=\s*([\d\.]+)/)
+        if (mActiveOpacity) activeOpacity = parseFloat(mActiveOpacity[1])
+
+        var mInactiveOpacity = content.match(/inactive_opacity\s*=\s*([\d\.]+)/)
+        if (mInactiveOpacity) inactiveOpacity = parseFloat(mInactiveOpacity[1])
+
+        var mLogo = content.match(/disable_hyprland_logo\s*=\s*(true|false)/)
+        if (mLogo) disableHyprlandLogo = (mLogo[1] === "true")
     }
 
     function parseInput(content) {
@@ -217,6 +257,15 @@ Singleton {
 
         var mNatural = content.match(/touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*(true|false)/)
         if (mNatural) naturalScroll = (mNatural[1] === "true")
+
+        var mTap = content.match(/touchpad\s*=\s*\{[^}]*tap_to_click\s*=\s*(true|false)/)
+        if (mTap) tapToClick = (mTap[1] === "true")
+
+        var mDwt = content.match(/touchpad\s*=\s*\{[^}]*disable_while_typing\s*=\s*(true|false)/)
+        if (mDwt) disableWhileTyping = (mDwt[1] === "true")
+
+        var mSwipe = content.match(/^\s*(-{0,2})\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
+        if (mSwipe) workspaceSwipe = (mSwipe[1] === "")
     }
 
     function parseWindows(content) {
@@ -226,6 +275,9 @@ Singleton {
 
         var mNews = content.match(/ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*(true|false)/)
         if (mNews) noUpdateNews = (mNews[1] === "true")
+
+        var mSwallow = content.match(/enable_swallow\s*=\s*(true|false)/)
+        if (mSwallow) enableSwallow = (mSwallow[1] === "true")
     }
 
     // ── Escritura y reemplazo Regex en archivos ──────────────────────────
@@ -249,6 +301,10 @@ Singleton {
         content = content.replace(/(dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*)(true|false)/, "$1" + preserveSplit)
         content = content.replace(/(dwindle\s*=\s*\{[^}]*smart_split\s*=\s*)(true|false)/, "$1" + smartSplit)
 
+        content = content.replace(/(active_opacity\s*=\s*)[\d\.]+/, "$1" + activeOpacity.toFixed(2))
+        content = content.replace(/(inactive_opacity\s*=\s*)[\d\.]+/, "$1" + inactiveOpacity.toFixed(2))
+        content = content.replace(/(disable_hyprland_logo\s*=\s*)(true|false)/, "$1" + disableHyprlandLogo)
+
         themeFile.setText(content)
         triggerReload()
     }
@@ -261,6 +317,14 @@ Singleton {
         content = content.replace(/(follow_mouse\s*=\s*)\d+/, "$1" + followMouse)
         content = content.replace(/(sensitivity\s*=\s*)[-\d\.]+/, "$1" + sensitivity)
         content = content.replace(/(touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*)(true|false)/, "$1" + naturalScroll)
+        content = content.replace(/(touchpad\s*=\s*\{[^}]*tap_to_click\s*=\s*)(true|false)/, "$1" + tapToClick)
+        content = content.replace(/(touchpad\s*=\s*\{[^}]*disable_while_typing\s*=\s*)(true|false)/, "$1" + disableWhileTyping)
+
+        // Gesture: first uncomment, then re-comment if disabled
+        content = content.replace(/^(\s*)--\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1$2")
+        if (!workspaceSwipe) {
+            content = content.replace(/^(\s*)(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1--$2")
+        }
 
         inputFile.setText(content)
         triggerReload()
@@ -273,6 +337,7 @@ Singleton {
 
         content = content.replace(/(xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*)(true|false)/, "$1" + xwaylandZeroScaling)
         content = content.replace(/(ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*)(true|false)/, "$1" + noUpdateNews)
+        content = content.replace(/(enable_swallow\s*=\s*)(true|false)/, "$1" + enableSwallow)
 
         windowsFile.setText(content)
         triggerReload()
@@ -299,6 +364,16 @@ Singleton {
 
     onXwaylandZeroScalingChanged: writeWindows()
     onNoUpdateNewsChanged: writeWindows()
+
+    onActiveOpacityChanged: writeTheme()
+    onInactiveOpacityChanged: writeTheme()
+    onDisableHyprlandLogoChanged: writeTheme()
+
+    onTapToClickChanged: writeInput()
+    onDisableWhileTypingChanged: writeInput()
+    onWorkspaceSwipeChanged: writeInput()
+
+    onEnableSwallowChanged: writeWindows()
 
     // ── Debounce de recarga de Hyprland ──────────────────────────────────
     property Timer reloadTimer: Timer {
