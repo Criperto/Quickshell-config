@@ -1750,7 +1750,7 @@ Rectangle {
     // Suspender / Reiniciar / Apagar. Se ocultan cuando el reproductor expandido
     // está abierto para no quedar debajo del panel (z menor).
     // ─────────────────────────────────────────────────────────────────────────
-    Process { id: powerLogoutProc;  command: ["uwsm", "stop"]; running: false }
+    Process { id: powerLogoutProc;  command: ["sh", "-c", "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"]; running: false }
     Process { id: powerSuspendProc; command: ["systemctl", "suspend"];         running: false }
     Process { id: powerRebootProc;  command: ["systemctl", "reboot"];          running: false }
     Process { id: powerOffProc;     command: ["systemctl", "poweroff"];        running: false }

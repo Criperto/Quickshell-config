@@ -3,10 +3,10 @@
 pkgname = quickshell-deps
 pkgbase = quickshell-deps
 xdata = pkgtype=pkg
-pkgver = 1.0-1
+pkgver = 1.0-3
 pkgdesc = Meta-paquete con todas las dependencias del proyecto quickshell de Tomas
 url = https://github.com/tomas/quickshell-deps
-builddate = 1782266894
+builddate = 1785026658
 packager = Unknown Packager
 size = 0
 arch = any
@@ -26,6 +26,7 @@ depend = gpu-screen-recorder
 depend = libqalculate
 depend = kitty
 depend = jq
+depend = bc
 depend = python
 depend = python-evdev
 depend = pam
