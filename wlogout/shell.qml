@@ -58,7 +58,7 @@ ShellRoot {
 		onCloseRequested: lockRemove.running = true
 
 		LogoutButton {
-			command: "uwsm stop"
+			command: "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"
 			keybind: Qt.Key_E
 			text:    I18n.t("lockscreen.power.logout")
 			icon:    "logout"
