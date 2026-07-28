@@ -1298,7 +1298,8 @@ Item {
                 contentHeight: listCol.implicitHeight
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
-                ScrollBar.vertical: ScrollBar {
+                ScrollIndicatorOverlay {}
+        ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
                     visible: !Theme.hideScrollbars && (size < 1.0)
                     contentItem: Rectangle {
