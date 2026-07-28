@@ -42,7 +42,7 @@ Scope {
     property bool _clientsMapLoaded: false
 
     // valuesChanged dispara en cada openwindow/closewindow (count no notifica).
-    // Debounce 80ms: openwindow + workspace move fire en ráfaga; un solo hyprctl
+    // Debounce 40ms: openwindow + workspace move fire en ráfaga; un solo hyprctl
     // basta para capturar estado final.
     Connections {
         target: Hyprland.toplevels
@@ -53,7 +53,7 @@ Scope {
     }
     Timer {
         id: _refreshDebounce
-        interval: 80
+        interval: 40
         repeat: false
         onTriggered: {
             _clientsProc.running = false
@@ -70,24 +70,24 @@ Scope {
         id: _clientsProc
         command: ["hyprctl", "clients", "-j"]
         running: false
-        stdout: StdioCollector {}
-        onExited: (exitCode, exitStatus) => {
-            if (exitCode !== 0) return  // Cancelado por debounce o error externo
-            var raw = stdout.text
-            if (!raw || raw.trim() === "") return
-            try {
-                var arr = JSON.parse(raw)
-                var map = ({})
-                for (var i = 0; i < arr.length; i++) {
-                    var c = arr[i]
-                    var a = (c.address || "")
-                    if (a && !a.startsWith("0x")) a = "0x" + a
-                    if (a) map[a] = c
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var str = (text || "").toString().trim()
+                if (!str || !str.startsWith("[")) return
+                try {
+                    var arr = JSON.parse(str)
+                    var map = ({})
+                    for (var i = 0; i < arr.length; i++) {
+                        var c = arr[i]
+                        var a = (c.address || "")
+                        if (a && !a.startsWith("0x")) a = "0x" + a
+                        if (a) map[a] = c
+                    }
+                    root._clientsMap = map
+                    root._clientsMapLoaded = true
+                } catch(e) {
+                    console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
                 }
-                root._clientsMap = map
-                root._clientsMapLoaded = true
-            } catch(e) {
-                console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
             }
         }
     }
