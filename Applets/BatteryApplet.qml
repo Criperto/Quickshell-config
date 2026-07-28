@@ -149,7 +149,7 @@ Scope {
                                         ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
                                         : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 400 } }
                                 }
 
@@ -160,10 +160,10 @@ Scope {
                                     anchors.left: parent.left
                                     color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
                                     Behavior on width {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 400 } }
                                 }
 
@@ -195,7 +195,7 @@ Scope {
                                             opacity: pillItem._isCharging && !batteryCard.showHealth ? 1 : 0
                                             visible: opacity > 0
                                             Behavior on opacity {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
                                                  NumberAnimation { duration: 300 } }
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
@@ -212,7 +212,7 @@ Scope {
                                             opacity: pillItem._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                                             visible: opacity > 0
                                             Behavior on opacity {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
                                                  NumberAnimation { duration: 300 } }
 
                                             Image {
@@ -248,7 +248,7 @@ Scope {
                                             opacity: pillItem._isCharging && !batteryCard.showHealth ? 1 : 0
                                             visible: opacity > 0
                                             Behavior on opacity {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
                                                  NumberAnimation { duration: 300 } }
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
@@ -264,7 +264,7 @@ Scope {
                                             opacity: pillItem._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                                             visible: opacity > 0
                                             Behavior on opacity {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
                                                  NumberAnimation { duration: 300 } }
 
                                             Image {
@@ -338,7 +338,7 @@ Scope {
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                             : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
 
                         HoverHandler { id: modeHdrHov }
@@ -390,7 +390,7 @@ Scope {
                         clip: true
 
                         Behavior on Layout.preferredHeight {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
 
                         states: State {
@@ -401,7 +401,7 @@ Scope {
 
                         opacity: batteryCard.modeMenuVisible ? 1 : 0
                         Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 80 } }
 
                         ColumnLayout {
@@ -427,7 +427,7 @@ Scope {
                                           ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
                                           : "transparent"
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 100 } }
 
                                     HoverHandler { id: modeItemHov }

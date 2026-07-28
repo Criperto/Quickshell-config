@@ -66,10 +66,10 @@ Item {
     width:  initW
     height: initH
 
-    Behavior on x      { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on y      { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on width  { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-    Behavior on height { enabled: !GamemodeService.gamemodeActive && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on x      { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on y      { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on width  { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+    Behavior on height { enabled: Theme.animationsEnabled && (!dragArea.drag.active && !root.isResizing); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
     readonly property var ipc: toplevel?.lastIpcObject ?? ({})
     readonly property var freshInfo: {
@@ -87,7 +87,7 @@ Item {
 
     opacity: matchesQuery ? 1.0 : 0.25
     Behavior on opacity {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          NumberAnimation { duration: 150 } }
 
     Drag.active: dragArea.drag.active
@@ -437,7 +437,7 @@ Item {
         }
 
         Behavior on color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 150 } }
     }
 
@@ -473,7 +473,7 @@ Item {
             layer.enabled: true
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                 blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2

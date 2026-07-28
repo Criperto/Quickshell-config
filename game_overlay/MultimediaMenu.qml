@@ -447,7 +447,7 @@ Item {
                 visible: !multimediaMenu.hasPlayer
                 clip:    true
                 Behavior on height {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Text {
@@ -468,7 +468,7 @@ Item {
                 visible: multimediaMenu.hasPlayer
                 clip:    true
                 Behavior on height {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                 Column {
@@ -642,7 +642,7 @@ Item {
                                     strokeWidth: 6
                                     amplitudeMax: 2.5
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 300 } }
                                 }
                                 // Thumb
@@ -662,10 +662,10 @@ Item {
                                     }
                                     scale: mpScrubDrag.active ? 1.25 : 1
                                     Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 100 } }
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 120 } }
 
                                     DragHandler {
@@ -758,7 +758,7 @@ Item {
                         property color inactiveColor:  Qt.rgba(accent.r, accent.g, accent.b, 0.14)
                         property color inactiveBorder: Qt.rgba(accent.r, accent.g, accent.b, 0.35)
                         Behavior on accent {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
 
                         // ── Anterior ─────────────────────────────────────────
@@ -778,10 +778,10 @@ Item {
                             border.width: kbFocused ? 2 : 1.5
                             opacity: canGo ? 1.0 : 0.45
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -798,7 +798,7 @@ Item {
                                 colorization:      1.0
                                 colorizationColor: mpButtonsRow.accent
                                 Behavior on colorizationColor {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 300 } }
                             }
 
@@ -837,10 +837,10 @@ Item {
                                 : (playing ? mpButtonsRow.accent : mpButtonsRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -861,7 +861,7 @@ Item {
                                     ? MediaColors.textOn(mpButtonsRow.accent)
                                     : mpButtonsRow.accent
                                 Behavior on colorizationColor {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 300 } }
                             }
 
@@ -894,10 +894,10 @@ Item {
                             border.width: kbFocused ? 2 : 1.5
                             opacity: canGo ? 1.0 : 0.45
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -914,7 +914,7 @@ Item {
                                 colorization:      1.0
                                 colorizationColor: mpButtonsRow.accent
                                 Behavior on colorizationColor {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 300 } }
                             }
 
@@ -948,7 +948,7 @@ Item {
                         property color inactiveColor:  Qt.rgba(accent.r, accent.g, accent.b, 0.14)
                         property color inactiveBorder: Qt.rgba(accent.r, accent.g, accent.b, 0.35)
                         Behavior on accent {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
 
                         // ── Shuffle ───────────────────────────────────────────
@@ -975,7 +975,7 @@ Item {
 
                             opacity: nativeSupported ? 1.0 : 0.45
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180 } }
 
                             color: active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveColor
@@ -983,10 +983,10 @@ Item {
                                 : (active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -1003,7 +1003,7 @@ Item {
                                 colorization:      1.0
                                 colorizationColor: shuffleBtn.active ? MediaColors.textOn(mpSecondaryRow.accent) : mpSecondaryRow.accent
                                 Behavior on colorizationColor {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 180 } }
                             }
 
@@ -1043,7 +1043,7 @@ Item {
 
                             opacity: nativeSupported ? 1.0 : 0.45
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180 } }
 
                             color: active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveColor
@@ -1051,10 +1051,10 @@ Item {
                                 : (active ? mpSecondaryRow.accent : mpSecondaryRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -1073,7 +1073,7 @@ Item {
                                 colorization:      1.0
                                 colorizationColor: repeatBtn.active ? MediaColors.textOn(mpSecondaryRow.accent) : mpSecondaryRow.accent
                                 Behavior on colorizationColor {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 180 } }
                             }
 
@@ -1097,7 +1097,7 @@ Item {
             visible: multimediaMenu.hasPlayer && LyricsService.state !== "idle"
             height:  visible ? lyricsHeaderText.implicitHeight + 12 : 0
             Behavior on height {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
             Text {
@@ -1178,13 +1178,13 @@ Item {
                             : Theme.foreground
                         opacity: isCurrent ? 1.0 : (isPast ? 0.30 : 0.55)
                         Behavior on opacity         {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 200 } }
                         Behavior on font.pointSize  {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 150 } }
                         Behavior on color           {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation  { duration: 200 } }
                     }
 
@@ -1198,7 +1198,7 @@ Item {
                         smooth: true
                         scale: isCurrent ? 1.25 : 1.0
                         Behavior on scale {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 150 } }
                     }
 
@@ -1212,10 +1212,10 @@ Item {
                             : Theme.foreground
                         opacity: isCurrent ? 1.0 : (isPast ? 0.30 : 0.55)
                         Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 200 } }
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 200 } }
                     }
 
@@ -1293,16 +1293,16 @@ Item {
         border.width: kbFocused ? 2 : 1.5
 
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         Behavior on color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 150 } }
         Behavior on border.color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 150 } }
 
         Image {
@@ -1320,7 +1320,7 @@ Item {
             colorization: 1.0
             colorizationColor: MediaColors.textOn(syncScrollBtn.accent)
             Behavior on colorizationColor {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 150 } }
         }
 

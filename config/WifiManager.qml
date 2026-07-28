@@ -985,7 +985,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     ColorAnimation {
                                         duration: 80
@@ -994,7 +994,7 @@ Item {
                                 }
 
                                 Behavior on scale {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     NumberAnimation {
                                         duration: 80
@@ -1141,7 +1141,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 80
@@ -1150,7 +1150,7 @@ Item {
                             }
 
                             Behavior on scale {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 NumberAnimation {
                                     duration: 80
@@ -1439,7 +1439,7 @@ Item {
                                         }
 
                                         Behavior on border.color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
 
                                             ColorAnimation {
                                                 duration: 150
@@ -1485,7 +1485,7 @@ Item {
                                             }
 
                                             Behavior on color {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
 
                                                 ColorAnimation {
                                                     duration: 120
@@ -1530,7 +1530,7 @@ Item {
                                             }
 
                                             Behavior on color {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
 
                                                 ColorAnimation {
                                                     duration: 120
@@ -1543,7 +1543,7 @@ Item {
                                     }
 
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         NumberAnimation {
                                             duration: 150
@@ -1554,7 +1554,7 @@ Item {
                                 }
 
                                 Behavior on implicitHeight {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     NumberAnimation {
                                         duration: 200
@@ -1564,7 +1564,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     ColorAnimation {
                                         duration: 100
@@ -1723,7 +1723,7 @@ Item {
                                         }
 
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
 
                                             ColorAnimation {
                                                 duration: 100
@@ -1766,7 +1766,7 @@ Item {
                                         }
 
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
 
                                             ColorAnimation {
                                                 duration: 100
@@ -1779,7 +1779,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     ColorAnimation {
                                         duration: 100
@@ -2078,7 +2078,7 @@ Item {
                                             }
 
                                             Behavior on color {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
 
                                                 ColorAnimation {
                                                     duration: 100
@@ -2273,7 +2273,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 80
@@ -2323,7 +2323,7 @@ Item {
         }
 
         layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
             blur: 0.65
             blurMax: HyprlandConfig.quickshellBlurMax
         }
@@ -2460,7 +2460,7 @@ Item {
                     }
 
                     Behavior on implicitWidth {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         NumberAnimation {
                             duration: 200
@@ -2678,7 +2678,7 @@ Item {
             x: sw.checked ? parent.width - width - 3 : 3
 
             Behavior on x {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
 
                 NumberAnimation {
                     duration: 200
@@ -2697,7 +2697,7 @@ Item {
         }
 
         Behavior on color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
 
             ColorAnimation {
                 duration: 200

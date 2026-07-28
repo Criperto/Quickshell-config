@@ -538,7 +538,7 @@ Item {
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: 1
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 100 } }
 
                             RowLayout {
@@ -556,7 +556,7 @@ Item {
                                     source: Theme.iconsPath + "chevron-down.svg"
                                     rotation: root.uiLangMenuOpen ? 180 : 0
                                     Behavior on rotation {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
@@ -581,7 +581,7 @@ Item {
                             clip: true
                             Layout.preferredHeight: root.uiLangMenuOpen ? Math.min(180, uiLangDropInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
@@ -734,7 +734,7 @@ Item {
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                             border.width: 1
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 100 } }
 
                             RowLayout {
@@ -752,7 +752,7 @@ Item {
                                     source: Theme.iconsPath + "chevron-down.svg"
                                     rotation: root.sysLangMenuOpen ? 180 : 0
                                     Behavior on rotation {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
@@ -786,7 +786,7 @@ Item {
                                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                             border.width: 1
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 150 } }
 
                             TextInput {
@@ -834,7 +834,7 @@ Item {
                             clip: true
                             Layout.preferredHeight: root.sysLangMenuOpen ? Math.min(220, sysLangDropInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
@@ -1010,7 +1010,7 @@ Item {
                                             return 0
                                         }
                                         Behavior on y {
-                                            enabled: !GamemodeService.gamemodeActive && (kbdListContainer.draggingIndex !== -1 && index !== kbdListContainer.draggingIndex)
+                                            enabled: Theme.animationsEnabled && (kbdListContainer.draggingIndex !== -1 && index !== kbdListContainer.draggingIndex)
                                             NumberAnimation { duration: 150; easing.type: Easing.OutQuad }
                                         }
                                     }
@@ -1232,7 +1232,7 @@ Item {
                                         sourceSize: Qt.size(12, 12)
                                         rotation: root.commonKbdMenuOpen ? 180 : 0
                                         Behavior on rotation {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              NumberAnimation { duration: 150 } }
                                         layer.enabled: true
                                         layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
@@ -1265,7 +1265,7 @@ Item {
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                 border.width: 1
                                 Behavior on border.color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 150 } }
 
                                 TextInput {
@@ -1351,7 +1351,7 @@ Item {
                             clip: true
                             Layout.preferredHeight: root.commonKbdMenuOpen ? Math.min(180, commonKbdListInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
@@ -1479,7 +1479,7 @@ Item {
                                     source: Theme.iconsPath + "chevron-down.svg"
                                     rotation: root.modelMenuOpen ? 180 : 0
                                     Behavior on rotation {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 150; easing.type: Easing.InOutQuad } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
@@ -1515,7 +1515,7 @@ Item {
                                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                             border.width: 1
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 150 } }
 
                             TextInput {
@@ -1562,7 +1562,7 @@ Item {
                             clip: true
                             Layout.preferredHeight: root.modelMenuOpen ? Math.min(180, kbdModelDropInner.implicitHeight) : 0
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                             radius: 8
                             color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 1)
@@ -1747,7 +1747,7 @@ Item {
                 Layout.fillWidth: true
 
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                     
                     NumberAnimation {
                         duration: 300
@@ -1781,7 +1781,7 @@ Item {
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                     border.width: 1
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 80 } }
                     HoverHandler { id: cancelHov }
                     Text {
@@ -1811,10 +1811,10 @@ Item {
                             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                     scale: applyMA.pressed ? 0.96 : 1.0
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 80 } }
                     Behavior on scale {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                     HoverHandler { id: applyHov }
                     Text {

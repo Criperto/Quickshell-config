@@ -351,7 +351,8 @@
     "recording": "画面録画",
     "shortcuts": "キーボードショートカット",
     "theme": "テーマと配色",
-    "storage": "ストレージ"
+    "storage": "ストレージ",
+    "general": "一般"
   },
   "users": {
     "title": "ユーザー",
@@ -808,5 +809,11 @@
       "templates": "テンプレート",
       "publicshare": "公開"
     }
+  },
+  "general": {
+    "header_appearance": "外観と不透明度",
+    "panel_opacity": "パネルの不透明度 (%)",
+    "panel_opacity_comment": "パネル、カード、およびフローティングウィンドウ全体の背景の不透明度 (%)",
+    "config_header": "一般インターフェース設定 — 永続設定"
   }
 }

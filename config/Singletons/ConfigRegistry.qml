@@ -90,6 +90,11 @@ QtObject {
             "title": I18n.t("config.categories.interface"),
             "icon": "wallpaper.svg",
             "modules": [{
+                "id": "general",
+                "title": I18n.t("config.modules.general"),
+                "singleton": GeneralConfig,
+                "icon": "adjust.svg"
+            }, {
                 "id": "bar",
                 "title": I18n.t("config.modules.bar"),
                 "singleton": BarStyleConfig,

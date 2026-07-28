@@ -463,7 +463,7 @@ Item {
                             ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
                             : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
                     }
 
@@ -473,10 +473,10 @@ Item {
                         anchors.left: parent.left
                         color:        BatteryState.state === 1 ? Theme.color1 : Theme.color15
                         Behavior on width {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
                     }
                 }
@@ -490,7 +490,7 @@ Item {
                     opacity:          pmPill._isCharging && !pmPill._pmShowHealth ? 1 : 0
                     visible:          opacity > 0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 300 } }
                     layer.enabled: true
                     layer.effect: MultiEffect {
@@ -508,7 +508,7 @@ Item {
                     opacity: pmPill._showingHealth && BatteryState.healthPercentage > 0 ? 1 : 0
                     visible: opacity > 0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 300 } }
 
                     Image {
@@ -637,7 +637,7 @@ Item {
                         : "transparent")
                 border.width: (powerMenu.inputFocused && powerMenu.keyIndex === index) ? 2 : 1.5
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 130 } }
 
                 Row {
@@ -669,7 +669,7 @@ Item {
                             colorizationColor: powerMenu.currentGovernor === modelData.key
                                 ? Theme.accent : Theme.muted
                             Behavior on colorizationColor {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
                         }
                     }
@@ -684,7 +684,7 @@ Item {
                         font.pointSize: 12
                         font.weight:    Font.Medium
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 130 } }
                     }
                 }
@@ -789,10 +789,10 @@ Item {
                                 : (active ? Theme.accent : tdpPresetRow.inactiveBorder)
                             border.width: kbFocused ? 2 : 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             // Etiqueta con marquee si overflow (ej. "Balanceado")
@@ -833,7 +833,7 @@ Item {
                                     font.pointSize: 11
                                     font.weight:    Font.Medium
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 130 } }
                                 }
                                 Text {
@@ -879,7 +879,7 @@ Item {
                         font.family:    Theme.fontFamily
                         font.pointSize: 10
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 130 } }
                     }
 
@@ -918,7 +918,7 @@ Item {
                             radius: 3
                             color:  Theme.accent
                             Behavior on width {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 80 } }
                         }
                         // Thumb
@@ -932,13 +932,13 @@ Item {
                                 : Theme.color2
                             scale:  powerMenu.tdpSliderActive ? 1.25 : 1
                             Behavior on x     {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 80 } }
                             Behavior on scale {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 100 } }
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation  { duration: 120 } }
                         }
 
@@ -1055,7 +1055,7 @@ Item {
                     border.color: kbSelected ? Theme.accent : "transparent"
                     border.width: 1.5
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 130 } }
 
                     Row {
@@ -1181,7 +1181,7 @@ Item {
                     height: powerMenu.expandedMac === modelData.mac ? 46 : 0
                     clip:   true
                     Behavior on height {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
 
                     Rectangle {
@@ -1205,7 +1205,7 @@ Item {
                         border.color: kbOnDisconn ? Theme.accent : "transparent"
                         border.width: 1.5
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 120 } }
 
                         Row {
@@ -1230,7 +1230,7 @@ Item {
                                     colorization:      1.0
                                     colorizationColor: (disconnArea.containsMouse || disconnRect.kbOnDisconn) ? Theme.warning : Theme.muted
                                     Behavior on colorizationColor {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 120 } }
                                 }
                             }
@@ -1243,7 +1243,7 @@ Item {
                                 font.pointSize: 11
                                 font.weight:    Font.Medium
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 120 } }
                             }
                         }

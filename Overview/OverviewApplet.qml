@@ -163,13 +163,13 @@ Scope {
                 transformOrigin: AppletManager.barAtBottom ? Item.Bottom : Item.Top
 
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
                 Behavior on scale   {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
                 Behavior on y       {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
 
                 // Fondo translúcido del stage (no cubre toda la pantalla)
@@ -268,10 +268,10 @@ Scope {
                 border.width: 1
 
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 Behavior on width   {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                 Text {

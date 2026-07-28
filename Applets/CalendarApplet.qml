@@ -505,7 +505,7 @@ Scope {
                         visible: opacity > 0
                         opacity: calendarContent._tipVisible ? 1 : 0
                         Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                         width:  tipLabel.implicitWidth + 16
