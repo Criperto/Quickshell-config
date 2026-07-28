@@ -337,19 +337,10 @@ ShellRoot {
     }
 
     // ── OSDs ─────────────────────────────────────────────────────────────────
-    BrightnessOsd {
-    }
-
     NotificationOsd {
     }
 
-    VolumeOsd {
-    }
-
-    CapsLock {
-    }
-
-    KbLayout {
+    UnifiedOsd {
     }
 
     // Capa de wallpaper con parallax opcional. Pinta sobre awww en WlrLayer.Bottom.

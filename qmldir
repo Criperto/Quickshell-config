@@ -86,6 +86,7 @@ BrightnessOsd    1.0 Osd/BrightnessOsd.qml
 NotificationOsd  1.0 Osd/NotificationOsd.qml
 KbLayout         1.0 Osd/KbLayout.qml
 CapsLock         1.0 Osd/CapsLock.qml
+UnifiedOsd       1.0 Osd/UnifiedOsd.qml
 
 # Servicios + widgets reutilizables
 WifiMonitor       1.0 Services/WifiMonitor.qml
