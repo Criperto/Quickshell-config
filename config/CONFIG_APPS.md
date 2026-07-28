@@ -17,7 +17,7 @@ Los módulos ya integrados (no requieren trabajo):
 |-------------------|--------------------|----------------------|----------------|
 | Overview          | `OverviewState`    | `overview.conf`      | Interfaz       |
 | Notificaciones OSD| `NotifOsdConfig`   | `notifosd.conf`      | Interfaz       |
-| General           | `GeneralConfig`    | `general.conf`       | Interfaz (Opacidad de paneles, `hideScrollbars`, `showScrollIndicators` con `ScrollIndicatorOverlay`) |
+| General           | `GeneralConfig`    | `general.conf`       | Interfaz (Opacidad de paneles, `hideScrollbars`, `showScrollIndicators` con `ScrollIndicatorOverlay` con blur, scroll animado y teclas RePag/AvPag) |
 | App Launcher      | `AppService`       | `applauncher.conf`   | Lanzador       |
 | Reproductores     | `MediaPrefs`       | `mediapref.conf`     | Multimedia     |
 | WiFi              | —                  | (vista custom)       | Conectividad   |
