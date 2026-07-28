@@ -19,6 +19,10 @@ Singleton {
           suffix: " %",
           label: I18n.t("config.general.panel_opacity"),
           comment: I18n.t("config.general.panel_opacity_comment") },
+        { key: "osdOpacity", type: "int", min: 0, max: 100, default: 75,
+          suffix: " %",
+          label: I18n.t("config.general.osd_opacity"),
+          comment: I18n.t("config.general.osd_opacity_comment") },
         { key: "hideScrollbars", type: "bool", default: false,
           label: I18n.t("config.general.hide_scrollbars"),
           comment: I18n.t("config.general.hide_scrollbars_comment") },
@@ -29,6 +33,7 @@ Singleton {
 
     // ── Properties tunables ──────────────────────────────────────────────
     property int panelOpacity: 80
+    property int osdOpacity: 75
     property bool hideScrollbars: false
     property bool showScrollIndicators: false
 
