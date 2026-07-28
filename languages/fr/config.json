@@ -814,6 +814,8 @@
     "header_appearance": "Apparence & Opacité",
     "panel_opacity": "Opacité des panneaux (%)",
     "panel_opacity_comment": "Opacité générale de l'arrière-plan des panneaux, cartes et fenêtres flottantes (%)",
+    "osd_opacity": "Opacité des OSD (%)",
+    "osd_opacity_comment": "Opacité de l'arrière-plan des indicateurs OSD (volume, luminosité, Verr Maj, disposition clavier). Valeurs < 50% changent le namespace Wayland en qsf-.",
     "config_header": "Paramètres Généraux de l'Interface — Configuration permanente",
     "hide_scrollbars": "Désactiver les barres de défilement",
     "hide_scrollbars_comment": "Masque visuellement les barres de défilement dans l’interface sans affecter le défilement",

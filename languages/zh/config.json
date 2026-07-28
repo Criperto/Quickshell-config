@@ -814,6 +814,8 @@
     "header_appearance": "外观与不透明度",
     "panel_opacity": "面板不透明度 (%)",
     "panel_opacity_comment": "界面面板、卡片与浮动窗口背景的全局不透明度 (%)",
+    "osd_opacity": "OSD 不透明度 (%)",
+    "osd_opacity_comment": "OSD 指示器（音量、亮度、大写锁定、键盘布局）背景不透明度。低于 50% 时将 Wayland 层命名空间切换为 qsf-。",
     "config_header": "常规界面设置 — 持久化配置",
     "hide_scrollbars": "禁用滚动条",
     "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动",

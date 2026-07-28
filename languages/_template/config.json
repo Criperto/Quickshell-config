@@ -814,6 +814,8 @@
     "header_appearance": "",
     "panel_opacity": "",
     "panel_opacity_comment": "",
+    "osd_opacity": "",
+    "osd_opacity_comment": "",
     "config_header": "",
     "hide_scrollbars": "Disable scrollbars",
     "hide_scrollbars_comment": "Visually hides scrollbars across the interface without affecting mouse wheel or gesture scrolling",

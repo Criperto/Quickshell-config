@@ -43,7 +43,7 @@ Scope {
         active: OsdManager.active !== "" || root.keepAlive
 
         PanelWindow {
-            WlrLayershell.namespace: "unified_osd"
+            WlrLayershell.namespace: GeneralConfig.osdOpacity < 50 ? "qsf-unified_osd" : "qs-unified_osd"
             WlrLayershell.layer:     WlrLayer.Overlay
 
             anchors.bottom: true
@@ -78,7 +78,7 @@ Scope {
                     Theme.surface.hsvHue,
                     Math.min(1.0, Theme.surface.hsvSaturation),
                     Math.min(1.0, Theme.surface.hsvValue + 0.1),
-                    0.75
+                    GeneralConfig.osdOpacity / 100
                 )
 
                 // ── Fade-in / Fade-out del contenedor ───────────────────────
