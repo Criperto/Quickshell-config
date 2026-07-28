@@ -5,6 +5,7 @@ import Quickshell.Services.Pipewire
 import Quickshell.Widgets
 import Quickshell.Wayland
 import Qt5Compat.GraphicalEffects
+import quickshell 1.0
 import ".."
 
 Scope {
@@ -89,17 +90,21 @@ Scope {
             WlrLayershell.layer:     WlrLayer.Overlay
 
             anchors.bottom: true
+            anchors.left:   true
+            anchors.right:  true
             margins.bottom: screen.height / 40
             exclusiveZone:  0
 
-            implicitWidth:  400
             implicitHeight: 50
             color: "transparent"
 
             mask: Region {}
 
-            Rectangle {
-                anchors.fill: parent
+            ClippingRectangle {
+                id: card
+                anchors.centerIn: parent
+                width:  contentRow.implicitWidth + 32
+                height: 50
                 radius: height / 2
                 color: Qt.hsva(
                     Theme.surface.hsvHue,
@@ -108,12 +113,16 @@ Scope {
                     0.75
                 )
 
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
+
                 RowLayout {
-                    anchors {
-                        fill:        parent
-                        leftMargin:  14
-                        rightMargin: 14
-                    }
+                    id: contentRow
+                    anchors.centerIn: parent
+                    height:  parent.height
+                    spacing: 12
 
                     IconImage {
                         implicitSize: 30
@@ -134,9 +143,9 @@ Scope {
                     }
 
                     Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight:   10
-                        radius:           20
+                        implicitWidth:  200
+                        implicitHeight: 10
+                        radius:         20
                         color: Qt.hsva(
                             Theme.accent.hsvHue,
                             Theme.accent.hsvSaturation,
@@ -162,11 +171,10 @@ Scope {
                     }
 
                     Text {
-                        text:  Math.round((Pipewire.defaultAudioSink?.audio.volume ?? 0) * 100) + "   "
+                        text:  Math.round((Pipewire.defaultAudioSink?.audio.volume ?? 0) * 100) + "%"
                         color: Theme.color1
                         font { family: Theme.fontFamily; pixelSize: 14; bold: true }
-                        Layout.preferredWidth: 38
-                        horizontalAlignment:   Text.AlignRight
+                        horizontalAlignment: Text.AlignRight
                     }
                 }
             }
