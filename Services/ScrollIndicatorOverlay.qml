@@ -1,4 +1,4 @@
-// Services/ScrollIndicatorOverlay.qml — Indicadores flotantes táctiles/visuales de dirección de scroll con blur y scroll suave.
+// Services/ScrollIndicatorOverlay.qml — Indicadores flotantes táctiles/visuales de dirección de scroll con scroll suave.
 
 import QtQuick
 import QtQuick.Controls
@@ -12,11 +12,14 @@ Item {
     property real scrollStep: 160
     property bool enabled: Theme.showScrollIndicators
 
-    // Detección automática del Flickable (soporta ser hijo directo de Flickable o de contentItem)
+    // Detección automática del Flickable (busca en la jerarquía de ancestros)
     readonly property Flickable flickable: {
         if (target && target.contentY !== undefined && target.contentHeight !== undefined) return target;
-        if (parent && parent.contentY !== undefined && parent.contentHeight !== undefined) return parent;
-        if (parent && parent.parent && parent.parent.contentY !== undefined && parent.parent.contentHeight !== undefined) return parent.parent;
+        var p = parent;
+        while (p) {
+            if (p.contentY !== undefined && p.contentHeight !== undefined) return p;
+            p = p.parent;
+        }
         return null;
     }
 
@@ -69,23 +72,11 @@ Item {
         x: flickable ? (flickable.width - width) / 2 : 0
         y: flickable ? flickable.contentY + 8 : 8
 
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.85)
-            : Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.50)
-
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.65)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
         border.width: 1
         visible: root.canScrollUp
         opacity: visible ? 1.0 : 0.0
-
-        // Backdrop Blur estilo anime
-        layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-            blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax
-        }
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
@@ -123,23 +114,11 @@ Item {
         x: flickable ? (flickable.width - width) / 2 : 0
         y: flickable ? flickable.contentY + flickable.height - height - 8 : 0
 
-        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
-            ? Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.85)
-            : Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.50)
-
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.65)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
         border.width: 1
         visible: root.canScrollDown
         opacity: visible ? 1.0 : 0.0
-
-        // Backdrop Blur estilo anime
-        layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.smooth: true
-        layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-            blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax
-        }
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
@@ -167,3 +146,4 @@ Item {
         }
     }
 }
+
