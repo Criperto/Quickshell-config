@@ -814,6 +814,8 @@
     "header_appearance": "Aparência e Opacidade",
     "panel_opacity": "Opacidade dos painéis (%)",
     "panel_opacity_comment": "Opacidade geral do fundo dos painéis, cartões e janelas flutuantes (%)",
-    "config_header": "Configurações Gerais da Interface — Configuração persistente"
+    "config_header": "Configurações Gerais da Interface — Configuração persistente",
+    "hide_scrollbars": "Desativar barras de rolagem",
+    "hide_scrollbars_comment": "Oculta visualmente as barras de rolagem em toda a interface sem afetar a rolagem por mouse ou gestos"
   }
 }

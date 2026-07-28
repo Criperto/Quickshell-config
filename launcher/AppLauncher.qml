@@ -844,6 +844,7 @@ done
                         onClicked: (mouse) => { return mouse.accepted = false }
                     }
                     ScrollBar.vertical: ScrollBar {
+                        visible: !Theme.hideScrollbars
                         policy: card.activeLen > (clipMode ? clipMaxVisible : card.maxVisible) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         interactive: false
                         contentItem: Rectangle {

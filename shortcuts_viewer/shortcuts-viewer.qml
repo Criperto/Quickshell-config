@@ -583,7 +583,7 @@ ShellRoot {
                     ScrollBar.horizontal: ScrollBar {
                         id: hScrollBar
                         policy: ScrollBar.AsNeeded
-                        visible: size < 1.0
+                        visible: !Theme.hideScrollbars && (size < 1.0)
                         contentItem: Rectangle {
                             implicitHeight: 4; radius: 2
                             color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
