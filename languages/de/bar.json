@@ -36,6 +36,10 @@
     "title": "Datenschutzpunkt",
     "comment": "Datenschutz-Indikatorpunkt anzeigen, wenn die Statusleiste ausgeblendet oder verdeckt ist"
   },
+  "privacy_dot_animation": {
+    "title": "Datenschutzpunkt-Animation",
+    "comment": "Punkt zu einer detaillierten Pille erweitern, wenn ein Sensor aktiv wird"
+  },
   "notch_space": {
     "title": "Notch-Abstand",
     "comment": "Abstand in Pixeln (0-500) für einen Notch-Ausschnitt (z. B. wie beim MacBook)"
