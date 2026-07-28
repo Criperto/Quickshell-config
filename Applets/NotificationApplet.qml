@@ -348,7 +348,8 @@ Scope {
     enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
 
-                                ScrollBar.vertical: ScrollBar {
+                                ScrollIndicatorOverlay {}
+        ScrollBar.vertical: ScrollBar {
                                     id: notifSb
                                     policy: ScrollBar.AsNeeded
                                     visible: !Theme.hideScrollbars && (size < 1.0)

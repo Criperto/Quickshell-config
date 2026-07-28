@@ -74,6 +74,7 @@ Singleton {
     readonly property bool animationsEnabled:   HyprlandConfig.animationsEnabled && !GamemodeService.gamemodeActive
     readonly property real panelOpacity:        GeneralConfig.panelOpacity / 100.0
     readonly property bool hideScrollbars:      GeneralConfig.hideScrollbars
+    readonly property bool showScrollIndicators: GeneralConfig.hideScrollbars && GeneralConfig.showScrollIndicators
 
     // ── Helper functions for adaptive text color (WCAG Luminance) ─────────────
     // Converts sRGB component (0..1) to linear space.

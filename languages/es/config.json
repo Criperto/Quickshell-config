@@ -816,6 +816,8 @@
     "panel_opacity_comment": "Opacidad general del fondo de paneles, tarjetas y ventanas flotantes (%)",
     "config_header": "Ajustes Generales de Interfaz — Configuración persistente",
     "hide_scrollbars": "Desactivar barras de desplazamiento",
-    "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos"
+    "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos",
+    "show_scroll_indicators": "Indicadores de scroll",
+    "show_scroll_indicators_comment": "Muestra indicadores flotantes táctiles de dirección de scroll arriba/abajo cuando las barras están desactivadas"
   }
 }

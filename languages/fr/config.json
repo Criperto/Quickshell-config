@@ -816,6 +816,8 @@
     "panel_opacity_comment": "Opacité générale de l'arrière-plan des panneaux, cartes et fenêtres flottantes (%)",
     "config_header": "Paramètres Généraux de l'Interface — Configuration permanente",
     "hide_scrollbars": "Désactiver les barres de défilement",
-    "hide_scrollbars_comment": "Masque visuellement les barres de défilement dans l’interface sans affecter le défilement"
+    "hide_scrollbars_comment": "Masque visuellement les barres de défilement dans l’interface sans affecter le défilement",
+    "show_scroll_indicators": "Indicateurs de défilement",
+    "show_scroll_indicators_comment": "Affiche des indicateurs de défilement flottants tactiles en haut/bas lorsque les barres son désactivées"
   }
 }

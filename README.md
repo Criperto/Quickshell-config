@@ -273,7 +273,7 @@ Text {
 3. Registrar el módulo en `ConfigRegistry.categories`.
 4. `SchemaForm` genera la UI automáticamente; si necesitas una vista custom, usar `"view": "MiVista"`.
 
-**Módulos SchemaForm** (UI auto-generada): General, Barra, Notificaciones OSD, Overview, Dock, Anime, Hyprland.
+**Módulos SchemaForm** (UI auto-generada): General (Opacidad de paneles, Desactivar scrollbars, Indicadores táctiles/visuales de scroll), Barra, Notificaciones OSD, Overview, Dock, Anime, Hyprland.
 **Managers actuales** (vistas custom): WiFi, Bluetooth, Audio, Fecha/Hora, Pantallas, Energía, Idioma, Iconos, Fuentes, Tema, Wallpaper, Usuarios, Atajos, Grabación, Acerca de.
 
 **EN**: The Config App (`config/ConfigApp.qml`) is a floating control panel. It exposes configurable properties of each feature singleton and persists them in plain `.conf` files (INI format) under `config/`.
