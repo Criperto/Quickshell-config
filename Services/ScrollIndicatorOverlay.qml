@@ -72,7 +72,7 @@ Item {
         x: flickable ? (flickable.width - width) / 2 : 0
         y: flickable ? flickable.contentY + 8 : 8
 
-        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.65)
+        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, Theme.panelOpacity)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
         border.width: 1
         visible: root.canScrollUp
@@ -114,7 +114,7 @@ Item {
         x: flickable ? (flickable.width - width) / 2 : 0
         y: flickable ? flickable.contentY + flickable.height - height - 8 : 0
 
-        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, 0.65)
+        color: Qt.hsva(Theme.background.hsvHue, Theme.background.hsvSaturation, Theme.background.hsvValue, Theme.panelOpacity)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
         border.width: 1
         visible: root.canScrollDown
