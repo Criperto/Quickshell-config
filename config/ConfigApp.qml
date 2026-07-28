@@ -373,7 +373,7 @@ Scope {
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
                                    Math.min(1, Theme.surface.hsvValue + 0.06),
-                                   GamemodeService.gamemodeActive ? 1.0 : 0.90)
+                                   GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         shadowEnabled: true; shadowColor: "#B0000000"
@@ -398,11 +398,9 @@ Scope {
                             Layout.preferredWidth: 260
                             Layout.fillHeight: true
                             radius: 12
-                            color: Qt.hsva(Theme.surface.hsvHue,
-                                           Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            border.width: 1
+                            color: "transparent"
+                            border.color: "transparent"
+                            border.width: 0
 
                             ColumnLayout {
                                 anchors.fill: parent
@@ -467,7 +465,7 @@ Scope {
                                     Layout.bottomMargin: 6
                                     implicitHeight: 36
                                     radius: 10
-                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                                    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
                                     border.color: searchInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                     border.width: 1
 
@@ -574,185 +572,209 @@ Scope {
                                 }
 
                                 // ── Lista de categorías ──────────────────
-                                Flickable {
+                                Item {
                                     Layout.fillWidth: true
                                     Layout.fillHeight: true
-                                    contentHeight: catColumn.implicitHeight
-                                    flickableDirection: Flickable.VerticalFlick
-                                    clip: true
-                                    boundsBehavior: Flickable.StopAtBounds
 
-                                    ScrollBar.vertical: ScrollBar {
+                                    Flickable {
+                                        id: catFlickable
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        contentHeight: catColumn.implicitHeight
+                                        flickableDirection: Flickable.VerticalFlick
+                                        clip: true
+                                        boundsBehavior: Flickable.StopAtBounds
+
+                                        // Highlight deslizante (un solo rect para toda la lista)
+                                        Rectangle {
+                                            id: sidebarHighlight
+                                            x: 0
+                                            width: parent.width - 6
+                                            height: 32
+                                            radius: 8
+                                            z: 0
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                            visible: ConfigAppState.activeModuleId !== "" && activeItem !== null && activeItem.visible
+                                            property Item activeItem: null
+                                            property bool animate: false
+                                            y: {
+                                                if (!activeItem || !activeItem.parent) return 0;
+                                                var py = activeItem.parent ? activeItem.parent.y : 0;
+                                                return activeItem.y + py;
+                                            }
+                                            onActiveItemChanged: {
+                                                if (activeItem !== null) {
+                                                    Qt.callLater(function() {
+                                                        sidebarHighlight.animate = true
+                                                    })
+                                                }
+                                            }
+                                            Behavior on y {
+                                                enabled: Theme.animationsEnabled && (sidebarHighlight.animate)
+                                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            id: catColumn
+                                            width: parent.width - 6
+                                            spacing: 4
+                                            z: 1
+
+                                            Repeater {
+                                                model: ConfigRegistry.categories
+
+                                                delegate: ColumnLayout {
+                                                    id: catLayout
+                                                    required property var modelData
+                                                    Layout.fillWidth: true
+                                                    spacing: 2
+                                                    visible: {
+                                                        var lang = I18n.currentLanguage
+                                                        var cached = root._filterCache[catLayout.modelData.id]
+                                                        return cached ? cached.length > 0 : root.countVisibleModules(modelData.modules) > 0
+                                                    }
+
+                                                    // Header categoría
+                                                    RowLayout {
+                                                        Layout.fillWidth: true
+                                                        Layout.topMargin: 6
+                                                        Layout.bottomMargin: 2
+                                                        Layout.leftMargin: 4
+                                                        spacing: 8
+                                                        visible: catLayout.visible
+
+                                                        Image {
+                                                            width: 14; height: 14
+                                                            sourceSize: Qt.size(14,14)
+                                                            source: Theme.iconsPath + catLayout.modelData.icon
+                                                            layer.enabled: true
+                                                            layer.effect: MultiEffect {
+                                                                colorization: 1.0
+                                                                colorizationColor: Theme.accent
+                                                            }
+                                                        }
+                                                        Text {
+                                                            Layout.fillWidth: true
+                                                            text: catLayout.modelData.title
+                                                            color: Theme.muted
+                                                            font {
+                                                                pixelSize: 10
+                                                                bold: true
+                                                                family: Theme.fontFamily
+                                                                capitalization: Font.AllUppercase
+                                                                letterSpacing: 1.2
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Submódulos
+                                                    Repeater {
+                                                        model: {
+                                                            var lang = I18n.currentLanguage
+                                                            return root._filterCache[catLayout.modelData.id] || catLayout.modelData.modules
+                                                        }
+
+                                                        delegate: Rectangle {
+                                                            id: modItem
+                                                            required property var modelData
+                                                            readonly property bool sel: ConfigAppState.activeModuleId === modelData.id
+
+                                                            Layout.fillWidth: true
+                                                            implicitHeight: 32
+                                                            radius: 8
+                                                            color: !modItem.sel && modHover.containsMouse
+                                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+                                                                : "transparent"
+                                                            Behavior on color {
+                                                                enabled: Theme.animationsEnabled
+                                                                 ColorAnimation { duration: 80 } }
+                                                            HoverHandler { id: modHover }
+
+                                                            onSelChanged: {
+                                                                if (sel) {
+                                                                    sidebarHighlight.activeItem = modItem
+                                                                }
+                                                            }
+                                                            Component.onCompleted: {
+                                                                if (sel) {
+                                                                    sidebarHighlight.activeItem = modItem
+                                                                }
+                                                            }
+
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 18
+                                                                anchors.rightMargin: 10
+                                                                spacing: 8
+
+                                                                Text {
+                                                                    Layout.fillWidth: true
+                                                                    text: modItem.modelData.title
+                                                                    color: modItem.sel ? Theme.accent : Theme.text
+                                                                    elide: Text.ElideRight
+                                                                    font {
+                                                                        pixelSize: 12
+                                                                        bold: modItem.sel
+                                                                        family: Theme.fontFamily
+                                                                    }
+                                                                    Behavior on color {
+                                                                        enabled: Theme.animationsEnabled
+                                                                         ColorAnimation { duration: 120 } }
+                                                                }
+
+                                                                Image {
+                                                                    width: 10; height: 10
+                                                                    sourceSize: Qt.size(10,10)
+                                                                    source: Theme.iconsPath + "chevron-right.svg"
+                                                                    opacity: modItem.sel || modHover.containsMouse ? 0.55 : 0
+                                                                    Behavior on opacity {
+                                                                        enabled: Theme.animationsEnabled
+                                                                         NumberAnimation { duration: 120 } }
+                                                                    layer.enabled: true
+                                                                    layer.effect: MultiEffect {
+                                                                        colorization: 1.0
+                                                                        colorizationColor: modItem.sel ? Theme.accent : Theme.text
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: ConfigAppState.select(modItem.modelData.id)
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // ScrollBar independiente posicionado en el borde izquierdo
+                                    ScrollBar {
+                                        id: sidebarScrollBar
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        z: 10
                                         policy: ScrollBar.AsNeeded
                                         visible: size < 1.0
+                                        active: catFlickable.moving || catFlickable.flicking
+                                        orientation: Qt.Vertical
+
+                                        size: catFlickable.visibleArea.heightRatio
+                                        position: catFlickable.visibleArea.yPosition
+
+                                        onPositionChanged: {
+                                            if (pressed) {
+                                                catFlickable.contentY = position * catFlickable.contentHeight
+                                            }
+                                        }
+
                                         contentItem: Rectangle {
                                             implicitWidth: 4; radius: 2
                                             color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                                        }
-                                    }
-
-                                    // Highlight deslizante (un solo rect para toda la lista)
-                                    Rectangle {
-                                        id: sidebarHighlight
-                                        x: 0
-                                        width: parent.width - 12
-                                        height: 32
-                                        radius: 8
-                                        z: 0
-                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                        visible: ConfigAppState.activeModuleId !== "" && activeItem !== null && activeItem.visible
-                                        property Item activeItem: null
-                                        property bool animate: false
-                                        y: {
-                                            if (!activeItem || !activeItem.parent) return 0;
-                                            var py = activeItem.parent ? activeItem.parent.y : 0;
-                                            return activeItem.y + py;
-                                        }
-                                        onActiveItemChanged: {
-                                            if (activeItem !== null) {
-                                                Qt.callLater(function() {
-                                                    sidebarHighlight.animate = true
-                                                })
-                                            }
-                                        }
-                                        Behavior on y {
-                                            enabled: !GamemodeService.gamemodeActive && (sidebarHighlight.animate)
-                                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                                        }
-                                    }
-
-                                    ColumnLayout {
-                                        id: catColumn
-                                        width: parent.width - 10
-                                        spacing: 4
-                                        z: 1
-
-                                        Repeater {
-                                            model: ConfigRegistry.categories
-
-                                            delegate: ColumnLayout {
-                                                id: catLayout
-                                                required property var modelData
-                                                Layout.fillWidth: true
-                                                spacing: 2
-                                                visible: {
-                                                    var lang = I18n.currentLanguage
-                                                    var cached = root._filterCache[catLayout.modelData.id]
-                                                    return cached ? cached.length > 0 : root.countVisibleModules(modelData.modules) > 0
-                                                }
-
-                                                // Header categoría
-                                                RowLayout {
-                                                    Layout.fillWidth: true
-                                                    Layout.topMargin: 6
-                                                    Layout.bottomMargin: 2
-                                                    Layout.leftMargin: 4
-                                                    spacing: 8
-                                                    visible: catLayout.visible
-
-                                                    Image {
-                                                        width: 14; height: 14
-                                                        sourceSize: Qt.size(14,14)
-                                                        source: Theme.iconsPath + catLayout.modelData.icon
-                                                        layer.enabled: true
-                                                        layer.effect: MultiEffect {
-                                                            colorization: 1.0
-                                                            colorizationColor: Theme.accent
-                                                        }
-                                                    }
-                                                    Text {
-                                                        Layout.fillWidth: true
-                                                        text: catLayout.modelData.title
-                                                        color: Theme.muted
-                                                        font {
-                                                            pixelSize: 10
-                                                            bold: true
-                                                            family: Theme.fontFamily
-                                                            capitalization: Font.AllUppercase
-                                                            letterSpacing: 1.2
-                                                        }
-                                                    }
-                                                }
-
-                                                // Submódulos
-                                                Repeater {
-                                                    model: {
-                                                        var lang = I18n.currentLanguage
-                                                        return root._filterCache[catLayout.modelData.id] || catLayout.modelData.modules
-                                                    }
-
-                                                    delegate: Rectangle {
-                                                        id: modItem
-                                                        required property var modelData
-                                                        readonly property bool sel: ConfigAppState.activeModuleId === modelData.id
-
-                                                        Layout.fillWidth: true
-                                                        implicitHeight: 32
-                                                        radius: 8
-                                                        color: !modItem.sel && modHover.containsMouse
-                                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
-                                                            : "transparent"
-                                                        Behavior on color {
-                                                            enabled: !GamemodeService.gamemodeActive
-                                                             ColorAnimation { duration: 80 } }
-                                                        HoverHandler { id: modHover }
-
-                                                        onSelChanged: {
-                                                            if (sel) {
-                                                                sidebarHighlight.activeItem = modItem
-                                                            }
-                                                        }
-                                                        Component.onCompleted: {
-                                                            if (sel) {
-                                                                sidebarHighlight.activeItem = modItem
-                                                            }
-                                                        }
-
-                                                        RowLayout {
-                                                            anchors.fill: parent
-                                                            anchors.leftMargin: 18
-                                                            anchors.rightMargin: 10
-                                                            spacing: 8
-
-                                                            Text {
-                                                                Layout.fillWidth: true
-                                                                text: modItem.modelData.title
-                                                                color: modItem.sel ? Theme.accent : Theme.text
-                                                                elide: Text.ElideRight
-                                                                font {
-                                                                    pixelSize: 12
-                                                                    bold: modItem.sel
-                                                                    family: Theme.fontFamily
-                                                                }
-                                                                Behavior on color {
-                                                                    enabled: !GamemodeService.gamemodeActive
-                                                                     ColorAnimation { duration: 120 } }
-                                                            }
-
-                                                            Image {
-                                                                width: 10; height: 10
-                                                                sourceSize: Qt.size(10,10)
-                                                                source: Theme.iconsPath + "chevron-right.svg"
-                                                                opacity: modItem.sel || modHover.containsMouse ? 0.55 : 0
-                                                                Behavior on opacity {
-                                                                    enabled: !GamemodeService.gamemodeActive
-                                                                     NumberAnimation { duration: 120 } }
-                                                                layer.enabled: true
-                                                                layer.effect: MultiEffect {
-                                                                    colorization: 1.0
-                                                                    colorizationColor: modItem.sel ? Theme.accent : Theme.text
-                                                                }
-                                                            }
-                                                        }
-
-                                                        MouseArea {
-                                                            anchors.fill: parent
-                                                            cursorShape: Qt.PointingHandCursor
-                                                            onClicked: ConfigAppState.select(modItem.modelData.id)
-                                                        }
-                                                    }
-                                                }
-                                            }
                                         }
                                     }
                                 }
@@ -767,11 +789,9 @@ Scope {
                             Layout.fillWidth: true
                             Layout.fillHeight: true
                             radius: 12
-                            color: Qt.hsva(Theme.surface.hsvHue,
-                                           Math.min(1, Theme.surface.hsvSaturation),
-                                           Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            border.width: 1
+                            color: "transparent"
+                            border.color: "transparent"
+                            border.width: 0
                             clip: true
 
                             // ── Propiedades de Transición y Resaltado ──────
@@ -956,7 +976,7 @@ Scope {
                                         sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
 
                                         Behavior on opacity {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                                         }
 

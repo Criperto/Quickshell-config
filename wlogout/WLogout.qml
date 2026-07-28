@@ -139,7 +139,7 @@ Variants {
 									color:   Theme.foreground
 									opacity: rowHover.containsMouse ? 0.07 : 0.0
 									Behavior on opacity {
-									    enabled: !GamemodeService.gamemodeActive
+									    enabled: Theme.animationsEnabled
 									     NumberAnimation { duration: 120; easing.type: Easing.OutQuad } }
 								}
 
@@ -168,7 +168,7 @@ Variants {
 											colorization:      1.0
 											colorizationColor: rowHover.containsMouse ? Theme.accent : Theme.foreground
 											Behavior on colorizationColor {
-											    enabled: !GamemodeService.gamemodeActive
+											    enabled: Theme.animationsEnabled
 											     ColorAnimation { duration: 120 } }
 										}
 									}
@@ -181,7 +181,7 @@ Variants {
 										font.pointSize: 13
 										font.weight:    Font.Medium
 										Behavior on color {
-										    enabled: !GamemodeService.gamemodeActive
+										    enabled: Theme.animationsEnabled
 										     ColorAnimation { duration: 120 } }
 									}
 								}

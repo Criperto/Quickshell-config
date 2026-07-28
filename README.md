@@ -253,7 +253,7 @@ Text {
 
 ## Config App / Config App
 
-**ES**: La Config App (`config/ConfigApp.qml`) es un panel de control flotante. Expone propiedades configurables de cada singleton de feature y las persiste en archivos `.conf` planos (formato INI) bajo `config/`.
+**ES**: La Config App (`config/ConfigApp.qml`) es un panel de control flotante con diseño de fondo unificado (canvas único con 0.90 de opacidad, sin subfondos opacos 1.0 en el sidebar ni panel de contenido). Expone propiedades configurables de cada singleton de feature y las persiste en archivos `.conf` planos (formato INI) bajo `config/`.
 
 **Flujo de datos**:
 
@@ -273,6 +273,7 @@ Text {
 3. Registrar el módulo en `ConfigRegistry.categories`.
 4. `SchemaForm` genera la UI automáticamente; si necesitas una vista custom, usar `"view": "MiVista"`.
 
+**Módulos SchemaForm** (UI auto-generada): General, Barra, Notificaciones OSD, Overview, Dock, Anime, Hyprland.
 **Managers actuales** (vistas custom): WiFi, Bluetooth, Audio, Fecha/Hora, Pantallas, Energía, Idioma, Iconos, Fuentes, Tema, Wallpaper, Usuarios, Atajos, Grabación, Acerca de.
 
 **EN**: The Config App (`config/ConfigApp.qml`) is a floating control panel. It exposes configurable properties of each feature singleton and persists them in plain `.conf` files (INI format) under `config/`.
@@ -295,6 +296,7 @@ Text {
 3. Register the module in `ConfigRegistry.categories`.
 4. `SchemaForm` auto-generates the UI; if you need a custom view, use `"view": "MyView"`.
 
+**SchemaForm modules** (auto-generated UI): General, Bar, Notifications OSD, Overview, Dock, Anime, Hyprland.
 **Current managers** (custom views): WiFi, Bluetooth, Audio, Date/Time, Displays, Energy, Language, Icons, Fonts, Theme, Wallpaper, Users, Shortcuts, Recording, About.
 
 ---

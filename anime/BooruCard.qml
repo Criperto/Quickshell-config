@@ -60,7 +60,7 @@ Item {
     // Animación de Spring Scale en la tarjeta al hacer hover
     scale: hoverArea.hovered ? 1.04 : 1.0
     Behavior on scale {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
 
     // ── Caching y descarga local de previsualizaciones ─────────────────────────
@@ -119,7 +119,7 @@ Item {
         // Rebote de escala interactiva en el botón
         scale: btnMa.pressed ? 0.88 : (btnHov.hovered ? 1.12 : 1.0)
         Behavior on scale {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 220; easing.type: Easing.OutBack } }
 
         // Backdrop blur (sólo activo en hover del overlay padre, ahorra GPU).
@@ -132,13 +132,13 @@ Item {
                 const p = fb.mapToItem(fb.backdrop, 0, 0)
                 return Qt.rect(p.x, p.y, fb.width, fb.height)
             }
-            live: hoverArea.hovered && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-            visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            live: hoverArea.hovered && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
             hideSource: false
-            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                 blur: 1.0
                 blurMax: HyprlandConfig.quickshellBlurMax
                 saturation: 0.2
@@ -155,10 +155,10 @@ Item {
             border.color: btnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6) : "#33FFFFFF"
             border.width: 1
             Behavior on color        {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 100 } }
             Behavior on border.color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 100 } }
         }
 
@@ -209,7 +209,7 @@ Item {
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
         Behavior on border.color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 150 } }
 
         Image {
@@ -318,7 +318,7 @@ Item {
             opacity: hoverArea.hovered ? 1 : 0
             visible: opacity > 0.01
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 180 } }
 
             // Tinte oscuro suave para mejorar contraste de los botones flotantes.
@@ -379,7 +379,7 @@ Item {
         opacity: active && text !== "" ? 1 : 0
         visible: opacity > 0.01
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
         width: tipRec.width

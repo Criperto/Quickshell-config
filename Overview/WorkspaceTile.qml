@@ -32,10 +32,10 @@ Rectangle {
     border.width: isDragTarget ? 3 : (isActive ? 2 : 1)
 
     Behavior on color        {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          ColorAnimation { duration: 150 } }
     Behavior on border.color {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          ColorAnimation { duration: 150 } }
 
     // Número workspace (background, debajo de las ventanas en z)

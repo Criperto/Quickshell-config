@@ -32,7 +32,7 @@ Rectangle {
         return Math.max(m, 10)
     }
 
-    readonly property bool isParallaxEnabled: !GamemodeService.gamemodeActive && WallpaperConfig.enableParallax
+    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
 
     readonly property real workspaceFrac: {
         if (!isParallaxEnabled) return 0
@@ -307,7 +307,7 @@ Rectangle {
         id: blurOverlay
         anchors.fill: parent
         source: wallpaper
-        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
         blur: 1.0
         blurMax: HyprlandConfig.quickshellBlurMax
         maskEnabled: true
@@ -342,7 +342,7 @@ Rectangle {
         // Desaparece con fade cuando se abre el reproductor
         opacity: root.mediaExpanded ? 0 : 1
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 350; easing.type: Easing.OutCubic } }
 
         // Capa 1 — wallpaper blureado recortado con esquinas redondeadas.
@@ -363,9 +363,9 @@ Rectangle {
                 y: wallpaper.y - box.y
                 width:  wallpaper.width
                 height: wallpaper.height
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blur: 1.0
                     blurMax: HyprlandConfig.quickshellBlurMax
                 }
@@ -906,7 +906,7 @@ Rectangle {
         }
 
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 400; easing.type: Easing.OutCubic } }
 
         anchors.horizontalCenter: parent.horizontalCenter
@@ -930,9 +930,9 @@ Rectangle {
                 y: wallpaper.y - mediaBox.y
                 width:  wallpaper.width
                 height: wallpaper.height
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blur: 1.0
                     blurMax: HyprlandConfig.quickshellBlurMax
                 }
@@ -1192,7 +1192,7 @@ Rectangle {
         // Solo fade — sin animación de posición ni tamaño para que floatingCover
         // pueda ir directo al destino final sin ambigüedad.
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 300; easing.type: Easing.OutCubic } }
 
         // Fondo blur del panel expandido
@@ -1206,9 +1206,9 @@ Rectangle {
                 y: wallpaper.y - expandedPanel.y
                 width:  wallpaper.width
                 height: wallpaper.height
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blur: 1.0
                     blurMax: HyprlandConfig.quickshellBlurMax
                 }
@@ -1244,7 +1244,7 @@ Rectangle {
             spacing: 4
             opacity: root.mediaExpanded ? 1 : 0
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 180 } }
 
             // Espacio reservado para floatingCover (panel 600 - 2×28 márgenes = 544)
@@ -1363,7 +1363,7 @@ Rectangle {
                         strokeWidth: 6
                         amplitudeMax: 2.5
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
                     }
 
@@ -1375,11 +1375,11 @@ Rectangle {
                         x: progressBar.prog * progressBar.width - 3
                         color: root.mediaAccent
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 300 } }
                         scale: scrubDrag.active ? 1.25 : 1
                         Behavior on scale {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 100 } }
 
                         DragHandler {
@@ -1460,7 +1460,7 @@ Rectangle {
             spacing: 16
             opacity: root.mediaExpanded ? 1 : 0
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 180 } }
             z: 2
 
@@ -1479,10 +1479,10 @@ Rectangle {
                     : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                 border.width: 1.5
                 Behavior on color        {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Behavior on border.color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "shuffle.svg"
@@ -1491,7 +1491,7 @@ Rectangle {
                         colorization: 1
                         colorizationColor: expandedShuffle.active ? root.mediaIconText : root.mediaAccent
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 180 } }
                     }
                 }
@@ -1506,7 +1506,7 @@ Rectangle {
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-back.svg"
@@ -1515,7 +1515,7 @@ Rectangle {
                         colorization: 1
                         colorizationColor: root.mediaIconText
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 180 } }
                     }
                 }
@@ -1530,7 +1530,7 @@ Rectangle {
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent
@@ -1541,7 +1541,7 @@ Rectangle {
                         colorization: 1
                         colorizationColor: root.mediaIconText
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 180 } }
                     }
                 }
@@ -1553,7 +1553,7 @@ Rectangle {
                 width: 56; height: 56; radius: 10
                 color: root.mediaAccent
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent; source: Theme.iconsPath + "skip-forward.svg"
@@ -1562,7 +1562,7 @@ Rectangle {
                         colorization: 1
                         colorizationColor: root.mediaIconText
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 180 } }
                     }
                 }
@@ -1588,10 +1588,10 @@ Rectangle {
                     : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                 border.width: 1.5
                 Behavior on color        {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Behavior on border.color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 180 } }
                 Image {
                     anchors.centerIn: parent
@@ -1603,7 +1603,7 @@ Rectangle {
                         colorization: 1
                         colorizationColor: expandedRepeat.active ? root.mediaIconText : root.mediaAccent
                         Behavior on colorizationColor {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 180 } }
                     }
                 }
@@ -1703,10 +1703,10 @@ Rectangle {
             onTriggered: coverFadeIn.start()
         }
 
-        Behavior on x      { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on y      { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on width  { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: !GamemodeService.gamemodeActive && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on x      { enabled: Theme.animationsEnabled && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on y      { enabled: Theme.animationsEnabled && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on width  { enabled: Theme.animationsEnabled && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: Theme.animationsEnabled && (!floatingCover.skipAnim); NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
 
         // ClippingRectangle para que la imagen respete el radius redondeado.
         // El radius cambia entre 10 (compacto) y 16 (expandido) con animación.
@@ -1715,7 +1715,7 @@ Rectangle {
             anchors.fill: parent
             radius: root.mediaExpanded ? 16 : 10    // ← radio de las esquinas
             Behavior on radius {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                            Theme.surface.hsvValue, 0.5)
@@ -1785,7 +1785,7 @@ Rectangle {
         opacity: root.mediaExpanded ? 0 : 1
         visible: opacity > 0
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
 
         Repeater {
@@ -1805,7 +1805,7 @@ Rectangle {
                 HoverHandler { id: powerHov }
                 scale: powerHov.hovered ? 1.08 : 1
                 Behavior on scale {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                 // Capa blur — wallpaper recortado al rect del botón
@@ -1821,9 +1821,9 @@ Rectangle {
                         y: wallpaper.y - (powerButtons.y + btn.y)
                         width:  wallpaper.width
                         height: wallpaper.height
-                        layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                        layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                         layer.effect: MultiEffect {
-                            blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                             blur: 1
                             blurMax: HyprlandConfig.quickshellBlurMax
                         }
@@ -1926,7 +1926,7 @@ Rectangle {
                     x: _clampedX
 
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
 
                     // ── FONDO BLUR — recorte del wallpaper ──
@@ -1942,9 +1942,9 @@ Rectangle {
                             y: wallpaper.y - (powerButtons.y + btn.y + tip.y)
                             width:  wallpaper.width
                             height: wallpaper.height
-                            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                             layer.effect: MultiEffect {
-                                blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                                 blur: 1
                                 blurMax: HyprlandConfig.quickshellBlurMax
                             }
@@ -2123,10 +2123,10 @@ Rectangle {
 
         // y es asignado imperativamente por snapTo/slideTo.
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         Behavior on scale {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
             SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
         }
 
@@ -2143,9 +2143,9 @@ Rectangle {
                 y: wallpaper.y - confirmPopup.y
                 width:  wallpaper.width
                 height: wallpaper.height
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blur: 1
                     blurMax: HyprlandConfig.quickshellBlurMax
                 }
@@ -2185,7 +2185,7 @@ Rectangle {
             // para que cuando el popup se frena en el borde, el triángulo
             // se deslice "despegándose" del fondo.
             Behavior on x {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 SpringAnimation {
                     spring: 3.5
                     damping: 0.6
@@ -2238,10 +2238,10 @@ Rectangle {
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                 scale: confirmPopupMA.pressed ? 0.94 : 1.0
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 80 } }
                 Behavior on scale {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                 HoverHandler { id: confirmPopupHov }
                 Text {

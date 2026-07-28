@@ -70,6 +70,10 @@ Singleton {
     readonly property string fontFamilyRounded:   FontConfig.fontFamilyRounded
     readonly property string fontFamilyMonospace: FontConfig.systemMonospaceFontFamily
 
+    // ── Ajustes Generales de Interfaz (GeneralConfig & HyprlandConfig) ─────────
+    readonly property bool animationsEnabled:   HyprlandConfig.animationsEnabled && !GamemodeService.gamemodeActive
+    readonly property real panelOpacity:        GeneralConfig.panelOpacity / 100.0
+
     // ── Helper functions for adaptive text color (WCAG Luminance) ─────────────
     // Converts sRGB component (0..1) to linear space.
     function _toLinear(c) {

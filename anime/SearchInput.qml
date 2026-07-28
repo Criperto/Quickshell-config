@@ -43,7 +43,7 @@ Item {
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
         Behavior on border.color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 150 } }
 
         RowLayout {
@@ -63,7 +63,7 @@ Item {
                     colorization: 1.0
                     colorizationColor: tagsInput.activeFocus ? Theme.accent : Theme.muted
                     Behavior on colorizationColor {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 150 } }
                 }
             }
@@ -176,10 +176,10 @@ Item {
                 
                 scale: submitMa.pressed ? 0.92 : 1.0
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 100 } }
                 Behavior on scale {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
 
                 HoverHandler { id: submitHov }
@@ -226,7 +226,7 @@ Item {
         visible: opacity > 0.01
         opacity: (BooruService.tagSuggestions.length > 0 && tagsInput.activeFocus) ? 1 : 0
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              NumberAnimation { duration: 150 } }
 
         layer.enabled: true
@@ -266,10 +266,10 @@ Item {
                     scale: suggHov.hovered ? 1.04 : 1.0
 
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 100 } }
                     Behavior on scale {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150; easing.type: Easing.OutBack } }
 
                     HoverHandler { id: suggHov }

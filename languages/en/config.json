@@ -388,7 +388,8 @@
     "recording": "Screen recording",
     "shortcuts": "Keyboard Shortcuts",
     "storage": "Storage",
-    "theme": "Theme or colors"
+    "theme": "Theme or colors",
+    "general": "General"
   },
   "app": {
     "select_module": "Select a module from the sidebar"
@@ -808,5 +809,11 @@
       "templates": "Templates",
       "publicshare": "Public"
     }
+  },
+  "general": {
+    "header_appearance": "Appearance & Opacity",
+    "panel_opacity": "Panel opacity (%)",
+    "panel_opacity_comment": "Global background opacity for UI panels, cards, and floating windows (%)",
+    "config_header": "General Interface Settings — Persistent configuration"
   }
 }

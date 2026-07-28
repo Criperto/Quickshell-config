@@ -7,10 +7,7 @@
 
 ## Resumen en una frase
 
-La **Config App** es una ventana flotante tipo "panel de control" que expone
-las propiedades configurables de cada singleton de feature del shell, las
-renderiza dinámicamente a partir de un **schema declarativo** y las persiste
-en archivos `.conf` planos con formato INI.
+La **Config App** es una ventana flotante tipo "panel de control" con estética unificada (fondo único de ventana con 0.90 de opacidad, sin subfondos sólidos intermedios) que expone las propiedades configurables de cada singleton de feature del shell, las renderiza dinámicamente a partir de un **schema declarativo** y las persiste en archivos `.conf` planos con formato INI.
 
 ---
 
@@ -557,6 +554,7 @@ Los módulos ya integrados (no requieren trabajo):
 |-------------------|--------------------|----------------------|----------------|
 | Overview          | `OverviewState`    | `overview.conf`      | Interfaz       |
 | Notificaciones OSD| `NotifOsdConfig`   | `notifosd.conf`      | Interfaz       |
+| General           | `GeneralConfig`    | `general.conf`       | Interfaz       |
 | App Launcher      | `AppService`       | `applauncher.conf`   | Lanzador       |
 | Reproductores     | `MediaPrefs`       | `mediapref.conf`     | Multimedia     |
 | WiFi              | —                  | (vista custom)       | Conectividad   |

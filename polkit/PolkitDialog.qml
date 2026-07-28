@@ -152,7 +152,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 radius: 20
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.88)
+                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                 layer.enabled: true
 
                 layer.effect: MultiEffect {
@@ -331,7 +331,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 100
@@ -464,7 +464,7 @@ Item {
                                 }
 
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     ColorAnimation {
                                         duration: 100
@@ -479,7 +479,7 @@ Item {
                     }
 
                     Behavior on Layout.preferredHeight {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         NumberAnimation {
                             duration: 220
@@ -500,7 +500,7 @@ Item {
                     }
 
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         NumberAnimation {
                             duration: 120
@@ -571,7 +571,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 150
@@ -739,7 +739,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 100
@@ -796,7 +796,7 @@ Item {
                         }
 
                         Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             NumberAnimation {
                                 duration: 100
@@ -805,7 +805,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 150

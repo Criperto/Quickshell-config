@@ -351,7 +351,8 @@
     "recording": "屏幕录制",
     "shortcuts": "键盘快捷键",
     "theme": "主题与配色",
-    "storage": "存储"
+    "storage": "存储",
+    "general": "常规"
   },
   "users": {
     "title": "用户",
@@ -808,5 +809,11 @@
       "templates": "模板",
       "publicshare": "公共"
     }
+  },
+  "general": {
+    "header_appearance": "外观与不透明度",
+    "panel_opacity": "面板不透明度 (%)",
+    "panel_opacity_comment": "界面面板、卡片与浮动窗口背景的全局不透明度 (%)",
+    "config_header": "常规界面设置 — 持久化配置"
   }
 }

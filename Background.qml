@@ -35,7 +35,7 @@ Variants {
         id: bgScope
         required property ShellScreen modelData
 
-    readonly property bool isParallaxEnabled: !GamemodeService.gamemodeActive && WallpaperConfig.enableParallax
+    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
 
     readonly property string _cachePath:
         Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
@@ -231,7 +231,7 @@ Variants {
 
         opacity: 1
         Behavior on opacity {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
             
             NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
         }
@@ -254,11 +254,11 @@ Variants {
         height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
 
         Behavior on width {
-            enabled: !GamemodeService.gamemodeActive && (bgScope._progress === 1.0)
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: !GamemodeService.gamemodeActive && (bgScope._progress === 1.0)
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
@@ -358,7 +358,7 @@ Variants {
         WlrLayershell.namespace: "qs-wallpaper-bg"
         WlrLayershell.exclusiveZone: -1
         color: "transparent"
-        visible: !GamemodeService.gamemodeActive
+        visible: Theme.animationsEnabled
         anchors { top: true; bottom: true; left: true; right: true }
 
         Item {

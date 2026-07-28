@@ -152,10 +152,10 @@ Scope {
                 // varios al mismo tiempo (el Transition del ListView es poco
                 // confiable en ese caso y solo ejecuta la última pill).
                 addDisplaced:    Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
                 removeDisplaced: Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 150; easing.type: Easing.OutCubic } }
 
                 // ── Delegate: una píldora por notificación ────────────────────
@@ -265,12 +265,12 @@ Scope {
                         x: baseCenter + (baseWidth - width) / 2 + dragX + adjX
 
                         Behavior on adjX {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                             
                             NumberAnimation { duration: 500; easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.6 }
                         }
                         Behavior on dragX {
-                            enabled: !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
+                            enabled: Theme.animationsEnabled && (typeof dragHandler !== "undefined" && !dragHandler.active)
                             NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
                         }
 
@@ -409,7 +409,7 @@ Scope {
                                 }
                             }
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 80 } }
                             }
                         }
@@ -509,7 +509,7 @@ Scope {
                                         font.pixelSize: 18
                                         font.family: Theme.fontFamily
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 80 } }
                                     }
                                     HoverHandler { id: closeHov }
@@ -556,7 +556,7 @@ Scope {
                                                 GradientStop { position: 1.0; color: Theme.success }
                                             }
                                             Behavior on width {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
                                                  NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                         }
                                     }
@@ -574,7 +574,7 @@ Scope {
                                     height: 28;  width: defaultLabel.implicitWidth + 22;  radius: 8
                                     scale: defaultMa.pressed ? 0.94 : 1.0
                                     Behavior on scale {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                                     color: defaultMa.pressed
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
@@ -582,7 +582,7 @@ Scope {
                                           ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                           : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 100 } }
                                     Rectangle { id: defaultFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                     SequentialAnimation {
@@ -610,7 +610,7 @@ Scope {
                                         height: 28;  width: actLabel.implicitWidth + 22;  radius: 8
                                         scale: actMa.pressed ? 0.94 : 1.0
                                         Behavior on scale {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                                         color: actMa.pressed
                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
@@ -618,7 +618,7 @@ Scope {
                                               ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                               : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 100 } }
                                         Rectangle { id: actFlashRect; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                         SequentialAnimation {
@@ -643,18 +643,18 @@ Scope {
                             Item { implicitHeight: 2 }
 
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 80 } }
                         }
 
                         Behavior on width  {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                         Behavior on height {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
                         Behavior on radius {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 100 } }
                     }
                 }

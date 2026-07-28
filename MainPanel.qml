@@ -339,7 +339,7 @@ PanelWindow {
 
     property int _slideMargin: BarStyleConfig.autoHide && !screenScope._barShown ? -implicitHeight : 0
     Behavior on _slideMargin {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
         
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
@@ -410,7 +410,7 @@ PanelWindow {
         : (singleBar ? computedBgColor : transparentBgColor)
 
     Behavior on color {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
 
     HoverHandler {
@@ -600,7 +600,7 @@ PanelWindow {
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
@@ -660,7 +660,7 @@ PanelWindow {
             clip:   true
 
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
             }
@@ -713,7 +713,7 @@ PanelWindow {
                             + MediaColors.adaptiveOnAccent.g
                             + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 200 } }
 
 
@@ -847,7 +847,7 @@ PanelWindow {
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
@@ -881,7 +881,7 @@ PanelWindow {
                 ? Qt.rgba(1.0, 0.75, 0.10, 1.0)
                 : Qt.rgba(0.92, 0.15, 0.15, 1.0)
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200 } }
 
             // dot(8) + spacing(6) + text + padding lateral(9*2)
@@ -891,14 +891,14 @@ PanelWindow {
 
             width: targetW
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
             }
 
             opacity: RecordingState.recording ? 1 : 0
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
@@ -954,7 +954,7 @@ PanelWindow {
             width:  RecordingState.recording ? 4 : 0
             height: 1
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 180; easing.type: Easing.InOutQuad } }
         }
 
@@ -1096,7 +1096,7 @@ PanelWindow {
                 return Theme.text
             }
             Behavior on iconColor {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 120 } }
 
             Image {
@@ -1315,7 +1315,7 @@ PanelWindow {
                     ? Qt.hsva(Theme.color1.hsvHue,  Theme.color1.hsvSaturation,  Theme.color1.hsvValue  * 0.50, 1)
                     : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 400 } }
             }
 
@@ -1326,10 +1326,10 @@ PanelWindow {
                 anchors.left: parent.left
                 color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
                 Behavior on width {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      ColorAnimation { duration: 400 } }
             }
 
@@ -1346,7 +1346,7 @@ PanelWindow {
                 property real fillW: Math.max(0, Math.min(parent.width,
                                         parent.width * (BatteryState.percentage / 100)))
                 Behavior on fillW {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
 
                 // Colores de fondo en cada zona
@@ -1375,7 +1375,7 @@ PanelWindow {
                         color: parent.parent.colorOnFill
                         font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
                     }
                 }
@@ -1395,7 +1395,7 @@ PanelWindow {
                         color: parent.parent.colorOnEmpty
                         font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
                     }
                 }
@@ -1448,7 +1448,7 @@ PanelWindow {
             width: PrivacyState.iconCount > 0 ? 7 : 0
             height: 1
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
@@ -1466,21 +1466,21 @@ PanelWindow {
 
             width: PrivacyState.iconCount > 0 ? (4 + PrivacyState.iconCount * 24) : 0
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
             }
 
             opacity: PrivacyState.iconCount > 0 ? 1 : 0
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                 
                 NumberAnimation { duration: 120; easing.type: Easing.InOutQuad }
             }
 
             color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200 } }
 
             Row {
@@ -1581,7 +1581,7 @@ PanelWindow {
             radius: BarStyleConfig.barHeight / 2
             color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
         }
     }
@@ -1598,12 +1598,12 @@ PanelWindow {
             return OverviewState.getWorkspacesForMonitor(modelData.name)
         }
         readonly property int count: wsList.length
-        readonly property bool animationsEnabled: !GamemodeService.gamemodeActive && HyprlandConfig.animationsEnabled
+        readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled
 
         readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
         property real pillW: targetPillW
         Behavior on pillW {
-            enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
+            enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
             NumberAnimation {
                 duration: 200
                 easing.type: Easing.InOutQuad
@@ -1660,7 +1660,7 @@ PanelWindow {
         // Propiedad animada con resortes para el efecto elástico
         property real animX: targetX
         Behavior on animX {
-            enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
+            enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
             NumberAnimation {
                 duration: 180
                 easing.type: Easing.OutQuint
@@ -1687,7 +1687,7 @@ PanelWindow {
                     : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
 
                 Behavior on color {
-                    enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
+                    enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
                     ColorAnimation { duration: 200 }
                 }
 
@@ -1724,7 +1724,7 @@ PanelWindow {
                 opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
                 visible: opacity > 0.0
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive && (workspacesRoot.animationsEnabled)
+                    enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
                     NumberAnimation {
                         duration: 150
                         easing.type: Easing.InOutQuad

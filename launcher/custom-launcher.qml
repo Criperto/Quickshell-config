@@ -102,11 +102,11 @@ ShellRoot {
     property string prevMesgText:  ""
     property real   activeOpacity: 1.0
     Behavior on activeOpacity {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          id: activeAnim; NumberAnimation { duration: 150 } }
     property real   prevOpacity:   0.0
     Behavior on prevOpacity {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          id: prevAnim; NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
@@ -851,12 +851,12 @@ ShellRoot {
                 height: Math.min(pillH + mesgH + root.resultsHeight, maxCardH)
 
                 Behavior on height {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 radius: root.resultsHeight > 0 ? 20 : pillH / 2
                 Behavior on radius {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
 
                 color: Qt.hsva(Theme.surface.hsvHue,
@@ -1205,7 +1205,7 @@ ShellRoot {
                             sourceSize: Qt.size(22, 22)
                             opacity:    sendIco.active ? 1.0 : 0.30
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 160 } }
                             layer.enabled: true
                             layer.effect: MultiEffect {
@@ -1439,7 +1439,7 @@ ShellRoot {
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: rowHov }
@@ -1504,7 +1504,7 @@ ShellRoot {
                                                 Theme.surface.hsvValue, 0.5)
 
                                 Behavior on width {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
 
                                 Image {
@@ -1552,7 +1552,7 @@ ShellRoot {
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: textClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    running: textClipItem.overflows && isSel && Theme.animationsEnabled
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -1583,7 +1583,7 @@ ShellRoot {
                                     width: (textClipItem.overflows && isSel) ? undefined : parent.width
 
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                         ColorAnimation { duration: 100 }
                                     }
                                 }

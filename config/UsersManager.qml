@@ -239,7 +239,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 100
@@ -314,7 +314,7 @@ Item {
                             z: 0
 
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 NumberAnimation {
                                     duration: 120
@@ -323,7 +323,7 @@ Item {
                             }
 
                             Behavior on y {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 NumberAnimation {
                                     duration: 220
@@ -440,7 +440,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 90
@@ -557,7 +557,7 @@ Item {
                         }
 
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
 
                             ColorAnimation {
                                 duration: 100
@@ -636,7 +636,7 @@ Item {
                                     opacity: bigAvatarMA.containsMouse ? 0.45 : 0
 
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         NumberAnimation {
                                             duration: 120
@@ -656,7 +656,7 @@ Item {
                                     layer.enabled: true
 
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         NumberAnimation {
                                             duration: 120
@@ -784,7 +784,7 @@ Item {
                             }
 
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 120
@@ -858,7 +858,7 @@ Item {
                             }
 
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 120
@@ -939,7 +939,7 @@ Item {
                                         layer.enabled: true
 
                                         Behavior on rotation {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
 
                                             NumberAnimation {
                                                 duration: 220
@@ -965,7 +965,7 @@ Item {
                                 }
 
                                 Behavior on border.color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     ColorAnimation {
                                         duration: 120
@@ -985,7 +985,7 @@ Item {
                                 closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
 
                                 enter: Transition {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     NumberAnimation {
                                         property: "opacity"
@@ -998,7 +998,7 @@ Item {
                                 }
 
                                 exit: Transition {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
 
                                     NumberAnimation {
                                         property: "opacity"
@@ -1073,7 +1073,7 @@ Item {
                                             }
 
                                             Behavior on color {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
 
                                                 ColorAnimation {
                                                     duration: 80
@@ -1082,7 +1082,7 @@ Item {
                                             }
 
                                             Behavior on border.color {
-                                                enabled: !GamemodeService.gamemodeActive
+                                                enabled: Theme.animationsEnabled
 
                                                 ColorAnimation {
                                                     duration: 80
@@ -1162,7 +1162,7 @@ Item {
                                     layer.enabled: true
 
                                     Behavior on rotation {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         NumberAnimation {
                                             duration: 220
@@ -1189,7 +1189,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 100
@@ -1263,7 +1263,7 @@ Item {
                                     }
 
                                     Behavior on border.color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         ColorAnimation {
                                             duration: 120
@@ -1333,7 +1333,7 @@ Item {
                                     }
 
                                     Behavior on border.color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
 
                                         ColorAnimation {
                                             duration: 120
@@ -1432,7 +1432,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 100
@@ -1487,7 +1487,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 100
@@ -1545,7 +1545,7 @@ Item {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
 
                                 ColorAnimation {
                                     duration: 100

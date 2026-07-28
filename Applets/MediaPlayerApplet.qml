@@ -222,7 +222,7 @@ Scope {
                             + MediaColors.adaptiveOnAccent.g
                             + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 200 } }
                 }
 
@@ -386,7 +386,7 @@ Scope {
                                                  Theme.accent.hsvSaturation,
                                                  Theme.accent.hsvValue, 0.85)
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 300 } }
 
                                 readonly property color iconColor: MediaColors.textOn(color)
@@ -404,7 +404,7 @@ Scope {
                                         colorization:      1
                                         colorizationColor: playPauseBtn.iconColor
                                         Behavior on colorizationColor {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 200 } }
                                     }
                                 }
@@ -599,7 +599,7 @@ Scope {
                                         strokeWidth: 6
                                         amplitudeMax: 2
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 300 } }
                                     }
 
@@ -617,10 +617,10 @@ Scope {
                                         visible: popupProgressBar.progress > 0
                                         scale: popupScrubDrag.active ? 1.3 : 1.0
                                         Behavior on scale {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              NumberAnimation { duration: 120 } }
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 300 } }
 
                                         DragHandler {
@@ -744,7 +744,7 @@ Scope {
                                         colorizationColor: shuffleBtn.active
                                             ? shuffleBtn.activeColor : shuffleBtn.mutedColor
                                         Behavior on colorizationColor {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 200 } }
                                     }
                                 }
@@ -789,7 +789,7 @@ Scope {
                                         colorizationColor: repeatBtn.active
                                             ? repeatBtn.activeColor : repeatBtn.mutedColor
                                         Behavior on colorizationColor {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 200 } }
                                     }
                                 }
@@ -868,7 +868,7 @@ Scope {
                 property real chipWAnim: chipWClosed
                 onChipWChanged: chipWAnim = chipW
                 Behavior on chipWAnim {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
                 onChipWAnimChanged: root.mprisChipW = chipWAnim
 
@@ -878,7 +878,7 @@ Scope {
                 height: chipH + (root.selectorOpen ? listH : 0)
                 clip:   true
                 Behavior on height {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 220; easing.type: Easing.InOutQuad } }
 
                 // Absorbe todos los clicks — evita que pasen al playPauseBtn de abajo.
@@ -889,7 +889,7 @@ Scope {
                     anchors.fill: parent; radius: 8
                     color: chipOverlay.chipColor
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 300 } }
                 }
 
@@ -911,7 +911,7 @@ Scope {
                             elide: Text.ElideRight
                             width: implicitWidth
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 200 } }
                         }
 
@@ -922,7 +922,7 @@ Scope {
                             width: 12; height: 12; sourceSize: Qt.size(24, 24)
                             rotation: root.selectorOpen ? 180 : 0
                             Behavior on rotation {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                             }
@@ -954,7 +954,7 @@ Scope {
                     color: Qt.rgba(1, 1, 1, 0.18)
                     opacity: root.selectorOpen ? 1 : 0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150 } }
                 }
 
@@ -974,7 +974,7 @@ Scope {
                             readonly property bool isCurrent: modelData === root.player
                             color: isCurrent ? Qt.rgba(1, 1, 1, 0.22) : "transparent"
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 150 } }
 
                             Text {

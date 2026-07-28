@@ -117,7 +117,7 @@ LazyLoader {
             // Ancla de X animada independientemente para guiar el posicionamiento reactivo
             property real animatedAnchorX: AppletManager.anchorX
             Behavior on animatedAnchorX {
-                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
+                enabled: Theme.animationsEnabled && (!morphBg.skipAnim)
                 // spring alto + damping cerca de 1 (su rango útil es 0-1) = asentamiento
                 // rápido y casi sin rebote, similar al NumberAnimation de 260ms OutCubic,
                 // pero re-apunta suavemente si el target cambia a mitad de camino.
@@ -179,12 +179,12 @@ LazyLoader {
             }
 
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
+                enabled: Theme.animationsEnabled && (!morphBg.skipAnim)
                 SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
             }
 
             Behavior on height {
-                enabled: !GamemodeService.gamemodeActive && (!morphBg.skipAnim)
+                enabled: Theme.animationsEnabled && (!morphBg.skipAnim)
                 SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
             }
 

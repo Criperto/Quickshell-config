@@ -98,7 +98,7 @@ Item {
                     font { pixelSize: 13; family: Theme.fontFamily }
                     opacity: (root.node && root.node.audio) ? (root.node.audio.muted ? 0.4 : 1.0) : 1.0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150 } }
                 }
 
@@ -127,7 +127,7 @@ Item {
                 font { pixelSize: 11; family: Theme.fontFamily }
                 elide: Text.ElideRight
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 150 } }
             }
 
@@ -176,7 +176,7 @@ Item {
                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 150 } }
                     }
 
@@ -191,7 +191,7 @@ Item {
                         visible: !root.node.audio.muted && peakMonitor.peak > 0.001
 
                         Behavior on width {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                             NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                         }
                     }
@@ -205,7 +205,7 @@ Item {
                         color: Theme.color2
                         scale: dragHandler.active ? 1.25 : 1
                         Behavior on scale {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 100 } }
 
                         DragHandler {
@@ -257,7 +257,7 @@ Item {
                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation,
                              Math.min(1, Theme.surface.hsvValue + 0.15), 0.6)
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 150 } }
 
             Image {

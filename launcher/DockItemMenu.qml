@@ -261,7 +261,7 @@ Scope {
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
                         HoverHandler { id: actHov }
 
@@ -309,7 +309,7 @@ Scope {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 100 } }
                     HoverHandler { id: pinHov }
                     Text {
@@ -346,7 +346,7 @@ Scope {
                         ? Qt.rgba(_dangerColor.r, _dangerColor.g, _dangerColor.b, 0.22)
                         : "transparent"
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 100 } }
                     HoverHandler { id: killHov }
                     Text {
@@ -418,7 +418,7 @@ Scope {
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                             : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
                         HoverHandler { id: winHov }
                         Text {
@@ -480,7 +480,7 @@ Scope {
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : "transparent"
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          ColorAnimation { duration: 100 } }
                     HoverHandler { id: launchHov }
                     Text {

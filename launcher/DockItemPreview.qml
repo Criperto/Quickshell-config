@@ -162,10 +162,10 @@ Scope {
             z: 1
             clip: true
 
-            Behavior on x { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: !GamemodeService.gamemodeActive && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on x { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
 
             readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
             readonly property int tileH: Math.round(tileW * 180 / 280)
@@ -323,7 +323,7 @@ Scope {
                                         : Theme.text
                                     font { pixelSize: 18; bold: true; family: Theme.fontFamily }
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 100 } }
                                 }
                                 onClicked: {
@@ -361,7 +361,7 @@ Scope {
 
                                 opacity: 0
                                 Behavior on opacity {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                     
                                     NumberAnimation {
                                         duration: Math.max(120, root._transitionDuration * 2.5)
@@ -372,7 +372,7 @@ Scope {
                                 layer.enabled: true
                                 layer.smooth: true
                                 layer.effect: MultiEffect {
-                                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                                     blurMax: HyprlandConfig.quickshellBlurMax
                                     blur: DockConfig.previewUseOverviewBlur ? (OverviewState?.blurStrength ?? 0) : 0
                                     blurMultiplier: 1.2
@@ -445,7 +445,7 @@ Scope {
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
                                 : "transparent"
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 120 } }
                             z: 1
                             HoverHandler { id: tileHov }

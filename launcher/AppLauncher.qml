@@ -630,7 +630,7 @@ done
                                 colorizationColor: clipMode ? Theme.accent : (bangMode ? Theme.color2 : Theme.text)
                             }
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 160 } }
                         }
                     }
@@ -771,7 +771,7 @@ done
                             opacity: card.activeLen > 0 ? 1 : 0.3
                             layer.enabled: true
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 160 } }
                             layer.effect: MultiEffect {
                                 colorization: 1
@@ -795,7 +795,7 @@ done
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                     anchors { top: searchRow.bottom; left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16 }
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150 } }
                 }
 
@@ -862,7 +862,7 @@ done
                         radius: 10
                         color: isSel ? Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18) : rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
                         HoverHandler {
                             id: rowHov
@@ -908,7 +908,7 @@ done
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: clipTextClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    running: clipTextClipItem.overflows && isSel && Theme.animationsEnabled
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -938,7 +938,7 @@ done
                                     width: (clipTextClipItem.overflows && isSel) ? undefined : parent.width
 
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                         ColorAnimation { duration: 100 }
                                     }
                                 }
@@ -960,7 +960,7 @@ done
                                     anchors.fill: parent; source: Theme.iconsPath + "delete.svg"; sourceSize: Qt.size(22,22)
                                     opacity: (isSel || delHov.hovered) ? 1.0 : 0.30
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 160 } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect { colorization: 1.0; colorizationColor: (isSel || delHov.hovered) ? Theme.accent : Theme.muted }
@@ -1115,7 +1115,7 @@ done
                                 property real offset: 0
 
                                 SequentialAnimation on offset {
-                                    running: appTextClipItem.overflows && isSel && !GamemodeService.gamemodeActive
+                                    running: appTextClipItem.overflows && isSel && Theme.animationsEnabled
                                     loops: Animation.Infinite
                                     PauseAnimation { duration: 1500 }
                                     NumberAnimation {
@@ -1146,7 +1146,7 @@ done
                                     }
 
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                         ColorAnimation { duration: 100 }
                                     }
                                 }
@@ -1178,10 +1178,10 @@ done
                                         color: isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                         clip: true
                                         Behavior on width {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 200 } }
 
                                         HoverHandler { id: actionHov }
@@ -1201,7 +1201,7 @@ done
                                                     sourceSize: Qt.size(14, 14)
                                                     opacity: actionBtn.isActive ? 1.0 : 0.65
                                                     Behavior on opacity {
-                                                        enabled: !GamemodeService.gamemodeActive
+                                                        enabled: Theme.animationsEnabled
                                                          NumberAnimation { duration: 200 } }
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -1219,7 +1219,7 @@ done
                                                     font { pixelSize: 9; bold: true; family: Theme.fontFamily }
                                                     color: actionBtn.isActive ? Theme.accent : Theme.text
                                                     Behavior on color {
-                                                        enabled: !GamemodeService.gamemodeActive
+                                                        enabled: Theme.animationsEnabled
                                                          ColorAnimation { duration: 200 } }
                                                 }
                                             }
@@ -1251,7 +1251,7 @@ done
                 }
 
                 Behavior on height {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                     
                     NumberAnimation {
                         duration: 190
@@ -1261,7 +1261,7 @@ done
                 }
 
                 Behavior on radius {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                     
                     NumberAnimation {
                         duration: 190
@@ -1307,14 +1307,14 @@ done
                 }
             }
             Behavior on x {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             Behavior on y {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             opacity: clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),

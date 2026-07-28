@@ -91,7 +91,7 @@ Scope {
                                 visible: !recWindow.paused
                                 color: recWindow.recording ? "#ff3333" : Theme.muted
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 300 } }
                             }
 
@@ -133,7 +133,7 @@ Scope {
                             font.family:    Theme.fontFamily
                             font.pointSize: 10
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 300 } }
                         }
                     }
@@ -157,12 +157,12 @@ Scope {
                                 : (recMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.55) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35))
                             border.width: 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 220 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
-                            Behavior on width        { enabled: !GamemodeService.gamemodeActive && (recWindow.settled); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                            Behavior on width        { enabled: Theme.animationsEnabled && (recWindow.settled); NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
                             Row {
                                 anchors.centerIn: parent
@@ -213,7 +213,7 @@ Scope {
                                     font.pointSize: 11
                                     font.weight:    Font.Medium
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 200 } }
                                 }
                             }
@@ -251,10 +251,10 @@ Scope {
                                 : (pauseMa.containsMouse ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.65) : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.45))
                             border.width: 1.5
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 220 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -311,10 +311,10 @@ Scope {
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -357,10 +357,10 @@ Scope {
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {
@@ -403,10 +403,10 @@ Scope {
                             border.width: 1.5
                             opacity: recWindow.recording ? 0.55 : 1.0
                             Behavior on color        {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 180 } }
                             Behavior on border.color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 130 } }
 
                             Image {

@@ -26,7 +26,7 @@ Item {
     property real phase: 0
     property real amplitude: (playing && !dragging) ? amplitudeMax : 0
     Behavior on amplitude {
-        enabled: !GamemodeService.gamemodeActive
+        enabled: Theme.animationsEnabled
          NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
     // Avance de fase con timer — sobrevive a pause/resume sin saltos visibles.

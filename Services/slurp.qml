@@ -407,7 +407,7 @@ ShellRoot {
                     y: targetY
 
                     Behavior on y {
-                        enabled: !GamemodeService.gamemodeActive && (Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50)
+                        enabled: Theme.animationsEnabled && (Math.abs(resolutionBubble.targetY - resolutionBubble.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
@@ -446,12 +446,12 @@ ShellRoot {
                     y: targetY
 
                     Behavior on x {
-                        enabled: !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetX - magnifier.x) > 50)
+                        enabled: Theme.animationsEnabled && (Math.abs(magnifier.targetX - magnifier.x) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 
                     Behavior on y {
-                        enabled: !GamemodeService.gamemodeActive && (Math.abs(magnifier.targetY - magnifier.y) > 50)
+                        enabled: Theme.animationsEnabled && (Math.abs(magnifier.targetY - magnifier.y) > 50)
                         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
                     }
 

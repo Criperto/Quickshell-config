@@ -217,12 +217,12 @@ Scope {
 
                     opacity: (AppletManager.prevCardWidth === 0 && !root.isReady) ? 0.0 : 1.0
                     Behavior on opacity {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 150 } }
 
                     width:  320
                     height: contentCol.implicitHeight + 24
-                    Behavior on height { enabled: !GamemodeService.gamemodeActive && (root.isReady); NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on height { enabled: Theme.animationsEnabled && (root.isReady); NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
                     radius: 16
                     color:  "transparent"
 
@@ -366,7 +366,7 @@ Scope {
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.22)
                                 : "transparent"
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 120 } }
 
                             Image {
@@ -378,7 +378,7 @@ Scope {
                                 sourceSize:  Qt.size(13, 13)
                                 opacity:     (wifiWindow.scanning || !root.wifiEnabled) ? 0.35 : 0.85
                                 Behavior on opacity {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      NumberAnimation { duration: 200 } }
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
@@ -426,7 +426,7 @@ Scope {
                                 ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
                                 : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 200 } }
 
                             Rectangle {
@@ -438,7 +438,7 @@ Scope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 x: root.wifiEnabled ? parent.width - width - 3 : 3
                                 Behavior on x {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                             }
 
@@ -560,7 +560,7 @@ Scope {
                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
                                                : "transparent")
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 120 } }
 
                                     RowLayout {
@@ -646,7 +646,7 @@ Scope {
                             : Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation,
                                       Theme.color1.hsvValue, 0.14)
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 120 } }
 
                         RowLayout {

@@ -388,7 +388,8 @@
     "recording": "Grabación de pantalla",
     "shortcuts": "Atajos de teclado",
     "storage": "Almacenamiento",
-    "theme": "Tema o colores"
+    "theme": "Tema o colores",
+    "general": "General"
   },
   "app": {
     "select_module": "Seleccioná un módulo en la barra lateral"
@@ -808,5 +809,11 @@
       "templates": "Plantillas",
       "publicshare": "Público"
     }
+  },
+  "general": {
+    "header_appearance": "Apariencia y Opacidad",
+    "panel_opacity": "Opacidad de paneles (%)",
+    "panel_opacity_comment": "Opacidad general del fondo de paneles, tarjetas y ventanas flotantes (%)",
+    "config_header": "Ajustes Generales de Interfaz — Configuración persistente"
   }
 }

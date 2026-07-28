@@ -29,7 +29,7 @@ Singleton {
     // Se descarga de RAM (y apaga sus procesos/FileViews/Connections) al estar activo gamemodeprofile.
     Loader {
         id: loader
-        active: !GamemodeService.gamemodeActive
+        active: Theme.animationsEnabled
         source: "LyricsServiceImpl.qml"
     }
 

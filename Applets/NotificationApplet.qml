@@ -95,7 +95,7 @@ Scope {
                     // Alto: mínimo entre el contenido real y 480px (evita salirse de pantalla)
                     height: Math.min(contentLayout.implicitHeight + 36, 880)
                     Behavior on height {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                          NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
 
                     radius: 16
@@ -171,7 +171,7 @@ Scope {
                                     color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
                                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 200 } }
                                 }
 
@@ -181,7 +181,7 @@ Scope {
                                         ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
                                         : Qt.hsva(Theme.muted.hsvHue,   Theme.muted.hsvSaturation,   Theme.muted.hsvValue,   0.4)
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: 200 } }
 
                                     Rectangle {
@@ -190,7 +190,7 @@ Scope {
                                         anchors.verticalCenter: parent.verticalCenter
                                         x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
                                         Behavior on x {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                              NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                     }
 
@@ -210,7 +210,7 @@ Scope {
                                 radius:  8
                                 scale: clearMa.pressed ? 0.94 : 1
                                 Behavior on scale {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
                                 color: clearMa.pressed
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
@@ -218,7 +218,7 @@ Scope {
                                       ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                                       : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 80 } }
 
                                 Rectangle {
@@ -336,16 +336,16 @@ Scope {
                                         listArea._oneNotifHeight = contentHeight + 4
                                 }
                                 add: Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "opacity"; from: 0; to: 1; duration: 250 } }
                                 remove: Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "opacity"; to: 0; duration: 250 } }
                                 addDisplaced: Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
                                 removeDisplaced: Transition {
-    enabled: !GamemodeService.gamemodeActive
+    enabled: Theme.animationsEnabled
      NumberAnimation { property: "y"; duration: 250; easing.type: Easing.OutCubic } }
 
                                 ScrollBar.vertical: ScrollBar {
@@ -397,12 +397,12 @@ Scope {
                                         }
                                         
                                         Behavior on adjX {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                             
                                             NumberAnimation { duration: 500; easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.6 }
                                         }
                                         Behavior on dragX {
-                                            enabled: !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
+                                            enabled: Theme.animationsEnabled && (typeof dragHandler !== "undefined" && !dragHandler.active)
                                             NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
                                         }
 
@@ -642,7 +642,7 @@ Scope {
                                                         font.family: Theme.fontFamily
                                                         color: xHov.containsMouse ? Theme.text : Theme.muted
                                                         Behavior on color {
-                                                            enabled: !GamemodeService.gamemodeActive
+                                                            enabled: Theme.animationsEnabled
                                                              ColorAnimation { duration: 80 } }
                                                     }
                                                     HoverHandler { id: xHov }
@@ -707,7 +707,7 @@ Scope {
                                                                 GradientStop { position: 1.0; color: Theme.success }
                                                             }
                                                             Behavior on width {
-                                                                enabled: !GamemodeService.gamemodeActive
+                                                                enabled: Theme.animationsEnabled
                                                                  NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                                                         }
                                                     }
@@ -749,7 +749,7 @@ Scope {
                                                     radius:  8
                                                     scale: openMa.pressed ? 0.94 : 1.0
                                                     Behavior on scale {
-                                                        enabled: !GamemodeService.gamemodeActive
+                                                        enabled: Theme.animationsEnabled
                                                          NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                                                     color: openMa.pressed
                                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
@@ -757,7 +757,7 @@ Scope {
                                                           ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                                           : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                                     Behavior on color {
-                                                        enabled: !GamemodeService.gamemodeActive
+                                                        enabled: Theme.animationsEnabled
                                                          ColorAnimation { duration: 100 } }
                                                     Rectangle { id: openFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                     SequentialAnimation {
@@ -775,7 +775,7 @@ Scope {
                                                         id: openMa
                                                         anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
-                                                            if (!GamemodeService.gamemodeActive) openFlashAnim.restart()
+                                                            if (Theme.animationsEnabled) openFlashAnim.restart()
                                                             NotificationStore.invokeAction(notifDel.itemId, notifDel.itemDefId)
                                                         }
                                                     }
@@ -791,7 +791,7 @@ Scope {
                                                         radius:  8
                                                         scale: extraMa.pressed ? 0.94 : 1.0
                                                         Behavior on scale {
-                                                            enabled: !GamemodeService.gamemodeActive
+                                                            enabled: Theme.animationsEnabled
                                                              NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                                                         color: extraMa.pressed
                                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
@@ -799,7 +799,7 @@ Scope {
                                                               ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                                               : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
                                                         Behavior on color {
-                                                            enabled: !GamemodeService.gamemodeActive
+                                                            enabled: Theme.animationsEnabled
                                                              ColorAnimation { duration: 100 } }
                                                         Rectangle { id: extraFlash; anchors.fill: parent; radius: 8; color: Theme.accent; opacity: 0 }
                                                         SequentialAnimation {
@@ -818,7 +818,7 @@ Scope {
                                                             id: extraMa
                                                             anchors.fill: parent;  cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
-                                                                if (!GamemodeService.gamemodeActive) extraFlashAnim.restart()
+                                                                if (Theme.animationsEnabled) extraFlashAnim.restart()
                                                                 NotificationStore.invokeAction(
                                                                     notifDel.itemId, modelData.identifier)
                                                             }
