@@ -1300,7 +1300,7 @@ Item {
                 boundsBehavior: Flickable.StopAtBounds
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AsNeeded
-                    visible: size < 1.0
+                    visible: !Theme.hideScrollbars && (size < 1.0)
                     contentItem: Rectangle {
                         implicitWidth: 3; radius: 1.5
                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)

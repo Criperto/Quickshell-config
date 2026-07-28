@@ -814,6 +814,8 @@
     "header_appearance": "Apariencia y Opacidad",
     "panel_opacity": "Opacidad de paneles (%)",
     "panel_opacity_comment": "Opacidad general del fondo de paneles, tarjetas y ventanas flotantes (%)",
-    "config_header": "Ajustes Generales de Interfaz — Configuración persistente"
+    "config_header": "Ajustes Generales de Interfaz — Configuración persistente",
+    "hide_scrollbars": "Desactivar barras de desplazamiento",
+    "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos"
   }
 }

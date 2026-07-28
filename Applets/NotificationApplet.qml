@@ -351,7 +351,7 @@ Scope {
                                 ScrollBar.vertical: ScrollBar {
                                     id: notifSb
                                     policy: ScrollBar.AsNeeded
-                                    visible: size < 1.0
+                                    visible: !Theme.hideScrollbars && (size < 1.0)
                                     anchors.topMargin:    2
                                     anchors.bottomMargin: 2
                                     anchors.rightMargin:  0

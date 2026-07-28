@@ -642,7 +642,7 @@ Item {
 
                 ScrollBar.vertical: ScrollBar {
                     policy: ScrollBar.AlwaysOn
-                    visible: size < 1.0
+                    visible: !Theme.hideScrollbars && (size < 1.0)
                     contentItem: Rectangle {
                         implicitWidth: 6; radius: 3
                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
@@ -1174,7 +1174,7 @@ Item {
 
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
-            visible: size < 1.0
+            visible: !Theme.hideScrollbars && (size < 1.0)
             contentItem: Rectangle {
                 implicitWidth: 4; radius: 2
                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
