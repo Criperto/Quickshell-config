@@ -59,12 +59,14 @@ Scope {
 		id: screenshotProc
 		command: ["grim", root._xdgDir + "/qs_lock_snap.png"]
 		running: false
-		onRunningChanged: {
-			if (!running) {
+		onExited: (exitCode, exitStatus) => {
+			if (exitCode === 0) {
 				root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-				root._shotDone = true
-				root._checkReady()
+			} else {
+				root.screenshotPath = ""
 			}
+			root._shotDone = true
+			root._checkReady()
 		}
 	}
 

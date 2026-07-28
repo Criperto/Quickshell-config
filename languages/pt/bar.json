@@ -36,6 +36,10 @@
     "title": "Ponto de privacidade",
     "comment": "Mostrar um ponto indicador de privacidade quando a barra de status estiver oculta ou coberta"
   },
+  "privacy_dot_animation": {
+    "title": "Animação do ponto de privacidade",
+    "comment": "Expandir o ponto para uma pílula detalhada quando um sensor ficar ativo"
+  },
   "notch_space": {
     "title": "Espaço do notch",
     "comment": "Espaço de separação em pixels (0-500) para um notch (ex. tipo MacBook)"

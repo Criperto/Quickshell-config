@@ -64,7 +64,7 @@ Item {
     IpcHandler {
         target: "asksudo"
 
-        function ask(fifo: string, prompt: string, user: string): void {
+        function ask(fifo: string, prompt: string, user: string) {
             var newRequest = {
                 fifo: fifo,
                 prompt: prompt && prompt.length > 0 ? prompt : I18n.t("common.auth.sudo"),
@@ -79,7 +79,7 @@ Item {
             }
         }
 
-        function cancelAsk(): void {
+        function cancelAsk() {
             sudoRoot.closeWith("");
         }
     }

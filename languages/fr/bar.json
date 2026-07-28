@@ -36,6 +36,10 @@
     "title": "Point de confidentialité",
     "comment": "Afficher un point indicateur de confidentialité lorsque la barre d'état est masquée ou couverte"
   },
+  "privacy_dot_animation": {
+    "title": "Animation du point de confidentialité",
+    "comment": "Étendre le point en une pastille détaillée lorsqu'un capteur devient actif"
+  },
   "notch_space": {
     "title": "Espace de l'encoche",
     "comment": "Espace de séparation en pixels (0-500) pour une encoche (ex. style MacBook)"
