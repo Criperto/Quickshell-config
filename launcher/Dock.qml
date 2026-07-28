@@ -70,22 +70,24 @@ Scope {
         id: _clientsProc
         command: ["hyprctl", "clients", "-j"]
         running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                try {
-                    var arr = JSON.parse(text)
-                    var map = ({})
-                    for (var i = 0; i < arr.length; i++) {
-                        var c = arr[i]
-                        var a = (c.address || "")
-                        if (a && !a.startsWith("0x")) a = "0x" + a
-                        if (a) map[a] = c
-                    }
-                    root._clientsMap = map
-                    root._clientsMapLoaded = true
-                } catch(e) {
-                    console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
+        stdout: StdioCollector {}
+        onExited: (exitCode, exitStatus) => {
+            if (exitCode !== 0) return  // Cancelado por debounce o error externo
+            var raw = stdout.text
+            if (!raw || raw.trim() === "") return
+            try {
+                var arr = JSON.parse(raw)
+                var map = ({})
+                for (var i = 0; i < arr.length; i++) {
+                    var c = arr[i]
+                    var a = (c.address || "")
+                    if (a && !a.startsWith("0x")) a = "0x" + a
+                    if (a) map[a] = c
                 }
+                root._clientsMap = map
+                root._clientsMapLoaded = true
+            } catch(e) {
+                console.warn("[Dock] Failed to parse hyprctl clients JSON:", e.message)
             }
         }
     }

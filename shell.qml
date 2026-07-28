@@ -225,7 +225,7 @@ ShellRoot {
     IpcHandler {
         target: "mixer"
 
-        function open(): void {
+        function open() {
             if (!AudioConfig.useConfigAppForMixer) {
                 AppletManager.triggerByName("volume")
                 return

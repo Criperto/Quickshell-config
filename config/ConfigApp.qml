@@ -67,7 +67,7 @@ Scope {
 
     IpcHandler {
         target: "configApp"
-        function toggle(): void {
+        function toggle() {
             if (!ConfigAppState.visible) { ConfigAppState.open(); return }
             var curWs = Hyprland.focusedWorkspace?.id ?? -1
             var tls   = Hyprland.toplevels?.values ?? []
@@ -84,7 +84,7 @@ Scope {
             ConfigAppState.close()
             reopenTimer.restart()
         }
-        function open(): void {
+        function open() {
             if (!ConfigAppState.visible) { ConfigAppState.open(); return }
             var curWs = Hyprland.focusedWorkspace?.id ?? -1
             var tls   = Hyprland.toplevels?.values ?? []
@@ -101,8 +101,8 @@ Scope {
             ConfigAppState.close()
             reopenTimer.restart()
         }
-        function close(): void                   { ConfigAppState.close() }
-        function select(moduleId: string): void {
+        function close()                   { ConfigAppState.close() }
+        function select(moduleId: string) {
             if (!moduleId) {
                 var ids = []
                 var cats = ConfigRegistry.categories
@@ -129,7 +129,7 @@ Scope {
             ConfigAppState.close()
             ConfigAppState.select(moduleId)
         }
-        function selectWifi(ssid: string, requiresPassword: bool): void {
+        function selectWifi(ssid: string, requiresPassword: bool) {
             if (!ConfigAppState.visible) { ConfigAppState.selectWifi(ssid, requiresPassword); return }
             var curWs = Hyprland.focusedWorkspace?.id ?? -1
             var tls   = Hyprland.toplevels?.values ?? []

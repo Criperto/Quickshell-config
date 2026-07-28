@@ -36,6 +36,10 @@
     "title": "隐私指示点",
     "comment": "当状态栏隐藏或被遮挡时显示隐私指示点"
   },
+  "privacy_dot_animation": {
+    "title": "隐私指示点动画",
+    "comment": "当传感器激活时，将点扩展为详细的胶圷"
+  },
   "notch_space": {
     "title": "刘海区域间距",
     "comment": "用于避开刘海屏（如 MacBook）的像素间距（0-500 像素）"
