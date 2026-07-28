@@ -5,6 +5,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
+import quickshell 1.0
 import ".."
 
 Scope {
@@ -73,17 +74,19 @@ Scope {
             WlrLayershell.layer:     WlrLayer.Overlay
 
             anchors.bottom: true
+            anchors.left:   true
+            anchors.right:  true
             margins.bottom: screen.height / 40
             exclusiveZone:  0
 
-            implicitWidth:  300
             implicitHeight: 50
             color:  "transparent"
 
             mask: Region {}
 
             ClippingRectangle {
-                width:          14 + contentRow.implicitWidth + 18
+                id: card
+                width:          contentRow.implicitWidth + 32
                 height:         50
                 anchors.centerIn: parent
                 radius:         height / 2
@@ -94,6 +97,11 @@ Scope {
                     Math.min(1.0, Theme.surface.hsvValue + 0.1),
                     0.75
                 )
+
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                }
 
                 RowLayout {
                     id:               contentRow
