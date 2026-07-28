@@ -814,6 +814,8 @@
     "header_appearance": "Erscheinungsbild & Deckkraft",
     "panel_opacity": "Panel-Deckkraft (%)",
     "panel_opacity_comment": "Gesamte Hintergrund-Deckkraft für UI-Panels, Karten und schwebende Fenster (%)",
+    "osd_opacity": "OSD-Deckkraft (%)",
+    "osd_opacity_comment": "Hintergrund-Deckkraft der OSD-Anzeigen (Lautstärke, Helligkeit, Feststelltaste, Tastatur-Layout). Werte < 50% wechseln den Wayland-Layer-Namespace zu qsf-.",
     "config_header": "Allgemeine Einstellungen — Permanente Konfiguration",
     "hide_scrollbars": "Bildlaufleisten deaktivieren",
     "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen",
