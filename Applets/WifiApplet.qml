@@ -528,18 +528,6 @@ Scope {
                             }
                         }
 
-                        WheelHandler {
-                            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
-                            target: null
-                            onWheel: event => {
-                                var dy = -event.angleDelta.y * 0.5
-                                wifiFlickable.contentY = Math.max(0, Math.min(
-                                    wifiFlickable.contentHeight - wifiFlickable.height,
-                                    wifiFlickable.contentY + dy
-                                ))
-                            }
-                        }
-
                         Column {
                             id:      netCol
                             width:   parent.width
