@@ -814,6 +814,8 @@
     "header_appearance": "外观与不透明度",
     "panel_opacity": "面板不透明度 (%)",
     "panel_opacity_comment": "界面面板、卡片与浮动窗口背景的全局不透明度 (%)",
-    "config_header": "常规界面设置 — 持久化配置"
+    "config_header": "常规界面设置 — 持久化配置",
+    "hide_scrollbars": "禁用滚动条",
+    "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动"
   }
 }

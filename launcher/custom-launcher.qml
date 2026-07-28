@@ -1393,6 +1393,7 @@ ShellRoot {
                         onModelChanged:        positionViewAtBeginning()
 
                         ScrollBar.vertical: ScrollBar {
+                            visible: !Theme.hideScrollbars
                             policy: (resultsList.contentHeight > resultsList.height) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                             interactive: false
                             contentItem: Rectangle {

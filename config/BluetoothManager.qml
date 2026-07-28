@@ -1430,7 +1430,7 @@ Item {
 
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
-            visible: size < 1
+            visible: !Theme.hideScrollbars && (size < 1)
 
             contentItem: Rectangle {
                 implicitWidth: 4

@@ -814,6 +814,8 @@
     "header_appearance": "外観と不透明度",
     "panel_opacity": "パネルの不透明度 (%)",
     "panel_opacity_comment": "パネル、カード、およびフローティングウィンドウ全体の背景の不透明度 (%)",
-    "config_header": "一般インターフェース設定 — 永続設定"
+    "config_header": "一般インターフェース設定 — 永続設定",
+    "hide_scrollbars": "スクロールバーを無効化",
+    "hide_scrollbars_comment": "マウスホイールやジェスチャーによるスクロールに影響を与えることなく、スクロールバーを視覚的に非表示にします"
   }
 }

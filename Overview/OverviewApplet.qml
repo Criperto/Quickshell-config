@@ -214,6 +214,7 @@ Scope {
                         }
 
                         ScrollBar.vertical: ScrollBar {
+                            visible: !Theme.hideScrollbars
                             policy: gridScroll.contentHeight > gridScroll.height
                                 ? ScrollBar.AlwaysOn : ScrollBar.AlwaysOff
                             width: 8

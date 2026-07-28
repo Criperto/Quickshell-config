@@ -814,6 +814,8 @@
     "header_appearance": "Erscheinungsbild & Deckkraft",
     "panel_opacity": "Panel-Deckkraft (%)",
     "panel_opacity_comment": "Gesamte Hintergrund-Deckkraft für UI-Panels, Karten und schwebende Fenster (%)",
-    "config_header": "Allgemeine Einstellungen — Permanente Konfiguration"
+    "config_header": "Allgemeine Einstellungen — Permanente Konfiguration",
+    "hide_scrollbars": "Bildlaufleisten deaktivieren",
+    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen"
   }
 }

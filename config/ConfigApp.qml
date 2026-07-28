@@ -759,7 +759,7 @@ Scope {
                                         anchors.bottom: parent.bottom
                                         z: 10
                                         policy: ScrollBar.AsNeeded
-                                        visible: size < 1.0
+                                        visible: !Theme.hideScrollbars && (size < 1.0)
                                         active: catFlickable.moving || catFlickable.flicking
                                         orientation: Qt.Vertical
 

@@ -18,11 +18,15 @@ Singleton {
           key: "panelOpacity", type: "int", min: 0, max: 100, default: 80,
           suffix: " %",
           label: I18n.t("config.general.panel_opacity"),
-          comment: I18n.t("config.general.panel_opacity_comment") }
+          comment: I18n.t("config.general.panel_opacity_comment") },
+        { key: "hideScrollbars", type: "bool", default: false,
+          label: I18n.t("config.general.hide_scrollbars"),
+          comment: I18n.t("config.general.hide_scrollbars_comment") }
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
     property int panelOpacity: 80
+    property bool hideScrollbars: false
 
     ConfigBinder { target: root; configName: "general" }
 }
