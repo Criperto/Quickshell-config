@@ -318,7 +318,7 @@ Item {
             font.pointSize: card.valueText.length > 0 ? 9 : 11
             font.weight:    Font.DemiBold
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 180 } }
         }
 

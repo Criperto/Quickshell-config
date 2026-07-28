@@ -34,7 +34,7 @@ Rectangle {
     Layout.fillWidth: true
     implicitHeight: col.implicitHeight + 28
     radius: 12
-    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
     border.width: 1
 
@@ -61,7 +61,7 @@ Rectangle {
 
                 readonly property bool hasLogo: logo.status === Image.Ready
                 // ── 3D Tilt Hover Effect ─────────────────────────────────────
-                readonly property bool tiltEnabled: !GamemodeService.gamemodeActive
+                readonly property bool tiltEnabled: Theme.animationsEnabled
                 readonly property real maxAngle: 28
                 // Normalized mouse coordinates relative to the 96x96 icon center
                 readonly property real normX: tiltEnabled && logoMa.containsMouse ? Math.max(-1, Math.min(1, (logoMa.mouseX - logoMa.hitPad - width / 2) / (width / 2))) : 0
@@ -190,7 +190,7 @@ Rectangle {
                 }
 
                 Behavior on angleX {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
 
                     NumberAnimation {
                         duration: 180
@@ -200,7 +200,7 @@ Rectangle {
                 }
 
                 Behavior on angleY {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
 
                     NumberAnimation {
                         duration: 180
@@ -210,7 +210,7 @@ Rectangle {
                 }
 
                 Behavior on scaleFactor {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
 
                     NumberAnimation {
                         duration: 180
@@ -263,7 +263,7 @@ Rectangle {
                     }
 
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         ColorAnimation {
                             duration: 100
@@ -345,7 +345,7 @@ Rectangle {
                     }
 
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         ColorAnimation {
                             duration: 80
@@ -354,7 +354,7 @@ Rectangle {
                     }
 
                     Behavior on scale {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
 
                         NumberAnimation {
                             duration: 80

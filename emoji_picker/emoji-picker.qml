@@ -559,13 +559,13 @@ ShellRoot {
                 id: pickerContent
                 anchors.fill: parent
 
-                layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blur: variantPopupEmoji !== "" ? 1.0 : 0.0
                     blurMax: HyprlandConfig.quickshellBlurMax
                     Behavior on blur {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                         
                         NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
                     }
@@ -579,7 +579,7 @@ ShellRoot {
                      Theme.surface.hsvHue,
                      Math.min(1, Theme.surface.hsvSaturation),
                      Math.min(1, Theme.surface.hsvValue + 0.06),
-                     GamemodeService.gamemodeActive ? 1.0 : 0.90)
+                     GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                  layer.enabled: true
                  layer.effect: MultiEffect {
                      shadowEnabled:          true
@@ -633,7 +633,7 @@ ShellRoot {
                                       Theme.text.hsvValue, 0.10)
                         border.width: 1
                         Behavior on border.color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 120 } }
 
                         RowLayout {
@@ -765,7 +765,7 @@ ShellRoot {
                         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation,
                                        Theme.accent.hsvValue, 0.22)
                         Behavior on x {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              NumberAnimation { duration: 220; easing.type: Easing.OutCubic } }
                     }
 
@@ -795,7 +795,7 @@ ShellRoot {
                                               Theme.text.hsvValue, 0.08)
                                     : "transparent"
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 120 } }
 
                                 HoverHandler { id: catHov }
@@ -933,7 +933,7 @@ ShellRoot {
                                         Theme.text.hsvValue, 0.10)
                               : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 80 } }
 
                         HoverHandler { id: cellHov }
@@ -1117,7 +1117,7 @@ ShellRoot {
                                       Theme.text.hsvValue, 0.10)
                             : "transparent"
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 80 } }
                         HoverHandler { id: vbHov }
                         Text {
@@ -1161,7 +1161,7 @@ ShellRoot {
                                           Theme.text.hsvValue, 0.10)
                                 : "transparent"
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 80 } }
                             HoverHandler { id: vtHov }
                             Text {

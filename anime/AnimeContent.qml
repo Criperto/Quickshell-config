@@ -70,7 +70,7 @@ Item {
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Math.min(1, Theme.surface.hsvValue + 0.05),
-                           GamemodeService.gamemodeActive ? 1.0 : 0.90)
+                           GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
             layer.enabled: true
             layer.effect: MultiEffect {
                 shadowEnabled: true
@@ -98,11 +98,11 @@ Item {
                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                 opacity: globalMouseTracker.containsMouse ? 1 : 0
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 300 } }
                 layer.enabled: true
                 layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                     blurMax: HyprlandConfig.quickshellBlurMax
                     blur: 0.9
                 }
@@ -160,7 +160,7 @@ Item {
         // 1. Capa de Blur recortada a las esquinas redondeadas
         Item {
             anchors.fill: parent
-            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: topBlurMask
@@ -184,13 +184,13 @@ Item {
                         Math.round(topFloatingPill.width + 128),
                         Math.round(topFloatingPill.height + 128)
                     )
-                    live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                    visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    live: !root.isResizing && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                    visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                     hideSource: false
-                    layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                     layer.smooth: true
                     layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                         blur: 1.0
                         blurMax: HyprlandConfig.quickshellBlurMax
                         saturation: 0.2
@@ -216,7 +216,7 @@ Item {
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
-            layer.enabled: !GamemodeService.gamemodeActive
+            layer.enabled: Theme.animationsEnabled
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor:   "#80000000"
@@ -280,10 +280,10 @@ Item {
                     scale: closeMa.pressed ? 0.90 : (closeHov.hovered ? 1.10 : 1.0)
                     
                     Behavior on color {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                         ColorAnimation { duration: 100 } }
                     Behavior on scale {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                         NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
 
                     HoverHandler { id: closeHov }
@@ -346,7 +346,7 @@ Item {
         // 1. Capa de Blur recortada a las esquinas redondeadas
         Item {
             anchors.fill: parent
-            layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
             layer.effect: MultiEffect {
                 maskEnabled: true
                 maskSource: bottomBlurMask
@@ -370,13 +370,13 @@ Item {
                         Math.round(bottomFloatingPill.width + 128),
                         Math.round(bottomFloatingPill.height + 128)
                     )
-                    live: !root.isResizing && !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
-                    visible: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    live: !root.isResizing && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                    visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                     hideSource: false
-                    layer.enabled: !GamemodeService.gamemodeActive && HyprlandConfig.blurEnabled
+                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
                     layer.smooth: true
                     layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                         blur: 1.0
                         blurMax: HyprlandConfig.quickshellBlurMax
                         saturation: 0.2
@@ -399,7 +399,7 @@ Item {
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
             border.width: 1
 
-            layer.enabled: !GamemodeService.gamemodeActive
+            layer.enabled: Theme.animationsEnabled
             layer.effect: MultiEffect {
                 shadowEnabled: true
                 shadowColor:   "#80000000"

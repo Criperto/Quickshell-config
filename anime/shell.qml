@@ -190,10 +190,10 @@ ShellRoot {
                     ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
 
                 Behavior on anchors.leftMargin  {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
                 Behavior on anchors.rightMargin {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
 
                 // Absorbe clics para que no lleguen al backdrop

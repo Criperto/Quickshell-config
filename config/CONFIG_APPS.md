@@ -17,6 +17,7 @@ Los módulos ya integrados (no requieren trabajo):
 |-------------------|--------------------|----------------------|----------------|
 | Overview          | `OverviewState`    | `overview.conf`      | Interfaz       |
 | Notificaciones OSD| `NotifOsdConfig`   | `notifosd.conf`      | Interfaz       |
+| General           | `GeneralConfig`    | `general.conf`       | Interfaz       |
 | App Launcher      | `AppService`       | `applauncher.conf`   | Lanzador       |
 | Reproductores     | `MediaPrefs`       | `mediapref.conf`     | Multimedia     |
 | WiFi              | —                  | (vista custom)       | Conectividad   |

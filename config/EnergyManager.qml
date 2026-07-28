@@ -35,7 +35,7 @@ Item {
             ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
             : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
         Behavior on color {
-            enabled: !GamemodeService.gamemodeActive
+            enabled: Theme.animationsEnabled
              ColorAnimation { duration: 200 } }
 
         Rectangle {
@@ -43,7 +43,7 @@ Item {
             anchors.verticalCenter: parent.verticalCenter
             x: sw.checked ? parent.width - width - 3 : 3
             Behavior on x {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
         }
 
@@ -160,7 +160,7 @@ Item {
                                 ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
                                 : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 400 } }
                         }
 
@@ -171,10 +171,10 @@ Item {
                             anchors.left: parent.left
                             color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
                             Behavior on width {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  NumberAnimation { duration: 600; easing.type: Easing.InOutQuad } }
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                  ColorAnimation { duration: 400 } }
                         }
 
@@ -201,7 +201,7 @@ Item {
                                     opacity: BatteryState.state === 1 ? 1 : 0
                                     visible: opacity > 0
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 300 } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
@@ -223,7 +223,7 @@ Item {
                                     opacity: BatteryState.state === 1 ? 1 : 0
                                     visible: opacity > 0
                                     Behavior on opacity {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                          NumberAnimation { duration: 300 } }
                                     layer.enabled: true
                                     layer.effect: MultiEffect {
@@ -316,10 +316,10 @@ Item {
                         border.width: isCurrent ? 1.5 : 1
 
                         Behavior on color       {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 150 } }
                         Behavior on border.color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 150 } }
 
                         HoverHandler { id: modeBtn }
@@ -345,7 +345,7 @@ Item {
                                 color: isCurrent ? Theme.accent : Theme.text
                                 font { family: Theme.fontFamily; pixelSize: 10; bold: isCurrent }
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                      ColorAnimation { duration: 150 } }
                             }
                         }
@@ -392,7 +392,7 @@ Item {
                     checked: GamemodeService.gamemodeActive
                     enabled: !GamemodeService.isLocked
                     opacity: enabled ? 1.0 : 0.5
-                    onToggled: GamemodeService.setGamemodeManual(!GamemodeService.gamemodeActive)
+                    onToggled: GamemodeService.setGamemodeManual(Theme.animationsEnabled)
                 }
             }
 

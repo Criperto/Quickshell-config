@@ -150,7 +150,7 @@ Rectangle {
             }
 
             Behavior on opacity {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 120 } }
         }
 

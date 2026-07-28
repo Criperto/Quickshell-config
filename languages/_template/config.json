@@ -388,7 +388,8 @@
     "recording": "",
     "shortcuts": "",
     "storage": "",
-    "theme": ""
+    "theme": "",
+    "general": ""
   },
   "app": {
     "select_module": ""
@@ -808,5 +809,11 @@
       "templates": "",
       "publicshare": ""
     }
+  },
+  "general": {
+    "header_appearance": "",
+    "panel_opacity": "",
+    "panel_opacity_comment": "",
+    "config_header": ""
   }
 }

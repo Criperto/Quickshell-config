@@ -391,7 +391,7 @@ ShellRoot {
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Math.min(1, Theme.surface.hsvValue + 0.03),
-                               GamemodeService.gamemodeActive ? 1.0 : 0.90)
+                               GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                 
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
@@ -421,9 +421,9 @@ ShellRoot {
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
                     opacity: mouseTracker.containsMouse ? 1 : 0
                     Behavior on opacity { NumberAnimation { duration: 250 } }
-                    layer.enabled: !GamemodeService.gamemodeActive
+                    layer.enabled: Theme.animationsEnabled
                     layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
+                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
                         blurMax: HyprlandConfig.quickshellBlurMax
                         blur: 0.85
                     }
@@ -893,7 +893,7 @@ ShellRoot {
                         visible: opacity > 0.0
 
                         Behavior on opacity {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                             NumberAnimation { duration: 150 }
                         }
                     }

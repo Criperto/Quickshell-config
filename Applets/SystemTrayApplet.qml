@@ -107,7 +107,7 @@ Scope {
                 visible: opacity > 0.01
                 opacity: (trayWindow.menuItem === null && trayWindow.tooltipActive && trayWindow.hoveredItem !== null) ? 1 : 0
                 Behavior on opacity {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 z: 100
 
@@ -226,7 +226,7 @@ Scope {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 ColorAnimation {
                                     duration: 80
@@ -361,7 +361,7 @@ Scope {
                                 }
 
                                 Behavior on color {
-                                    enabled: !GamemodeService.gamemodeActive
+                                    enabled: Theme.animationsEnabled
                                     
                                     ColorAnimation {
                                         duration: 100
@@ -585,7 +585,7 @@ Scope {
                                     }
 
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                         
                                         ColorAnimation {
                                             duration: 80
@@ -602,7 +602,7 @@ Scope {
                     }
 
                     Behavior on height {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                         
                         NumberAnimation {
                             duration: 160
@@ -612,7 +612,7 @@ Scope {
                     }
 
                     Behavior on width {
-                        enabled: !GamemodeService.gamemodeActive
+                        enabled: Theme.animationsEnabled
                         
                         NumberAnimation {
                             duration: 160

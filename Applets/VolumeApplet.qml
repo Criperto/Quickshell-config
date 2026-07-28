@@ -231,7 +231,7 @@ Scope {
                                                 }
 
                                                 Behavior on color {
-                                                    enabled: !GamemodeService.gamemodeActive
+                                                    enabled: Theme.animationsEnabled
                                                     
                                                     ColorAnimation {
                                                         duration: 150
@@ -276,7 +276,7 @@ Scope {
                                                 }
 
                                                 Behavior on scale {
-                                                    enabled: !GamemodeService.gamemodeActive
+                                                    enabled: Theme.animationsEnabled
                                                     
                                                     NumberAnimation {
                                                         duration: 100
@@ -348,7 +348,7 @@ Scope {
                                     }
 
                                     Behavior on color {
-                                        enabled: !GamemodeService.gamemodeActive
+                                        enabled: Theme.animationsEnabled
                                         
                                         ColorAnimation {
                                             duration: 150
@@ -400,7 +400,7 @@ Scope {
                             }
 
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 NumberAnimation {
                                     duration: 220
@@ -486,7 +486,7 @@ Scope {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 ColorAnimation {
                                     duration: 120
@@ -573,7 +573,7 @@ Scope {
                             }
 
                             Behavior on color {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 ColorAnimation {
                                     duration: 100
@@ -706,7 +706,7 @@ Scope {
                                         }
 
                                         Behavior on color {
-                                            enabled: !GamemodeService.gamemodeActive
+                                            enabled: Theme.animationsEnabled
                                             
                                             ColorAnimation {
                                                 duration: 100
@@ -721,7 +721,7 @@ Scope {
                             }
 
                             Behavior on Layout.preferredHeight {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 NumberAnimation {
                                     duration: 260
@@ -742,7 +742,7 @@ Scope {
                             }
 
                             Behavior on opacity {
-                                enabled: !GamemodeService.gamemodeActive
+                                enabled: Theme.animationsEnabled
                                 
                                 NumberAnimation {
                                     duration: 80

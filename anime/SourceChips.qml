@@ -50,10 +50,10 @@ RowLayout {
             width: activeRef ? activeRef.width : 0
 
             Behavior on x     {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 260; easing.type: Easing.OutBack } }
             Behavior on width {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
         }
 
@@ -90,7 +90,7 @@ RowLayout {
                             family: Theme.fontFamily
                         }
                         Behavior on color {
-                            enabled: !GamemodeService.gamemodeActive
+                            enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 150 } }
                     }
 
@@ -127,7 +127,7 @@ RowLayout {
                 capitalization: Font.AllUppercase
             }
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 150 } }
         }
 
@@ -138,7 +138,7 @@ RowLayout {
                 ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.70)
                 : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
             Behavior on color {
-                enabled: !GamemodeService.gamemodeActive
+                enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 220 } }
 
             // Thumb con Squash & Stretch
@@ -150,10 +150,10 @@ RowLayout {
                 x: BooruService.allowNsfw ? parent.width - width - 3 : 3
 
                 Behavior on x {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
                 Behavior on width {
-                    enabled: !GamemodeService.gamemodeActive
+                    enabled: Theme.animationsEnabled
                      NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
             }
 

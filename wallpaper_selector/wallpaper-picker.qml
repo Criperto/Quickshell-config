@@ -458,7 +458,7 @@ ShellRoot {
                     Theme.surface.hsvHue,
                     Math.min(1, Theme.surface.hsvSaturation),
                     Math.min(1, Theme.surface.hsvValue + 0.06),
-                    0.92)
+                    GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                       Theme.text.hsvValue, 0.13)
                 border.width: 1
