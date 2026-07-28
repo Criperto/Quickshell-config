@@ -514,8 +514,7 @@ Scope {
                         clip:             true
                         property bool _sbVis: wifiSb.size < 1.0
 
-                        ScrollIndicatorOverlay {}
-        ScrollBar.vertical: ScrollBar {
+                        ScrollBar.vertical: ScrollBar {
                             id: wifiSb
                             policy: ScrollBar.AsNeeded
                             visible: !Theme.hideScrollbars && (size < 1.0)
