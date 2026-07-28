@@ -754,6 +754,7 @@ Scope {
                                     // ScrollBar independiente posicionado en el borde izquierdo
                                     ScrollBar {
                                         id: sidebarScrollBar
+                                    ScrollIndicatorOverlay { target: catFlickable }
                                         anchors.left: parent.left
                                         anchors.top: parent.top
                                         anchors.bottom: parent.bottom

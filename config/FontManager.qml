@@ -313,7 +313,8 @@ Item {
                         spacing: 2
                         boundsBehavior: Flickable.StopAtBounds
 
-                        ScrollBar.vertical: ScrollBar {
+                        ScrollIndicatorOverlay {}
+        ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
                             visible: !Theme.hideScrollbars && (size < 1.0)
                             contentItem: Rectangle {

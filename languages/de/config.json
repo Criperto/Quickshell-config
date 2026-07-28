@@ -816,6 +816,8 @@
     "panel_opacity_comment": "Gesamte Hintergrund-Deckkraft für UI-Panels, Karten und schwebende Fenster (%)",
     "config_header": "Allgemeine Einstellungen — Permanente Konfiguration",
     "hide_scrollbars": "Bildlaufleisten deaktivieren",
-    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen"
+    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen",
+    "show_scroll_indicators": "Scroll-Indikatoren",
+    "show_scroll_indicators_comment": "Zeigt schwebende Touch-Scroll-Indikatoren oben/unten an, wenn Bildlaufleisten deaktiviert sind"
   }
 }
