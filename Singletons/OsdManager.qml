@@ -1,14 +1,38 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Services.Pipewire
 import QtQuick
+import quickshell 1.0
 import ".."
 
 Singleton {
     id: root
 
-    // "volume" | "brightness" | ""
+    // "volume" | "brightness" | "capslock" | "kblayout" | ""
     property string active: ""
 
+    // ── Estado de Volumen ───────────────────────────────────────────────────
+    property real volume: 0.0
+    property bool muted: false
+    property real __lastVolume: -1
+    property bool __lastMuted: false
+
+    // ── Estado de Brillo ────────────────────────────────────────────────────
+    property bool hasPhysicalBacklight: false
+    property real brightness: hasPhysicalBacklight ? 0.5 : (DisplaysState.sunsetGamma / 100)
+    property real maxBrightness: 255
+
+    // ── Estado de CapsLock ──────────────────────────────────────────────────
+    property bool capsOn: false
+    property bool capsInitialized: false
+
+    // ── Estado de Keyboard Layout ───────────────────────────────────────────
+    property string currentLayout: ""
+    property bool layoutInitialized: false
+
+    // ── Timer de ocultación ────────────────────────────────────────────────
     Timer {
         id: hideTimer
         interval: AudioConfig.osdDuration
@@ -19,5 +43,226 @@ Singleton {
         if (name === "volume" && !AudioConfig.osdEnabled) return
         active = name
         hideTimer.restart()
+    }
+
+    // ── Helpers de iconos y traducción ─────────────────────────────────────
+    function volumeIconSource() {
+        if (root.muted || root.volume <= 0.0) return Theme.iconsPath + "audio-volume-muted.svg"
+        if (root.volume <= 0.33)              return Theme.iconsPath + "audio-volume-low.svg"
+        if (root.volume <= 0.66)              return Theme.iconsPath + "audio-volume-medium.svg"
+        return Theme.iconsPath + "audio-volume-high.svg"
+    }
+
+    function brightnessIconSource() {
+        if (root.brightness <= 0.33) return Theme.iconsPath + "brightness-empty.svg"
+        if (root.brightness <= 0.66) return Theme.iconsPath + "brightness-medium.svg"
+        return Theme.iconsPath + "brightness-full.svg"
+    }
+
+    function translateLayout(raw) {
+        var keyMap = {
+            "Spanish":      "osd.kblayout.spanish",
+            "English (US)": "osd.kblayout.english_us",
+            "English (UK)": "osd.kblayout.english_uk",
+            "French":       "osd.kblayout.french",
+            "German":       "osd.kblayout.german",
+            "Italian":      "osd.kblayout.italian",
+            "Portuguese":   "osd.kblayout.portuguese",
+            "Russian":      "osd.kblayout.russian",
+            "Japanese":     "osd.kblayout.japanese",
+            "Chinese":      "osd.kblayout.chinese",
+            "Korean":       "osd.kblayout.korean",
+            "Arabic":       "osd.kblayout.arabic"
+        }
+        var k = keyMap[raw]
+        return k ? I18n.t(k, raw) : raw
+    }
+
+    // ── Pipewire Audio Sink Tracker ──────────────────────────────────────────
+    PwObjectTracker {
+        objects: [ Pipewire.defaultAudioSink ]
+    }
+
+    readonly property var currentSink: Pipewire.defaultAudioSink
+
+    onCurrentSinkChanged: {
+        if (currentSink && currentSink.ready && currentSink.audio) {
+            root.volume = currentSink.audio.volume
+            root.muted = currentSink.audio.muted
+            root.__lastVolume = root.volume
+            root.__lastMuted = root.muted
+        }
+    }
+
+    Connections {
+        target: Pipewire.defaultAudioSink
+
+        function onReadyChanged() {
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                root.volume = sink.audio.volume
+                root.muted = sink.audio.muted
+                root.__lastVolume = root.volume
+                root.__lastMuted = root.muted
+            }
+        }
+    }
+
+    Connections {
+        target: Pipewire.defaultAudioSink ? Pipewire.defaultAudioSink.audio : null
+
+        function onVolumeChanged() {
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                var vol = sink.audio.volume
+                if (vol !== root.__lastVolume) {
+                    root.volume = vol
+                    root.__lastVolume = vol
+                    root.show("volume")
+                }
+            }
+        }
+
+        function onMutedChanged() {
+            var sink = Pipewire.defaultAudioSink
+            if (sink && sink.ready && sink.audio) {
+                var m = sink.audio.muted
+                if (m !== root.__lastMuted) {
+                    root.muted = m
+                    root.__lastMuted = m
+                    root.show("volume")
+                }
+            }
+        }
+    }
+
+    // ── Brightness Sysfs & Gamma Tracker ─────────────────────────────────────
+    Process {
+        id: brightnessPathFinder
+        command: ["sh", "-c", "ls /sys/class/backlight/*/brightness 2>/dev/null | head -1"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var path = data.trim()
+                if (path === "") return
+                root.hasPhysicalBacklight = true
+                brightnessFile.path = path
+                maxFile.path = path.replace("/brightness", "/max_brightness")
+                maxFile.reload()
+            }
+        }
+    }
+
+    FileView {
+        id: maxFile
+        path: ""
+        onLoaded: {
+            var val = parseInt(text().trim())
+            if (!isNaN(val) && val > 0) root.maxBrightness = val
+            var cur = parseInt(brightnessFile.text().trim())
+            if (!isNaN(cur))
+                root.brightness = Math.max(0.05, cur / root.maxBrightness)
+        }
+    }
+
+    FileView {
+        id: brightnessFile
+        path: ""
+        watchChanges: true
+        onFileChanged: {
+            reload()
+            var val = parseInt(text().trim())
+            if (isNaN(val)) return
+            root.brightness = Math.max(0.05, val / root.maxBrightness)
+            root.show("brightness")
+        }
+    }
+
+    Timer {
+        id: startupTimer
+        property bool ready: false
+        interval: 1500
+        running: true
+        onTriggered: ready = true
+    }
+
+    Connections {
+        target: DisplaysState
+        enabled: !root.hasPhysicalBacklight && startupTimer.ready
+        ignoreUnknownSignals: true
+
+        function onSunsetGammaChanged() {
+            root.brightness = Math.max(0.05, DisplaysState.sunsetGamma / 100)
+            root.show("brightness")
+        }
+    }
+
+    // ── CapsLock Sysfs Polling ───────────────────────────────────────────────
+    Process {
+        id: capsWatcher
+        command: ["sh", "-c",
+            "prev=''; path=''; " +
+            "while true; do " +
+            "  if [ -z \"$path\" ] || [ ! -r \"$path\" ]; then " +
+            "    path=''; " +
+            "    for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
+            "      [ -r \"$d\" ] && path=\"$d\" && break; " +
+            "    done; " +
+            "  fi; " +
+            "  if [ -n \"$path\" ]; then " +
+            "    cur=$(cat \"$path\" 2>/dev/null); " +
+            "    if [ -n \"$cur\" ] && [ \"$cur\" != \"$prev\" ]; then " +
+            "      echo \"$cur\"; " +
+            "      prev=\"$cur\"; " +
+            "    fi; " +
+            "  fi; " +
+            "  sleep 0.2; " +
+            "done"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var val = data.trim()
+                if (val === "0" || val === "1") {
+                    var capsOn = (val === "1")
+                    if (!root.capsInitialized) {
+                        root.capsOn = capsOn
+                        root.capsInitialized = true
+                        return
+                    }
+                    if (root.capsOn !== capsOn) {
+                        root.capsOn = capsOn
+                        root.show("capslock")
+                    }
+                }
+            }
+        }
+    }
+
+    // ── Keyboard Layout Tracker ───────────────────────────────────────────────
+    Process {
+        id: initLayout
+        command: ["sh", "-c", "hyprctl devices -j | jq -r '(.keyboards[] | select(.main == true) | .active_keymap) // (.keyboards[0] | .active_keymap)'"]
+        running: true
+        stdout: SplitParser {
+            onRead: data => {
+                var layout = data.trim()
+                if (layout !== "") {
+                    root.currentLayout = layout
+                    root.layoutInitialized = true
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        ignoreUnknownSignals: true
+
+        function onActivelayout(keyboard, layout) {
+            if (layout !== "" && layout !== root.currentLayout) {
+                root.currentLayout = layout
+                root.show("kblayout")
+            }
+        }
     }
 }
