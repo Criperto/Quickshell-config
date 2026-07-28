@@ -147,6 +147,7 @@ Scope {
                             text:  Math.round(OsdManager.volume * 100) + "%"
                             color: Theme.color1
                             font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            Layout.preferredWidth: 42
                             horizontalAlignment: Text.AlignRight
                         }
                     }
@@ -199,6 +200,7 @@ Scope {
                             text:  Math.round(OsdManager.brightness * 100) + "%"
                             color: Theme.color1
                             font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            Layout.preferredWidth: 42
                             horizontalAlignment: Text.AlignRight
                         }
                     }
