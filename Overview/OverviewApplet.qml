@@ -176,7 +176,7 @@ Scope {
                 Rectangle {
                     anchors.fill: parent
                     anchors.margins: -16
-                    radius: 22
+                    radius: 16
                     color: Qt.hsva(Theme.surface.hsvHue,
                                    Math.min(1, Theme.surface.hsvSaturation),
                                    Math.min(1, Theme.surface.hsvValue + 0.1),

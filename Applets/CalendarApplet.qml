@@ -177,7 +177,7 @@ Scope {
                     width:         calendarCardContainer.cardW
                     implicitWidth: calendarCardContainer.cardW
                     implicitHeight: contentColumn.implicitHeight + 32
-                    radius: 20
+                    radius: 16
                     color:  "transparent"
 
                     Component.onCompleted: {
