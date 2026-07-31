@@ -140,18 +140,18 @@ Scope {
                 return root._mprisOverrides[ok]
         }
 
-        // 2. dbusCandidate si difiere de desktopEntry y AppService lo reconoce
-        if (dbusCandidate && dbusCandidate !== de && AppService.appByWindowClass(dbusCandidate))
+        // 2. desktopEntry estándar (prioritario según spec MPRIS XDG)
+        if (de && (AppService.appByWindowClass(de) || AppService.appById(de))) return de
+
+        // 3. identity si AppService lo reconoce
+        if (id && (AppService.appByWindowClass(id) || AppService.appById(id))) return id
+
+        // 4. dbusCandidate si AppService lo reconoce (fallback para buses genéricos)
+        if (dbusCandidate && (AppService.appByWindowClass(dbusCandidate) || AppService.appById(dbusCandidate)))
             return dbusCandidate
 
-        // 3. desktopEntry estándar
-        if (de && AppService.appByWindowClass(de)) return de
-
-        // 4. identity
-        if (id && AppService.appByWindowClass(id)) return id
-
-        // 5. Fallback
-        return dbusCandidate || de || id
+        // 5. Fallback final
+        return de || dbusCandidate || id
     }
 
     Connections {
