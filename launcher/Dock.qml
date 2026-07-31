@@ -47,7 +47,6 @@ Scope {
     Connections {
         target: Hyprland.toplevels
         function onValuesChanged() {
-            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
             _refreshDebounce.restart()
         }
     }
