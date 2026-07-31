@@ -89,11 +89,15 @@ CapsLock         1.0 Osd/CapsLock.qml
 UnifiedOsd       1.0 Osd/UnifiedOsd.qml
 
 # Servicios + widgets reutilizables
-WifiMonitor       1.0 Services/WifiMonitor.qml
-LocalSendMonitor  1.0 Services/LocalSendMonitor.qml
-MediaColorSource  1.0 Services/MediaColorSource.qml
-AppIcon           1.0 Services/AppIcon.qml
-WaveProgressBar   1.0 Services/WaveProgressBar.qml
-AppletPopup       1.0 Services/AppletPopup.qml
-ContextMenu       1.0 Services/ContextMenu.qml
+WifiMonitor          1.0 Services/WifiMonitor.qml
+LocalSendMonitor     1.0 Services/LocalSendMonitor.qml
+MediaColorSource     1.0 Services/MediaColorSource.qml
+AppIcon              1.0 Services/AppIcon.qml
+WaveProgressBar      1.0 Services/WaveProgressBar.qml
+AppletPopup          1.0 Services/AppletPopup.qml
+ContextMenu          1.0 Services/ContextMenu.qml
+BarOverlapController 1.0 modules/bar/BarOverlapController.qml
+PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml
+WorkspacesWidget     1.0 modules/bar/widgets/WorkspacesWidget.qml
+MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 

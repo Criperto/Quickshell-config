@@ -1,0 +1,178 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Services.Mpris
+import Quickshell.Widgets
+import "../../.."
+
+Item {
+    id: root
+
+    required property ShellScreen screenScopeData
+    required property var mediaRef
+    required property var modelData
+
+    anchors.verticalCenter: parent.verticalCenter
+
+    readonly property int pillTargetWidth: 150
+
+    width:  mediaRef.player !== null ? pillTargetWidth : 0
+    height: 20
+    clip:   true
+
+    Behavior on width {
+        enabled: Theme.animationsEnabled
+        NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+    }
+
+    ClippingRectangle {
+        id: mediaPill
+        anchors.fill: parent
+        radius:       10
+        color:        "transparent"
+
+        Component.onCompleted: AppletManager.registerAnchor("mediaplayer", mediaPill, modelData)
+        Component.onDestruction: AppletManager.unregisterAnchor("mediaplayer", mediaPill)
+
+        readonly property color adaptiveText: mediaRef.hasCover
+            ? MediaColors.adaptiveOnAccent
+            : MediaColors.textOn(Theme.surface)
+
+        Image {
+            id: pillCoverImg
+            anchors.fill:  parent
+            source:        mediaRef.hasCover ? (mediaRef.player.trackArtUrl || "") : ""
+            fillMode:      Image.PreserveAspectCrop
+            smooth:        true
+            asynchronous:  true
+            visible:       mediaRef.hasCover
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color:        Qt.hsva(
+                                Theme.surface.hsvHue,
+                                Math.min(1.0, Theme.surface.hsvSaturation),
+                                Math.min(1.0, Theme.surface.hsvValue + 0.2),
+                                BarStyleConfig.effectiveAppletOpacity
+                            )
+            visible:      !mediaRef.hasCover
+        }
+
+        Rectangle {
+            anchors.fill: parent
+            color: "#000000"
+            visible: mediaRef.hasCover
+            opacity: (MediaColors.adaptiveOnAccent.r
+                    + MediaColors.adaptiveOnAccent.g
+                    + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 200 }
+            }
+        }
+
+        Item {
+            anchors.fill: parent
+            visible: mediaRef.hasCover
+
+            Rectangle {
+                anchors { top: parent.top; left: parent.left; right: parent.right }
+                height: parent.height * 0.65
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+            Rectangle {
+                anchors { bottom: parent.bottom; left: parent.left; right: parent.right }
+                height: parent.height * 0.605
+                gradient: Gradient {
+                    orientation: Gradient.Vertical
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.90) }
+                }
+            }
+            Rectangle {
+                anchors { top: parent.top; bottom: parent.bottom; left: parent.left }
+                width: parent.width * 0.30
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
+                    GradientStop { position: 1.0; color: "transparent" }
+                }
+            }
+            Rectangle {
+                anchors { top: parent.top; bottom: parent.bottom; right: parent.right }
+                width: parent.width * 0.30
+                gradient: Gradient {
+                    orientation: Gradient.Horizontal
+                    GradientStop { position: 0.0; color: "transparent" }
+                    GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
+                }
+            }
+        }
+
+        Item {
+            id: pillTextClip
+            anchors {
+                left:           parent.left
+                right:          parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin:     9
+                rightMargin:    9
+            }
+            height: pillTextA.implicitHeight
+            clip:   true
+
+            readonly property bool overflows: pillTextA.implicitWidth > pillTextClip.width
+            readonly property real gap:    32
+            readonly property real stride: pillTextA.implicitWidth + gap
+            property real offset: 0
+
+            SequentialAnimation on offset {
+                running: pillTextClip.overflows
+                loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
+                PauseAnimation { duration: 1500 }
+                NumberAnimation {
+                    from: 0; to: -pillTextClip.stride
+                    duration: pillTextClip.stride * 12
+                    easing.type: Easing.Linear
+                }
+            }
+
+            Text {
+                id: pillTextA
+                x: pillTextClip.offset
+                text: {
+                    var t = mediaRef.player ? (mediaRef.player.trackTitle  || "") : ""
+                    var a = mediaRef.player ? (mediaRef.player.trackArtist || "") : ""
+                    if (t && a) return t + ": " + a
+                    return t || a
+                }
+                color: Theme.text
+                font  { pixelSize: 11; family: Theme.fontFamilyRounded }
+                onTextChanged: pillTextClip.offset = 0
+            }
+
+            Text {
+                x:       pillTextClip.offset + pillTextClip.stride
+                visible: pillTextClip.overflows
+                text:    pillTextA.text
+                color:   pillTextA.color
+                font:    pillTextA.font
+            }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape:  Qt.PointingHandCursor
+            onClicked: {
+                var p = mediaPill.mapToItem(null, mediaPill.width/2, 0)
+                AppletManager.toggle("mediaplayer", p.x, modelData)
+            }
+        }
+    }
+}
