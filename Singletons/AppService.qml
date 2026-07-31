@@ -648,10 +648,23 @@ done
     return out
 }
 
+    property var _windowClassCache: ({})
+    property var _iconCandidatesCache: ({})
+
     function appByWindowClass(cls) {
         if (!cls) return null
         var clsLower = cls.toLowerCase()
 
+        if (clsLower in root._windowClassCache) {
+            return root._windowClassCache[clsLower]
+        }
+
+        var result = _resolveAppByWindowClass(clsLower, cls)
+        root._windowClassCache[clsLower] = result
+        return result
+    }
+
+    function _resolveAppByWindowClass(clsLower, cls) {
         // 1. Intento de coincidencia exacta por startupClass (estándar XDG)
         for (var i = 0; i < root.apps.length; i++) {
             var app = root.apps[i]
@@ -725,6 +738,17 @@ done
     }
 
     function iconCandidates(classOrId) {
+        if (!classOrId) return []
+        var key = classOrId.toLowerCase()
+        if (key in root._iconCandidatesCache) {
+            return root._iconCandidatesCache[key]
+        }
+        var res = _resolveIconCandidates(classOrId)
+        root._iconCandidatesCache[key] = res
+        return res
+    }
+
+    function _resolveIconCandidates(classOrId) {
         if (!classOrId) return []
         var srcs = []
         var seen = ({})
