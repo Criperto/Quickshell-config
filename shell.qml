@@ -289,10 +289,26 @@ ShellRoot {
         }
     }
 
-    MediaPlayerApplet {
+    // MediaPlayerApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("mediaplayer") || shellRoot._openedApplets["mediaplayer"] === true
+        sourceComponent: MediaPlayerApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["mediaplayer"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
-    NotificationApplet {
+    // NotificationApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("notifications") || shellRoot._openedApplets["notifications"] === true
+        sourceComponent: NotificationApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["notifications"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
     OverviewApplet {
@@ -330,10 +346,26 @@ ShellRoot {
     SystemTrayApplet {
     }
 
-    VolumeApplet {
+    // VolumeApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("volume") || shellRoot._openedApplets["volume"] === true
+        sourceComponent: VolumeApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["volume"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
-    WifiApplet {
+    // WifiApplet — carga diferida (_openedOnce).
+    Loader {
+        active: AppletManager.isOpen("wifi") || shellRoot._openedApplets["wifi"] === true
+        sourceComponent: WifiApplet {}
+        onLoaded: {
+            var o = shellRoot._openedApplets
+            o["wifi"] = true
+            shellRoot._openedApplets = o
+        }
     }
 
     // ── OSDs ─────────────────────────────────────────────────────────────────
