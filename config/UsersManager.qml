@@ -333,8 +333,6 @@ Item {
                             }
 
                         }
-
-                        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
                             visible: !Theme.hideScrollbars && (size < 1)

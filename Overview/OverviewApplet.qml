@@ -212,8 +212,6 @@ Scope {
                             width: gridScroll.width
                             height: implicitHeight
                         }
-
-                        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
                             visible: !Theme.hideScrollbars
                             policy: gridScroll.contentHeight > gridScroll.height

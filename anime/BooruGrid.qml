@@ -125,8 +125,6 @@ Item {
         flickDeceleration: 600
         maximumFlickVelocity: 8000
         visible: BooruService.posts.length > 0
-
-        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1.0)

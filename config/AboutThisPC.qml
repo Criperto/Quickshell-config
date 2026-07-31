@@ -36,8 +36,6 @@ Item {
         contentHeight: col.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-
-        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1.0)

@@ -462,26 +462,21 @@ ShellRoot {
                                         }
                                     }
 
-                                    // Secundario con Contorno Reactivo y Glow Suave
+                                    // Secundario basado en primario (baja opacidad y saturación reducida)
                                     Rectangle {
                                         id: btnSec
                                         implicitWidth: lblSec.implicitWidth + 28
                                         implicitHeight: 34; radius: 10
-                                        color: hSec.containsMouse
-                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                            : "transparent"
-                                        border.color: hSec.containsMouse
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
-                                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
-                                        border.width: 1
+                                        color: maSec.pressed
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
+                                            : hSec.containsMouse
+                                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
+                                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
 
                                         scale: maSec.pressed ? 0.94 : 1.0
                                         Behavior on color {
                                             enabled: !GamemodeService.gamemodeActive
-                                             ColorAnimation { duration: 120 } }
-                                        Behavior on border.color {
-                                            enabled: !GamemodeService.gamemodeActive
-                                             ColorAnimation { duration: 120 } }
+                                             ColorAnimation { duration: 100 } }
                                         Behavior on scale {
                                             enabled: !GamemodeService.gamemodeActive
                                              NumberAnimation { duration: 200; easing.type: Easing.OutBack } }

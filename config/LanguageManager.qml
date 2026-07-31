@@ -457,8 +457,6 @@ Item {
         clip: true
         boundsBehavior: Flickable.StopAtBounds
         interactive: !variantPopup.visible && kbdListContainer.draggingIndex === -1
-
-        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1.0)

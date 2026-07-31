@@ -164,8 +164,6 @@ Item {
                         model: root.currentList
                         spacing: 2
                         boundsBehavior: Flickable.StopAtBounds
-
-                        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
                             policy: ScrollBar.AsNeeded
                             visible: !Theme.hideScrollbars && (size < 1.0)

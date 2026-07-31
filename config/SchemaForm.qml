@@ -329,8 +329,6 @@ Item {
             }
 
         }
-
-        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1)
@@ -1786,8 +1784,6 @@ Item {
                         }
 
                     }
-
-                    ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AlwaysOn
                         visible: !Theme.hideScrollbars && (size < 1)

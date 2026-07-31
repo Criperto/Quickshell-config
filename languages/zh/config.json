@@ -818,8 +818,6 @@
     "osd_opacity_comment": "OSD 指示器（音量、亮度、大写锁定、键盘布局）背景不透明度。低于 50% 时将 Wayland 层命名空间切换为 qsf-。",
     "config_header": "常规界面设置 — 持久化配置",
     "hide_scrollbars": "禁用滚动条",
-    "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动",
-    "show_scroll_indicators": "滚动指示器",
-    "show_scroll_indicators_comment": "当滚动条被禁用时，在顶部/底部显示触摸友好的浮动滚动指示器"
+    "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动"
   }
 }

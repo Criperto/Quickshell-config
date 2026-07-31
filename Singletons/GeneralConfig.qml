@@ -26,16 +26,12 @@ Singleton {
         { key: "hideScrollbars", type: "bool", default: false,
           label: I18n.t("config.general.hide_scrollbars"),
           comment: I18n.t("config.general.hide_scrollbars_comment") },
-        { key: "showScrollIndicators", type: "bool", default: false,
-          label: I18n.t("config.general.show_scroll_indicators"),
-          comment: I18n.t("config.general.show_scroll_indicators_comment") }
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
     property int panelOpacity: 80
     property int osdOpacity: 75
     property bool hideScrollbars: false
-    property bool showScrollIndicators: false
 
     ConfigBinder { target: root; configName: "general" }
 }

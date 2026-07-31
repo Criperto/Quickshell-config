@@ -2105,8 +2105,6 @@ Item {
             blur: 0.65
             blurMax: HyprlandConfig.quickshellBlurMax
         }
-
-        ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1)
