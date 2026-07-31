@@ -509,6 +509,7 @@ Scope {
                     if (!id || seen[id]) continue
                     var app = AppService.appById(id) || AppService.appByWindowClass(id)
                     var tls = _toplevelsForApp(id, app, _map)
+                    
                     seen[id] = true
                     seen[id.toLowerCase()] = true
                     var normId = id.replace(/\.desktop$/i, "").toLowerCase()
@@ -516,13 +517,18 @@ Scope {
                     seen["__cls:" + normId] = true
                     if (app && app.id) {
                         seen[app.id] = true
+                        seen[app.id.toLowerCase()] = true
                         seen[app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
+                        seen["__cls:" + app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
                     }
 
                     for (var t = 0; t < tls.length; t++) {
                         var tCls = _clsFromMap(tls[t], _map)
                         if (tCls) {
-                            seen["__cls:" + tCls.toLowerCase()] = true
+                            var tClsLower = tCls.toLowerCase()
+                            seen[tClsLower] = true
+                            seen[tClsLower.replace(/\.desktop$/i, "")] = true
+                            seen["__cls:" + tClsLower] = true
                         }
                     }
 
@@ -537,33 +543,24 @@ Scope {
                 var pinnedCount = pinnedItems.length
 
                 // 2. Running no fijadas
-                // Si cls aún no resuelto (ventana recién abierta antes que
-                // hyprctl refrescara), saltar — evita flash "?" transitorio.
-                // FIX: Ahora esperamos el fallback a lastIpcObject para que las
-                // apps se muestren inmediatamente, no solo tras hyprctl refresh.
-                // Esto evita que parezca que la app no está en el dock cuando sí está.
                 var running = []
                 for (var j = 0; j < _wsToplevels.length; j++) {
                     var tl = _wsToplevels[j]
                     var ident = _identFromMap(tl, _map)
-                    // FIX: Si clientsMap ya cargó Y no hay cls, skip.
-                    // Si clientsMap NO cargó aún, usar lastIpcObject como fallback.
-                    // Esto reduce el delay de aparición de apps nuevas al mínimo.
                     if (!ident.cls) {
-                        // Si _clientsMap aún no cargó, no podemos asumir que no existe.
-                        // Solo skip si ya cargó Y no tiene cls → proceso realmente muerto.
                         if (root._clientsMapLoaded) continue
                     }
 
                     var matched = AppService.appByWindowClass(ident.cls)
                     var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
                     var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
-                    var clsKey = "__cls:" + ident.cls.toLowerCase()
+                    var clsKey = ident.cls.toLowerCase()
 
-                    if (!key || seen[key] || seen[normKey] || seen[clsKey]) continue
+                    if (seen[key] || seen[normKey] || seen[clsKey] || seen["__cls:" + clsKey]) continue
                     seen[key] = true
                     seen[normKey] = true
                     seen[clsKey] = true
+                    seen["__cls:" + clsKey] = true
 
                     running.push({
                         appId: key,
@@ -576,10 +573,6 @@ Scope {
                 }
 
                 // Separador: siempre presente cuando hay pinned items.
-                // _showSep controla el tamaño (animado) y la visibilidad.
-                // Al no leer _closingItems aquí, dockItems deja de formar
-                // un ciclo con _closingItems → podemos actualizar _closingItems
-                // sincrónicamente en onDockItemsChanged sin riesgo de binding loop.
                 var sepItem = (pinnedCount > 0) ? { appId: "__sep__", isSeparator: true, pinned: false } : null
 
                 if (DockConfig.invertOrder) {
@@ -594,25 +587,33 @@ Scope {
                 return items
             }
 
-            function _sameAppId(id1, id2) {
-                if (!id1 || !id2) return false
-                if (id1 === id2) return true
-                var n1 = id1.replace(/\.desktop$/i, "").toLowerCase()
-                var n2 = id2.replace(/\.desktop$/i, "").toLowerCase()
-                return n1 === n2
-            }
-
             function _toplevelsForApp(appId, appObj, map) {
                 var out = []
+                if (!appId) return out
+                var appIdClean = appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "")
+                var objIdClean = appObj && appObj.id ? appObj.id.toLowerCase().replace(/\.desktop$/i, "") : ""
+                var objScClean = appObj && appObj.startupClass ? appObj.startupClass.toLowerCase().replace(/\.desktop$/i, "") : ""
+
                 for (var i = 0; i < _wsToplevels.length; i++) {
                     var tl = _wsToplevels[i]
                     var cls = _clsFromMap(tl, map)
-                    var matched = AppService.appByWindowClass(cls)
-                    if (matched && appObj && matched.id === appObj.id) {
+                    if (!cls) continue
+                    var clsClean = cls.toLowerCase().replace(/\.desktop$/i, "")
+
+                    // 1. Direct match with class vs appId, appObj.id, or startupClass
+                    if (clsClean === appIdClean || (objIdClean && clsClean === objIdClean) || (objScClean && clsClean === objScClean)) {
                         out.push(tl)
-                    } else {
-                        var id = matched?.id ?? ("__cls:" + cls.toLowerCase())
-                        if (_sameAppId(id, appId)) out.push(tl)
+                        continue
+                    }
+
+                    // 2. AppService desktop entry match
+                    var matched = AppService.appByWindowClass(cls)
+                    if (matched) {
+                        var mIdClean = (matched.id || "").toLowerCase().replace(/\.desktop$/i, "")
+                        if (mIdClean && (mIdClean === appIdClean || (objIdClean && mIdClean === objIdClean))) {
+                            out.push(tl)
+                            continue
+                        }
                     }
                 }
                 return out
