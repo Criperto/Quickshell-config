@@ -7,3 +7,4 @@ anime/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
 scripts/__pycache__/
+emoji_picker/recent.txt

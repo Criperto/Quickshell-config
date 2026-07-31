@@ -875,7 +875,6 @@ ShellRoot {
                     }
 
                     // ScrollBar de QtQuick.Controls (fix del error original)
-                    ScrollIndicatorOverlay {}
         ScrollBar.vertical: ScrollBar {
                         policy: ScrollBar.AsNeeded
                         visible: !Theme.hideScrollbars

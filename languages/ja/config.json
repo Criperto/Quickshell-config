@@ -818,8 +818,6 @@
     "osd_opacity_comment": "OSDインジケーターの背景不透明度（音量、輝度、CapsLock、キーボードレイアウト）。50%未満の値はWaylandレイヤー名前空間をqsf-に切り替えます。",
     "config_header": "一般インターフェース設定 — 永続設定",
     "hide_scrollbars": "スクロールバーを無効化",
-    "hide_scrollbars_comment": "マウスホイールやジェスチャーによるスクロールに影響を与えることなく、スクロールバーを視覚的に非表示にします",
-    "show_scroll_indicators": "スクロールインジケーター",
-    "show_scroll_indicators_comment": "スクロールバーが無効な場合、上下にタッチ対応のフローティングインジケーターを表示します"
+    "hide_scrollbars_comment": "マウスホイールやジェスチャーによるスクロールに影響を与えることなく、スクロールバーを視覚的に非表示にします"
   }
 }
