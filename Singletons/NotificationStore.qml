@@ -37,6 +37,7 @@ pragma Singleton
 import ".."
 import QtQuick
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io   // Process + SplitParser (watcher DND y notify-send)
 import Quickshell.Services.Notifications
 
@@ -908,15 +909,26 @@ Singleton {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // AUTO-DND: fullscreen en workspace activo → DND on
-    //
-    // Antes usaba un Process socat escuchando socket2 de Hyprland. Ahora nos
-    // suscribimos al singleton HyprlandEvents (que usa Hyprland.rawEvent nativo),
-    // eliminando un proceso hijo + socket permanente. En eventos fullscreen/
-    // workspace/focusedmon consulta hyprctl+jq: si hay ventana con .fullscreen
-    // > 0 en el workspace activo activa DND; si no, lo desactiva.
-    // Gateado a NotifOsdConfig.autoDndEnabled. Al deshabilitar, resetea DND.
+    // AUTO-DND: CREADO 100% NATIVO (0 subprocesos, 0ms latencia)
     // ─────────────────────────────────────────────────────────────────────────
+    function checkAutoDndNative() {
+        if (!NotifOsdConfig.autoDndEnabled) return
+        var activeWsId = Hyprland.focusedMonitor?.activeWorkspace?.id ?? -1
+        var tls = Hyprland.toplevels?.values ?? []
+        var isFs = false
+        for (var i = 0; i < tls.length; i++) {
+            var t = tls[i]
+            if ((t.workspace?.id ?? -2) === activeWsId) {
+                var c = t.lastIpcObject
+                if (c && c.fullscreen !== 0) {
+                    isFs = true
+                    break
+                }
+            }
+        }
+        root.doNotDisturb = isFs
+    }
+
     Connections {
         target: HyprlandEvents
         enabled: NotifOsdConfig.autoDndEnabled
@@ -926,49 +938,27 @@ Singleton {
         function onFocusedMonChanged()  { checkFullscreenTimer.restart() }
     }
 
-    // Check inicial cuando se activa auto-DND (reemplaza onRunningChanged del socat)
     Connections {
         target: NotifOsdConfig
         function onAutoDndEnabledChanged() {
             if (NotifOsdConfig.autoDndEnabled) {
-                checkFullscreenProcess.running = false
-                checkFullscreenProcess.running = true
+                checkAutoDndNative()
             } else {
                 root.doNotDisturb = false
             }
         }
     }
 
-    // Check inicial al arranque si auto-DND ya está activo
     Component.onCompleted: {
         dndReadProcess.running = true
-        if (NotifOsdConfig.autoDndEnabled) {
-            checkFullscreenProcess.running = true
-        }
+        checkAutoDndNative()
     }
 
     Timer {
         id: checkFullscreenTimer
-        interval: 50
+        interval: 40
         repeat: false
-        onTriggered: {
-            checkFullscreenProcess.running = false
-            checkFullscreenProcess.running = true
-        }
-    }
-
-    Process {
-        id: checkFullscreenProcess
-        command: ["sh", "-c", "ws=$(hyprctl activeworkspace -j 2>/dev/null | jq -r '.id'); hyprctl clients -j 2>/dev/null | jq --argjson w \"$ws\" 'any(.[]; .fullscreen > 0 and .workspace.id == $w)'"]
-        running: false
-        onExited: running = false
-        stdout: SplitParser {
-            onRead: function(line) {
-                var s = line.trim()
-                if (s === "true")       root.doNotDisturb = true
-                else if (s === "false") root.doNotDisturb = false
-            }
-        }
+        onTriggered: checkAutoDndNative()
     }
 
     // ─────────────────────────────────────────────────────────────────────────
