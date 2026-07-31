@@ -62,14 +62,14 @@ Item {
         width:  count * pillW + Math.max(0, count - 1) * pillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
         height: pillH
 
-        function getActiveIndex() {
-            var actId = Hyprland.focusedWorkspace?.id ?? -1
+        readonly property int activeWsId: Hyprland.focusedWorkspace?.id ?? -1
+        readonly property int activeIndex: {
+            var actId = activeWsId
             for (var i = 0; i < wsList.length; i++) {
                 if (wsList[i] === actId) return i
             }
             return -1
         }
-        property int activeIndex: getActiveIndex()
 
         function toRoman(num) {
             if (num <= 0) return num.toString();
