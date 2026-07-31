@@ -509,11 +509,24 @@ Scope {
                     if (!id || seen[id]) continue
                     var app = AppService.appById(id)
                     if (!app) continue
+                    var tls = _toplevelsForApp(id, app, _map)
                     seen[id] = true
+                    if (app.id) seen[app.id] = true
+                    var normId = id.replace(/\.desktop$/i, "").toLowerCase()
+                    seen[normId] = true
+                    if (app.id) seen[app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
+
+                    for (var t = 0; t < tls.length; t++) {
+                        var tCls = _clsFromMap(tls[t], _map)
+                        if (tCls) {
+                            seen["__cls:" + tCls.toLowerCase()] = true
+                        }
+                    }
+
                     pinnedItems.push({
                         appId: id,
                         app: app,
-                        toplevels: _toplevelsForApp(id, _map),
+                        toplevels: tls,
                         pinned: true
                     })
                 }
@@ -540,14 +553,20 @@ Scope {
 
                     var matched = AppService.appByWindowClass(ident.cls)
                     var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
-                    if (!key || seen[key]) continue
+                    var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
+                    var clsKey = "__cls:" + ident.cls.toLowerCase()
+
+                    if (!key || seen[key] || seen[normKey] || seen[clsKey]) continue
                     seen[key] = true
+                    seen[normKey] = true
+                    seen[clsKey] = true
+
                     running.push({
                         appId: key,
                         app: matched,
                         windowClass: ident.cls,
                         windowTitle: ident.title,
-                        toplevels: _toplevelsForApp(key, _map),
+                        toplevels: _toplevelsForApp(key, matched, _map),
                         pinned: false
                     })
                 }
@@ -569,6 +588,30 @@ Scope {
                     for (var k = 0; k < running.length; k++) items.push(running[k])
                 }
                 return items
+            }
+
+            function _sameAppId(id1, id2) {
+                if (!id1 || !id2) return false
+                if (id1 === id2) return true
+                var n1 = id1.replace(/\.desktop$/i, "").toLowerCase()
+                var n2 = id2.replace(/\.desktop$/i, "").toLowerCase()
+                return n1 === n2
+            }
+
+            function _toplevelsForApp(appId, appObj, map) {
+                var out = []
+                for (var i = 0; i < _wsToplevels.length; i++) {
+                    var tl = _wsToplevels[i]
+                    var cls = _clsFromMap(tl, map)
+                    var matched = AppService.appByWindowClass(cls)
+                    if (matched && appObj && matched.id === appObj.id) {
+                        out.push(tl)
+                    } else {
+                        var id = matched?.id ?? ("__cls:" + cls.toLowerCase())
+                        if (_sameAppId(id, appId)) out.push(tl)
+                    }
+                }
+                return out
             }
 
             // Cantidad total de items pinned
@@ -622,17 +665,7 @@ Scope {
                 return _identFromMap(tl, map).cls
             }
 
-            function _toplevelsForApp(appId, map) {
-                var out = []
-                for (var i = 0; i < _wsToplevels.length; i++) {
-                    var tl = _wsToplevels[i]
-                    var cls = _clsFromMap(tl, map)
-                    var matched = AppService.appByWindowClass(cls)
-                    var id = matched?.id ?? ("__cls:" + cls.toLowerCase())
-                    if (id === appId) out.push(tl)
-                }
-                return out
-            }
+
 
             // ── Dimensiones del dock (estimadas para overlap check + render) ─
             readonly property int _pad: Math.max(4, Math.round(DockConfig.iconSpacing * 0.5))
