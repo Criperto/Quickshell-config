@@ -102,13 +102,7 @@ Scope {
     readonly property rect _barRect: overlapController.barRect
     readonly property bool _anyOverlap: overlapController.anyOverlap
 
-    // Refresca toplevels cuando alguno cambia (valuesChanged = open/close).
-    Connections {
-        target: Hyprland.toplevels
-        function onValuesChanged() {
-            if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
-        }
-    }
+
 
     // Poll periódico para detectar movimientos de flotantes (no disparan
     // valuesChanged, igual que en el Dock).

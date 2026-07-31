@@ -18,6 +18,15 @@ Item {
 
     readonly property int activeWsId: monitor?.activeWorkspace?.id ?? -1
 
+    readonly property rect barRect: {
+        var monX = monitor?.x ?? 0
+        var monY = monitor?.y ?? 0
+        var barH = BarStyleConfig.barHeight
+        if (BarStyleConfig.barPosition === "bottom")
+            return Qt.rect(monX, monY + screen.height - barH, screen.width, barH)
+        return Qt.rect(monX, monY, screen.width, barH)
+    }
+
     property var currentWsToplevels: []
     property bool hasFullscreenWindow: false
     property bool anyOverlap: false
