@@ -375,12 +375,12 @@ Scope {
                                 }
                             }
 
-                            // ── PLAY / PAUSE — cuadrado radius 7 (pausado) a radius 12 (reproduciendo) ──
+                            // ── PLAY / PAUSE — radius 14 (pausado) a radius 7 (reproduciendo) ──
                             ClippingRectangle {
                                 id: playPauseBtn
                                 width: 38; height: 38
                                 readonly property bool isPlaying: root.player && root.player.playbackState === MprisPlaybackState.Playing
-                                radius: isPlaying ? 12 : 7
+                                radius: isPlaying ? 7 : 14
                                 Behavior on radius {
                                     enabled: Theme.animationsEnabled
                                     NumberAnimation { duration: 300; easing.type: Easing.InOutQuad }
