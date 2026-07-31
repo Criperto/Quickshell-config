@@ -1072,34 +1072,9 @@ PanelWindow {
             }
         }
 
-        // ── RELOJ ─────────────────────────────────────────────────────────────
-        Text {
-            id: clockBtn
-            anchors.verticalCenter: parent.verticalCenter
-            leftPadding: 7
-            text:  Qt.formatDateTime(clock.date, "hh:mm")
-            color: Theme.text
-            font { family: Theme.fontFamily; pixelSize: 16; bold: true }
-
-            Component.onCompleted: AppletManager.registerAnchor("calendar", clockBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("calendar", clockBtn)
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("datetime")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("calendar", p.x, modelData)
-                    }
-                }
-            }
+        // ── RELOJ MODULAR ─────────────────────────────────────────────────────
+        ClockWidget {
+            modelData: modelData
         }
 
 
