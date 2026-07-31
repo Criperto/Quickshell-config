@@ -290,15 +290,22 @@ Variants {
         property real _parTau: 0.25
         property real _lastFrac: 0
 
-        property real _parXCurrent: 0
-        property real _parXTarget:  0
-        property real _parYCurrent: 0
-        property real _parYTarget:  0
+        property real _parXTarget: 0
+        property real _parYTarget: 0
+        property real _parXCurrent: _parXTarget
+        property real _parYCurrent: _parYTarget
+
+        Behavior on _parXCurrent {
+            enabled: Theme.animationsEnabled && bgScope.isParallaxEnabled
+            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
+
+        Behavior on _parYCurrent {
+            enabled: Theme.animationsEnabled && bgScope.isParallaxEnabled
+            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
 
         onWorkspaceFracChanged: {
-            var delta = Math.abs(workspaceFrac - _lastFrac)
-            _lastFrac = workspaceFrac
-
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             var v = sign * workspaceFrac
             if (useVertical) {
@@ -307,42 +314,6 @@ Variants {
             } else {
                 _parXTarget = v
                 _parYTarget = 0
-            }
-
-            if (delta > 0.10)      _parTau = 0.08
-            else if (delta > 0.05) _parTau = 0.15
-            else                   _parTau = 0.25
-        }
-
-        Timer {
-            interval: 16
-            running: bgScope.isParallaxEnabled && (bgScope._progress < 1.0 || (img.useVertical ? Math.abs(img._parYTarget - img._parYCurrent) > 0.0001 : Math.abs(img._parXTarget - img._parXCurrent) > 0.0001))
-            repeat: true
-            onTriggered: {
-                if (bgScope._progress < 1.0) {
-                    img._parXCurrent = img._parXTarget
-                    img._parYCurrent = img._parYTarget
-                    return
-                }
-                var dt = 0.016
-                var alpha = dt / (img._parTau + dt)
-                if (img.useVertical) {
-                    var diffY = img._parYTarget - img._parYCurrent
-                    if (Math.abs(diffY) < 0.0001) {
-                        img._parYCurrent = img._parYTarget
-                    } else {
-                        img._parYCurrent += diffY * alpha
-                    }
-                    img._parXCurrent = 0
-                } else {
-                    var diffX = img._parXTarget - img._parXCurrent
-                    if (Math.abs(diffX) < 0.0001) {
-                        img._parXCurrent = img._parXTarget
-                    } else {
-                        img._parXCurrent += diffX * alpha
-                    }
-                    img._parYCurrent = 0
-                }
             }
         }
 
