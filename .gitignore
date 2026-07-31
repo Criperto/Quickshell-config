@@ -8,3 +8,6 @@ anime/state.json
 config/test.conf
 scripts/__pycache__/
 emoji_picker/recent.txt
+
+# Agent configurations & skills
+.agents/
