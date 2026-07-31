@@ -145,16 +145,44 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                radius: 20
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), GamemodeService.gamemodeActive ? 1.0 : Theme.panelOpacity)
+                radius: 16
+                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), GamemodeService.gamemodeActive ? 1.0 : 0.90)
                 layer.enabled: true
 
                 layer.effect: MultiEffect {
                     shadowEnabled: true
-                    shadowColor: "#BB000000"
-                    shadowBlur: 0.7
-                    shadowVerticalOffset: 10
+                    shadowColor: "#D0000000"
+                    shadowBlur: 0.8
+                    shadowVerticalOffset: 12
                     shadowHorizontalOffset: 0
+                }
+
+                // Rastreador de Mouse para el brillo de fondo dinámico (Mouse Tracker Glow)
+                MouseArea {
+                    id: globalMouseTracker
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    propagateComposedEvents: true
+                    acceptedButtons: Qt.NoButton
+                }
+
+                // Círculo de glow suave que sigue al cursor
+                Rectangle {
+                    z: -1
+                    width: 320; height: 320; radius: 160
+                    x: globalMouseTracker.mouseX - 160
+                    y: globalMouseTracker.mouseY - 160
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
+                    opacity: globalMouseTracker.containsMouse ? 1 : 0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 300 }
+                    }
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 0.9
+                    }
                 }
             }
 
@@ -203,25 +231,28 @@ Item {
                         }
                     }
 
-                    // Pill con nombre de usuario — siempre visible
+                    // Pill con nombre de usuario — estilo Bento Badge (kitchen-sink-v2)
                     Rectangle {
                         visible: sudoRoot.currentUser !== ""
                         Layout.alignment: Qt.AlignVCenter
                         implicitWidth: userText.implicitWidth + 20
                         implicitHeight: 28
-                        radius: 8
-                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        radius: 10
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        border.width: 1
 
                         Text {
                             id: userText
 
                             anchors.centerIn: parent
                             text: sudoRoot.currentUser
-                            color: Theme.muted
+                            color: Theme.accent
                             elide: Text.ElideRight
 
                             font {
-                                pixelSize: 12
+                                pixelSize: 11
+                                bold: true
                                 family: Theme.fontFamily
                             }
                         }
@@ -341,16 +372,39 @@ Item {
                     }
                 }
 
-                // ── Botones: Cancelar + Aceptar ───────────────────────────────
+                // ── Botones: Cancelar + Aceptar (Kitchen Sink V2 Spring Style) ─
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
+                    // Cancelar (Secondary Spring Button - kitchen-sink-v2)
                     Rectangle {
+                        id: btnCancel
                         Layout.fillWidth: true
-                        implicitHeight: 38
-                        radius: 20
-                        color: cancelHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        implicitHeight: 36
+                        radius: 10
+                        color: cancelHov.containsMouse
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            : "transparent"
+                        border.color: cancelHov.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
+                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
+                        border.width: 1
+
+                        scale: cancelMa.pressed ? 0.94 : 1.0
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 120 }
+                        }
+                        Behavior on border.color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 120 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 200; easing.type: Easing.OutBack }
+                        }
 
                         HoverHandler {
                             id: cancelHov
@@ -359,74 +413,91 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("common.actions.cancel")
-                            color: Theme.text
-
+                            color: cancelHov.containsMouse ? Theme.text : Theme.muted
                             font {
-                                pixelSize: 14
+                                pixelSize: 13
                                 family: Theme.fontFamily
+                            }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 100 }
                             }
                         }
 
                         MouseArea {
+                            id: cancelMa
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
                             onClicked: sudoRoot.closeWith("")
                         }
+                    }
+
+                    // Aceptar (Primary Spring Button con Flash - kitchen-sink-v2)
+                    Rectangle {
+                        id: btnAccept
+                        Layout.fillWidth: true
+                        implicitHeight: 36
+                        radius: 10
+                        opacity: passwordInput.text.length > 0 ? 1.0 : 0.5
+                        color: acceptMa.pressed
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                            : acceptHov.containsMouse
+                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+
+                        scale: acceptMa.pressed ? 0.92 : 1.0
 
                         Behavior on color {
                             enabled: Theme.animationsEnabled
-                            
-                            ColorAnimation {
-                                duration: 100
-                            }
+                            ColorAnimation { duration: 100 }
                         }
-                    }
-
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 38
-                        radius: 20
-                        opacity: passwordInput.text.length > 0 ? 1 : 0.5
-                        color: acceptHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.1), 0.7) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 100 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 250; easing.type: Easing.OutBack }
+                        }
 
                         HoverHandler {
                             id: acceptHov
                         }
 
+                        Rectangle {
+                            id: flashAccept
+                            anchors.fill: parent
+                            radius: 10
+                            color: Theme.accent
+                            opacity: 0
+                        }
+
+                        SequentialAnimation {
+                            id: animFlashAccept
+                            NumberAnimation { target: flashAccept; property: "opacity"; to: 0.35; duration: 60 }
+                            NumberAnimation { target: flashAccept; property: "opacity"; to: 0; duration: 200 }
+                        }
+
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("common.actions.accept")
-                            color: Theme.text
-
+                            color: Theme.accent
                             font {
-                                pixelSize: 14
+                                pixelSize: 13
                                 bold: true
                                 family: Theme.fontFamily
                             }
                         }
 
                         MouseArea {
+                            id: acceptMa
                             anchors.fill: parent
                             cursorShape: passwordInput.text.length > 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
                             onClicked: {
-                                if (passwordInput.text.length > 0)
+                                if (passwordInput.text.length > 0) {
+                                    animFlashAccept.restart();
                                     sudoRoot.closeWith(passwordInput.text);
-                            }
-                        }
-
-                        Behavior on opacity {
-                            enabled: Theme.animationsEnabled
-                            
-                            NumberAnimation {
-                                duration: 100
-                            }
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            
-                            ColorAnimation {
-                                duration: 150
+                                }
                             }
                         }
                     }
