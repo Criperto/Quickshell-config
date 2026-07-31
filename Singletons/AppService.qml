@@ -562,7 +562,10 @@ done
 
     Connections {
         target: IconResolver
-        function onResolvedChanged() { root.appsReady() }
+        function onResolvedChanged() {
+            root._iconCandidatesCache = ({})
+            root.appsReady()
+        }
     }
 
     function appById(id) {
@@ -754,7 +757,9 @@ done
             return root._iconCandidatesCache[key]
         }
         var res = _resolveIconCandidates(classOrId)
-        root._iconCandidatesCache[key] = res
+        if (res.length > 0 && typeof IconResolver !== "undefined" && IconResolver.ready) {
+            root._iconCandidatesCache[key] = res
+        }
         return res
     }
 
