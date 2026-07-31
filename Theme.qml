@@ -12,12 +12,20 @@ Singleton {
         id: pywalFile
         path: homeDir + "/.cache/wal/colors.json"
         watchChanges: true
-        onFileChanged: reload()
+        onFileChanged: pywalDebounceTimer.restart()
+    }
+
+    Timer {
+        id: pywalDebounceTimer
+        interval: 150
+        repeat: false
+        onTriggered: pywalFile.reload()
     }
 
     property var pywal: {
         try {
-            return pywalFile.text() !== "" ? JSON.parse(pywalFile.text()) : null
+            var rawText = pywalFile.text()
+            return (rawText && rawText.trim() !== "") ? JSON.parse(rawText) : null
         } catch(e) {
             return null
         }
