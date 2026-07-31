@@ -566,7 +566,17 @@ done
     }
 
     function appById(id) {
-        return root.appMap[id] ?? null
+        if (!id) return null
+        if (root.appMap[id]) return root.appMap[id]
+        if (root.appMap[id + ".desktop"]) return root.appMap[id + ".desktop"]
+        if (id.endsWith(".desktop")) {
+            var without = id.substring(0, id.length - 8)
+            if (root.appMap[without]) return root.appMap[without]
+        }
+        var lower = id.toLowerCase()
+        if (root.appMap[lower]) return root.appMap[lower]
+        if (root.appMap[lower + ".desktop"]) return root.appMap[lower + ".desktop"]
+        return null
     }
 
     readonly property var _rdnsSkip: ({"org":1,"com":1,"io":1,"net":1,"dev":1,

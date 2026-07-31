@@ -507,14 +507,17 @@ Scope {
                 for (var i = 0; i < pinned.length; i++) {
                     var id = pinned[i]
                     if (!id || seen[id]) continue
-                    var app = AppService.appById(id)
-                    if (!app) continue
+                    var app = AppService.appById(id) || AppService.appByWindowClass(id)
                     var tls = _toplevelsForApp(id, app, _map)
                     seen[id] = true
-                    if (app.id) seen[app.id] = true
+                    seen[id.toLowerCase()] = true
                     var normId = id.replace(/\.desktop$/i, "").toLowerCase()
                     seen[normId] = true
-                    if (app.id) seen[app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
+                    seen["__cls:" + normId] = true
+                    if (app && app.id) {
+                        seen[app.id] = true
+                        seen[app.id.replace(/\.desktop$/i, "").toLowerCase()] = true
+                    }
 
                     for (var t = 0; t < tls.length; t++) {
                         var tCls = _clsFromMap(tls[t], _map)
@@ -526,6 +529,7 @@ Scope {
                     pinnedItems.push({
                         appId: id,
                         app: app,
+                        windowClass: id,
                         toplevels: tls,
                         pinned: true
                     })
