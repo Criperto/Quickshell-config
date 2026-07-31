@@ -95,61 +95,72 @@ Scope {
     }
 
     function applyWifiResult() {
-        var foundActive = false
+        try {
+            var foundActive = false
 
-        for (var i = 0; i < pollBuffer.length; i++) {
-            var line  = pollBuffer[i]
-            var parts = line.split(":")
-            if (parts.length < 3) continue
+            for (var i = 0; i < (pollBuffer || []).length; i++) {
+                var line  = pollBuffer[i]
+                if (!line) continue
+                var parts = line.split(":")
+                if (parts.length < 3) continue
 
-            var inUse  = (parts[0] === "*")
-            var signal = parseInt(parts[parts.length - 1])
-            var ssid   = parts.slice(1, parts.length - 1).join(":")
+                var inUse  = (parts[0] === "*")
+                var rawSignal = parts[parts.length - 1]
+                var signal = parseInt(rawSignal, 10)
+                var ssid   = parts.slice(1, parts.length - 1).join(":")
 
-            if (!inUse || ssid === "" || isNaN(signal)) continue
+                if (!inUse || !ssid || isNaN(signal)) continue
 
-            WifiState.isConnected = true
-            WifiState.currentSsid = ssid
-            WifiState.signalLevel  = WifiState.signalToLevel(signal)
-            foundActive = true
-            break
-        }
+                WifiState.isConnected = true
+                WifiState.currentSsid = ssid
+                WifiState.signalLevel  = WifiState.signalToLevel(signal)
+                foundActive = true
+                break
+            }
 
-        if (!foundActive) {
-            WifiState.isConnected = false
-            WifiState.currentSsid = ""
-            WifiState.signalLevel  = 0
+            if (!foundActive) {
+                WifiState.isConnected = false
+                WifiState.currentSsid = ""
+                WifiState.signalLevel  = 0
+            }
+        } catch(e) {
+            console.log("[WifiMonitor] Error procesando resultado Wi-Fi: " + e)
         }
     }
 
     function applyEthResult() {
-        var foundEth   = false
-        var ethDevice  = ""
-        var ethConn    = ""
-        var foundWifi  = false
+        try {
+            var foundEth   = false
+            var ethDevice  = ""
+            var ethConn    = ""
+            var foundWifi  = false
 
-        for (var i = 0; i < ethBuffer.length; i++) {
-            var line  = ethBuffer[i]
-            var parts = line.split(":")
-            if (parts.length < 4) continue
+            for (var i = 0; i < (ethBuffer || []).length; i++) {
+                var line  = ethBuffer[i]
+                if (!line) continue
+                var parts = line.split(":")
+                if (parts.length < 4) continue
 
-            var device     = parts[0].trim()
-            var type       = parts[1].trim()
-            var state      = parts[2].trim()
-            var connection = parts.slice(3).join(":").trim()
+                var device     = (parts[0] || "").trim()
+                var type       = (parts[1] || "").trim()
+                var state      = (parts[2] || "").trim()
+                var connection = parts.slice(3).join(":").trim()
 
-            if (type === "wifi") foundWifi = true
+                if (type === "wifi") foundWifi = true
 
-            if (!foundEth && type === "ethernet" && state === "connected") {
-                foundEth  = true
-                ethDevice = device
-                ethConn   = connection
+                if (!foundEth && type === "ethernet" && state === "connected") {
+                    foundEth  = true
+                    ethDevice = device
+                    ethConn   = connection
+                }
             }
-        }
 
-        WifiState.ethernetConnected  = foundEth
-        WifiState.ethernetDevice     = foundEth ? ethDevice : ""
-        WifiState.ethernetConnection = foundEth ? ethConn   : ""
-        WifiState.wifiAvailable      = foundWifi
+            WifiState.ethernetConnected  = foundEth
+            WifiState.ethernetDevice     = foundEth ? ethDevice : ""
+            WifiState.ethernetConnection = foundEth ? ethConn   : ""
+            WifiState.wifiAvailable      = foundWifi
+        } catch(e) {
+            console.log("[WifiMonitor] Error procesando resultado Ethernet: " + e)
+        }
     }
 }
