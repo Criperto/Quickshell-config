@@ -534,7 +534,19 @@ def main():
     all_binds.extend(generic_binds)
 
     # Output JSON estructurado
-    print(json.dumps(all_binds, ensure_ascii=False, indent=2))
+    json_output = json.dumps(all_binds, ensure_ascii=False, indent=2)
+    
+    # Guardar en archivo de caché para lecturas instantáneas en QML (0ms cold boot)
+    try:
+        cache_dir = os.path.join(HOME, ".cache")
+        os.makedirs(cache_dir, exist_ok=True)
+        cache_file = os.path.join(cache_dir, f"qs_shortcuts_{lang}.json")
+        with open(cache_file, "w", encoding="utf-8") as f:
+            f.write(json_output)
+    except Exception as e:
+        pass
+
+    print(json_output)
 
 if __name__ == "__main__":
     main()

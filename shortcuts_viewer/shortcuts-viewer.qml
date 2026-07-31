@@ -351,7 +351,35 @@ ShellRoot {
                 return cols * 380 + (cols - 1) * 10 + 32;
             }
 
-            // PROCESO PARSER (Llamada al script Python)
+            // LECTURA DE CACHÉ INSTANTÁNEA (0ms startup latency)
+            FileView {
+                id: cacheView
+                path: Quickshell.env("HOME") + "/.cache/qs_shortcuts_" + (I18n.currentLanguage || "es") + ".json"
+                onFileChanged: mainContainer.loadCache()
+            }
+
+            function loadCache() {
+                try {
+                    var txt = cacheView.text()
+                    if (txt && txt.trim() !== "") {
+                        var data = JSON.parse(txt)
+                        mainContainer.rawShortcutsList = data
+                        mainContainer.filterModel(searchField.text)
+                        return true
+                    }
+                } catch(e) {
+                    console.log("[Shortcuts Viewer] Cache miss/parse error: " + e)
+                }
+                return false
+            }
+
+            Component.onCompleted: {
+                if (!mainContainer.loadCache()) {
+                    parserProcess.running = true
+                }
+            }
+
+            // PROCESO PARSER (Fallback si el caché no existe)
             property string parserAccumulator: ""
             Process {
                 id: parserProcess
@@ -379,7 +407,9 @@ ShellRoot {
             Connections {
                 target: I18n
                 function onCurrentLanguageChanged() {
-                    parserProcess.running = true;
+                    if (!mainContainer.loadCache()) {
+                        parserProcess.running = true;
+                    }
                 }
             }
 
