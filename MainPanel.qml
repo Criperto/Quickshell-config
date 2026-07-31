@@ -15,6 +15,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import "."
 import "./Overview"
+import "./modules/bar"
 
 Variants {
     model: Quickshell.screens
@@ -87,63 +88,18 @@ Scope {
     // solapen su área (igual que el dock). Se oculta solo cuando alguna
     // ventana tileada existe o una flotante intersecta la franja de la barra.
 
-    readonly property var _monitor: {
-        var mons = Hyprland.monitors?.values ?? []
-        for (var i = 0; i < mons.length; i++)
-            if (mons[i].name === modelData.name) return mons[i]
-        return null
-    }
-    readonly property int _activeWsId: _monitor?.activeWorkspace?.id ?? -1
-
-    // Toplevels del workspace activo de este monitor.
-    readonly property var _currentWsToplevels: {
-        var _trigger = Hyprland.toplevels?.count ?? 0
-        var out = []
-        var tls = Hyprland.toplevels?.values ?? []
-        for (var i = 0; i < tls.length; i++) {
-            if ((tls[i].workspace?.id ?? -2) === _activeWsId) out.push(tls[i])
-        }
-        return out
+    // ── Overlap Controller Modular ───────────────────────────────────────
+    BarOverlapController {
+        id: overlapController
+        screen: screenScope.modelData
     }
 
-    readonly property bool _hasFullscreenWindow: {
-        for (var i = 0; i < _currentWsToplevels.length; i++) {
-            var t = _currentWsToplevels[i]
-            var c = t.lastIpcObject
-            if (c && c.fullscreen !== 0) return true
-        }
-        return false
-    }
-
-    // Rect global de la barra para detección de overlap con flotantes.
-    readonly property rect _barRect: {
-        var monX = _monitor?.x ?? 0
-        var monY = _monitor?.y ?? 0
-        var barH = BarStyleConfig.barHeight
-        if (BarStyleConfig.barPosition === "bottom")
-            return Qt.rect(monX, monY + modelData.height - barH, modelData.width, barH)
-        return Qt.rect(monX, monY, modelData.width, barH)
-    }
-
-    // true si alguna ventana solaparía la barra:
-    //   • tileada en el workspace activo → overlap siempre
-    //   • flotante cuyo rect intersecta _barRect → overlap
-    readonly property bool _anyOverlap: {
-        var _trigger = Hyprland.toplevels?.count ?? 0
-        for (var i = 0; i < _currentWsToplevels.length; i++) {
-            var t = _currentWsToplevels[i]
-            var c = t.lastIpcObject
-            if (!c) continue
-            if (!c.floating) return true
-            var at = c.at; var sz = c.size
-            if (!at || !sz || at.length < 2 || sz.length < 2) continue
-            var r = Qt.rect(at[0], at[1], sz[0], sz[1])
-            if (r.x + r.width  > _barRect.x && r.x < _barRect.x + _barRect.width
-             && r.y + r.height > _barRect.y && r.y < _barRect.y + _barRect.height)
-                return true
-        }
-        return false
-    }
+    readonly property var _monitor: overlapController.monitor
+    readonly property int _activeWsId: overlapController.activeWsId
+    readonly property var _currentWsToplevels: overlapController.currentWsToplevels
+    readonly property bool _hasFullscreenWindow: overlapController.hasFullscreenWindow
+    readonly property rect _barRect: overlapController.barRect
+    readonly property bool _anyOverlap: overlapController.anyOverlap
 
     // Refresca toplevels cuando alguno cambia (valuesChanged = open/close).
     Connections {
@@ -185,132 +141,11 @@ Scope {
         }
     }
 
-    // ── VENTANA DEL PUNTO DE PRIVACIDAD (VERSIÓN SUPREMA 100% ESTÁTICA - ZERO RESIZE) ──
-    PanelWindow {
-        id: privacyDotWindow
-        screen: screenScope.modelData
-
-        visible: BarStyleConfig.privacyDot && (PrivacyState.iconCount > 0) && (!screenScope._barShown || screenScope._hasFullscreenWindow)
-
-        anchors.right:  true
-        anchors.top:    BarStyleConfig.barPosition !== "bottom"
-        anchors.bottom: BarStyleConfig.barPosition === "bottom"
-
-        property bool isExpanded: false
-
-        implicitWidth:  108
-        implicitHeight: 24
-
-        color: "transparent"
-        WlrLayershell.namespace: "privacy_dot"
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.exclusiveZone: -1
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-        WlrLayershell.margins.right:  4
-        WlrLayershell.margins.top:    BarStyleConfig.barPosition !== "bottom" ? 4 : 0
-        WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
-
-        mask: Region {}
-
-        readonly property string activeSensorsKey: [
-            PrivacyState.cameraActive,
-            PrivacyState.micActive,
-            PrivacyState.castActive,
-            PrivacyState.sshActive
-        ].join("-")
-
-        onActiveSensorsKeyChanged: {
-            if (BarStyleConfig.privacyDotAnimation && PrivacyState.iconCount > 0) {
-                privacyDotWindow.isExpanded = true
-                expansionTimer.restart()
-            }
-        }
-
-        Timer {
-            id: expansionTimer
-            interval: 4000
-            repeat: false
-            onTriggered: privacyDotWindow.isExpanded = false
-        }
-
-        ClippingRectangle {
-            id: morphingDot
-
-            anchors.right:          parent.right
-            anchors.verticalCenter: parent.verticalCenter
-            anchors.rightMargin:    4
-
-            width:  privacyDotWindow.isExpanded ? (4 + PrivacyState.iconCount * 24) : 8
-            height: privacyDotWindow.isExpanded ? 20 : 8
-            radius: privacyDotWindow.isExpanded ? 10 : 4
-
-            color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
-
-            Behavior on width  { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-            Behavior on height { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-            Behavior on radius { NumberAnimation { duration: 300; easing.type: Easing.OutBack } }
-            Behavior on color  { ColorAnimation  { duration: 200 } }
-
-            Row {
-                id: iconRow
-                anchors.centerIn: parent
-                spacing:          5
-
-                opacity: privacyDotWindow.isExpanded ? 1.0 : 0.0
-                scale:   privacyDotWindow.isExpanded ? 1.0 : 0.4
-
-                Behavior on opacity { NumberAnimation { duration: 150 } }
-                Behavior on scale   { NumberAnimation { duration: 250; easing.type: Easing.OutBack } }
-
-                Image {
-                    visible:    PrivacyState.cameraActive
-                    width:      13; height: 13
-                    source:     Theme.iconsPath + "camera.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                Image {
-                    visible:    PrivacyState.micActive
-                    width:      13; height: 13
-                    source:     Theme.iconsPath + "microphone.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                Image {
-                    visible:    PrivacyState.castActive
-                    width:      13; height: 13
-                    source:     Theme.iconsPath + "cast.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-
-                Image {
-                    visible:    PrivacyState.sshActive
-                    width:      13; height: 13
-                    source:     Theme.iconsPath + "terminal.svg"
-                    sourceSize: Qt.size(13, 13)
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization:      1.0
-                        colorizationColor: "#000000"
-                    }
-                }
-            }
-        }
+    // ── Ventana Modular del Punto de Privacidad ───────────────────────────
+    PrivacyDotWindow {
+        screenScopeData: screenScope.modelData
+        barShown: screenScope._barShown
+        hasFullscreenWindow: screenScope._hasFullscreenWindow
     }
 
 Component {
