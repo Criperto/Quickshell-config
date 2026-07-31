@@ -1,0 +1,225 @@
+import QtQuick
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import Quickshell.Widgets
+import "../../.."
+
+Item {
+    id: root
+
+    required property ShellScreen screenScopeData
+    required property var mainBarRef
+
+    anchors.centerIn: parent
+    anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+        ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
+        : 0
+
+    // ── Fondo de la zona de Workspaces ─────────────────────────────────────
+    Item {
+        anchors.centerIn: workspacesRoot
+        width: workspacesRoot.width + 10
+        height: BarStyleConfig.barHeight
+        clip: true
+
+        Rectangle {
+            anchors.fill: parent
+            anchors.topMargin:    BarStyleConfig.barPosition === "bottom" ? 0 : -(BarStyleConfig.barHeight / 2)
+            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
+            radius: BarStyleConfig.barHeight / 2
+            color: mainBarRef.singleBar ? mainBarRef.transparentBgColor : mainBarRef.computedBgColor
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+            }
+        }
+    }
+
+    Item {
+        id: workspacesRoot
+        anchors.centerIn: parent
+
+        readonly property var wsList: {
+            var _trigger = OverviewState.workspaceMonitors // force reactivity
+            return OverviewState.getWorkspacesForMonitor(screenScopeData.name)
+        }
+        readonly property int count: wsList.length
+        readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled
+
+        readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
+        property real pillW: targetPillW
+        Behavior on pillW {
+            enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
+            NumberAnimation {
+                duration: 200
+                easing.type: Easing.InOutQuad
+            }
+        }
+        readonly property int pillH:   20
+        readonly property int pillGap: 5
+
+        width:  count * pillW + Math.max(0, count - 1) * pillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
+        height: pillH
+
+        function getActiveIndex() {
+            var actId = Hyprland.focusedWorkspace?.id ?? -1
+            for (var i = 0; i < wsList.length; i++) {
+                if (wsList[i] === actId) return i
+            }
+            return -1
+        }
+        property int activeIndex: getActiveIndex()
+
+        function toRoman(num) {
+            if (num <= 0) return num.toString();
+            var val = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+            var syb = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
+            var roman = "";
+            for (var i = 0; i < val.length; i++) {
+                while (num >= val[i]) {
+                    roman += syb[i];
+                    num -= val[i];
+                }
+            }
+            return roman;
+        }
+
+        function toJapanese(num) {
+            if (num < 0) return num.toString();
+            if (num === 0) return "〇";
+            var kanji = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+            if (num < 10) return kanji[num];
+            if (num === 10) return "十";
+            if (num < 20) return "十" + kanji[num % 10];
+            if (num < 100) {
+                var tens = Math.floor(num / 10);
+                var ones = num % 10;
+                return kanji[tens] + "十" + kanji[ones];
+            }
+            return num.toString();
+        }
+
+        readonly property real targetX: activeIndex >= 0
+            ? activeIndex * (pillW + pillGap) + (activeIndex >= 5 ? BarStyleConfig.notchSpace : 0)
+            : 0
+
+        // Propiedad animada con resortes para el efecto elástico
+        property real animX: targetX
+        Behavior on animX {
+            enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
+            NumberAnimation {
+                duration: 180
+                easing.type: Easing.OutQuint
+            }
+        }
+
+        // ── CAPA 1: Fondos de los Workspaces ─────────────────────────────────
+        Repeater {
+            model: workspacesRoot.wsList
+            ClippingRectangle {
+                x:      index * (workspacesRoot.pillW + workspacesRoot.pillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
+                y:      0
+                width:  workspacesRoot.pillW
+                height: workspacesRoot.pillH
+                radius: workspacesRoot.pillH / 2
+
+                readonly property int wsId: modelData
+                property var  ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                z: ws ? 2 : 0
+
+                // El color de fondo de las burbujas inactivas
+                color: ws
+                    ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
+                    : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
+                    ColorAnimation { duration: 200 }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape:  Qt.PointingHandCursor
+                    onClicked:    Hyprland.dispatch("hl.dsp.focus({workspace=" + wsId + "})")
+                }
+            }
+        }
+
+        // ── CAPA 2: Píldora Activa (Efecto Elástico estilo end-4) ────────────
+        ClippingRectangle {
+            id:      activePill
+            visible: workspacesRoot.activeIndex >= 0
+            width:   workspacesRoot.pillW + Math.abs(workspacesRoot.animX - workspacesRoot.targetX)
+            height:  workspacesRoot.pillH
+            radius:  workspacesRoot.pillH / 2
+            y:       0
+            color:   Theme.color9
+            z:       1
+
+            x: Math.min(workspacesRoot.animX, workspacesRoot.targetX)
+        }
+
+        // ── CAPA 4: Números ─────────────────────────────────────────────────
+        Repeater {
+            model: workspacesRoot.wsList
+            Text {
+                readonly property int wsId: modelData
+                readonly property bool isActive: Hyprland.focusedWorkspace?.id === wsId
+                property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                z: 3
+                opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
+                visible: opacity > 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
+                    NumberAnimation {
+                        duration: 150
+                        easing.type: Easing.InOutQuad
+                    }
+                }
+
+                x: index * (workspacesRoot.pillW + workspacesRoot.pillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
+                width:  workspacesRoot.pillW
+                height: workspacesRoot.pillH
+
+                text: {
+                    var style = BarStyleConfig.workspaceLabelStyle;
+                    if (style === "roman") return workspacesRoot.toRoman(wsId);
+                    if (style === "japanese") return workspacesRoot.toJapanese(wsId);
+                    return wsId.toString();
+                }
+                color: isActive
+                    ? Theme.textOn(Theme.color9)
+                    : (ws ? Theme.color9 : Theme.color8)
+                font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                verticalAlignment:   Text.AlignVCenter
+                horizontalAlignment: Text.AlignHCenter
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape:  Qt.PointingHandCursor
+                    onClicked:    Hyprland.dispatch("hl.dsp.focus({workspace=" + wsId + "})")
+                }
+            }
+        }
+
+        Process {
+            id: overviewToggleProc
+            command: ["qs", "ipc", "call", "overview", "toggle"]
+            running: false
+        }
+
+        // ── Click medio sobre la zona de pills → toggle Overview ──
+        MouseArea {
+            id: pillsMiddleClickArea
+            anchors.fill: parent
+            acceptedButtons: Qt.MiddleButton
+            propagateComposedEvents: true
+            z: -1
+            onClicked: {
+                overviewToggleProc.running = false
+                overviewToggleProc.running = true
+            }
+        }
+    }
+}
