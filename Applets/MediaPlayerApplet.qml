@@ -375,10 +375,16 @@ Scope {
                                 }
                             }
 
-                            // ── PLAY / PAUSE — cuadrado radius 7 ─────────────────
+                            // ── PLAY / PAUSE — cuadrado radius 7 (pausado) a radius 12 (reproduciendo) ──
                             ClippingRectangle {
                                 id: playPauseBtn
-                                width: 38; height: 38; radius: 7
+                                width: 38; height: 38
+                                readonly property bool isPlaying: root.player && root.player.playbackState === MprisPlaybackState.Playing
+                                radius: isPlaying ? 12 : 7
+                                Behavior on radius {
+                                    enabled: Theme.animationsEnabled
+                                    NumberAnimation { duration: 300; easing.type: Easing.InOutQuad }
+                                }
                                 Layout.alignment: Qt.AlignVCenter
                                 color: root.hasCover
                                        ? MediaColors.accentColor
@@ -393,8 +399,7 @@ Scope {
 
                                 Image {
                                     anchors.centerIn: parent
-                                    source: (root.player &&
-                                             root.player.playbackState === MprisPlaybackState.Playing)
+                                    source: playPauseBtn.isPlaying
                                             ? Theme.iconsPath + "pause.svg"
                                             : Theme.iconsPath + "play.svg"
                                     width:      18; height: 18
