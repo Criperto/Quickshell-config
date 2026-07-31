@@ -580,7 +580,6 @@ ShellRoot {
                     boundsBehavior: Flickable.StopAtBounds
 
                     // ScrollBar horizontal premium
-                    ScrollIndicatorOverlay {}
                     ScrollBar.horizontal: ScrollBar {
                         id: hScrollBar
                         policy: ScrollBar.AsNeeded

@@ -818,8 +818,6 @@
     "osd_opacity_comment": "Hintergrund-Deckkraft der OSD-Anzeigen (Lautstärke, Helligkeit, Feststelltaste, Tastatur-Layout). Werte < 50% wechseln den Wayland-Layer-Namespace zu qsf-.",
     "config_header": "Allgemeine Einstellungen — Permanente Konfiguration",
     "hide_scrollbars": "Bildlaufleisten deaktivieren",
-    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen",
-    "show_scroll_indicators": "Scroll-Indikatoren",
-    "show_scroll_indicators_comment": "Zeigt schwebende Touch-Scroll-Indikatoren oben/unten an, wenn Bildlaufleisten deaktiviert sind"
+    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen"
   }
 }

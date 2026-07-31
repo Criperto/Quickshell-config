@@ -754,29 +754,23 @@ Item {
                     Layout.fillWidth: true
                     spacing: 8
 
-                    // Cancelar (Secondary Spring Button - kitchen-sink-v2)
+                    // Cancelar (Secondary Spring Button - basando en primario con opacidad y saturación reducidas)
                     Rectangle {
                         id: btnCancel
                         Layout.fillWidth: true
                         implicitHeight: 36
                         radius: 10
-                        color: cancelHov.containsMouse
-                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            : "transparent"
-                        border.color: cancelHov.containsMouse
-                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
-                            : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.30)
-                        border.width: 1
+                        color: cancelMa.pressed
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
+                            : cancelHov.containsMouse
+                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
+                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
 
                         scale: cancelMa.pressed ? 0.94 : 1.0
 
                         Behavior on color {
                             enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 120 }
-                        }
-                        Behavior on border.color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 120 }
+                            ColorAnimation { duration: 100 }
                         }
                         Behavior on scale {
                             enabled: Theme.animationsEnabled
@@ -790,9 +784,10 @@ Item {
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("common.actions.cancel")
-                            color: cancelHov.containsMouse ? Theme.text : Theme.muted
+                            color: cancelHov.containsMouse ? Theme.text : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation * 0.3, Theme.text.hsvValue, 0.85)
                             font {
                                 pixelSize: 13
+                                bold: true
                                 family: Theme.fontFamily
                             }
                             Behavior on color {

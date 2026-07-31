@@ -818,8 +818,6 @@
     "osd_opacity_comment": "Opacidade do fundo dos indicadores OSD (volume, brilho, Caps Lock, layout de teclado). Valores < 50% mudam o namespace da camada Wayland para qsf-.",
     "config_header": "Configurações Gerais da Interface — Configuração persistente",
     "hide_scrollbars": "Desativar barras de rolagem",
-    "hide_scrollbars_comment": "Oculta visualmente as barras de rolagem em toda a interface sem afetar a rolagem por mouse ou gestos",
-    "show_scroll_indicators": "Indicadores de rolagem",
-    "show_scroll_indicators_comment": "Exibe indicadores flutuantes de rolagem nas partes superior e inferior quando as barras estão desativadas"
+    "hide_scrollbars_comment": "Oculta visualmente as barras de rolagem em toda a interface sem afetar a rolagem por mouse ou gestos"
   }
 }
