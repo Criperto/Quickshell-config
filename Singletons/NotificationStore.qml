@@ -507,6 +507,11 @@ Singleton {
                 "timestamp":         timestamp
             })
 
+            // Limitar tamaño máximo del historial en memoria a 50 notificaciones (Bounded Buffer)
+            while (storedModel.count >= 50) {
+                storedModel.remove(storedModel.count - 1)
+            }
+
             // Re-persistir timestamp y unread status
             _persistedTs[nidKey] = { "ts": timestamp, "unread": isUnread }
             _persistedTsChanged()

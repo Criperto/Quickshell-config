@@ -36,22 +36,26 @@
 **ES**: El proyecto sigue una arquitectura modular y reactiva:
 
 - **`shell.qml`** es el punto de entrada principal. Orquesta la barra, applets, OSDs, dock, lock context, polkit, fondo, etc.
+- **`modules/bar/`** agrupa la arquitectura modular de la barra de estado (`MainPanel.qml`, `BarOverlapController.qml`, `PrivacyDotWindow.qml`, etc.).
 - **Singletons** (`Singletons/` y `config/Singletons/`) guardan el estado global: notificaciones, audio, batería, overview, tema, configuraciones persistidas, etc.
 - **Applets** (`Applets/`) son popups anclados a íconos de la barra.
 - **Servicios** (`Services/`) son componentes reutilizables (popups base, iconos, blur, monitores en background).
+- **Scripts** (`scripts/`) contiene utilidades ejecutables aisladas (ej. `parse_xdg_desktop.py`, `qs-reload`).
 - **Launcher** (`launcher/`) agrupa el lanzador embebido, el dock y `custom-launcher.qml`.
 - **Config App** (`config/`) es el panel de control con vistas dedicadas y formularios auto-generados.
-- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) son procesos independientes lanzados con `qs -p`.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) son sub-aplicaciones independientes lanzadas bajo demanda con `qs -p`.
 
 **EN**: The project follows a modular, reactive architecture:
 
 - **`shell.qml`** is the main entry point. It orchestrates the bar, applets, OSDs, dock, lock context, polkit, background, etc.
+- **`modules/bar/`** contains the modular status bar architecture (`MainPanel.qml`, `BarOverlapController.qml`, `PrivacyDotWindow.qml`, etc.).
 - **Singletons** (`Singletons/` and `config/Singletons/`) hold global state: notifications, audio, battery, overview, theme, persisted settings, etc.
 - **Applets** (`Applets/`) are popups anchored to bar icons.
 - **Services** (`Services/`) are reusable components (popup base, icons, blur, background monitors).
+- **Scripts** (`scripts/`) contains isolated executable scripts (e.g., `parse_xdg_desktop.py`, `qs-reload`).
 - **Launcher** (`launcher/`) contains the embedded launcher, dock, and `custom-launcher.qml`.
 - **Config App** (`config/`) is the settings panel with dedicated views and auto-generated forms.
-- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) are independent processes started with `qs -p`.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) are independent sub-applications started on-demand with `qs -p`.
 
 ---
 
@@ -96,14 +100,16 @@ qs-reload --hard
 | Carpeta / Folder | Propósito / Purpose |
 |---|---|
 | `shell.qml` | Punto de entrada principal / Main entry point |
-| `MainPanel.qml` | Barra de estado / Status bar |
+| `MainPanel.qml` | Barra de estado principal / Main status bar |
+| `modules/bar/` | Componentes modulares de la barra (`BarOverlapController`, `PrivacyDotWindow`) / Modular bar components |
 | `Background.qml` | Fondo de escritorio (parallax + swww) / Desktop wallpaper layer |
-| `Theme.qml` | Paleta de colores y fuentes (lee pywal) / Color palette and fonts (reads pywal) |
+| `Theme.qml` | Paleta de colores y fuentes (lee pywal con debounce de 150ms) / Color palette & fonts |
 | `qmldir` | Registro del módulo QML `quickshell 1.0` / QML module registry |
 | `Singletons/` | Estado global / Global state |
 | `Applets/` | Popups de la barra / Bar popups |
 | `Osd/` | Indicadores transitorios / Transient indicators |
 | `Services/` | Componentes reutilizables / Reusable components |
+| `scripts/` | Scripts binarios y auxiliares (`parse_xdg_desktop.py`, `qs-reload`) / Auxiliary scripts |
 | `Overview/` | Overview de workspaces / Workspace overview |
 | `launcher/` | Lanzador embebido, dock y custom-launcher / Embedded launcher, dock, custom-launcher |
 | `config/` | Config App y managers / Config App and managers |
