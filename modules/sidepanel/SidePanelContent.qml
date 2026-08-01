@@ -167,8 +167,6 @@ Rectangle {
         }
 
         ParallelAnimation {
-            NumberAnimation { target: wifiButtonContent; property: "opacity"; to: 0; duration: 100; easing.type: Easing.OutCubic }
-
             SpringAnimation { target: morphingWifiCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
@@ -229,21 +227,12 @@ Rectangle {
                         panelRoot.wifiMenuOpen = false
                     }
                 }
-                ParallelAnimation {
-                    NumberAnimation {
-                        target: mainContentLayer
-                        property: "opacity"
-                        to: 1
-                        duration: 100
-                        easing.type: Easing.OutCubic
-                    }
-                    NumberAnimation {
-                        target: wifiButtonContent
-                        property: "opacity"
-                        to: 1
-                        duration: 100
-                        easing.type: Easing.OutCubic
-                    }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 100
+                    easing.type: Easing.OutCubic
                 }
             }
         }
@@ -253,7 +242,6 @@ Rectangle {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
                 morphingWifiCard.visible = false
-                wifiButtonContent.opacity = 1
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
