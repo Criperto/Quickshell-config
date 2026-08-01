@@ -155,8 +155,7 @@ Item {
                         onWheel: event => {
                             if (!root.node?.audio) return
                             var delta = event.angleDelta.y > 0 ? 1 : -1
-                            var newVol = Math.max(0, Math.min(root.maxVol,
-                                root.node.audio.volume + delta * root.scrollStep / 100))
+                            var newVol = AudioConfig.clampVolume(root.node.audio.volume + delta * root.scrollStep / 100, root.maxVol)
                             if (root.applyUnmute && delta > 0 && root.node.audio.muted)
                                 root.node.audio.muted = false
                             root.node.audio.volume = newVol
@@ -214,14 +213,13 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onCentroidChanged: {
                                 if (active && root.node && root.node.audio) {
-                                    var nx = Math.max(0, Math.min(sliderTrack.width,
-                                        centroid.position.x + thumb.x + 7))
-                                    var newVol = Math.min(root.maxVol,
-                                        (nx / sliderTrack.width) * root.maxVol)
+                                    var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
+                                    var rawVol = (localX / sliderTrack.width) * root.maxVol;
+                                    var newVol = AudioConfig.clampVolume(rawVol, root.maxVol);
                                     if (root.applyUnmute && newVol > root.node.audio.volume
                                             && root.node.audio.muted)
-                                        root.node.audio.muted = false
-                                    root.node.audio.volume = newVol
+                                        root.node.audio.muted = false;
+                                    root.node.audio.volume = newVol;
                                 }
                             }
                         }
@@ -236,12 +234,12 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
                             if (!root.node?.audio) return
-                            var newVol = Math.min(root.maxVol,
-                                (mouse.x / sliderTrack.width) * root.maxVol)
+                            var rawVol = (mouse.x / sliderTrack.width) * root.maxVol;
+                            var newVol = AudioConfig.clampVolume(rawVol, root.maxVol);
                             if (root.applyUnmute && newVol > root.node.audio.volume
                                     && root.node.audio.muted)
-                                root.node.audio.muted = false
-                            root.node.audio.volume = newVol
+                                root.node.audio.muted = false;
+                            root.node.audio.volume = newVol;
                         }
                     }
                 }

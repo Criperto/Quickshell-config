@@ -527,7 +527,7 @@ Rectangle {
                             value: panelRoot.volumeLevel
                             onMoved: {
                                 if (panelRoot.sink?.audio) {
-                                    panelRoot.sink.audio.volume = value
+                                    panelRoot.sink.audio.volume = AudioConfig.clampVolume(value)
                                 }
                             }
 
