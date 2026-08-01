@@ -117,7 +117,6 @@ Rectangle {
         if (wifiMenuOpen) return
         updateWifiGeom()
         wifiMenuOpen = true
-        if (WifiState.wifiEnabled) wifiDetailView.refreshList()
         closeWifiMenuAnim.stop()
         morphingWifiCard.x = wifiButtonGeom.x
         morphingWifiCard.y = wifiButtonGeom.y

@@ -190,11 +190,15 @@ Item {
         }
     }
 
+    Component.onCompleted: {
+        if (WifiState.wifiEnabled) refreshList()
+    }
+
     Timer {
         id: sidePanelWifiPollTimer
-        interval: 15000
+        interval: 30000
         repeat: true
-        running: panelRoot && panelRoot.wifiMenuOpen && WifiState.wifiEnabled
+        running: WifiState.wifiEnabled
         onTriggered: root.refreshList()
     }
 
