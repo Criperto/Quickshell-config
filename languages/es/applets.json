@@ -46,6 +46,9 @@
     "dnd_disabled_body_singular": "1 notificación llegó mientras DND estaba activo.",
     "dnd_disabled_body_plural": "%1 notificaciones llegaron mientras DND estaba activo."
   },
+  "quicksettings": {
+    "title": "Ajustes Rápidos"
+  },
   "volume": {
     "manage": "Gestionar volumen"
   },
@@ -57,6 +60,7 @@
     "scanning": "Buscando redes…",
     "no_networks": "No se encontraron redes",
     "connected_no_internet": "Conectado sin internet",
+    "saved": "Guardada",
     "manage": "Gestionar WiFi"
   },
   "calendar": {

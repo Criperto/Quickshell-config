@@ -46,17 +46,21 @@
     "dnd_disabled_body_singular": "Пока был включён режим «Не беспокоить», пришло 1 уведомление.",
     "dnd_disabled_body_plural": "Пока был включён режим «Не беспокоить», пришло уведомлений: %1."
   },
+  "quicksettings": {
+    "title": "Быстрые настройки"
+  },
   "volume": {
     "manage": "Управление громкостью"
   },
   "wifi": {
     "ethernet": "Ethernet",
     "title": "Wi-Fi",
-    "no_adapter": "Адаптер Wi-Fi недоступен",
-    "disabled": "Wi-Fi отключён",
+    "no_adapter": "Wi-Fi адаптер недоступен",
+    "disabled": "Wi-Fi выключен",
     "scanning": "Поиск сетей…",
     "no_networks": "Сети не найдены",
-    "connected_no_internet": "Подключено, без интернета",
+    "connected_no_internet": "Подключено, без доступа к интернету",
+    "saved": "Сохраненные",
     "manage": "Управление Wi-Fi"
   },
   "calendar": {

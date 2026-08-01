@@ -46,18 +46,22 @@
     "dnd_disabled_body_singular": "応答不可モード中に1件の通知が届きました。",
     "dnd_disabled_body_plural": "応答不可モード中に%1件の通知が届きました。"
   },
+  "quicksettings": {
+    "title": "クイック設定"
+  },
   "volume": {
     "manage": "音量を管理"
   },
   "wifi": {
-    "ethernet": "有線LAN",
+    "ethernet": "イーサネット",
     "title": "Wi-Fi",
-    "no_adapter": "Wi-Fi アダプターが利用できません",
-    "disabled": "Wi-Fi 無効",
+    "no_adapter": "利用可能なWi-Fiアダプターがありません",
+    "disabled": "Wi-Fiが無効です",
     "scanning": "ネットワークを検索中…",
     "no_networks": "ネットワークが見つかりません",
     "connected_no_internet": "接続済み、インターネットなし",
-    "manage": "Wi-Fi を管理"
+    "saved": "保存済み",
+    "manage": "Wi-Fiを管理"
   },
   "calendar": {
     "today_label": "今日:",
