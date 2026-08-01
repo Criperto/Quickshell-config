@@ -236,7 +236,13 @@ Item {
 
             Image {
                 width: 20; height: 20
-                source: Theme.iconsPath + (WifiState.wifiEnabled ? (WifiState.signalLevel === 1 ? "wifi-1.svg" : (WifiState.signalLevel === 2 ? "wifi-2.svg" : "wifi-3.svg")) : "wifi-off.svg")
+                source: {
+                    if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
+                    if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
+                    if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
+                    if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
+                    return Theme.iconsPath + "wifi-3.svg"
+                }
                 sourceSize: Qt.size(20, 20)
                 layer.enabled: true
                 layer.effect: MultiEffect {
