@@ -230,7 +230,7 @@ Rectangle {
             script: {
                 wifiDetailView.visible = false
                 mainContentLayer.enabled = true
-                morphingWifiCard.visible = false
+                panelRoot.wifiMenuOpen = false
             }
         }
     }
@@ -240,7 +240,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: mainContentLayer
-        z: 1
+        z: 10
         anchors.fill: parent
         anchors.margins: 16
         opacity: 1
@@ -358,7 +358,7 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: panelRoot.activeWifiColor
+                        color: (morphingWifiCard && morphingWifiCard.visible) ? "transparent" : panelRoot.activeWifiColor
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -1293,7 +1293,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: 10
+        z: 5
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
@@ -1313,13 +1313,14 @@ Rectangle {
         }
 
         clip: true
-        visible: false
+        visible: true
 
         // ─────────────────────────────────────────────────────────────────────
         // VISTA DETALLADA DEL MENÚ WIFI (Importado de submenus/WifiSubmenu.qml)
         // ─────────────────────────────────────────────────────────────────────
         WifiSubmenu {
             id: wifiDetailView
+            z: 20
             anchors.fill: parent
             anchors.margins: 16
             opacity: 0
