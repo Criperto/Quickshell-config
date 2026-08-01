@@ -214,20 +214,22 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active) {
-                                    sliderTrack.dragVol = (root.node && root.node.audio) ? root.node.audio.volume : 0;
+                                    sliderTrack.dragVol = (root.node && root.node.audio) ? AudioConfig.clampVolume(root.node.audio.volume, root.maxVol) : 0;
                                 }
                             }
                             onCentroidChanged: {
                                 if (active && root.node && root.node.audio) {
                                     var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
-                                    var rawVol = Math.max(0.0, Math.min(root.maxVol, (localX / sliderTrack.width) * root.maxVol));
-                                    sliderTrack.dragVol = rawVol;
-                                    var roundedVol = AudioConfig.clampVolume(rawVol, root.maxVol);
-                                    if (root.applyUnmute && roundedVol > root.node.audio.volume
-                                            && root.node.audio.muted)
-                                        root.node.audio.muted = false;
-                                    if (root.node.audio.volume !== roundedVol)
-                                        root.node.audio.volume = roundedVol;
+                                    var rawVol = (localX / sliderTrack.width) * root.maxVol;
+                                    var steppedVol = AudioConfig.clampVolume(rawVol, root.maxVol);
+                                    if (sliderTrack.dragVol !== steppedVol) {
+                                        sliderTrack.dragVol = steppedVol;
+                                        if (root.applyUnmute && steppedVol > root.node.audio.volume
+                                                && root.node.audio.muted)
+                                            root.node.audio.muted = false;
+                                        if (root.node.audio.volume !== steppedVol)
+                                            root.node.audio.volume = steppedVol;
+                                    }
                                 }
                             }
                         }

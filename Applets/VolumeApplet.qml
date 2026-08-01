@@ -258,7 +258,7 @@ Scope {
                                                     onActiveChanged: {
                                                         if (active) {
                                                             var sink = Pipewire.defaultAudioSink;
-                                                            sliderTrack.dragVol = (sink && sink.audio) ? sink.audio.volume : 0;
+                                                            sliderTrack.dragVol = (sink && sink.audio) ? AudioConfig.clampVolume(sink.audio.volume) : 0;
                                                         }
                                                     }
                                                     onCentroidChanged: {
@@ -266,16 +266,20 @@ Scope {
                                                             var sink = Pipewire.defaultAudioSink;
                                                             if (sink && sink.audio) {
                                                                 var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
-                                                                var rawVol = Math.max(0.0, Math.min(1.0, localX / sliderTrack.width));
-                                                                sliderTrack.dragVol = rawVol;
-                                                                var roundedVol = AudioConfig.clampVolume(rawVol);
-                                                                if (AudioConfig.unmuteOnVolumeChange && roundedVol > 0 && sink.audio.muted)
-                                                                    sink.audio.muted = false;
-                                                                if (sink.audio.volume !== roundedVol)
-                                                                    sink.audio.volume = roundedVol;
+                                                                var rawVol = localX / sliderTrack.width;
+                                                                var steppedVol = AudioConfig.clampVolume(rawVol);
+                                                                if (sliderTrack.dragVol !== steppedVol) {
+                                                                    sliderTrack.dragVol = steppedVol;
+                                                                    if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && sink.audio.muted)
+                                                                        sink.audio.muted = false;
+                                                                    if (sink.audio.volume !== steppedVol)
+                                                                        sink.audio.volume = steppedVol;
+                                                                }
                                                             }
                                                         }
                                                     }
+                                                }
+
                                                 MouseArea {
                                                     anchors.fill: parent
                                                     acceptedButtons: Qt.NoButton

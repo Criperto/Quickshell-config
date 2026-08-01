@@ -728,21 +728,23 @@ Item {
                                 xAxis.enabled: true; yAxis.enabled: false
                                 onActiveChanged: {
                                     if (active) {
-                                        sinkSliderTrack.dragVol = (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0
+                                        sinkSliderTrack.dragVol = (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume) : 0
                                     }
                                 }
                                 onCentroidChanged: {
                                     if (active && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                         var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = Math.max(0.0, Math.min(1.0, localX / sinkSliderTrack.width))
-                                        sinkSliderTrack.dragVol = rawVol
-                                        var roundedVol = AudioConfig.clampVolume(rawVol)
-                                        if (audioMenu.unmuteOnVolumeChange
-                                                && roundedVol > Pipewire.defaultAudioSink.audio.volume
-                                                && Pipewire.defaultAudioSink.audio.muted)
-                                            Pipewire.defaultAudioSink.audio.muted = false
-                                        if (Pipewire.defaultAudioSink.audio.volume !== roundedVol)
-                                            Pipewire.defaultAudioSink.audio.volume = roundedVol
+                                        var rawVol = localX / sinkSliderTrack.width
+                                        var steppedVol = AudioConfig.clampVolume(rawVol)
+                                        if (sinkSliderTrack.dragVol !== steppedVol) {
+                                            sinkSliderTrack.dragVol = steppedVol
+                                            if (audioMenu.unmuteOnVolumeChange
+                                                    && steppedVol > Pipewire.defaultAudioSink.audio.volume
+                                                    && Pipewire.defaultAudioSink.audio.muted)
+                                                Pipewire.defaultAudioSink.audio.muted = false
+                                            if (Pipewire.defaultAudioSink.audio.volume !== steppedVol)
+                                                Pipewire.defaultAudioSink.audio.volume = steppedVol
+                                        }
                                     }
                                 }
                             }
@@ -1122,17 +1124,19 @@ Item {
                                 xAxis.enabled: true; yAxis.enabled: false
                                 onActiveChanged: {
                                     if (active) {
-                                        micSliderTrack.dragVol = (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.volume : 0
+                                        micSliderTrack.dragVol = (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? AudioConfig.clampVolume(Pipewire.defaultAudioSource.audio.volume) : 0
                                     }
                                 }
                                 onCentroidChanged: {
                                     if (active && Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) {
                                         var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = Math.max(0.0, Math.min(1.0, localX / micSliderTrack.width))
-                                        micSliderTrack.dragVol = rawVol
-                                        var roundedVol = AudioConfig.clampVolume(rawVol)
-                                        if (Pipewire.defaultAudioSource.audio.volume !== roundedVol)
-                                            Pipewire.defaultAudioSource.audio.volume = roundedVol
+                                        var rawVol = localX / micSliderTrack.width
+                                        var steppedVol = AudioConfig.clampVolume(rawVol)
+                                        if (micSliderTrack.dragVol !== steppedVol) {
+                                            micSliderTrack.dragVol = steppedVol
+                                            if (Pipewire.defaultAudioSource.audio.volume !== steppedVol)
+                                                Pipewire.defaultAudioSource.audio.volume = steppedVol
+                                        }
                                     }
                                 }
                             }
