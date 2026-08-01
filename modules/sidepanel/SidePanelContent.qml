@@ -164,6 +164,8 @@ Rectangle {
         }
 
         ParallelAnimation {
+            NumberAnimation { target: wifiButtonContent; property: "opacity"; to: 0; duration: 100; easing.type: Easing.OutCubic }
+
             SpringAnimation { target: morphingWifiCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
@@ -205,12 +207,21 @@ Rectangle {
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
-                NumberAnimation {
-                    target: mainContentLayer
-                    property: "opacity"
-                    to: 1
-                    duration: 140
-                    easing.type: Easing.OutCubic
+                ParallelAnimation {
+                    NumberAnimation {
+                        target: mainContentLayer
+                        property: "opacity"
+                        to: 1
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
+                    NumberAnimation {
+                        target: wifiButtonContent
+                        property: "opacity"
+                        to: 1
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
                 }
             }
         }
@@ -361,6 +372,7 @@ Rectangle {
                         Component.onCompleted: panelRoot.updateWifiGeom()
 
                         RowLayout {
+                            id: wifiButtonContent
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
@@ -386,7 +398,13 @@ Rectangle {
 
                                     Image {
                                         width: 18; height: 18
-                                        source: Theme.iconsPath + (WifiState.wifiEnabled ? "wifi-3.svg" : "wifi-off.svg")
+                                        source: {
+                                            if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
+                                            if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
+                                            if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
+                                            if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
+                                            return Theme.iconsPath + "wifi-3.svg"
+                                        }
                                         sourceSize: Qt.size(18, 18)
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
