@@ -49,5 +49,11 @@ Singleton {
     property int    osdDuration:             2000
     property bool   useConfigAppForMixer:    true
 
+    function clampVolume(vol, maxVol) {
+        var maxV = (maxVol !== undefined && maxVol !== null) ? maxVol : 1.0;
+        var clamped = Math.max(0.0, Math.min(maxV, vol));
+        return Math.round(clamped * 100) / 100;
+    }
+
     ConfigBinder { target: root; configName: "audio" }
 }

@@ -207,8 +207,7 @@ Scope {
                                                     var sink = Pipewire.defaultAudioSink
                                                     if (!sink?.audio) return
                                                     var delta = event.angleDelta.y > 0 ? 1 : -1
-                                                    var newVol = Math.max(0, Math.min(1.0,
-                                                        sink.audio.volume + delta * AudioConfig.scrollStep / 100))
+                                                    var newVol = AudioConfig.clampVolume(sink.audio.volume + delta * AudioConfig.scrollStep / 100)
                                                     if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
                                                         sink.audio.muted = false
                                                     sink.audio.volume = newVol
@@ -262,8 +261,11 @@ Scope {
                                                         if (active) {
                                                             var sink = Pipewire.defaultAudioSink;
                                                             if (sink && sink.audio) {
-                                                                var nx = Math.max(0, Math.min(sliderTrack.width, centroid.position.x + thumb.x + 7));
-                                                                sink.audio.volume = nx / sliderTrack.width;
+                                                                var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
+                                                                var newVol = AudioConfig.clampVolume(localX / sliderTrack.width);
+                                                                if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
+                                                                    sink.audio.muted = false;
+                                                                sink.audio.volume = newVol;
                                                             }
                                                         }
                                                     }
@@ -291,9 +293,12 @@ Scope {
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: (mouse) => {
                                                     var sink = Pipewire.defaultAudioSink;
-                                                    if (sink && sink.audio)
-                                                        sink.audio.volume = mouse.x / sliderTrack.width;
-
+                                                    if (sink && sink.audio) {
+                                                        var newVol = AudioConfig.clampVolume(mouse.x / sliderTrack.width);
+                                                        if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
+                                                            sink.audio.muted = false;
+                                                        sink.audio.volume = newVol;
+                                                    }
                                                 }
                                             }
 
