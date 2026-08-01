@@ -241,7 +241,6 @@ Rectangle {
             script: {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
-                morphingWifiCard.visible = false
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
@@ -372,7 +371,7 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: panelRoot.activeWifiColor
+                        color: "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -1328,7 +1327,7 @@ Rectangle {
         }
 
         clip: true
-        visible: false
+        visible: true
 
         // ─────────────────────────────────────────────────────────────────────
         // VISTA DETALLADA DEL MENÚ WIFI (Importado de submenus/WifiSubmenu.qml)
