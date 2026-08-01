@@ -524,10 +524,13 @@ Rectangle {
                             Layout.fillWidth: true
                             from: 0.0
                             to: 1.0
+                            stepSize: 0.01
                             value: panelRoot.volumeLevel
                             onMoved: {
                                 if (panelRoot.sink?.audio) {
-                                    panelRoot.sink.audio.volume = AudioConfig.clampVolume(value)
+                                    var steppedVol = AudioConfig.clampVolume(value)
+                                    if (panelRoot.sink.audio.volume !== steppedVol)
+                                        panelRoot.sink.audio.volume = steppedVol
                                 }
                             }
 
