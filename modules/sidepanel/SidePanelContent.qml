@@ -519,46 +519,87 @@ Rectangle {
                         }
 
                         // Slider
-                        Slider {
-                            id: volSlider
+                        Item {
+                            id: volSliderTrack
                             Layout.fillWidth: true
-                            from: 0.0
-                            to: 1.0
-                            stepSize: 0.01
-                            value: panelRoot.volumeLevel
-                            onMoved: {
-                                if (panelRoot.sink?.audio) {
-                                    var steppedVol = AudioConfig.clampVolume(value)
-                                    if (panelRoot.sink.audio.volume !== steppedVol)
-                                        panelRoot.sink.audio.volume = steppedVol
-                                }
-                            }
+                            height: 24
 
-                            background: Rectangle {
-                                x: volSlider.leftPadding
-                                y: volSlider.topPadding + volSlider.availableHeight / 2 - height / 2
-                                implicitWidth: 200
-                                implicitHeight: 8
-                                width: volSlider.availableWidth
-                                height: implicitHeight
+                            property real dragVol: 0.0
+                            readonly property real vol: dragHandler.active ? dragVol : (panelRoot.volumeLevel || 0)
+
+                            // Riel fondo
+                            Rectangle {
+                                x: 0
+                                y: (parent.height - height) / 2
+                                width: parent.width
+                                height: 8
                                 radius: 4
                                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
 
+                                // Riel progreso
                                 Rectangle {
-                                    width: volSlider.visualPosition * parent.width
+                                    width: Math.max(height, volSliderTrack.vol * parent.width)
                                     height: parent.height
                                     color: Theme.accent
                                     radius: 4
                                 }
                             }
 
-                            handle: Rectangle {
-                                x: volSlider.leftPadding + volSlider.visualPosition * (volSlider.availableWidth - width)
-                                y: volSlider.topPadding + volSlider.availableHeight / 2 - height / 2
-                                implicitWidth: 10
-                                implicitHeight: 24
+                            // Thumb
+                            Rectangle {
+                                id: thumb
+                                x: volSliderTrack.vol * (volSliderTrack.width - width)
+                                y: (parent.height - height) / 2
+                                width: 10
+                                height: 24
                                 radius: 5
                                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1.0, Theme.accent.hsvValue + 0.15), 0.95)
+
+                                DragHandler {
+                                    id: dragHandler
+                                    target: null
+                                    xAxis.enabled: true
+                                    yAxis.enabled: false
+                                    onActiveChanged: {
+                                        if (active) {
+                                            volSliderTrack.dragVol = AudioConfig.clampVolume(panelRoot.volumeLevel || 0);
+                                        }
+                                    }
+                                    onCentroidChanged: {
+                                        if (active && panelRoot.sink?.audio) {
+                                            var localX = volSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
+                                            var rawVol = localX / volSliderTrack.width;
+                                            var steppedVol = AudioConfig.clampVolume(rawVol);
+                                            if (volSliderTrack.dragVol !== steppedVol) {
+                                                volSliderTrack.dragVol = steppedVol;
+                                                if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && panelRoot.sink.audio.muted)
+                                                    panelRoot.sink.audio.muted = false;
+                                                if (panelRoot.sink.audio.volume !== steppedVol)
+                                                    panelRoot.sink.audio.volume = steppedVol;
+                                            }
+                                        }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.NoButton
+                                    cursorShape: Qt.SizeHorCursor
+                                }
+                            }
+
+                            // Clic directo en el riel
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: (mouse) => {
+                                    if (panelRoot.sink?.audio) {
+                                        var steppedVol = AudioConfig.clampVolume(mouse.x / volSliderTrack.width);
+                                        if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && panelRoot.sink.audio.muted)
+                                            panelRoot.sink.audio.muted = false;
+                                        panelRoot.sink.audio.volume = steppedVol;
+                                    }
+                                }
                             }
                         }
 
