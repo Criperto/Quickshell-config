@@ -46,17 +46,21 @@
     "dnd_disabled_body_singular": "在勿扰模式开启期间收到了 1 条通知。",
     "dnd_disabled_body_plural": "在勿扰模式开启期间收到了 %1 条通知。"
   },
+  "quicksettings": {
+    "title": "快捷设置"
+  },
   "volume": {
     "manage": "音量管理"
   },
   "wifi": {
     "ethernet": "以太网",
     "title": "Wi-Fi",
-    "no_adapter": "无可用 Wi-Fi 适配器",
+    "no_adapter": "没有可用的 Wi-Fi 适配器",
     "disabled": "Wi-Fi 已禁用",
     "scanning": "正在搜索网络…",
     "no_networks": "未找到网络",
-    "connected_no_internet": "已连接，无互联网连接",
+    "connected_no_internet": "已连接，无互联网",
+    "saved": "已保存",
     "manage": "管理 Wi-Fi"
   },
   "calendar": {

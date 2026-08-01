@@ -46,18 +46,22 @@
     "dnd_disabled_body_singular": "1 notificação chegou enquanto o DND estava ativo.",
     "dnd_disabled_body_plural": "%1 notificações chegaram enquanto o DND estava ativo."
   },
+  "quicksettings": {
+    "title": "Configurações Rápidas"
+  },
   "volume": {
     "manage": "Gerenciar volume"
   },
   "wifi": {
     "ethernet": "Ethernet",
     "title": "Wi-Fi",
-    "no_adapter": "Nenhum adaptador WiFi disponível",
-    "disabled": "WiFi desativado",
+    "no_adapter": "Nenhum adaptador Wi-Fi disponível",
+    "disabled": "Wi-Fi desativado",
     "scanning": "Procurando redes…",
     "no_networks": "Nenhuma rede encontrada",
     "connected_no_internet": "Conectado, sem internet",
-    "manage": "Gerenciar WiFi"
+    "saved": "Salva",
+    "manage": "Gerenciar Wi-Fi"
   },
   "calendar": {
     "today_label": "HOJE:",

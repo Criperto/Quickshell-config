@@ -46,6 +46,9 @@
     "dnd_disabled_body_singular": "",
     "dnd_disabled_body_plural": ""
   },
+  "quicksettings": {
+    "title": ""
+  },
   "volume": {
     "manage": ""
   },
@@ -57,6 +60,7 @@
     "scanning": "",
     "no_networks": "",
     "connected_no_internet": "",
+    "saved": "",
     "manage": ""
   },
   "calendar": {

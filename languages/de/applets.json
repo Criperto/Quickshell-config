@@ -46,6 +46,9 @@
     "dnd_disabled_body_singular": "1 Benachrichtigung ist eingegangen, während Nicht stören aktiv war.",
     "dnd_disabled_body_plural": "%1 Benachrichtigungen sind eingegangen, während Nicht stören aktiv war."
   },
+  "quicksettings": {
+    "title": "Schnelleinstellungen"
+  },
   "volume": {
     "manage": "Lautstärke verwalten"
   },
@@ -57,6 +60,7 @@
     "scanning": "Netzwerke suchen…",
     "no_networks": "Keine Netzwerke gefunden",
     "connected_no_internet": "Verbunden, kein Internet",
+    "saved": "Gespeichert",
     "manage": "WLAN verwalten"
   },
   "calendar": {
