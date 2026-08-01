@@ -72,10 +72,10 @@ Item {
     SequentialAnimation {
         id: closeAnim
         ParallelAnimation {
-            SpringAnimation { target: root; property: "x"; to: root.sourceGeom.x; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: root; property: "y"; to: root.sourceGeom.y; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: root; property: "width"; to: root.sourceGeom.width; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: root; property: "height"; to: root.sourceGeom.height; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: root; property: "x"; to: root.sourceGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: root; property: "y"; to: root.sourceGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: root; property: "width"; to: root.sourceGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: root; property: "height"; to: root.sourceGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
         }
         ScriptAction {
             script: root.isOpen = false

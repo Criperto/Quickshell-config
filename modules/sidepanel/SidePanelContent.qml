@@ -199,11 +199,11 @@ Rectangle {
                 easing.type: Easing.OutCubic
             }
 
-            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 6.5; damping: 0.58; epsilon: 0.1 }
-            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
@@ -240,7 +240,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: mainContentLayer
-        z: 10
+        z: 1
         anchors.fill: parent
         anchors.margins: 16
         opacity: 1
@@ -1293,7 +1293,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: 5
+        z: 10
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
