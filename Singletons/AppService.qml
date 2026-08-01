@@ -523,17 +523,33 @@ done
 
     signal appsReady()
 
+    function _isLocalApp(appObj) {
+        if (!appObj) return false
+        var p = (appObj.path || appObj.file || appObj.entryPath || appObj.fileName || appObj.url || "").toString()
+        if (p.indexOf(".local/share") !== -1 || (root.homeDir && p.indexOf(root.homeDir) !== -1)) return true
+        return false
+    }
+
     function _buildAppList() {
         var all = DesktopEntries.applications.values
-        var list = []
         var map  = ({})
         for (var i = 0; i < all.length; i++) {
             var app = all[i]
             if (app.noDisplay === true) continue
             var appId = (typeof app.id === "string") ? app.id : ""
-            if (appId !== "" && root.xdgHiddenIds[appId]) continue
-            list.push(app)
-            if (appId !== "") map[appId] = app
+            if (!appId || root.xdgHiddenIds[appId]) continue
+
+            var existing = map[appId]
+            if (!existing) {
+                map[appId] = app
+            } else if (_isLocalApp(app) && !_isLocalApp(existing)) {
+                map[appId] = app
+            }
+        }
+
+        var list = []
+        for (var k in map) {
+            list.push(map[k])
         }
         list.sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()))
         root.apps   = list
@@ -541,6 +557,7 @@ done
         root.ready  = true
         root.appsReady()
     }
+
 
     Connections {
         target: DesktopEntries.applications
