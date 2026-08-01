@@ -190,13 +190,26 @@ Rectangle {
     SequentialAnimation {
         id: closeWifiMenuAnim
 
+        ScriptAction {
+            script: {
+                wifiDetailView.enabled = false
+            }
+        }
+
         ParallelAnimation {
-            NumberAnimation {
-                target: wifiDetailView
-                property: "opacity"
-                to: 0
-                duration: 90
-                easing.type: Easing.OutCubic
+            SequentialAnimation {
+                NumberAnimation {
+                    target: wifiDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        wifiDetailView.visible = false
+                    }
+                }
             }
 
             SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
@@ -206,20 +219,26 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
             SequentialAnimation {
-                PauseAnimation { duration: 30 }
+                PauseAnimation { duration: 60 }
+                ScriptAction {
+                    script: {
+                        mainContentLayer.enabled = true
+                        panelRoot.wifiMenuOpen = false
+                    }
+                }
                 ParallelAnimation {
                     NumberAnimation {
                         target: mainContentLayer
                         property: "opacity"
                         to: 1
-                        duration: 120
+                        duration: 100
                         easing.type: Easing.OutCubic
                     }
                     NumberAnimation {
                         target: wifiButtonContent
                         property: "opacity"
                         to: 1
-                        duration: 120
+                        duration: 100
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -229,6 +248,7 @@ Rectangle {
         ScriptAction {
             script: {
                 wifiDetailView.visible = false
+                wifiDetailView.enabled = false
                 morphingWifiCard.visible = false
                 wifiButtonContent.opacity = 1
                 mainContentLayer.opacity = 1
