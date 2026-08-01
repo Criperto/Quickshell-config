@@ -21,7 +21,7 @@ RowLayout {
         Image {
             anchors.centerIn: parent
             width: 22; height: 22
-            source: Theme.iconsPath + "user.svg"
+            source: Theme.iconsPath + "activity.svg"
             sourceSize: Qt.size(22, 22)
             layer.enabled: true
             layer.effect: MultiEffect {

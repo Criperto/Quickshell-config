@@ -9,7 +9,7 @@ import Quickshell
 import Quickshell.Io
 import "components"
 import "submenus"
-import ".."
+import "../.."
 
 Item {
     id: panelRoot
@@ -117,19 +117,22 @@ Item {
         toggleWifiRadioProc.running = true
     }
 
-    function updateWifiGeom() {
-        if (typeof quickSettingsRow === "undefined" || !quickSettingsRow) return
+    function updateWifiGeom(btn) {
+        if (!btn) return
+        var p = btn.mapToItem(panelRoot, 0, 0)
         panelRoot.wifiButtonGeom = {
-            x: 16,
-            y: 80,
-            width: Math.max(100, (panelRoot.width - 60) / 3),
-            height: 48
+            x: p.x,
+            y: p.y,
+            width: btn.width,
+            height: btn.height
         }
     }
 
     function openWifiMenu() {
         if (wifiMenuOpen) return
-        updateWifiGeom()
+        if (typeof quickSettingsRow !== "undefined" && quickSettingsRow && quickSettingsRow.wifiBtn) {
+            updateWifiGeom(quickSettingsRow.wifiBtn)
+        }
         wifiMenuOpen = true
         morphingWifiCard.openMenu()
     }

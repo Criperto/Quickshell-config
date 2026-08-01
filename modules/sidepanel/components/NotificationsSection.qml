@@ -72,7 +72,7 @@ ColumnLayout {
             width: clearLabel.implicitWidth + 18
             height: 24
             radius: 8
-            visible: typeof NotificationStore !== "undefined" && NotificationStore.notifications.length > 0
+            visible: typeof NotificationStore !== "undefined" && NotificationStore.notifications && NotificationStore.notifications.length > 0
             color: clearMa.pressed
                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
                 : (clearHov.containsMouse
@@ -139,13 +139,13 @@ ColumnLayout {
         // Placeholder vacío
         ColumnLayout {
             anchors.centerIn: parent
-            visible: typeof NotificationStore === "undefined" || NotificationStore.notifications.length === 0
+            visible: typeof NotificationStore === "undefined" || !NotificationStore.notifications || NotificationStore.notifications.length === 0
             spacing: 8
 
             Image {
                 Layout.alignment: Qt.AlignHCenter
                 width: 32; height: 32
-                source: Theme.iconsPath + "bell-off.svg"
+                source: Theme.iconsPath + "notifications-off.svg"
                 sourceSize: Qt.size(32, 32)
                 opacity: 0.3
                 layer.enabled: true
@@ -166,10 +166,10 @@ ColumnLayout {
         ListView {
             id: notifListView
             anchors.fill: parent
-            visible: typeof NotificationStore !== "undefined" && NotificationStore.notifications.length > 0
+            visible: typeof NotificationStore !== "undefined" && NotificationStore.notifications && NotificationStore.notifications.length > 0
             clip: true
             spacing: 8
-            model: typeof NotificationStore !== "undefined" ? NotificationStore.notifications : []
+            model: (typeof NotificationStore !== "undefined" && NotificationStore.notifications) ? NotificationStore.notifications : []
 
             add: Transition {
                 NumberAnimation { properties: "opacity"; from: 0; to: 1; duration: 180 }

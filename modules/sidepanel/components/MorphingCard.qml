@@ -26,7 +26,7 @@ Item {
     width: sourceGeom.width || 0
     height: sourceGeom.height || 0
 
-    visible: width > 5 && height > 5
+    visible: isOpen || openAnim.running || closeAnim.running
 
     Rectangle {
         id: bgCard

@@ -13,8 +13,8 @@ import "../../.."
 Item {
     id: root
 
-    required property Item panelRoot
-    required property Item morphingCard
+    property Item panelRoot: null
+    property Item morphingCard: null
 
     readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.text
     readonly property color activeWifiColor: panelRoot ? panelRoot.activeWifiColor : Theme.surface
