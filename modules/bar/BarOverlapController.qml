@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Hyprland
+import Quickshell.Io
 import "../.."
 
 Item {
@@ -31,6 +32,40 @@ Item {
     property bool hasFullscreenWindow: false
     property bool anyOverlap: false
 
+    // ── Detección de fullscreen vía query directo ────────────────────────
+    // lastIpcObject no se actualiza cuando cambia el estado de fullscreen
+    // (solo refleja el snapshot del momento en que se creó el toplevel).
+    // Usamos hyprctl activeworkspace -j que reporta hasfullscreen en tiempo real.
+
+    property string _fsStdout: ""
+
+    Process {
+        id: fsQueryProcess
+        command: ["hyprctl", "activeworkspace", "-j"]
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                controller._fsStdout += line
+            }
+        }
+        onExited: {
+            try {
+                var json = JSON.parse(controller._fsStdout)
+                if (json.id === controller.activeWsId) {
+                    controller.hasFullscreenWindow = !!json.hasfullscreen
+                }
+            } catch(e) {}
+            controller._fsStdout = ""
+        }
+    }
+
+    function queryFullscreen() {
+        if (fsQueryProcess.running) return
+        _fsStdout = ""
+        fsQueryProcess.running = true
+    }
+
+    // ── Timers ──────────────────────────────────────────────────────────
     Timer {
         id: updateTimer
         interval: 35
@@ -38,6 +73,7 @@ Item {
         onTriggered: controller.recalculate()
     }
 
+    // ── Conexiones reactivas ────────────────────────────────────────────
     Connections {
         target: Hyprland.toplevels
         function onValuesChanged() { updateTimer.restart() }
@@ -45,16 +81,22 @@ Item {
 
     Connections {
         target: HyprlandEvents
-        function onFullscreenChanged() { updateTimer.restart() }
+        function onFullscreenChanged() {
+            // Query directo: el evento fullscreen>> indica que algo cambió,
+            // consultamos a Hyprland el estado real del workspace activo.
+            controller.queryFullscreen()
+        }
     }
 
-    onActiveWsIdChanged: updateTimer.restart()
+    onActiveWsIdChanged: {
+        updateTimer.restart()
+        queryFullscreen()
+    }
 
     function recalculate() {
         var activeWs = activeWsId
         var out = []
         var tls = Hyprland.toplevels?.values ?? []
-        var hasFs = false
         var overlap = false
 
         var monX = monitor?.x ?? 0
@@ -69,8 +111,6 @@ Item {
             if ((t.workspace?.id ?? -2) === activeWs) {
                 out.push(t)
                 var c = t.lastIpcObject
-                var isFs = (t.fullscreen === true) || (c && (c.fullscreen === true || c.fullscreen === 1 || (c.fullscreenMode !== undefined && c.fullscreenMode > 0)))
-                if (isFs) hasFs = true
                 if (c) {
                     if (!c.floating) {
                         overlap = true
@@ -88,9 +128,12 @@ Item {
         }
 
         currentWsToplevels = out
-        hasFullscreenWindow = hasFs
         anyOverlap = overlap
+        // No tocamos hasFullscreenWindow aquí — es gestionado por queryFullscreen()
     }
 
-    Component.onCompleted: recalculate()
+    Component.onCompleted: {
+        recalculate()
+        queryFullscreen()
+    }
 }
