@@ -952,8 +952,9 @@ Item {
                     Layout.fillWidth: true; height: 20
                     Layout.alignment: Qt.AlignVCenter
 
+                    property real dragVol: 0.0
                     readonly property real vol:
-                        Pipewire.defaultAudioSink?.audio ? Pipewire.defaultAudioSink.audio.volume : 0
+                        sinkDrag.active ? dragVol : (Pipewire.defaultAudioSink?.audio ? Pipewire.defaultAudioSink.audio.volume : 0)
                     readonly property bool muted:
                         Pipewire.defaultAudioSink?.audio && Pipewire.defaultAudioSink.audio.muted
 
@@ -988,14 +989,22 @@ Item {
                             id: sinkDrag
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
+                            onActiveChanged: {
+                                if (active) {
+                                    sinkSliderTrack.dragVol = Pipewire.defaultAudioSink?.audio ? Pipewire.defaultAudioSink.audio.volume : 0
+                                }
+                            }
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSink?.audio) return
                                 var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                var newVol = AudioConfig.clampVolume(localX / sinkSliderTrack.width)
-                                if (AudioConfig.unmuteOnVolumeChange && newVol > 0
+                                var rawVol = Math.max(0.0, Math.min(1.0, localX / sinkSliderTrack.width))
+                                sinkSliderTrack.dragVol = rawVol
+                                var roundedVol = AudioConfig.clampVolume(rawVol)
+                                if (AudioConfig.unmuteOnVolumeChange && roundedVol > 0
                                         && Pipewire.defaultAudioSink.audio.muted)
                                     Pipewire.defaultAudioSink.audio.muted = false
-                                Pipewire.defaultAudioSink.audio.volume = newVol
+                                if (Pipewire.defaultAudioSink.audio.volume !== roundedVol)
+                                    Pipewire.defaultAudioSink.audio.volume = roundedVol
                             }
                         }
                         MouseArea {
@@ -1095,8 +1104,9 @@ Item {
                     Layout.fillWidth: true; height: 20
                     Layout.alignment: Qt.AlignVCenter
 
+                    property real dragVol: 0.0
                     readonly property real vol:
-                        Pipewire.defaultAudioSource?.audio ? Pipewire.defaultAudioSource.audio.volume : 0
+                        micDrag.active ? dragVol : (Pipewire.defaultAudioSource?.audio ? Pipewire.defaultAudioSource.audio.volume : 0)
                     readonly property bool muted:
                         Pipewire.defaultAudioSource?.audio && Pipewire.defaultAudioSource.audio.muted
 
@@ -1131,11 +1141,19 @@ Item {
                             id: micDrag
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
+                            onActiveChanged: {
+                                if (active) {
+                                    micSliderTrack.dragVol = Pipewire.defaultAudioSource?.audio ? Pipewire.defaultAudioSource.audio.volume : 0
+                                }
+                            }
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSource?.audio) return
                                 var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                Pipewire.defaultAudioSource.audio.volume =
-                                    AudioConfig.clampVolume(localX / micSliderTrack.width)
+                                var rawVol = Math.max(0.0, Math.min(1.0, localX / micSliderTrack.width))
+                                micSliderTrack.dragVol = rawVol
+                                var roundedVol = AudioConfig.clampVolume(rawVol)
+                                if (Pipewire.defaultAudioSource.audio.volume !== roundedVol)
+                                    Pipewire.defaultAudioSource.audio.volume = roundedVol
                             }
                         }
                         MouseArea {
@@ -1222,7 +1240,8 @@ Item {
 
                     readonly property PwNode appNode: modelData.source
                     readonly property bool appMuted: appNode?.audio ? appNode.audio.muted : false
-                    readonly property real appVol:   appNode?.audio ? appNode.audio.volume : 0
+                    property real dragVol: 0.0
+                    readonly property real appVol:   appDragH.active ? dragVol : (appNode?.audio ? appNode.audio.volume : 0)
 
                     Layout.fillWidth: true
                     height: 70
@@ -1357,11 +1376,19 @@ Item {
                                     id: appDragH
                                     target: null
                                     xAxis.enabled: true; yAxis.enabled: false
+                                    onActiveChanged: {
+                                        if (active) {
+                                            dragVol = appNode?.audio ? appNode.audio.volume : 0
+                                        }
+                                    }
                                     onCentroidChanged: {
                                         if (!active || !appNode?.audio) return
                                         var localX = appSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = (localX / appSliderTrack.width) * AudioConfig.maxAppBoost
-                                        appNode.audio.volume = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
+                                        var rawVol = Math.max(0.0, Math.min(AudioConfig.maxAppBoost, (localX / appSliderTrack.width) * AudioConfig.maxAppBoost))
+                                        dragVol = rawVol
+                                        var roundedVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
+                                        if (appNode.audio.volume !== roundedVol)
+                                            appNode.audio.volume = roundedVol
                                     }
                                 }
                                 MouseArea {
