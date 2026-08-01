@@ -164,11 +164,11 @@ Rectangle {
         }
 
         ParallelAnimation {
-            SpringAnimation { target: morphingWifiCard; property: "x"; to: 16; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "y"; to: 16; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 22; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
         }
 
         ScriptAction { script: wifiDetailView.visible = true }
@@ -177,7 +177,7 @@ Rectangle {
             target: wifiDetailView
             property: "opacity"
             to: 1
-            duration: 200
+            duration: 150
             easing.type: Easing.OutCubic
         }
     }
@@ -189,18 +189,18 @@ Rectangle {
             target: wifiDetailView
             property: "opacity"
             to: 0
-            duration: 180
+            duration: 130
             easing.type: Easing.OutCubic
         }
 
         ScriptAction { script: wifiDetailView.visible = false }
 
         ParallelAnimation {
-            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 3.5; damping: 0.35; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
         }
 
         NumberAnimation {
