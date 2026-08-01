@@ -28,7 +28,7 @@ RowLayout {
 
             Image {
                 width: 16; height: 16
-                source: Theme.iconsPath + ((panelRoot.volumeLevel === 0 || panelRoot.volumeMuted) ? "volume-mute.svg" : (panelRoot.volumeLevel > 0.5 ? "volume-high.svg" : "volume-low.svg"))
+                source: Theme.iconsPath + ((panelRoot.volumeLevel === 0 || panelRoot.volumeMuted) ? "audio-volume-muted.svg" : (panelRoot.volumeLevel > 0.5 ? "audio-volume-high.svg" : "audio-volume-low.svg"))
                 sourceSize: Qt.size(16, 16)
                 layer.enabled: true
                 layer.effect: MultiEffect {
