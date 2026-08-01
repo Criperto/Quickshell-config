@@ -195,7 +195,7 @@ Rectangle {
                 target: wifiDetailView
                 property: "opacity"
                 to: 0
-                duration: 100
+                duration: 90
                 easing.type: Easing.OutCubic
             }
 
@@ -206,20 +206,20 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
             SequentialAnimation {
-                PauseAnimation { duration: 60 }
+                PauseAnimation { duration: 30 }
                 ParallelAnimation {
                     NumberAnimation {
                         target: mainContentLayer
                         property: "opacity"
                         to: 1
-                        duration: 140
+                        duration: 120
                         easing.type: Easing.OutCubic
                     }
                     NumberAnimation {
                         target: wifiButtonContent
                         property: "opacity"
                         to: 1
-                        duration: 140
+                        duration: 120
                         easing.type: Easing.OutCubic
                     }
                 }
@@ -376,6 +376,7 @@ Rectangle {
 
                         RowLayout {
                             id: wifiButtonContent
+                            z: 15
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
