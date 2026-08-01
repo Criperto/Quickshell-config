@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// WifiSubmenu.qml — Submenú desplegable de gestión de Wi-Fi y backend nmcli
+// WifiSubmenu.qml — Vista detallada del menú Wi-Fi (desacoplada de SidePanelContent.qml)
 // ─────────────────────────────────────────────────────────────────────────────
 
 import QtQuick
@@ -8,7 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import "../../.."
+import "../.."
 
 Item {
     id: root
@@ -191,7 +191,7 @@ Item {
     }
 
     Timer {
-        id: pollTimer
+        id: sidePanelWifiPollTimer
         interval: 15000
         repeat: true
         running: panelRoot && panelRoot.wifiMenuOpen && WifiState.wifiEnabled
@@ -202,7 +202,7 @@ Item {
         anchors.fill: parent
         spacing: 14
 
-        // ── HEADER VISTA WIFI ───────────────────────────────────────────────
+        // ── HEADER VISTA WIFI: [chevron-left.svg] [WI-FI / SSID] [Reload] [Switch Toggle]
         RowLayout {
             Layout.fillWidth: true
             spacing: 8
@@ -226,7 +226,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: panelRoot.closeWifiMenu()
+                    onClicked: if (panelRoot) panelRoot.closeWifiMenu()
                 }
             }
 
@@ -342,7 +342,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: panelRoot.toggleWifiRadio()
+                    onClicked: if (panelRoot) panelRoot.toggleWifiRadio()
                 }
             }
         }
