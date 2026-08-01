@@ -1553,8 +1553,9 @@ Scope {
                                                 if (!dockItem.item) return
                                                 // Lookup fresco: dockItem.item.app puede ser null
                                                 // si dockItems evaluó antes que AppService cargara.
-                                                // Re-resolver por windowClass para cubrir ese caso.
+                                                // Priorizar appId (para pinned) antes que windowClass.
                                                 var app = dockItem.item.app
+                                                    || (dockItem.item.appId ? AppService.appById(dockItem.item.appId) : null)
                                                     || (dockItem.item.windowClass
                                                         ? AppService.appByWindowClass(dockItem.item.windowClass)
                                                         : null)
