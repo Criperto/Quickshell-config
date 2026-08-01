@@ -45,7 +45,14 @@ ColumnLayout {
                 ColorAnimation { duration: 200 }
             }
 
-            Component.onCompleted: panelRoot.updateWifiGeom()
+            function syncGeom() {
+                panelRoot.updateWifiGeom(wifiBtn)
+            }
+
+            Component.onCompleted: Qt.callLater(syncGeom)
+            onXChanged: syncGeom()
+            onYChanged: syncGeom()
+            onWidthChanged: syncGeom()
 
             RowLayout {
                 anchors.fill: parent
@@ -248,7 +255,7 @@ ColumnLayout {
 
                         Image {
                             width: 18; height: 18
-                            source: Theme.iconsPath + (panelRoot.volumeMuted ? "volume-mute.svg" : (panelRoot.volumeLevel > 0.5 ? "volume-high.svg" : "volume-low.svg"))
+                            source: Theme.iconsPath + (panelRoot.volumeMuted ? "audio-volume-muted.svg" : (panelRoot.volumeLevel > 0.5 ? "audio-volume-high.svg" : "audio-volume-low.svg"))
                             sourceSize: Qt.size(18, 18)
                             layer.enabled: true
                             layer.effect: MultiEffect {
