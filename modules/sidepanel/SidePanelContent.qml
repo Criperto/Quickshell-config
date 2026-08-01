@@ -1527,7 +1527,7 @@ Rectangle {
                         spacing: 1
 
                         Text {
-                            text: WifiState.wifiEnabled ? (wifiDetailView.activeSsid !== "" ? wifiDetailView.activeSsid : "WI-FI") : "WI-FI"
+                            text: "WI-FI"
                             color: morphingWifiCard.contentTextColor
                             font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                             Layout.fillWidth: true
