@@ -62,20 +62,20 @@ Item {
     SequentialAnimation {
         id: openAnim
         ParallelAnimation {
-            NumberAnimation { target: root; property: "x"; to: 16; duration: 280; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "y"; to: 16; duration: 280; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "width"; to: root.expandedWidth; duration: 280; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "height"; to: root.expandedHeight; duration: 280; easing.type: Easing.OutCubic }
+            SpringAnimation { target: root; property: "x"; to: 16; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "y"; to: 16; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "width"; to: root.expandedWidth; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "height"; to: root.expandedHeight; spring: 3.5; damping: 0.35; epsilon: 0.25 }
         }
     }
 
     SequentialAnimation {
         id: closeAnim
         ParallelAnimation {
-            NumberAnimation { target: root; property: "x"; to: root.sourceGeom.x; duration: 240; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "y"; to: root.sourceGeom.y; duration: 240; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "width"; to: root.sourceGeom.width; duration: 240; easing.type: Easing.OutCubic }
-            NumberAnimation { target: root; property: "height"; to: root.sourceGeom.height; duration: 240; easing.type: Easing.OutCubic }
+            SpringAnimation { target: root; property: "x"; to: root.sourceGeom.x; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "y"; to: root.sourceGeom.y; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "width"; to: root.sourceGeom.width; spring: 3.5; damping: 0.35; epsilon: 0.25 }
+            SpringAnimation { target: root; property: "height"; to: root.sourceGeom.height; spring: 3.5; damping: 0.35; epsilon: 0.25 }
         }
         ScriptAction {
             script: root.isOpen = false
