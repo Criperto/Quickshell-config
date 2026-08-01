@@ -1,0 +1,526 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// WifiSubmenu.qml — Submenú desplegable de gestión de Wi-Fi y backend nmcli
+// ─────────────────────────────────────────────────────────────────────────────
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Io
+import "../../.."
+
+Item {
+    id: root
+
+    required property Item panelRoot
+    required property Item morphingCard
+
+    readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.text
+    readonly property color activeWifiColor: panelRoot ? panelRoot.activeWifiColor : Theme.surface
+
+    property bool listing: false
+    property bool rescanning: false
+    readonly property bool scanning: listing || rescanning
+    property var listBuffer: []
+    property var savedConnections: ({})
+
+    readonly property var activeConnectedItem: sidePanelWifiModel.count > 0 && sidePanelWifiModel.get(0).inUse ? sidePanelWifiModel.get(0) : null
+    readonly property bool isConnectedToWifi: activeConnectedItem !== null || WifiState.isConnected
+    readonly property string activeSsid: activeConnectedItem ? activeConnectedItem.ssid : (WifiState.currentSsid !== "" ? WifiState.currentSsid : "")
+
+    ListModel { id: sidePanelWifiModel }
+
+    Process {
+        id: directConnectProc
+        command: ["/bin/sh", "-c", "echo"]
+        running: false
+        onRunningChanged: {
+            if (!running) Qt.callLater(() => { root.refreshList() })
+        }
+    }
+
+    Process {
+        id: openConfigWifiProc
+        command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "wifi"]
+        running: false
+    }
+
+    Process {
+        id: rescanProc
+        command: ["/bin/sh", "-c", "LC_ALL=C nmcli dev wifi rescan 2>/dev/null"]
+        running: false
+        onRunningChanged: {
+            if (running) root.rescanning = true
+            else rescanDelayTimer.restart()
+        }
+    }
+
+    Timer {
+        id: rescanDelayTimer
+        interval: 2000
+        repeat: false
+        onTriggered: {
+            root.rescanning = false
+            savedProc.running = false
+            savedProc.running = true
+        }
+    }
+
+    Process {
+        id: savedProc
+        command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -f NAME connection show 2>/dev/null"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                var n = line.trim()
+                if (n !== "") {
+                    var o = root.savedConnections
+                    o[n] = true
+                    root.savedConnections = o
+                }
+            }
+        }
+        onRunningChanged: {
+            if (!running) listProc.running = true
+        }
+    }
+
+    Process {
+        id: listProc
+        command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null"]
+        running: false
+        stdout: SplitParser {
+            onRead: line => {
+                if (line.trim() !== "") root.listBuffer.push(line)
+            }
+        }
+        onRunningChanged: {
+            if (running) {
+                root.listBuffer = []
+                root.listing = true
+            } else {
+                root.parseList()
+                root.listing = false
+            }
+        }
+    }
+
+    function refreshList() {
+        savedProc.running = false
+        savedProc.running = true
+    }
+
+    function parseList() {
+        var seen = {}
+        var connectedItem = null
+        var otherItems = []
+
+        for (var i = 0; i < listBuffer.length; i++) {
+            var line = listBuffer[i]
+            var parts = line.split(":")
+            if (parts.length < 4) continue
+            var inUse = (parts[0] === "*")
+            var security = parts[parts.length - 1].trim()
+            var signal = parseInt(parts[parts.length - 2], 10)
+            var ssid = parts.slice(1, parts.length - 2).join(":")
+            if (ssid === "" || isNaN(signal)) continue
+            if (seen[ssid]) continue
+            seen[ssid] = true
+
+            var itemObj = { ssid: ssid, signal: signal, security: security, inUse: inUse }
+            if (inUse) {
+                connectedItem = itemObj
+            } else {
+                otherItems.push(itemObj)
+            }
+        }
+
+        if (connectedItem) {
+            WifiState.isConnected = true
+            WifiState.currentSsid = connectedItem.ssid
+        } else if (listBuffer.length > 0) {
+            WifiState.isConnected = false
+            WifiState.currentSsid = ""
+        }
+
+        var newList = []
+        if (connectedItem) {
+            newList.push(connectedItem)
+        }
+        for (var j = 0; j < otherItems.length; j++) {
+            newList.push(otherItems[j])
+        }
+
+        for (var k = 0; k < newList.length; k++) {
+            if (k < sidePanelWifiModel.count) {
+                sidePanelWifiModel.set(k, newList[k])
+            } else {
+                sidePanelWifiModel.append(newList[k])
+            }
+        }
+        while (sidePanelWifiModel.count > newList.length) {
+            sidePanelWifiModel.remove(newList.length)
+        }
+    }
+
+    function isOpen(sec) {
+        var s = (sec || "").toLowerCase()
+        return s === "--" || s === "" || s === "none"
+    }
+
+    function isSaved(ssid) {
+        return savedConnections[ssid] === true
+    }
+
+    function tryConnectOrDelegate(ssid, security) {
+        if (isOpen(security) || isSaved(ssid)) {
+            directConnectProc.command = [
+                "env",
+                "WSSID=" + String(ssid),
+                "/bin/sh", "-c",
+                'if LC_ALL=C nmcli -t -f NAME connection show | grep -Fxq "$WSSID"; then ' +
+                '  LC_ALL=C nmcli connection up "$WSSID" 2>&1; ' +
+                'else LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1; fi'
+            ]
+            directConnectProc.running = true
+        } else {
+            openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "selectWifi", ssid, "true"]
+            openConfigWifiProc.running = true
+        }
+    }
+
+    Timer {
+        id: pollTimer
+        interval: 15000
+        repeat: true
+        running: panelRoot && panelRoot.wifiMenuOpen && WifiState.wifiEnabled
+        onTriggered: root.refreshList()
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 14
+
+        // ── HEADER VISTA WIFI ───────────────────────────────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 8
+
+            Rectangle {
+                width: 32; height: 32; radius: 8
+                color: Qt.rgba(1, 1, 1, 0.12)
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 18; height: 18
+                    source: Theme.iconsPath + "chevron-left.svg"
+                    sourceSize: Qt.size(18, 18)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.contentTextColor
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: panelRoot.closeWifiMenu()
+                }
+            }
+
+            Image {
+                width: 20; height: 20
+                source: Theme.iconsPath + (WifiState.wifiEnabled ? (WifiState.signalLevel === 1 ? "wifi-1.svg" : (WifiState.signalLevel === 2 ? "wifi-2.svg" : "wifi-3.svg")) : "wifi-off.svg")
+                sourceSize: Qt.size(20, 20)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.contentTextColor
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 1
+
+                Text {
+                    text: "WI-FI"
+                    color: root.contentTextColor
+                    font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: headerSubLabel
+                    readonly property string stateText: {
+                        if (root.scanning) return I18n.t("applets.wifi.scanning", "Buscando redes…")
+                        return ""
+                    }
+                    text: stateText
+                    color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+
+                    visible: opacity > 0
+                    opacity: stateText !== "" ? 1.0 : 0.0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+            }
+
+            // Botón Reload / Rescan
+            Rectangle {
+                width: 28; height: 28; radius: 8
+                Layout.alignment: Qt.AlignVCenter
+                color: rescanHov.containsMouse && WifiState.wifiEnabled && !root.scanning
+                    ? Qt.rgba(1, 1, 1, 0.18)
+                    : "transparent"
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 120 }
+                }
+
+                Image {
+                    id: sidePanelRescanIcon
+                    width: 14; height: 14
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "refresh.svg"
+                    sourceSize: Qt.size(14, 14)
+                    opacity: (root.scanning || !WifiState.wifiEnabled) ? 0.4 : 0.9
+
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.contentTextColor
+                    }
+
+                    NumberAnimation {
+                        id: sidePanelRescanSpin
+                        target: sidePanelRescanIcon
+                        property: "rotation"
+                        from: 0
+                        to: 360
+                        duration: 700
+                        loops: Animation.Infinite
+                        running: root.scanning
+                        onStopped: sidePanelRescanIcon.rotation = 0
+                    }
+                }
+
+                HoverHandler { id: rescanHov }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: WifiState.wifiEnabled && !root.scanning ? Qt.PointingHandCursor : Qt.ArrowCursor
+                    onClicked: {
+                        if (!root.scanning && WifiState.wifiEnabled) {
+                            rescanProc.running = true
+                        }
+                    }
+                }
+            }
+
+            // Switch ON/OFF
+            Rectangle {
+                width: 38; height: 22; radius: 11
+                color: WifiState.wifiEnabled ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0, 0, 0, 0.4)
+
+                Rectangle {
+                    width: 16; height: 16; radius: 8
+                    color: root.contentTextColor
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: WifiState.wifiEnabled ? parent.width - width - 3 : 3
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: panelRoot.toggleWifiRadio()
+                }
+            }
+        }
+
+        // ── CONTENIDO PRINCIPAL DE LA LISTA WIFI ─────────────────────────────
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Text {
+                anchors.centerIn: parent
+                visible: !WifiState.wifiEnabled
+                text: I18n.t("applets.wifi.no_networks", "No hay redes disponibles.")
+                color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
+                font { family: Theme.fontFamily; pixelSize: 13 }
+            }
+
+            ScrollView {
+                anchors.fill: parent
+                visible: WifiState.wifiEnabled
+                clip: true
+
+                ScrollBar.vertical: ScrollBar {
+                    id: sidePanelWifiSb
+                    policy: ScrollBar.AsNeeded
+                    visible: !GeneralConfig.hideScrollbars && (size < 1.0)
+                    width: 4
+                    anchors.right: parent.right
+                    anchors.rightMargin: 0
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.4)
+                    }
+                }
+
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: sidePanelWifiModel
+
+                        delegate: Rectangle {
+                            required property var model
+                            Layout.fillWidth: true
+                            height: 44
+                            radius: 12
+                            color: model.inUse
+                                ? root.contentTextColor
+                                : (itemMa.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 10
+
+                                Image {
+                                    width: 16; height: 16
+                                    Layout.alignment: Qt.AlignVCenter
+                                    source: Theme.iconsPath + (model.signal > 65 ? "wifi-3.svg" : (model.signal > 35 ? "wifi-2.svg" : "wifi-1.svg"))
+                                    sourceSize: Qt.size(16, 16)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: model.inUse ? root.activeWifiColor : root.contentTextColor
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        text: model.ssid
+                                        color: model.inUse ? root.activeWifiColor : root.contentTextColor
+                                        font { family: Theme.fontFamily; pixelSize: 12; bold: model.inUse }
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                    Text {
+                                        id: itemSubLabel
+                                        readonly property bool showSub: model.inUse || root.isSaved(model.ssid)
+                                        text: model.inUse ? I18n.t("common.states.connected", "Conectado") : I18n.t("applets.wifi.saved", "Guardada")
+                                        color: model.inUse
+                                            ? Qt.hsva(root.activeWifiColor.hsvHue, root.activeWifiColor.hsvSaturation, root.activeWifiColor.hsvValue, 0.8)
+                                            : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                        font { family: Theme.fontFamily; pixelSize: 10 }
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+
+                                        visible: opacity > 0
+                                        opacity: showSub ? 1.0 : 0.0
+                                        Behavior on opacity {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                        }
+                                    }
+                                }
+
+                                Item { Layout.fillWidth: true }
+
+                                Image {
+                                    width: 14; height: 14
+                                    visible: !root.isOpen(model.security)
+                                    Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                    source: Theme.iconsPath + "lock.svg"
+                                    sourceSize: Qt.size(14, 14)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: model.inUse ? root.activeWifiColor : root.contentTextColor
+                                    }
+                                }
+                            }
+
+                            HoverHandler { id: itemMa }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.tryConnectOrDelegate(model.ssid, model.security)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── BOTÓN INFERIOR: [Gestionar WiFi] ─────────────────────────
+        Rectangle {
+            Layout.fillWidth: true
+            height: 42
+            radius: 12
+            color: WifiState.wifiEnabled
+                ? (gestionMa.pressed
+                    ? Qt.rgba(0, 0, 0, 0.35)
+                    : (gestionHov.containsMouse ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(0, 0, 0, 0.16)))
+                : (gestionMa.pressed
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    : (gestionHov.containsMouse
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)))
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 80 }
+            }
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 6
+
+                Image {
+                    width: 14; height: 14
+                    source: Theme.iconsPath + "settings.svg"
+                    sourceSize: Qt.size(14, 14)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+                    }
+                }
+
+                Text {
+                    text: I18n.t("applets.wifi.manage", "Gestionar WiFi")
+                    color: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                }
+            }
+
+            HoverHandler { id: gestionHov }
+            MouseArea {
+                id: gestionMa
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: openConfigWifiProc.running = true
+            }
+        }
+    }
+}
