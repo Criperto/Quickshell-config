@@ -3,6 +3,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import "."
+import "submenus"
 import "../.."
 import quickshell 1.0
 import QtQuick
