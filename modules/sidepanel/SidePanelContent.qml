@@ -199,11 +199,11 @@ Rectangle {
                 easing.type: Easing.OutCubic
             }
 
-            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 5.0; damping: 0.32; epsilon: 0.05 }
-            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 5.0; damping: 0.32; epsilon: 0.05 }
-            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 5.0; damping: 0.32; epsilon: 0.05 }
-            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 5.0; damping: 0.32; epsilon: 0.05 }
-            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 5.0; damping: 0.32; epsilon: 0.05 }
+            SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 6.5; damping: 0.58; epsilon: 0.1 }
+            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.5; damping: 0.58; epsilon: 0.1 }
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
