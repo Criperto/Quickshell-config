@@ -43,6 +43,11 @@ Item {
         function onValuesChanged() { updateTimer.restart() }
     }
 
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { updateTimer.restart() }
+    }
+
     onActiveWsIdChanged: updateTimer.restart()
 
     function recalculate() {
@@ -64,8 +69,9 @@ Item {
             if ((t.workspace?.id ?? -2) === activeWs) {
                 out.push(t)
                 var c = t.lastIpcObject
+                var isFs = (t.fullscreen === true) || (c && (c.fullscreen === true || c.fullscreen === 1 || (c.fullscreenMode !== undefined && c.fullscreenMode > 0)))
+                if (isFs) hasFs = true
                 if (c) {
-                    if (c.fullscreen !== 0) hasFs = true
                     if (!c.floating) {
                         overlap = true
                     } else if (!overlap) {
