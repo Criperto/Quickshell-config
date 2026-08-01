@@ -991,20 +991,22 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active) {
-                                    sinkSliderTrack.dragVol = Pipewire.defaultAudioSink?.audio ? Pipewire.defaultAudioSink.audio.volume : 0
+                                    sinkSliderTrack.dragVol = Pipewire.defaultAudioSink?.audio ? AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume) : 0
                                 }
                             }
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSink?.audio) return
                                 var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                var rawVol = Math.max(0.0, Math.min(1.0, localX / sinkSliderTrack.width))
-                                sinkSliderTrack.dragVol = rawVol
-                                var roundedVol = AudioConfig.clampVolume(rawVol)
-                                if (AudioConfig.unmuteOnVolumeChange && roundedVol > 0
-                                        && Pipewire.defaultAudioSink.audio.muted)
-                                    Pipewire.defaultAudioSink.audio.muted = false
-                                if (Pipewire.defaultAudioSink.audio.volume !== roundedVol)
-                                    Pipewire.defaultAudioSink.audio.volume = roundedVol
+                                var rawVol = localX / sinkSliderTrack.width
+                                var steppedVol = AudioConfig.clampVolume(rawVol)
+                                if (sinkSliderTrack.dragVol !== steppedVol) {
+                                    sinkSliderTrack.dragVol = steppedVol
+                                    if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0
+                                            && Pipewire.defaultAudioSink.audio.muted)
+                                        Pipewire.defaultAudioSink.audio.muted = false
+                                    if (Pipewire.defaultAudioSink.audio.volume !== steppedVol)
+                                        Pipewire.defaultAudioSink.audio.volume = steppedVol
+                                }
                             }
                         }
                         MouseArea {
@@ -1143,17 +1145,19 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active) {
-                                    micSliderTrack.dragVol = Pipewire.defaultAudioSource?.audio ? Pipewire.defaultAudioSource.audio.volume : 0
+                                    micSliderTrack.dragVol = Pipewire.defaultAudioSource?.audio ? AudioConfig.clampVolume(Pipewire.defaultAudioSource.audio.volume) : 0
                                 }
                             }
                             onCentroidChanged: {
                                 if (!active || !Pipewire.defaultAudioSource?.audio) return
                                 var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                var rawVol = Math.max(0.0, Math.min(1.0, localX / micSliderTrack.width))
-                                micSliderTrack.dragVol = rawVol
-                                var roundedVol = AudioConfig.clampVolume(rawVol)
-                                if (Pipewire.defaultAudioSource.audio.volume !== roundedVol)
-                                    Pipewire.defaultAudioSource.audio.volume = roundedVol
+                                var rawVol = localX / micSliderTrack.width
+                                var steppedVol = AudioConfig.clampVolume(rawVol)
+                                if (micSliderTrack.dragVol !== steppedVol) {
+                                    micSliderTrack.dragVol = steppedVol
+                                    if (Pipewire.defaultAudioSource.audio.volume !== steppedVol)
+                                        Pipewire.defaultAudioSource.audio.volume = steppedVol
+                                }
                             }
                         }
                         MouseArea {
@@ -1378,17 +1382,19 @@ Item {
                                     xAxis.enabled: true; yAxis.enabled: false
                                     onActiveChanged: {
                                         if (active) {
-                                            dragVol = appNode?.audio ? appNode.audio.volume : 0
+                                            dragVol = appNode?.audio ? AudioConfig.clampVolume(appNode.audio.volume, AudioConfig.maxAppBoost) : 0
                                         }
                                     }
                                     onCentroidChanged: {
                                         if (!active || !appNode?.audio) return
                                         var localX = appSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var rawVol = Math.max(0.0, Math.min(AudioConfig.maxAppBoost, (localX / appSliderTrack.width) * AudioConfig.maxAppBoost))
-                                        dragVol = rawVol
-                                        var roundedVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
-                                        if (appNode.audio.volume !== roundedVol)
-                                            appNode.audio.volume = roundedVol
+                                        var rawVol = (localX / appSliderTrack.width) * AudioConfig.maxAppBoost
+                                        var steppedVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
+                                        if (dragVol !== steppedVol) {
+                                            dragVol = steppedVol
+                                            if (appNode.audio.volume !== steppedVol)
+                                                appNode.audio.volume = steppedVol
+                                        }
                                     }
                                 }
                                 MouseArea {
