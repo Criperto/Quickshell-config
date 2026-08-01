@@ -855,8 +855,7 @@ PanelWindow {
                     var sink = Pipewire.defaultAudioSink
                     if (sink && sink.audio) {
                         var delta = wheel.angleDelta.y / 120
-                        sink.audio.volume = Math.max(0.0, Math.min(1.0,
-                            sink.audio.volume + delta * 0.01))
+                        sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
                     }
                 }
             }
