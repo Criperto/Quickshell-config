@@ -1539,12 +1539,10 @@ Rectangle {
                             readonly property string stateText: {
                                 if (!WifiState.wifiEnabled) return I18n.t("applets.wifi.disabled", "WiFi desactivado")
                                 if (wifiDetailView.scanning) return I18n.t("applets.wifi.scanning", "Buscando redes…")
-                                if (wifiDetailView.isConnectedToWifi) {
-                                    return WifiState.hasInternet === false
-                                        ? I18n.t("applets.wifi.connected_no_internet", "Conectado sin internet")
-                                        : I18n.t("common.states.connected", "Conectado")
+                                if (wifiDetailView.isConnectedToWifi && WifiState.hasInternet === false) {
+                                    return I18n.t("applets.wifi.connected_no_internet", "Conectado sin internet")
                                 }
-                                return I18n.t("common.states.disconnected", "Desconectado")
+                                return ""
                             }
                             text: stateText
                             color: Qt.hsva(morphingWifiCard.contentTextColor.hsvHue, morphingWifiCard.contentTextColor.hsvSaturation, morphingWifiCard.contentTextColor.hsvValue, 0.7)
