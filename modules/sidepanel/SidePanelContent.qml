@@ -141,12 +141,14 @@ Rectangle {
         wifiMenuOpen = false
         wifiDetailView.opacity = 0
         wifiDetailView.visible = false
+        wifiDetailView.enabled = false
         morphingWifiCard.visible = false
         morphingWifiCard.x = wifiButtonGeom.x
         morphingWifiCard.y = wifiButtonGeom.y
         morphingWifiCard.width = wifiButtonGeom.width
         morphingWifiCard.height = wifiButtonGeom.height
         morphingWifiCard.radius = 16
+        wifiButtonContent.opacity = 1
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
     }
@@ -159,6 +161,7 @@ Rectangle {
                 mainContentLayer.enabled = false
                 morphingWifiCard.visible = true
                 wifiDetailView.visible = true
+                wifiDetailView.enabled = true
                 wifiDetailView.opacity = 0
             }
         }
