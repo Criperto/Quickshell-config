@@ -193,10 +193,8 @@ Scope {
                                         Item {
                                             id: sliderTrack
 
-                                            readonly property real vol: {
-                                                var sink = Pipewire.defaultAudioSink;
-                                                return (sink && sink.audio) ? sink.audio.volume : 0;
-                                            }
+                                            property real dragVol: 0.0
+                                            readonly property real vol: dragHandler.active ? dragVol : ((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0)
 
                                             Layout.fillWidth: true
                                             height: 6
@@ -257,20 +255,27 @@ Scope {
                                                     target: null
                                                     xAxis.enabled: true
                                                     yAxis.enabled: false
+                                                    onActiveChanged: {
+                                                        if (active) {
+                                                            var sink = Pipewire.defaultAudioSink;
+                                                            sliderTrack.dragVol = (sink && sink.audio) ? sink.audio.volume : 0;
+                                                        }
+                                                    }
                                                     onCentroidChanged: {
                                                         if (active) {
                                                             var sink = Pipewire.defaultAudioSink;
                                                             if (sink && sink.audio) {
                                                                 var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
-                                                                var newVol = AudioConfig.clampVolume(localX / sliderTrack.width);
-                                                                if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
+                                                                var rawVol = Math.max(0.0, Math.min(1.0, localX / sliderTrack.width));
+                                                                sliderTrack.dragVol = rawVol;
+                                                                var roundedVol = AudioConfig.clampVolume(rawVol);
+                                                                if (AudioConfig.unmuteOnVolumeChange && roundedVol > 0 && sink.audio.muted)
                                                                     sink.audio.muted = false;
-                                                                sink.audio.volume = newVol;
+                                                                if (sink.audio.volume !== roundedVol)
+                                                                    sink.audio.volume = roundedVol;
                                                             }
                                                         }
                                                     }
-                                                }
-
                                                 MouseArea {
                                                     anchors.fill: parent
                                                     acceptedButtons: Qt.NoButton

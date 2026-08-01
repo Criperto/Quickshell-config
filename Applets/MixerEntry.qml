@@ -148,7 +148,8 @@ Item {
                     height: 6
                     Layout.alignment: Qt.AlignVCenter
 
-                    readonly property real vol: (root.node && root.node.audio) ? root.node.audio.volume : 0
+                    property real dragVol: 0.0
+                    readonly property real vol: dragHandler.active ? dragVol : ((root.node && root.node.audio) ? root.node.audio.volume : 0)
                     readonly property real displayRatio: Math.min(1, vol / Math.max(0.001, root.maxVol))
 
                     WheelHandler {
@@ -211,15 +212,22 @@ Item {
                             id: dragHandler
                             target: null
                             xAxis.enabled: true; yAxis.enabled: false
+                            onActiveChanged: {
+                                if (active) {
+                                    sliderTrack.dragVol = (root.node && root.node.audio) ? root.node.audio.volume : 0;
+                                }
+                            }
                             onCentroidChanged: {
                                 if (active && root.node && root.node.audio) {
                                     var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x;
-                                    var rawVol = (localX / sliderTrack.width) * root.maxVol;
-                                    var newVol = AudioConfig.clampVolume(rawVol, root.maxVol);
-                                    if (root.applyUnmute && newVol > root.node.audio.volume
+                                    var rawVol = Math.max(0.0, Math.min(root.maxVol, (localX / sliderTrack.width) * root.maxVol));
+                                    sliderTrack.dragVol = rawVol;
+                                    var roundedVol = AudioConfig.clampVolume(rawVol, root.maxVol);
+                                    if (root.applyUnmute && roundedVol > root.node.audio.volume
                                             && root.node.audio.muted)
                                         root.node.audio.muted = false;
-                                    root.node.audio.volume = newVol;
+                                    if (root.node.audio.volume !== roundedVol)
+                                        root.node.audio.volume = roundedVol;
                                 }
                             }
                         }

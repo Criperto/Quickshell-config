@@ -678,9 +678,9 @@ Item {
                         height:              20
                         Layout.alignment:    Qt.AlignVCenter
 
+                        property real dragVol: 0.0
                         readonly property real vol:
-                            (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
-                            ? Pipewire.defaultAudioSink.audio.volume : 0
+                            sinkDrag.active ? dragVol : ((Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0)
                         readonly property bool muted:
                             (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio)
                             && Pipewire.defaultAudioSink.audio.muted
@@ -726,15 +726,23 @@ Item {
                                 id: sinkDrag
                                 target: null
                                 xAxis.enabled: true; yAxis.enabled: false
+                                onActiveChanged: {
+                                    if (active) {
+                                        sinkSliderTrack.dragVol = (Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) ? Pipewire.defaultAudioSink.audio.volume : 0
+                                    }
+                                }
                                 onCentroidChanged: {
                                     if (active && Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.audio) {
                                         var localX = sinkSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        var newVol = AudioConfig.clampVolume(localX / sinkSliderTrack.width)
+                                        var rawVol = Math.max(0.0, Math.min(1.0, localX / sinkSliderTrack.width))
+                                        sinkSliderTrack.dragVol = rawVol
+                                        var roundedVol = AudioConfig.clampVolume(rawVol)
                                         if (audioMenu.unmuteOnVolumeChange
-                                                && newVol > Pipewire.defaultAudioSink.audio.volume
+                                                && roundedVol > Pipewire.defaultAudioSink.audio.volume
                                                 && Pipewire.defaultAudioSink.audio.muted)
                                             Pipewire.defaultAudioSink.audio.muted = false
-                                        Pipewire.defaultAudioSink.audio.volume = newVol
+                                        if (Pipewire.defaultAudioSink.audio.volume !== roundedVol)
+                                            Pipewire.defaultAudioSink.audio.volume = roundedVol
                                     }
                                 }
                             }
@@ -1054,10 +1062,10 @@ Item {
                         text: (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
                             ? Math.round(Pipewire.defaultAudioSource.audio.volume * 100) + "%"
                             : "0%"
-                        color:          Theme.foreground
-                        opacity:        0.55
-                        font.family:    Theme.fontFamily
-                        font.pointSize: 10
+                        color:           Theme.foreground
+                        opacity:         0.55
+                        font.family:     Theme.fontFamily
+                        font.pointSize:  10
                         Layout.preferredWidth: 36
                     }
 
@@ -1067,9 +1075,9 @@ Item {
                         height:            20
                         Layout.alignment:  Qt.AlignVCenter
 
+                        property real dragVol: 0.0
                         readonly property real vol:
-                            (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
-                            ? Pipewire.defaultAudioSource.audio.volume : 0
+                            micDrag.active ? dragVol : ((Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.volume : 0)
                         readonly property bool muted:
                             (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio)
                             && Pipewire.defaultAudioSource.audio.muted
@@ -1112,11 +1120,19 @@ Item {
                                 id: micDrag
                                 target: null
                                 xAxis.enabled: true; yAxis.enabled: false
+                                onActiveChanged: {
+                                    if (active) {
+                                        micSliderTrack.dragVol = (Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) ? Pipewire.defaultAudioSource.audio.volume : 0
+                                    }
+                                }
                                 onCentroidChanged: {
                                     if (active && Pipewire.defaultAudioSource && Pipewire.defaultAudioSource.audio) {
                                         var localX = micSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                        Pipewire.defaultAudioSource.audio.volume =
-                                            AudioConfig.clampVolume(localX / micSliderTrack.width)
+                                        var rawVol = Math.max(0.0, Math.min(1.0, localX / micSliderTrack.width))
+                                        micSliderTrack.dragVol = rawVol
+                                        var roundedVol = AudioConfig.clampVolume(rawVol)
+                                        if (Pipewire.defaultAudioSource.audio.volume !== roundedVol)
+                                            Pipewire.defaultAudioSource.audio.volume = roundedVol
                                     }
                                 }
                             }
@@ -1350,8 +1366,8 @@ Item {
                     readonly property PwNode appNode:  modelData.source
                     readonly property bool   appMuted: appNode && appNode.audio
                                                        ? appNode.audio.muted  : false
-                    readonly property real   appVol:   appNode && appNode.audio
-                                                       ? appNode.audio.volume : 0
+                    property real dragVol: 0.0
+                    readonly property real   appVol:   appDrag.active ? dragVol : (appNode && appNode.audio ? appNode.audio.volume : 0)
                     readonly property bool   kbFocused: audioMenu.inputFocused
                                                         && audioMenu.keyIndex  === 6
                                                         && audioMenu.appKeyIdx === index
