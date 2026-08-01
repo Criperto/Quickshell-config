@@ -1537,11 +1537,7 @@ Rectangle {
                         Text {
                             id: headerSubLabel
                             readonly property string stateText: {
-                                if (!WifiState.wifiEnabled) return I18n.t("applets.wifi.disabled", "WiFi desactivado")
                                 if (wifiDetailView.scanning) return I18n.t("applets.wifi.scanning", "Buscando redes…")
-                                if (wifiDetailView.isConnectedToWifi && WifiState.hasInternet === false) {
-                                    return I18n.t("applets.wifi.connected_no_internet", "Conectado sin internet")
-                                }
                                 return ""
                             }
                             text: stateText
