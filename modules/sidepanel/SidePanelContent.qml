@@ -1304,6 +1304,9 @@ Rectangle {
             readonly property bool scanning: listing || rescanning
             property var listBuffer: []
             property var savedConnections: ({})
+            readonly property var activeConnectedItem: sidePanelWifiModel.count > 0 && sidePanelWifiModel.get(0).inUse ? sidePanelWifiModel.get(0) : null
+            readonly property bool isConnectedToWifi: activeConnectedItem !== null || WifiState.isConnected
+            readonly property string activeSsid: activeConnectedItem ? activeConnectedItem.ssid : (WifiState.currentSsid !== "" ? WifiState.currentSsid : "")
 
             ListModel { id: sidePanelWifiModel }
 
@@ -1412,6 +1415,14 @@ Rectangle {
                     }
                 }
 
+                if (connectedItem) {
+                    WifiState.isConnected = true
+                    WifiState.currentSsid = connectedItem.ssid
+                } else if (listBuffer.length > 0) {
+                    WifiState.isConnected = false
+                    WifiState.currentSsid = ""
+                }
+
                 var newList = []
                 if (connectedItem) {
                     newList.push(connectedItem)
@@ -1516,7 +1527,7 @@ Rectangle {
                         spacing: 1
 
                         Text {
-                            text: WifiState.wifiEnabled ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI") : "WI-FI"
+                            text: WifiState.wifiEnabled ? (wifiDetailView.activeSsid !== "" ? wifiDetailView.activeSsid : "WI-FI") : "WI-FI"
                             color: morphingWifiCard.contentTextColor
                             font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                             Layout.fillWidth: true
@@ -1528,7 +1539,7 @@ Rectangle {
                             readonly property string stateText: {
                                 if (!WifiState.wifiEnabled) return I18n.t("applets.wifi.disabled", "WiFi desactivado")
                                 if (wifiDetailView.scanning) return I18n.t("applets.wifi.scanning", "Buscando redes…")
-                                if (WifiState.isConnected) {
+                                if (wifiDetailView.isConnectedToWifi) {
                                     return WifiState.hasInternet === false
                                         ? I18n.t("applets.wifi.connected_no_internet", "Conectado sin internet")
                                         : I18n.t("common.states.connected", "Conectado")
