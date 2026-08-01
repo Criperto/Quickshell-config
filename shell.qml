@@ -216,6 +216,10 @@ ShellRoot {
             appLauncher.showClipboard("")
         }
 
+        function sidepanel() {
+            sidePanel.toggle()
+        }
+
         target: "panel"
     }
 
@@ -404,6 +408,11 @@ ShellRoot {
 
     // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/polkit/asksudo.
     SudoAskDialog {
+    }
+
+    // SidePanel embebido — abre vía: qs ipc call panel sidepanel
+    SidePanel {
+        id: sidePanel
     }
 
 }

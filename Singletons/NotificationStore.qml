@@ -277,6 +277,12 @@ Singleton {
     //     Resetear _dndBaseCount = 0 para el próximo ciclo.
     // ─────────────────────────────────────────────────────────────────────────
     onDoNotDisturbChanged: {
+        dndWriteProcess.command = [
+            "sh", "-c",
+            "echo " + (doNotDisturb ? "on" : "off") + " > " + dndFilePath
+        ]
+        dndWriteProcess.running = true
+
         if (doNotDisturb) {
             // DND se activó: guardar cantidad actual de notifs como referencia
             _dndBaseCount = storedModel.count
@@ -560,7 +566,7 @@ Singleton {
 
         // Quitar del modelo visual
         for (var i = 0; i < storedModel.count; i++) {
-            if (storedModel.get(i).notifId === nid) {
+            if (String(storedModel.get(i).notifId) === String(nid)) {
                 storedModel.remove(i, 1)
                 break
             }
@@ -574,17 +580,20 @@ Singleton {
 
     // ── Descartar notif desde el popup (acción del usuario) ───────────────────
     function dismissNotif(nid) {
-        var notif = liveObjects[nid]
-        _addDismissed(nid, false)
-        var conn = liveConns[nid]
+        if (nid === undefined || nid === null || nid === -1 || nid === "-1") return
+        var targetId = parseInt(nid) || nid
+        _addDismissed(targetId, true)
+
+        var conn = liveConns[targetId] || liveConns[nid]
         if (conn) conn._dismissing = true
-        // NO llamamos notif.dismiss() — dejamos el objeto vivo en D-Bus
-        // para que futuros --replace-id actualicen silenciosamente el mismo
-        // objeto en vez de crear notificaciones nuevas (evita flood).
-        // _removeInternal mueve el objeto a _dismissedTracked; se libera
-        // por evicción (límite 50) o al llamar clearAll().
-        _removeInternal(nid, false)
-        removeFromOsd(nid)
+
+        var notifObj = liveObjects[targetId] || liveObjects[nid]
+        if (notifObj && notifObj.tracked) {
+            try { notifObj.dismiss() } catch(e) {}
+        }
+
+        _removeInternal(targetId, true)
+        removeFromOsd(targetId)
     }
 
     // ── Limpiar todas las notificaciones ──────────────────────────────────────
@@ -899,7 +908,7 @@ Singleton {
         cancelOsdTimer(nid)
         var d = Object.assign({}, _osdUsedDefault);  delete d[nid];  _osdUsedDefault = d
         for (var i = 0; i < _osdModel.count; i++) {
-            if (_osdModel.get(i).notifId === nid) {
+            if (String(_osdModel.get(i).notifId) === String(nid)) {
                 _osdModel.remove(i, 1)
                 osdItemRemoved(nid)
                 break
