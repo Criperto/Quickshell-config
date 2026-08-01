@@ -46,6 +46,9 @@
     "dnd_disabled_body_singular": "1 notification est arrivée pendant que Ne pas déranger était actif.",
     "dnd_disabled_body_plural": "%1 notifications sont arrivées pendant que Ne pas déranger était actif."
   },
+  "quicksettings": {
+    "title": "Paramètres rapides"
+  },
   "volume": {
     "manage": "Gérer le volume"
   },
@@ -57,6 +60,7 @@
     "scanning": "Recherche de réseaux…",
     "no_networks": "Aucun réseau trouvé",
     "connected_no_internet": "Connecté, sans internet",
+    "saved": "Enregistré",
     "manage": "Gérer le Wi-Fi"
   },
   "calendar": {
