@@ -103,12 +103,19 @@ Rectangle {
     function updateWifiGeom() {
         if (typeof wifiButton === "undefined" || !wifiButton || !panelRoot) return
         var pt = wifiButton.mapToItem(panelRoot, 0, 0)
-        if (pt && (pt.x > 0 || pt.y > 0 || wifiButton.width > 0)) {
+        if (pt && wifiButton.width > 0) {
             panelRoot.wifiButtonGeom = {
                 x: pt.x,
                 y: pt.y,
                 width: wifiButton.width,
                 height: wifiButton.height
+            }
+            if (typeof morphingWifiCard !== "undefined" && morphingWifiCard && !wifiMenuOpen && !openWifiMenuAnim.running && !closeWifiMenuAnim.running) {
+                morphingWifiCard.x = pt.x
+                morphingWifiCard.y = pt.y
+                morphingWifiCard.width = wifiButton.width
+                morphingWifiCard.height = wifiButton.height
+                morphingWifiCard.radius = 16
             }
         }
     }
@@ -1307,7 +1314,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: 10
+        z: 5
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
