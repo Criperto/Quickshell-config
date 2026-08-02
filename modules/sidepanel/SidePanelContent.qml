@@ -1314,7 +1314,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: 5
+        z: (panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running) ? 15 : 5
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
