@@ -328,7 +328,7 @@ Scope {
                                 model:        NotificationStore.model
                                 spacing:      6
                                 clip:         true
-                                property bool _sbVis: notifSb.size < 1.0
+                                property bool _sbVis: !GeneralConfig.hideScrollbars && (typeof notifSb !== "undefined" && notifSb.size < 1.0)
                                 readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
 
                                 onContentHeightChanged: {
@@ -350,7 +350,7 @@ Scope {
 
                                 ScrollBar.vertical: ScrollBar {
                                     id: notifSb
-                                    policy: ScrollBar.AsNeeded
+                                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
                                     visible: !Theme.hideScrollbars && (size < 1.0)
                                     anchors.topMargin:    2
                                     anchors.bottomMargin: 2
@@ -431,7 +431,7 @@ Scope {
                                         property int    itemProgress:  (model && model.progressValue !== undefined) ? model.progressValue : -1
                                         //   ↑ -1 = sin barra de progreso
 
-                                        width:  ListView.view.width - (ListView.view._sbVis ? 12 : 4)
+                                        width:  ListView.view.width - (ListView.view._sbVis ? 12 : 0)
                                         height: notifItemCol.implicitHeight + 16  // +8px top, +8px bottom
 
                                         radius: 10

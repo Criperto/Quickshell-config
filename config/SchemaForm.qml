@@ -330,7 +330,7 @@ Item {
 
         }
         ScrollBar.vertical: ScrollBar {
-            policy: ScrollBar.AsNeeded
+            policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1)
 
             contentItem: Rectangle {

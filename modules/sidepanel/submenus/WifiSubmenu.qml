@@ -377,7 +377,7 @@ Item {
 
                 ScrollBar.vertical: ScrollBar {
                     id: sidePanelWifiSb
-                    policy: ScrollBar.AsNeeded
+                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
                     visible: !GeneralConfig.hideScrollbars && (size < 1.0)
                     width: 4
                     anchors.right: parent.right
