@@ -142,13 +142,12 @@ Rectangle {
         wifiDetailView.opacity = 0
         wifiDetailView.visible = false
         wifiDetailView.enabled = false
-        morphingWifiCard.visible = false
+        morphingWifiCard.visible = true
         morphingWifiCard.x = wifiButtonGeom.x
         morphingWifiCard.y = wifiButtonGeom.y
         morphingWifiCard.width = wifiButtonGeom.width
         morphingWifiCard.height = wifiButtonGeom.height
         morphingWifiCard.radius = 16
-        wifiButtonContent.opacity = 1
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
     }
@@ -241,7 +240,7 @@ Rectangle {
             script: {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
-                morphingWifiCard.visible = false
+                morphingWifiCard.visible = true
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
@@ -254,7 +253,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: mainContentLayer
-        z: 1
+        z: 10
         anchors.fill: parent
         anchors.margins: 16
         opacity: 1
@@ -372,9 +371,7 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: (panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running)
-                            ? "transparent"
-                            : panelRoot.activeWifiColor
+                        color: "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -1330,7 +1327,7 @@ Rectangle {
         }
 
         clip: true
-        visible: false
+        visible: true
 
         // ─────────────────────────────────────────────────────────────────────
         // VISTA DETALLADA DEL MENÚ WIFI (Importado de submenus/WifiSubmenu.qml)
