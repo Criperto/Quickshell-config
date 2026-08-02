@@ -372,7 +372,9 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: panelRoot.activeWifiColor
+                        color: (panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running)
+                            ? "transparent"
+                            : panelRoot.activeWifiColor
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
