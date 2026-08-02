@@ -82,6 +82,7 @@ Rectangle {
     readonly property color wifiOnColor: Theme.accent
     readonly property color wifiOffColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.06), 1.0)
     readonly property color activeWifiColor: WifiState.wifiEnabled ? wifiOnColor : wifiOffColor
+    property bool morphingCardElevated: false
 
     Process {
         id: toggleWifiRadioProc
@@ -124,6 +125,7 @@ Rectangle {
         if (wifiMenuOpen) return
         updateWifiGeom()
         wifiMenuOpen = true
+        morphingCardElevated = true
         closeWifiMenuAnim.stop()
         morphingWifiCard.x = wifiButtonGeom.x
         morphingWifiCard.y = wifiButtonGeom.y
@@ -146,6 +148,7 @@ Rectangle {
         openWifiMenuAnim.stop()
         closeWifiMenuAnim.stop()
         wifiMenuOpen = false
+        morphingCardElevated = false
         wifiDetailView.opacity = 0
         wifiDetailView.visible = false
         wifiDetailView.enabled = false
@@ -229,6 +232,7 @@ Rectangle {
                 PauseAnimation { duration: 60 }
                 ScriptAction {
                     script: {
+                        panelRoot.morphingCardElevated = false
                         mainContentLayer.enabled = true
                         panelRoot.wifiMenuOpen = false
                     }
@@ -1314,7 +1318,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: (panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running) ? 15 : 5
+        z: panelRoot.morphingCardElevated ? 15 : 5
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
