@@ -260,7 +260,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: mainContentLayer
-        z: 1
+        z: 10
         anchors.fill: parent
         anchors.margins: 16
         opacity: 1
@@ -1314,7 +1314,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: morphingWifiCard
-        z: (panelRoot.wifiMenuOpen || openWifiMenuAnim.running || closeWifiMenuAnim.running) ? 5 : 0
+        z: 5
 
         x: panelRoot.wifiButtonGeom.x
         y: panelRoot.wifiButtonGeom.y
