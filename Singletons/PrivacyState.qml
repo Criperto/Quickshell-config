@@ -121,7 +121,7 @@ Singleton {
     Process {
         id: camEventProc
         command: ["sh", "-c",
-            "exec inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
+            "inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -145,7 +145,7 @@ Singleton {
     Process {
         id: pwSubscribeProc
         command: ["sh", "-c",
-            "exec pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input|client|source'"]
+            "pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input|client|source'"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -207,7 +207,7 @@ Singleton {
     Process {
         id: sshSubscribeProc
         command: ["sh", "-c",
-            "exec gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | grep --line-buffered -E 'SessionNew|SessionRemoved'"]
+            "gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | grep --line-buffered -E 'SessionNew|SessionRemoved'"]
         running: true
         stdout: SplitParser {
             onRead: line => {
