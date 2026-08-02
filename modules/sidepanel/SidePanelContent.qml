@@ -883,7 +883,22 @@ Rectangle {
                         model: NotificationStore.model
                         spacing: 6
                         clip: true
+                        readonly property bool _sbVis: !GeneralConfig.hideScrollbars && (typeof notifSb !== "undefined" && notifSb.size < 1.0)
                         readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
+
+                        ScrollBar.vertical: ScrollBar {
+                            id: notifSb
+                            policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+                            visible: !GeneralConfig.hideScrollbars && (size < 1.0)
+                            width: 4
+                            anchors.right: parent.right
+                            anchors.rightMargin: 0
+                            contentItem: Rectangle {
+                                implicitWidth: 4
+                                radius: 2
+                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.4)
+                            }
+                        }
 
                         add: Transition {
                             enabled: Theme.animationsEnabled
@@ -954,7 +969,7 @@ Rectangle {
                             property string itemImgSrc:    (model && model.imgSrc) || ""
                             property int    itemProgress:  (model && model.progressValue !== undefined) ? model.progressValue : -1
 
-                            width:  ListView.view.width - 4
+                            width:  ListView.view.width - (ListView.view._sbVis ? 8 : 0)
                             height: notifItemCol.implicitHeight + 16
 
                             radius: 10
