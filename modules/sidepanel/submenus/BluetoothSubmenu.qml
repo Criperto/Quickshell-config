@@ -34,10 +34,33 @@ Item {
         anchors.fill: parent
         spacing: 12
 
-        // ── ENCABEZADO: Título, estado y switch ON/OFF ───────────────────────
+        // ── ENCABEZADO: [chevron-left.svg] [Ícono + Título] [Switch Toggle] ──
         RowLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 8
+
+            Rectangle {
+                width: 32; height: 32; radius: 8
+                color: Qt.rgba(1, 1, 1, 0.12)
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 18; height: 18
+                    source: Theme.iconsPath + "chevron-left.svg"
+                    sourceSize: Qt.size(18, 18)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.contentTextColor
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: if (panelRoot) panelRoot.closeBtMenu()
+                }
+            }
 
             Image {
                 width: 20; height: 20
