@@ -80,7 +80,7 @@ Item {
                 spacing: 1
 
                 Text {
-                    text: "BLUETOOTH"
+                    text: I18n.t("applets.bluetooth.title", "Bluetooth")
                     color: root.contentTextColor
                     font { family: Theme.fontFamily; pixelSize: 14; bold: true }
                     Layout.fillWidth: true
@@ -89,9 +89,11 @@ Item {
 
                 Text {
                     id: headerSubLabel
-                    text: !root.btAvailable ? I18n.t("applets.bluetooth.state_unavailable", "No disponible")
-                        : root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado")
-                        : I18n.t("applets.bluetooth.state_off", "Desactivado")
+                    text: {
+                        if (!root.btAvailable) return I18n.t("applets.bluetooth.state_unavailable", "No disponible")
+                        var raw = root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado") : I18n.t("applets.bluetooth.state_off", "Desactivado")
+                        return raw.replace(/^[·\s-]+/, "")
+                    }
                     color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
                     font { family: Theme.fontFamily; pixelSize: 10 }
                     Layout.fillWidth: true
@@ -269,8 +271,9 @@ Item {
                                         // Botón Desconectar (badge al estar conectado)
                                         Rectangle {
                                             id: disconnBtn
+                                            z: 10
                                             visible: device.connected
-                                            width: 28; height: 28; radius: 8
+                                            width: 32; height: 32; radius: 10
                                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                             color: disHov.containsMouse
                                                 ? Qt.rgba(1, 0, 0, 0.25)
@@ -283,9 +286,9 @@ Item {
 
                                             Image {
                                                 anchors.centerIn: parent
-                                                width: 14; height: 14
+                                                width: 16; height: 16
                                                 source: Theme.iconsPath + "close.svg"
-                                                sourceSize: Qt.size(14, 14)
+                                                sourceSize: Qt.size(16, 16)
                                                 layer.enabled: true
                                                 layer.effect: MultiEffect {
                                                     colorization: 1.0
