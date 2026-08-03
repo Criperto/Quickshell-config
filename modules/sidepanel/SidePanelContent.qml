@@ -328,6 +328,11 @@ Rectangle {
                     easing.type: Easing.OutCubic
                 }
             }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                NumberAnimation { target: volCardBtnContent; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            }
         }
 
         ScriptAction {
@@ -468,6 +473,11 @@ Rectangle {
                     easing.type: Easing.OutCubic
                 }
             }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                NumberAnimation { target: btCardBtnContent; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            }
         }
 
         ScriptAction {
@@ -561,6 +571,11 @@ Rectangle {
                     duration: 180
                     easing.type: Easing.OutCubic
                 }
+            }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                NumberAnimation { target: wifiCardBtnContent; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
             }
         }
 
@@ -881,6 +896,7 @@ Rectangle {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
                             spacing: 8
+                            opacity: 0
 
                             MouseArea {
                                 Layout.fillWidth: true
@@ -975,6 +991,7 @@ Rectangle {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
                             spacing: 8
+                            opacity: 0
 
                             MouseArea {
                                 Layout.fillWidth: true
@@ -1194,6 +1211,7 @@ Rectangle {
                                 width: 16; height: 16
                                 source: Theme.iconsPath + "chevron-right.svg"
                                 sourceSize: Qt.size(16, 16)
+                                opacity: 0
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
