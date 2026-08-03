@@ -33,7 +33,7 @@ Rectangle {
     property bool volMenuOpen: false
     property var  volButtonGeom: ({ x: 260, y: 160, width: 38, height: 38 })
     property bool morphingVolCardElevated: false
-    readonly property color activeVolColor: (volumeMuted || volumeLevel <= 0) ? wifiOffColor : Theme.accent
+    readonly property color activeVolColor: wifiOffColor
 
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
@@ -1942,7 +1942,7 @@ Rectangle {
         }
 
         clip: true
-        visible: true
+        visible: panelRoot.volMenuOpen || openVolMenuAnim.running || closeVolMenuAnim.running
 
         AudioSubmenu {
             id: volDetailView
