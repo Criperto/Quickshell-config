@@ -271,22 +271,54 @@ Item {
                                                 }
                                             }
 
-                                            // Subtítulo Estado/Batería
-                                            Text {
+                                            // Subtítulo Estado/Batería con Marquesina
+                                            Item {
+                                                id: subClip
                                                 visible: device.connected || device.state === BluetoothDeviceState.Connecting
-                                                text: {
-                                                    if (device.state === BluetoothDeviceState.Connecting)
-                                                        return I18n.t("common.actions.connecting", "Conectando…")
-                                                    if (device.batteryAvailable)
-                                                        return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
-                                                    return I18n.t("common.states.connected", "Conectado")
-                                                }
-                                                color: device.connected
-                                                    ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
-                                                    : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
-                                                font { family: Theme.fontFamily; pixelSize: 10 }
                                                 Layout.fillWidth: true
-                                                elide: Text.ElideRight
+                                                height: subTextA.implicitHeight
+                                                clip: true
+
+                                                readonly property bool overflows: subTextA.implicitWidth > subClip.width
+                                                readonly property real gap: 36
+                                                readonly property real stride: subTextA.implicitWidth + gap
+                                                property real offset: 0
+
+                                                SequentialAnimation on offset {
+                                                    running: subClip.overflows && Theme.animationsEnabled && root.visible
+                                                    loops: Animation.Infinite
+                                                    PauseAnimation { duration: 1500 }
+                                                    NumberAnimation {
+                                                        from: 0; to: -subClip.stride
+                                                        duration: Math.max(2000, subClip.stride * 14)
+                                                        easing.type: Easing.Linear
+                                                    }
+                                                }
+
+                                                Text {
+                                                    id: subTextA
+                                                    x: subClip.overflows ? subClip.offset : 0
+                                                    text: {
+                                                        if (device.state === BluetoothDeviceState.Connecting)
+                                                            return I18n.t("common.actions.connecting", "Conectando…")
+                                                        if (device.batteryAvailable)
+                                                            return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
+                                                        return I18n.t("common.states.connected", "Conectado")
+                                                    }
+                                                    color: device.connected
+                                                        ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
+                                                        : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                                    font { family: Theme.fontFamily; pixelSize: 10 }
+                                                    onTextChanged: subClip.offset = 0
+                                                }
+
+                                                Text {
+                                                    x: subClip.overflows ? subClip.offset + subClip.stride : 0
+                                                    visible: subClip.overflows
+                                                    text: subTextA.text
+                                                    color: subTextA.color
+                                                    font: subTextA.font
+                                                }
                                             }
                                         }
 
