@@ -1848,6 +1848,71 @@ Rectangle {
         clip: true
         visible: true
 
+        RowLayout {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 52
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 8
+            z: 10
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: parent.height
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18; height: 18
+                        source: {
+                            if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
+                            if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
+                            if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
+                            if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
+                            return Theme.iconsPath + "wifi-3.svg"
+                        }
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        }
+                    }
+
+                    Text {
+                        text: WifiState.wifiEnabled
+                            ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI")
+                            : "WI-FI"
+                        color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            Item {
+                width: 28; height: 28
+                Layout.alignment: Qt.AlignVCenter
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16; height: 16
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                    }
+                }
+            }
+        }
+
         // ─────────────────────────────────────────────────────────────────────
         // VISTA DETALLADA DEL MENÚ WIFI (Importado de submenus/WifiSubmenu.qml)
         // ─────────────────────────────────────────────────────────────────────
@@ -1890,6 +1955,63 @@ Rectangle {
         clip: true
         visible: true
 
+        RowLayout {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 52
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 8
+            z: 10
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: parent.height
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18; height: 18
+                        source: Theme.iconsPath + (panelRoot.btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("applets.bluetooth.title", "Bluetooth")
+                        color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            Item {
+                width: 28; height: 28
+                Layout.alignment: Qt.AlignVCenter
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16; height: 16
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                    }
+                }
+            }
+        }
+
         BluetoothSubmenu {
             id: btDetailView
             z: 20
@@ -1928,6 +2050,26 @@ Rectangle {
 
         clip: true
         visible: true
+
+        Item {
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 38
+            z: 10
+
+            Image {
+                anchors.centerIn: parent
+                width: 16; height: 16
+                source: Theme.iconsPath + "chevron-right.svg"
+                sourceSize: Qt.size(16, 16)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.accent
+                }
+            }
+        }
 
         AudioSubmenu {
             id: volDetailView
