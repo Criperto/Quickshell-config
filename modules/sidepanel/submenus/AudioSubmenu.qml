@@ -222,14 +222,10 @@ Item {
                         color: Theme.accent
                         visible: root.activeSinkItemRef !== null
 
-                        y: {
-                            if (!root.activeSinkItemRef) return 0
-                            var pt = root.activeSinkItemRef.mapToItem(highlightContainer, 0, 0)
-                            return pt ? pt.y : 0
-                        }
+                        y: root.activeSinkItemRef ? (root.activeSinkItemRef.y + sinkItemsCol.y) : 0
 
                         Behavior on y {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && root.sinkMenuOpen
                             NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                         }
                         Behavior on height {

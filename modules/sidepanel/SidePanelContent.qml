@@ -1192,6 +1192,11 @@ Rectangle {
                             clip: true
                             color: "transparent"
 
+                            Component.onCompleted: Qt.callLater(() => panelRoot.updateVolGeom())
+                            onXChanged: panelRoot.updateVolGeom()
+                            onYChanged: panelRoot.updateVolGeom()
+                            onWidthChanged: panelRoot.updateVolGeom()
+
                             Image {
                                 anchors.centerIn: parent
                                 width: 16; height: 16
@@ -1935,7 +1940,7 @@ Rectangle {
             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
 
-        property color contentTextColor: Theme.text
+        property color contentTextColor: Theme.accent
         Behavior on contentTextColor {
             enabled: Theme.animationsEnabled
             ColorAnimation { duration: 200 }
