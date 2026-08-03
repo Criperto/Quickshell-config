@@ -12,6 +12,7 @@ Item {
     property real maxVol: 1.0
     property bool applyUnmute: false
     property bool monitorActive: true
+    property color textColor: Theme.text
 
     PwObjectTracker { objects: [ root.node ] }
 
@@ -94,12 +95,13 @@ Item {
                     id: nameTextA
                     x: nameClip.offset
                     text: nameClip.nameText
-                    color: Theme.text
+                    color: root.textColor
                     font { pixelSize: 13; family: Theme.fontFamily }
                     opacity: (root.node && root.node.audio) ? (root.node.audio.muted ? 0.4 : 1.0) : 1.0
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
-                         NumberAnimation { duration: 150 } }
+                        NumberAnimation { duration: 150 }
+                    }
                 }
 
                 Text {
@@ -122,13 +124,14 @@ Item {
                     const app  = root.node.properties["application.name"] ?? root.node.name
                     return (nick && nick !== "" && nick !== app) ? `— ${nick}` : ""
                 }
-                color: Theme.text
+                color: root.textColor
                 opacity: (root.node && root.node.audio && root.node.audio.muted) ? 0.25 : 0.5
                 font { pixelSize: 11; family: Theme.fontFamily }
                 elide: Text.ElideRight
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 150 } }
+                    NumberAnimation { duration: 150 }
+                }
             }
 
             RowLayout {
@@ -137,7 +140,7 @@ Item {
 
                 Text {
                     text: (root.node && root.node.audio) ? `${Math.round(root.node.audio.volume * 100)}%` : "0%"
-                    color: Theme.text; opacity: 0.55
+                    color: root.textColor; opacity: 0.55
                     font { pixelSize: 11; family: Theme.fontFamily }
                     Layout.preferredWidth: 34
                 }
