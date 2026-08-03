@@ -92,19 +92,19 @@ Item {
         }
 
         Layout.fillWidth: true
-        implicitHeight: mixerRow.implicitHeight + 16
+        implicitHeight: mixerRow.implicitHeight + 28
 
         Rectangle {
             anchors.fill: parent
-            radius: 12
+            radius: 14
             clip: true
             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
         }
 
         RowLayout {
             id: mixerRow
-            anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 8; bottomMargin: 8 }
-            spacing: 10
+            anchors { fill: parent; leftMargin: 14; rightMargin: 14; topMargin: 14; bottomMargin: 14 }
+            spacing: 12
 
             ColumnLayout {
                 Layout.fillWidth: true
@@ -816,6 +816,7 @@ Item {
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
+            Layout.topMargin: 6
             clip: true
             contentHeight: appItemsCol.implicitHeight
             boundsBehavior: Flickable.StopAtBounds
