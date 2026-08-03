@@ -162,6 +162,7 @@ Rectangle {
         wifiDetailView.opacity = 0
         wifiDetailView.visible = false
         wifiDetailView.enabled = false
+        wifiCardBtnContent.opacity = 1
         morphingWifiCard.visible = true
         morphingWifiCard.x = wifiButtonGeom.x
         morphingWifiCard.y = wifiButtonGeom.y
@@ -176,6 +177,7 @@ Rectangle {
         btDetailView.opacity = 0
         btDetailView.visible = false
         btDetailView.enabled = false
+        btCardBtnContent.opacity = 1
         morphingBtCard.visible = true
         morphingBtCard.x = btButtonGeom.x
         morphingBtCard.y = btButtonGeom.y
@@ -190,6 +192,7 @@ Rectangle {
         volDetailView.opacity = 0
         volDetailView.visible = false
         volDetailView.enabled = false
+        volCardBtnContent.opacity = 1
         morphingVolCard.visible = true
         morphingVolCard.x = volButtonGeom.x
         morphingVolCard.y = volButtonGeom.y
@@ -268,6 +271,7 @@ Rectangle {
             SpringAnimation { target: morphingVolCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: volCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
                 PauseAnimation { duration: 90 }
@@ -288,6 +292,7 @@ Rectangle {
         ScriptAction {
             script: {
                 volDetailView.enabled = false
+                mainContentLayer.enabled = true
             }
         }
 
@@ -330,6 +335,7 @@ Rectangle {
                 volDetailView.visible = false
                 volDetailView.enabled = false
                 morphingVolCard.visible = true
+                volCardBtnContent.opacity = 1
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.volMenuOpen = false
@@ -405,6 +411,7 @@ Rectangle {
             SpringAnimation { target: morphingBtCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: btCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
                 PauseAnimation { duration: 90 }
@@ -425,6 +432,7 @@ Rectangle {
         ScriptAction {
             script: {
                 btDetailView.enabled = false
+                mainContentLayer.enabled = true
             }
         }
 
@@ -467,6 +475,7 @@ Rectangle {
                 btDetailView.visible = false
                 btDetailView.enabled = false
                 morphingBtCard.visible = true
+                btCardBtnContent.opacity = 1
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.btMenuOpen = false
@@ -496,6 +505,7 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: wifiCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
                 PauseAnimation { duration: 90 }
@@ -516,6 +526,7 @@ Rectangle {
         ScriptAction {
             script: {
                 wifiDetailView.enabled = false
+                mainContentLayer.enabled = true
             }
         }
 
@@ -558,6 +569,7 @@ Rectangle {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
                 morphingWifiCard.visible = true
+                wifiCardBtnContent.opacity = 1
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
@@ -1849,6 +1861,7 @@ Rectangle {
         visible: true
 
         RowLayout {
+            id: wifiCardBtnContent
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -1956,6 +1969,7 @@ Rectangle {
         visible: true
 
         RowLayout {
+            id: btCardBtnContent
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
@@ -2052,6 +2066,7 @@ Rectangle {
         visible: true
 
         Item {
+            id: volCardBtnContent
             anchors.top: parent.top
             anchors.left: parent.left
             anchors.right: parent.right
