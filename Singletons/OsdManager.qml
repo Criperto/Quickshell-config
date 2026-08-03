@@ -201,10 +201,11 @@ Singleton {
     Process {
         id: capsWatcher
         command: ["sh", "-c",
-            "prev=''; path=''; " +
+            "exec sh -c '" +
+            "prev=\"\"; path=\"\"; " +
             "while true; do " +
             "  if [ -z \"$path\" ] || [ ! -r \"$path\" ]; then " +
-            "    path=''; " +
+            "    path=\"\"; " +
             "    for d in /sys/class/leds/*capslock*/brightness /sys/class/leds/*CapsLock*/brightness; do " +
             "      [ -r \"$d\" ] && path=\"$d\" && break; " +
             "    done; " +
@@ -217,7 +218,7 @@ Singleton {
             "    fi; " +
             "  fi; " +
             "  sleep 0.2; " +
-            "done"]
+            "done'"]
         running: true
         stdout: SplitParser {
             onRead: data => {
@@ -264,5 +265,11 @@ Singleton {
                 root.show("kblayout")
             }
         }
+    }
+
+    Component.onDestruction: {
+        if (capsWatcher.running)          capsWatcher.running          = false
+        if (brightnessPathFinder.running) brightnessPathFinder.running = false
+        if (initLayout.running)           initLayout.running           = false
     }
 }

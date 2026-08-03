@@ -121,7 +121,7 @@ Singleton {
     Process {
         id: camEventProc
         command: ["sh", "-c",
-            "inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
+            "exec inotifywait -m -e open -e close --format '%e:%f' --include 'video[0-9]' /dev/ 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
@@ -144,12 +144,14 @@ Singleton {
     // =========================================================================
     Process {
         id: pwSubscribeProc
-        command: ["sh", "-c",
-            "pactl subscribe 2>/dev/null | grep --line-buffered -E 'source-output|sink-input|client|source'"]
+        command: ["pactl", "subscribe"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                root._schedulePwQuery()
+                if (line.indexOf("source-output") !== -1 || line.indexOf("sink-input") !== -1 ||
+                    line.indexOf("client") !== -1 || line.indexOf("source") !== -1) {
+                    root._schedulePwQuery()
+                }
             }
         }
     }
@@ -207,11 +209,13 @@ Singleton {
     Process {
         id: sshSubscribeProc
         command: ["sh", "-c",
-            "gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null | grep --line-buffered -E 'SessionNew|SessionRemoved'"]
+            "exec gdbus monitor --system --dest org.freedesktop.login1 --object-path /org/freedesktop/login1 2>/dev/null"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                root._scheduleSshQuery()
+                if (line.indexOf("SessionNew") !== -1 || line.indexOf("SessionRemoved") !== -1) {
+                    root._scheduleSshQuery()
+                }
             }
         }
     }
@@ -263,6 +267,14 @@ Singleton {
                 initialCheckTimer.destroy()
             }
         })
+    }
+
+    Component.onDestruction: {
+        if (camEventProc.running)     camEventProc.running     = false
+        if (pwSubscribeProc.running)  pwSubscribeProc.running  = false
+        if (pwQueryProc.running)      pwQueryProc.running      = false
+        if (sshSubscribeProc.running) sshSubscribeProc.running = false
+        if (sshQueryProc.running)     sshQueryProc.running     = false
     }
 
     Timer {

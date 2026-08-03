@@ -1143,12 +1143,14 @@ Singleton {
 
     // ── Limpieza al destruir el singleton (evita orfanatos en soft-reload) ──
     Component.onDestruction: {
-        if (dndFileWatcher.running)       dndFileWatcher.running  = false
-        if (pidCheckProc.running)         pidCheckProc.running    = false
-        if (dndReadProcess.running)       dndReadProcess.running  = false
+        if (dndFileWatcher.running)         dndFileWatcher.running         = false
+        if (pidCheckProc.running)           pidCheckProc.running           = false
+        if (dndReadProcess.running)         dndReadProcess.running         = false
+        if (dndWriteProcess.running)        dndWriteProcess.running        = false
+        if (dndNotifyProcess.running)       dndNotifyProcess.running       = false
         if (checkFullscreenProcess.running) checkFullscreenProcess.running = false
         if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
-        if (checkFullscreenTimer.running)  checkFullscreenTimer.stop()
-        if (pollingTimer.running)          pollingTimer.stop()
+        if (checkFullscreenTimer.running)   checkFullscreenTimer.stop()
+        if (pollingTimer.running)           pollingTimer.stop()
     }
 }

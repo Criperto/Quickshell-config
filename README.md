@@ -196,6 +196,10 @@ Text {
 9. **Campos de texto consistentes**: cursor y selección con acento; menú contextual custom con undo/redo/cut/copy/paste/delete/select-all.
 10. **Models con strings**: usar `labelKey`/`titleKey`/`subKey` en vez de strings directos, y resolver con `I18n.t()` en el delegate.
 11. **SVG icons con sourceSize**: todo `Image` con fuente `.svg` debe declarar `sourceSize: Qt.size(width, height)` (o `sourceSize.width: width; sourceSize.height: height`) para forzar a Qt a rasterizar el vector a la resolución de display, no al tamaño nativo del archivo.
+12. **Gestión de Procesos y Prevención de Huérfanos**:
+    - **Añadir `Component.onDestruction`**: todo `Process` persistente (`running: true`) o daemon/watcher en tiempo real (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`, bucles `while`) DEBE detener explícitamente el proceso (`proc.running = false`) al destruirse el objeto para evitar que quede huérfano en reloads (`qs-reload`).
+    - **NUNCA usar tuberías Shell (`| grep`)**: las tuberías dentro de `command: ["sh", "-c", "cmd1 | grep"]` dejan subprocesos colgados en el PID 1 cuando `sh` recibe `SIGTERM`. Lanzar el comando base directamente (ej. `["pactl", "subscribe"]`) y filtrar los eventos en JavaScript dentro de `SplitParser`.
+    - **Usar `exec` en subshells**: al invocar `sh -c` o `bash -c`, incluir `exec` (ej. `exec inotifywait ...`) para que el ejecutable objetivo reemplace el PID de la shell.
 
 **EN**:
 
@@ -214,6 +218,10 @@ Text {
 9. **Consistent text fields**: cursor and selection with accent color; custom context menu with undo/redo/cut/copy/paste/delete/select-all.
 10. **Models with strings**: use `labelKey`/`titleKey`/`subKey` instead of raw strings, and resolve with `I18n.t()` in the delegate.
 11. **SVG icons with sourceSize**: every `Image` with an `.svg` source must declare `sourceSize: Qt.size(width, height)` (or `sourceSize.width: width; sourceSize.height: height`) to force Qt to rasterize the vector at display resolution, not at the file's native size.
+12. **Process Lifecycle & Orphan Prevention**:
+    - **Add `Component.onDestruction`**: every persistent `Process` (`running: true`) or real-time daemon/watcher (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`, `while` loops) MUST explicitly stop the process (`proc.running = false`) in `Component.onDestruction` to prevent orphan processes on shell reloads (`qs-reload`).
+    - **NEVER use Shell Pipes (`| grep`)**: pipelines inside `command: ["sh", "-c", "cmd1 | grep"]` leave sub-processes attached to PID 1 when `sh` gets `SIGTERM`. Launch the base command directly (e.g. `["pactl", "subscribe"]`) and filter events in JS inside `SplitParser`.
+    - **Use `exec` in subshells**: when using `sh -c` or `bash -c`, include `exec` (e.g. `exec inotifywait ...`) so the target executable replaces the shell's PID.
 
 ---
 
