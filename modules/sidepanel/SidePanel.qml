@@ -18,34 +18,49 @@ Scope {
     property bool _panelOpen: false
 
     function open() {
-        if (active && _panelOpen) return
-        if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function") {
-            sidePanelContent.resetSubmenus()
+        closeTimer.stop()
+        if (_panelOpen && active) return
+
+        if (!_panelOpen) {
+            if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function") {
+                sidePanelContent.resetSubmenus()
+            }
         }
+
         active = true
         _windowVisible = true
         openTimer.restart()
+
         if (typeof NotificationStore !== "undefined") {
             NotificationStore.markAllRead()
         }
     }
 
     function close() {
-        if (!active || !_panelOpen) return
+        openTimer.stop()
+        if (!_panelOpen && !active) return
+
         _panelOpen = false
         closeTimer.restart()
     }
 
     function toggle() {
-        if (active && _panelOpen) close()
-        else open()
+        if (_panelOpen || openTimer.running) {
+            close()
+        } else {
+            open()
+        }
     }
 
     Timer {
         id: openTimer
         interval: 16
         repeat: false
-        onTriggered: root._panelOpen = true
+        onTriggered: {
+            if (root.active) {
+                root._panelOpen = true
+            }
+        }
     }
 
     Timer {
@@ -53,10 +68,12 @@ Scope {
         interval: 350
         repeat: false
         onTriggered: {
-            root.active = false
-            root._windowVisible = false
-            if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function") {
-                sidePanelContent.resetSubmenus()
+            if (!root._panelOpen) {
+                root.active = false
+                root._windowVisible = false
+                if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function") {
+                    sidePanelContent.resetSubmenus()
+                }
             }
         }
     }

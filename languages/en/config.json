@@ -736,6 +736,7 @@
     "general_menu": "Open the general options menu.",
     "wallpaper": "Open wallpaper selector.",
     "gameoverlay": "Toggle game panel.",
+    "sidepanel": "Toggle side panel.",
     "configapp": "Toggle configuration application.",
     "config": "Open configuration file selector.",
     "lock": "Lock user session.",

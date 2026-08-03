@@ -735,6 +735,7 @@
     "launcher": "Anwendungs-Launcher öffnen.",
     "wallpaper": "Hintergrundbild-Auswahl öffnen.",
     "gameoverlay": "Spiel-Panel umschalten.",
+    "sidepanel": "Seitenleisten-Panel umschalten.",
     "configapp": "Konfigurations-App umschalten.",
     "config": "Auswahl für Konfigurationsdateien öffnen.",
     "lock": "Benutzersitzung sperren.",
