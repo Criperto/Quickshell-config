@@ -517,21 +517,29 @@ Item {
 
         // ── BOTÓN INFERIOR: [Gestionar WiFi] ─────────────────────────
         Rectangle {
+            id: gestionBtn
             Layout.fillWidth: true
             height: 42
             radius: 12
+
+            readonly property color btnBaseBg: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+            readonly property color btnContentColor: WifiState.wifiEnabled ? root.activeWifiColor : Theme.textOn(Theme.accent)
+
             color: WifiState.wifiEnabled
                 ? (gestionMa.pressed
-                    ? Qt.rgba(0, 0, 0, 0.35)
-                    : (gestionHov.containsMouse ? Qt.rgba(0, 0, 0, 0.25) : Qt.rgba(0, 0, 0, 0.16)))
-                : (gestionMa.pressed
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95)
                     : (gestionHov.containsMouse
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)))
+                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.9)
+                        : btnBaseBg))
+                : (gestionMa.pressed
+                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.12), 0.9)
+                    : (gestionHov.containsMouse
+                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95)
+                        : btnBaseBg))
+
             Behavior on color {
                 enabled: Theme.animationsEnabled
-                ColorAnimation { duration: 80 }
+                ColorAnimation { duration: 120 }
             }
 
             RowLayout {
@@ -545,13 +553,13 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+                        colorizationColor: gestionBtn.btnContentColor
                     }
                 }
 
                 Text {
                     text: I18n.t("applets.wifi.manage", "Gestionar WiFi")
-                    color: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
+                    color: gestionBtn.btnContentColor
                     font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                 }
             }
