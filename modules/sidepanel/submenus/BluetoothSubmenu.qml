@@ -1,0 +1,358 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// BluetoothSubmenu.qml — Vista detallada del menú Bluetooth (SidePanel)
+// ─────────────────────────────────────────────────────────────────────────────
+
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Bluetooth
+import Quickshell.Io
+import "../../.."
+
+Item {
+    id: root
+
+    property Item panelRoot: null
+    property Item morphingCard: null
+
+    readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
+    readonly property bool btAvailable: Bluetooth.defaultAdapter != null
+    readonly property bool btEnabled: adapter?.enabled ?? false
+
+    readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.text
+    readonly property color activeBtColor: panelRoot ? panelRoot.activeBtColor : Theme.surface
+
+    Process {
+        id: openConfigBtProc
+        command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "bluetooth"]
+        running: false
+    }
+
+    ColumnLayout {
+        anchors.fill: parent
+        spacing: 12
+
+        // ── ENCABEZADO: Título, estado y switch ON/OFF ───────────────────────
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 10
+
+            Image {
+                width: 20; height: 20
+                Layout.alignment: Qt.AlignVCenter
+                source: Theme.iconsPath + (root.btEnabled ? "bluetooth.svg" : "bluetooth-off.svg")
+                sourceSize: Qt.size(20, 20)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.contentTextColor
+                }
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 1
+
+                Text {
+                    text: "BLUETOOTH"
+                    color: root.contentTextColor
+                    font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+
+                Text {
+                    id: headerSubLabel
+                    text: !root.btAvailable ? I18n.t("applets.bluetooth.state_unavailable", "No disponible")
+                        : root.btEnabled ? I18n.t("applets.bluetooth.state_on", "Activado")
+                        : I18n.t("applets.bluetooth.state_off", "Desactivado")
+                    color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+            }
+
+            // Switch ON/OFF
+            Rectangle {
+                width: 38; height: 22; radius: 11
+                color: root.btEnabled ? Qt.rgba(1, 1, 1, 0.35) : Qt.rgba(0, 0, 0, 0.4)
+
+                Rectangle {
+                    width: 16; height: 16; radius: 8
+                    color: root.contentTextColor
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.btEnabled ? parent.width - width - 3 : 3
+                    Behavior on x {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.adapter) root.adapter.enabled = !root.adapter.enabled
+                    }
+                }
+            }
+        }
+
+        // ── CONTENIDO PRINCIPAL: LISTA DE DISPOSITIVOS BT ────────────────────
+        Item {
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+
+            Text {
+                anchors.centerIn: parent
+                visible: !root.btEnabled || !root.btAvailable
+                text: !root.btAvailable
+                    ? I18n.t("applets.bluetooth.no_adapter", "Sin adaptador Bluetooth")
+                    : I18n.t("applets.bluetooth.turn_on_hint", "Enciende Bluetooth para ver dispositivos.")
+                color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
+                font { family: Theme.fontFamily; pixelSize: 13 }
+            }
+
+            ScrollView {
+                anchors.fill: parent
+                visible: root.btEnabled && root.btAvailable
+                clip: true
+
+                ScrollBar.vertical: ScrollBar {
+                    id: sidePanelBtSb
+                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+                    visible: !GeneralConfig.hideScrollbars && (size < 1.0)
+                    width: 4
+                    anchors.right: parent.right
+                    anchors.rightMargin: 0
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.4)
+                    }
+                }
+
+                ColumnLayout {
+                    width: parent.width
+                    spacing: 8
+
+                    Repeater {
+                        model: root.adapter ? root.adapter.devices : null
+
+                        delegate: Loader {
+                            required property BluetoothDevice modelData
+                            readonly property BluetoothDevice device: modelData
+                            active: modelData.paired
+                            visible: active
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: active ? 44 : 0
+
+                            sourceComponent: Component {
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 44
+                                    radius: 12
+                                    color: device.connected
+                                        ? root.contentTextColor
+                                        : (itemMa.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 12
+                                        spacing: 10
+
+                                        Image {
+                                            width: 18; height: 18
+                                            Layout.alignment: Qt.AlignVCenter
+                                            source: Theme.getBtDeviceIcon(device)
+                                            sourceSize: Qt.size(18, 18)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: device.connected ? root.activeBtColor : root.contentTextColor
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            Layout.alignment: Qt.AlignVCenter
+                                            spacing: 1
+
+                                            // Nombre con Marquee cuando desborda
+                                            Item {
+                                                id: nameClip
+                                                Layout.fillWidth: true
+                                                height: nameTextA.implicitHeight
+                                                clip: true
+
+                                                readonly property bool overflows: nameTextA.implicitWidth > nameClip.width
+                                                readonly property real gap: 36
+                                                readonly property real stride: nameTextA.implicitWidth + gap
+                                                property real offset: 0
+
+                                                SequentialAnimation on offset {
+                                                    running: nameClip.overflows && Theme.animationsEnabled && root.visible
+                                                    loops: Animation.Infinite
+                                                    PauseAnimation { duration: 1500 }
+                                                    NumberAnimation {
+                                                        from: 0; to: -nameClip.stride
+                                                        duration: Math.max(2000, nameClip.stride * 14)
+                                                        easing.type: Easing.Linear
+                                                    }
+                                                }
+
+                                                Text {
+                                                    id: nameTextA
+                                                    x: nameClip.overflows ? nameClip.offset : 0
+                                                    text: device.name
+                                                    color: device.connected ? root.activeBtColor : root.contentTextColor
+                                                    font { family: Theme.fontFamily; pixelSize: 12; bold: device.connected }
+                                                    onTextChanged: nameClip.offset = 0
+                                                }
+
+                                                Text {
+                                                    x: nameClip.overflows ? nameClip.offset + nameClip.stride : 0
+                                                    visible: nameClip.overflows
+                                                    text: nameTextA.text
+                                                    color: nameTextA.color
+                                                    font: nameTextA.font
+                                                }
+                                            }
+
+                                            // Subtítulo Estado/Batería
+                                            Text {
+                                                visible: device.connected || device.state === BluetoothDeviceState.Connecting
+                                                text: {
+                                                    if (device.state === BluetoothDeviceState.Connecting)
+                                                        return I18n.t("common.actions.connecting", "Conectando…")
+                                                    if (device.batteryAvailable)
+                                                        return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
+                                                    return I18n.t("common.states.connected", "Conectado")
+                                                }
+                                                color: device.connected
+                                                    ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
+                                                    : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                                font { family: Theme.fontFamily; pixelSize: 10 }
+                                                Layout.fillWidth: true
+                                                elide: Text.ElideRight
+                                            }
+                                        }
+
+                                        // Botón Desconectar (badge al estar conectado)
+                                        Rectangle {
+                                            id: disconnBtn
+                                            visible: device.connected
+                                            width: 28; height: 28; radius: 8
+                                            Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                            color: disHov.containsMouse
+                                                ? Qt.rgba(1, 0, 0, 0.25)
+                                                : "transparent"
+
+                                            Behavior on color {
+                                                enabled: Theme.animationsEnabled
+                                                ColorAnimation { duration: 100 }
+                                            }
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 14; height: 14
+                                                source: Theme.iconsPath + "close.svg"
+                                                sourceSize: Qt.size(14, 14)
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: disHov.containsMouse ? Theme.danger : (device.connected ? root.activeBtColor : root.contentTextColor)
+                                                }
+                                            }
+
+                                            HoverHandler { id: disHov }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: device.disconnect()
+                                            }
+                                        }
+                                    }
+
+                                    HoverHandler { id: itemMa }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: !device.connected && device.state !== BluetoothDeviceState.Connecting ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                        onClicked: {
+                                            if (!device.connected && device.state !== BluetoothDeviceState.Connecting) {
+                                                device.connect()
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // ── BOTÓN INFERIOR: [Gestionar Bluetooth] ────────────────────────────
+        Rectangle {
+            id: gestionBtn
+            Layout.fillWidth: true
+            height: 42
+            radius: 12
+
+            readonly property color btnBaseBg: root.btEnabled ? root.contentTextColor : Theme.accent
+            readonly property color btnContentColor: root.btEnabled ? root.activeBtColor : Theme.textOn(Theme.accent)
+
+            color: root.btEnabled
+                ? (gestionMa.pressed
+                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95)
+                    : (gestionHov.containsMouse
+                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.9)
+                        : btnBaseBg))
+                : (gestionMa.pressed
+                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.12), 0.9)
+                    : (gestionHov.containsMouse
+                        ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95)
+                        : btnBaseBg))
+
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 120 }
+            }
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 6
+
+                Image {
+                    width: 14; height: 14
+                    source: Theme.iconsPath + "settings.svg"
+                    sourceSize: Qt.size(14, 14)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: gestionBtn.btnContentColor
+                    }
+                }
+
+                Text {
+                    text: I18n.t("applets.bluetooth.manage", "Gestionar Bluetooth")
+                    color: gestionBtn.btnContentColor
+                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                }
+            }
+
+            HoverHandler { id: gestionHov }
+            MouseArea {
+                id: gestionMa
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: openConfigBtProc.running = true
+            }
+        }
+    }
+}
