@@ -1282,11 +1282,11 @@ Rectangle {
 
                             Behavior on adjX {
                                 enabled: Theme.animationsEnabled
-                                NumberAnimation { duration: 500; easing.type: Easing.OutElastic; easing.amplitude: 1.0; easing.period: 0.6 }
+                                SpringAnimation { spring: 4.5; damping: 0.40; epsilon: 0.25 }
                             }
                             Behavior on dragX {
                                 enabled: Theme.animationsEnabled && (typeof dragHandler !== "undefined" && !dragHandler.active)
-                                NumberAnimation { duration: 400; easing.type: Easing.OutBack; easing.overshoot: 1.5 }
+                                SpringAnimation { spring: 5.0; damping: 0.42; epsilon: 0.25 }
                             }
 
                             property int    itemId:        (typeof notifId !== "undefined") ? notifId : ((model && model.notifId !== undefined) ? model.notifId : -1)
