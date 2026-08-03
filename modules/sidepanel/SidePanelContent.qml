@@ -317,7 +317,6 @@ Rectangle {
                 PauseAnimation { duration: 60 }
                 ScriptAction {
                     script: {
-                        panelRoot.morphingVolCardElevated = false
                         mainContentLayer.enabled = true
                         panelRoot.volMenuOpen = false
                     }
@@ -340,6 +339,7 @@ Rectangle {
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.volMenuOpen = false
+                panelRoot.morphingVolCardElevated = false
             }
         }
     }
@@ -460,7 +460,6 @@ Rectangle {
                 PauseAnimation { duration: 60 }
                 ScriptAction {
                     script: {
-                        panelRoot.morphingBtCardElevated = false
                         mainContentLayer.enabled = true
                         panelRoot.btMenuOpen = false
                     }
@@ -483,6 +482,7 @@ Rectangle {
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.btMenuOpen = false
+                panelRoot.morphingBtCardElevated = false
             }
         }
     }
@@ -557,7 +557,6 @@ Rectangle {
                 PauseAnimation { duration: 60 }
                 ScriptAction {
                     script: {
-                        panelRoot.morphingCardElevated = false
                         mainContentLayer.enabled = true
                         panelRoot.wifiMenuOpen = false
                     }
@@ -580,6 +579,7 @@ Rectangle {
                 mainContentLayer.opacity = 1
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
+                panelRoot.morphingCardElevated = false
             }
         }
     }
