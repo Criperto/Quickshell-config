@@ -88,7 +88,7 @@ Item {
             Rectangle {
                 width: 32; height: 32; radius: 8
                 clip: true
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
 
                 Image {
                     anchors.centerIn: parent
@@ -144,7 +144,7 @@ Item {
                 height: 48
                 radius: 12
                 clip: true
-                color: Qt.rgba(1, 1, 1, 0.12)
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
 
                 RowLayout {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -205,21 +205,21 @@ Item {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
                 radius: 12
-                color: Qt.rgba(0, 0, 0, 0.20)
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.85)
 
                 Item {
                     id: highlightContainer
                     anchors.fill: parent
                     anchors.margins: 4
 
-                    // pastilla de highlight deslizante animada
+                    // pastilla de highlight deslizante animada (estilo ConfigApp)
                     Rectangle {
                         id: sinkHighlight
                         z: 0
                         width: parent.width
                         height: root.activeSinkItemRef ? root.activeSinkItemRef.height : 0
                         radius: 10
-                        color: root.contentTextColor
+                        color: Theme.accent
                         visible: root.activeSinkItemRef !== null
 
                         y: {
@@ -277,14 +277,14 @@ Item {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
-                                            colorizationColor: sinkItemDel.isCurrent ? root.activeVolColor : root.contentTextColor
+                                            colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
                                         }
                                     }
 
                                     Text {
                                         Layout.fillWidth: true
                                         text: root.nodeLabel(modelData)
-                                        color: sinkItemDel.isCurrent ? root.activeVolColor : root.contentTextColor
+                                        color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
                                         font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
                                         elide: Text.ElideRight
                                     }
@@ -309,13 +309,13 @@ Item {
             }
         }
 
-        // ── CONTROL MÁSTER DE VOLUMEN ──────────────────────────────────────
+        // ── CONTROL MÁSTER DE VOLUMEN (Basado en VolumeApplet.qml) ────────
         Rectangle {
             Layout.fillWidth: true
             height: 48
             radius: 12
             clip: true
-            color: Qt.rgba(1, 1, 1, 0.10)
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -337,27 +337,50 @@ Item {
                     property real dragVol: 0.0
                     readonly property real vol: masterDrag.active ? dragVol : (Pipewire.defaultAudioSink?.audio?.volume || 0)
 
+                    WheelHandler {
+                        onWheel: event => {
+                            var sink = Pipewire.defaultAudioSink
+                            if (!sink?.audio) return
+                            var delta = event.angleDelta.y > 0 ? 1 : -1
+                            var newVol = AudioConfig.clampVolume(sink.audio.volume + delta * AudioConfig.scrollStep / 100)
+                            if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && sink.audio.muted)
+                                sink.audio.muted = false
+                            sink.audio.volume = newVol
+                        }
+                    }
+
                     Rectangle {
                         anchors.centerIn: parent
                         width: parent.width; height: 6; radius: 3
-                        color: Qt.rgba(1, 1, 1, 0.20)
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
                     }
 
                     Rectangle {
                         anchors.verticalCenter: parent.verticalCenter
                         x: 0
-                        width: Math.max(6, masterSliderTrack.vol * masterSliderTrack.width)
+                        width: Math.max(height, masterSliderTrack.vol * masterSliderTrack.width)
                         height: 6; radius: 3
-                        color: root.contentTextColor
+                        color: (Pipewire.defaultAudioSink?.audio?.muted)
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                            : Theme.accent
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 150 }
+                        }
                     }
 
                     Rectangle {
                         id: masterThumb
                         z: 2
-                        width: 14; height: 14; radius: 7
+                        width: 6; height: 20; radius: 3
                         anchors.verticalCenter: parent.verticalCenter
-                        x: Math.max(0, Math.min(masterSliderTrack.width - width, masterSliderTrack.vol * masterSliderTrack.width - 7))
-                        color: root.contentTextColor
+                        x: masterSliderTrack.vol * masterSliderTrack.width - 3
+                        color: Theme.color2
+                        scale: masterDrag.active ? 1.25 : 1
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 100 }
+                        }
 
                         DragHandler {
                             id: masterDrag
@@ -365,20 +388,29 @@ Item {
                             xAxis.enabled: true; yAxis.enabled: false
                             onActiveChanged: {
                                 if (active && Pipewire.defaultAudioSink?.audio) {
-                                    masterSliderTrack.dragVol = Pipewire.defaultAudioSink.audio.volume
+                                    masterSliderTrack.dragVol = AudioConfig.clampVolume(Pipewire.defaultAudioSink.audio.volume)
                                 }
                             }
                             onCentroidChanged: {
                                 if (active && Pipewire.defaultAudioSink?.audio) {
                                     var localX = masterSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                    var newVol = AudioConfig.clampVolume(localX / masterSliderTrack.width)
-                                    masterSliderTrack.dragVol = newVol
-                                    if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && Pipewire.defaultAudioSink.audio.muted) {
-                                        Pipewire.defaultAudioSink.audio.muted = false
+                                    var rawVol = localX / masterSliderTrack.width
+                                    var steppedVol = AudioConfig.clampVolume(rawVol)
+                                    if (masterSliderTrack.dragVol !== steppedVol) {
+                                        masterSliderTrack.dragVol = steppedVol
+                                        if (AudioConfig.unmuteOnVolumeChange && steppedVol > 0 && Pipewire.defaultAudioSink.audio.muted)
+                                            Pipewire.defaultAudioSink.audio.muted = false
+                                        if (Pipewire.defaultAudioSink.audio.volume !== steppedVol)
+                                            Pipewire.defaultAudioSink.audio.volume = steppedVol
                                     }
-                                    Pipewire.defaultAudioSink.audio.volume = newVol
                                 }
                             }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.NoButton
+                            cursorShape: Qt.SizeHorCursor
                         }
                     }
 
@@ -388,9 +420,8 @@ Item {
                         onClicked: (mouse) => {
                             if (Pipewire.defaultAudioSink?.audio) {
                                 var newVol = AudioConfig.clampVolume(mouse.x / masterSliderTrack.width)
-                                if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && Pipewire.defaultAudioSink.audio.muted) {
+                                if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && Pipewire.defaultAudioSink.audio.muted)
                                     Pipewire.defaultAudioSink.audio.muted = false
-                                }
                                 Pipewire.defaultAudioSink.audio.volume = newVol
                             }
                         }
@@ -399,19 +430,26 @@ Item {
 
                 // Botón Mute Máster
                 Rectangle {
-                    width: 32; height: 32; radius: 8
+                    width: 30; height: 30; radius: 7
                     clip: true
-                    color: Pipewire.defaultAudioSink?.audio?.muted ? root.contentTextColor : Qt.rgba(1, 1, 1, 0.14)
+                    color: (Pipewire.defaultAudioSink?.audio?.muted)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
+                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.18), 0.7)
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 150 }
+                    }
 
                     Image {
                         anchors.centerIn: parent
-                        width: 16; height: 16
+                        width: 15; height: 15
                         source: Theme.iconsPath + (Pipewire.defaultAudioSink?.audio?.muted ? "audio-volume-muted.svg" : "audio-volume-high.svg")
-                        sourceSize: Qt.size(16, 16)
+                        sourceSize: Qt.size(15, 15)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: Pipewire.defaultAudioSink?.audio?.muted ? root.activeVolColor : root.contentTextColor
+                            colorizationColor: Theme.text
                         }
                     }
 
@@ -428,7 +466,7 @@ Item {
             }
         }
 
-        // ── LISTA DE MEZCLAS POR APLICACIÓN ────────────────────────────────
+        // ── LISTA DE MEZCLAS POR APLICACIÓN (Reutilizando MixerEntry) ───────
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -444,177 +482,12 @@ Item {
                 Repeater {
                     model: appLinkTracker.links
 
-                    delegate: Rectangle {
-                        required property var modelData
-                        readonly property var appNode: modelData.target
-                        visible: appNode !== null && appNode.audio !== undefined
+                    delegate: MixerEntry {
                         Layout.fillWidth: true
-                        height: visible ? 52 : 0
-                        radius: 12
-                        clip: true
-                        color: Qt.rgba(1, 1, 1, 0.08)
-
-                        RowLayout {
-                            anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                            spacing: 10
-
-                            ColumnLayout {
-                                Layout.fillWidth: true
-                                spacing: 2
-
-                                Item {
-                                    id: appNameClip
-                                    Layout.fillWidth: true
-                                    height: 16
-                                    clip: true
-
-                                    readonly property string appTitle: {
-                                        if (!appNode) return ""
-                                        const app = appNode.properties["application.name"] || appNode.description || appNode.name
-                                        const media = appNode.properties["media.name"]
-                                        return media ? (app + " - " + media) : app
-                                    }
-
-                                    readonly property bool overflows: appTitleText.implicitWidth > width
-                                    readonly property real stride: appTitleText.implicitWidth + 32
-                                    property real offset: 0
-
-                                    SequentialAnimation on offset {
-                                        running: appNameClip.overflows
-                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                                        PauseAnimation { duration: 1500 }
-                                        NumberAnimation { from: 0; to: -appNameClip.stride; duration: appNameClip.stride * 14; easing.type: Easing.Linear }
-                                    }
-
-                                    Text {
-                                        id: appTitleText
-                                        x: appNameClip.offset
-                                        text: appNameClip.appTitle
-                                        color: root.contentTextColor
-                                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                                    }
-
-                                    Text {
-                                        x: appNameClip.offset + appNameClip.stride
-                                        visible: appNameClip.overflows
-                                        text: appTitleText.text
-                                        color: appTitleText.color
-                                        font: appTitleText.font
-                                    }
-                                }
-
-                                RowLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 6
-
-                                    Text {
-                                        text: Math.round(((appNode?.audio?.volume) || 0) * 100) + "%"
-                                        color: root.contentTextColor
-                                        opacity: 0.7
-                                        font { family: Theme.fontFamily; pixelSize: 11 }
-                                        Layout.preferredWidth: 32
-                                    }
-
-                                    Item {
-                                        id: appSliderTrack
-                                        Layout.fillWidth: true
-                                        height: 16
-                                        Layout.alignment: Qt.AlignVCenter
-
-                                        property real dragVol: 0.0
-                                        readonly property real vol: appDrag.active ? dragVol : (appNode?.audio?.volume || 0)
-
-                                        Rectangle {
-                                            anchors.centerIn: parent
-                                            width: parent.width; height: 4; radius: 2
-                                            color: Qt.rgba(1, 1, 1, 0.16)
-                                        }
-
-                                        Rectangle {
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: 0
-                                            width: Math.max(4, appSliderTrack.vol * appSliderTrack.width)
-                                            height: 4; radius: 2
-                                            color: root.contentTextColor
-                                        }
-
-                                        Rectangle {
-                                            id: appThumb
-                                            z: 2
-                                            width: 10; height: 10; radius: 5
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            x: Math.max(0, Math.min(appSliderTrack.width - width, appSliderTrack.vol * appSliderTrack.width - 5))
-                                            color: root.contentTextColor
-
-                                            DragHandler {
-                                                id: appDrag
-                                                target: null
-                                                xAxis.enabled: true; yAxis.enabled: false
-                                                onActiveChanged: {
-                                                    if (active && appNode?.audio) {
-                                                        appSliderTrack.dragVol = appNode.audio.volume
-                                                    }
-                                                }
-                                                onCentroidChanged: {
-                                                    if (active && appNode?.audio) {
-                                                        var localX = appSliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
-                                                        var newVol = AudioConfig.clampVolume(localX / appSliderTrack.width)
-                                                        appSliderTrack.dragVol = newVol
-                                                        if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && appNode.audio.muted) {
-                                                            appNode.audio.muted = false
-                                                        }
-                                                        appNode.audio.volume = newVol
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: (mouse) => {
-                                                if (appNode?.audio) {
-                                                    var newVol = AudioConfig.clampVolume(mouse.x / appSliderTrack.width)
-                                                    if (AudioConfig.unmuteOnVolumeChange && newVol > 0 && appNode.audio.muted) {
-                                                        appNode.audio.muted = false
-                                                    }
-                                                    appNode.audio.volume = newVol
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-
-                            // Botón Mute por App
-                            Rectangle {
-                                width: 28; height: 28; radius: 7
-                                clip: true
-                                color: appNode?.audio?.muted ? root.contentTextColor : Qt.rgba(1, 1, 1, 0.12)
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 14; height: 14
-                                    source: Theme.iconsPath + (appNode?.audio?.muted ? "audio-volume-muted.svg" : "audio-volume-high.svg")
-                                    sourceSize: Qt.size(14, 14)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: appNode?.audio?.muted ? root.activeVolColor : root.contentTextColor
-                                    }
-                                }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (appNode?.audio) {
-                                            appNode.audio.muted = !appNode.audio.muted
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        node: modelData.target
+                        maxVol: AudioConfig.maxAppBoost
+                        scrollStep: AudioConfig.scrollStep
+                        applyUnmute: AudioConfig.unmuteOnVolumeChange
                     }
                 }
             }
@@ -628,13 +501,13 @@ Item {
             radius: 12
             clip: true
 
-            readonly property color btnBaseBg: root.contentTextColor
-            readonly property color btnContentColor: root.activeVolColor
+            readonly property color btnBaseBg: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.12), 0.9)
+            readonly property color btnContentColor: Theme.text
 
             color: gestionMa.pressed
                 ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95)
                 : (gestionHov.containsMouse
-                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.9)
+                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95)
                     : btnBaseBg)
 
             Behavior on color {
