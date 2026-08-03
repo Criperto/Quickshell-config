@@ -24,6 +24,28 @@ Item {
     readonly property color contentTextColor: morphingCard ? morphingCard.contentTextColor : Theme.text
     readonly property color activeBtColor: panelRoot ? panelRoot.activeBtColor : Theme.surface
 
+    readonly property var sortedDevices: {
+        if (!root.adapter || !root.adapter.devices) return []
+        var list = root.adapter.devices.values ? root.adapter.devices.values : root.adapter.devices
+        var arr = []
+        for (var i = 0; i < list.length; i++) {
+            var d = list[i]
+            if (d && d.paired) {
+                arr.push(d)
+            }
+        }
+        arr.sort(function(a, b) {
+            var aConn = a.connected ? 1 : 0
+            var bConn = b.connected ? 1 : 0
+            if (aConn !== bConn) return bConn - aConn
+            var aConnecting = (a.state === BluetoothDeviceState.Connecting) ? 1 : 0
+            var bConnecting = (b.state === BluetoothDeviceState.Connecting) ? 1 : 0
+            if (aConnecting !== bConnecting) return bConnecting - aConnecting
+            return (a.name || "").localeCompare(b.name || "")
+        })
+        return arr
+    }
+
     Process {
         id: openConfigBtProc
         command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "bluetooth"]
@@ -166,7 +188,7 @@ Item {
                     spacing: 8
 
                     Repeater {
-                        model: root.adapter ? root.adapter.devices : null
+                        model: root.sortedDevices
 
                         delegate: Loader {
                             required property BluetoothDevice modelData
