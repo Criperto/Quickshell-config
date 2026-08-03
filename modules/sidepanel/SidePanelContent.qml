@@ -1859,7 +1859,8 @@ Rectangle {
         }
 
         clip: true
-        visible: true
+        opacity: panelRoot.wifiMenuOpen ? 1 : mainContentLayer.opacity
+        visible: opacity > 0
 
         RowLayout {
             id: wifiCardBtnContent
@@ -1967,7 +1968,8 @@ Rectangle {
         }
 
         clip: true
-        visible: true
+        opacity: panelRoot.btMenuOpen ? 1 : mainContentLayer.opacity
+        visible: opacity > 0
 
         RowLayout {
             id: btCardBtnContent
@@ -2064,7 +2066,8 @@ Rectangle {
         }
 
         clip: true
-        visible: true
+        opacity: panelRoot.volMenuOpen ? 1 : mainContentLayer.opacity
+        visible: opacity > 0
 
         Item {
             id: volCardBtnContent
