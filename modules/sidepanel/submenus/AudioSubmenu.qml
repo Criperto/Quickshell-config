@@ -7,7 +7,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
-import "../../.."
 
 Item {
     id: root
@@ -20,7 +19,7 @@ Item {
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink, Pipewire.defaultAudioSource ] }
     PwObjectTracker { objects: Pipewire.nodes.values }
 
-    // Tracker de streams de audio conectados al sink por defecto
+    // Tracker de grupos de streams de audio conectados al sink por defecto
     PwNodeLinkTracker {
         id: appLinkTracker
         node: Pipewire.defaultAudioSink
@@ -75,6 +74,265 @@ Item {
         if (!node) return ""
         var d = node.description
         return (d && d !== "") ? d : node.name
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // COMPONENTE DE MEZCLA DE AUDIO POR APLICACIÓN (MixerEntry embebido)
+    // ─────────────────────────────────────────────────────────────────────────
+    component AudioMixerEntry: Item {
+        id: mixerRoot
+        required property PwNode node
+
+        PwObjectTracker { objects: [ mixerRoot.node ] }
+
+        PwNodePeakMonitor {
+            id: peakMonitor
+            node: mixerRoot.node
+            enabled: root.visible
+        }
+
+        Layout.fillWidth: true
+        implicitHeight: mixerRow.implicitHeight + 16
+
+        Rectangle {
+            anchors.fill: parent
+            radius: 12
+            clip: true
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+        }
+
+        RowLayout {
+            id: mixerRow
+            anchors { fill: parent; leftMargin: 12; rightMargin: 12; topMargin: 8; bottomMargin: 8 }
+            spacing: 10
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                Layout.alignment: Qt.AlignVCenter
+                spacing: 3
+
+                // Nombre de la App / Media con Marquesina
+                Item {
+                    id: nameClip
+                    Layout.fillWidth: true
+                    implicitHeight: nameTextA.implicitHeight
+                    clip: true
+
+                    readonly property string nameText: {
+                        if (!mixerRoot.node) return ""
+                        const app = mixerRoot.node.properties["application.name"]
+                            ?? (mixerRoot.node.description !== "" ? mixerRoot.node.description : mixerRoot.node.name)
+                        const media = mixerRoot.node.properties["media.name"]
+                        return (media !== undefined && media !== null) ? `${app} — ${media}` : (app ?? "")
+                    }
+
+                    readonly property bool overflows: nameTextA.implicitWidth > width
+                    readonly property real gap: 32
+                    readonly property real stride: nameTextA.implicitWidth + gap
+                    property real offset: 0
+
+                    onNameTextChanged: offset = 0
+                    onWidthChanged: if (!overflows) offset = 0
+
+                    SequentialAnimation on offset {
+                        running: nameClip.overflows && Theme.animationsEnabled && root.visible
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: 1500 }
+                        NumberAnimation {
+                            from: 0; to: -nameClip.stride
+                            duration: nameClip.stride * 12
+                            easing.type: Easing.Linear
+                        }
+                    }
+
+                    Text {
+                        id: nameTextA
+                        x: nameClip.offset
+                        text: nameClip.nameText
+                        color: Theme.accent
+                        font { pixelSize: 12; family: Theme.fontFamily; bold: true }
+                        opacity: (mixerRoot.node && mixerRoot.node.audio) ? (mixerRoot.node.audio.muted ? 0.4 : 1.0) : 1.0
+                    }
+
+                    Text {
+                        x: nameClip.offset + nameClip.stride
+                        visible: nameClip.overflows
+                        text: nameTextA.text
+                        color: nameTextA.color
+                        font: nameTextA.font
+                        opacity: nameTextA.opacity
+                    }
+                }
+
+                // Subtítulo de ventana / nick
+                Text {
+                    id: windowTitleText
+                    Layout.fillWidth: true
+                    visible: text !== ""
+                    text: {
+                        if (!mixerRoot.node) return ""
+                        const nick = mixerRoot.node.properties["node.nick"]
+                        const app  = mixerRoot.node.properties["application.name"] ?? mixerRoot.node.name
+                        return (nick && nick !== "" && nick !== app) ? `— ${nick}` : ""
+                    }
+                    color: Theme.accent
+                    opacity: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? 0.25 : 0.6
+                    font { pixelSize: 10; family: Theme.fontFamily }
+                    elide: Text.ElideRight
+                }
+
+                // Slider y Porcentaje
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Text {
+                        text: (mixerRoot.node && mixerRoot.node.audio) ? `${Math.round(mixerRoot.node.audio.volume * 100)}%` : "0%"
+                        color: Theme.accent
+                        opacity: 0.75
+                        font { pixelSize: 11; family: Theme.fontFamily; bold: true }
+                        Layout.preferredWidth: 34
+                    }
+
+                    Item {
+                        id: sliderTrack
+                        Layout.fillWidth: true
+                        height: 6
+                        Layout.alignment: Qt.AlignVCenter
+
+                        property real dragVol: 0.0
+                        readonly property real vol: dragHandler.active ? dragVol : ((mixerRoot.node && mixerRoot.node.audio) ? mixerRoot.node.audio.volume : 0)
+                        readonly property real displayRatio: Math.min(1, vol / Math.max(0.001, AudioConfig.maxAppBoost))
+
+                        WheelHandler {
+                            onWheel: event => {
+                                if (!mixerRoot.node?.audio) return
+                                var delta = event.angleDelta.y > 0 ? 1 : -1
+                                var newVol = AudioConfig.clampVolume(mixerRoot.node.audio.volume + delta * AudioConfig.scrollStep / 100, AudioConfig.maxAppBoost)
+                                if (AudioConfig.unmuteOnVolumeChange && delta > 0 && mixerRoot.node.audio.muted)
+                                    mixerRoot.node.audio.muted = false
+                                mixerRoot.node.audio.volume = newVol
+                            }
+                        }
+
+                        Rectangle {
+                            anchors.fill: parent; radius: 3
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2)
+                        }
+
+                        Rectangle {
+                            id: volLimitBar
+                            width: Math.max(height, sliderTrack.displayRatio * sliderTrack.width)
+                            height: parent.height; radius: 3
+                            color: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted)
+                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                                   : Theme.accent
+                        }
+
+                        Rectangle {
+                            id: activityBar
+                            width: {
+                                if (!mixerRoot.node || !mixerRoot.node.audio || mixerRoot.node.audio.muted) return 0
+                                return Math.min(volLimitBar.width, peakMonitor.peak * volLimitBar.width)
+                            }
+                            height: parent.height; radius: 3
+                            color: Theme.accent
+                            visible: mixerRoot.node.audio && !mixerRoot.node.audio.muted && peakMonitor.peak > 0.001
+
+                            Behavior on width {
+                                enabled: Theme.animationsEnabled
+                                NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
+                            }
+                        }
+
+                        Rectangle {
+                            id: thumb
+                            z: 1
+                            width: 6; height: 18; radius: 3
+                            anchors.verticalCenter: parent.verticalCenter
+                            x: sliderTrack.displayRatio * sliderTrack.width - 3
+                            color: Theme.color2
+                            scale: dragHandler.active ? 1.25 : 1
+
+                            DragHandler {
+                                id: dragHandler
+                                target: null
+                                xAxis.enabled: true; yAxis.enabled: false
+                                onActiveChanged: {
+                                    if (active && mixerRoot.node?.audio) {
+                                        sliderTrack.dragVol = AudioConfig.clampVolume(mixerRoot.node.audio.volume, AudioConfig.maxAppBoost)
+                                    }
+                                }
+                                onCentroidChanged: {
+                                    if (active && mixerRoot.node && mixerRoot.node.audio) {
+                                        var localX = sliderTrack.mapFromItem(null, centroid.scenePosition.x, centroid.scenePosition.y).x
+                                        var rawVol = (localX / sliderTrack.width) * AudioConfig.maxAppBoost
+                                        var steppedVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
+                                        if (sliderTrack.dragVol !== steppedVol) {
+                                            sliderTrack.dragVol = steppedVol
+                                            if (AudioConfig.unmuteOnVolumeChange && steppedVol > mixerRoot.node.audio.volume && mixerRoot.node.audio.muted)
+                                                mixerRoot.node.audio.muted = false
+                                            mixerRoot.node.audio.volume = steppedVol
+                                        }
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent; acceptedButtons: Qt.NoButton
+                                cursorShape: Qt.SizeHorCursor
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: (mouse) => {
+                                if (!mixerRoot.node?.audio) return
+                                var rawVol = (mouse.x / sliderTrack.width) * AudioConfig.maxAppBoost
+                                var newVol = AudioConfig.clampVolume(rawVol, AudioConfig.maxAppBoost)
+                                if (AudioConfig.unmuteOnVolumeChange && newVol > mixerRoot.node.audio.volume && mixerRoot.node.audio.muted)
+                                    mixerRoot.node.audio.muted = false
+                                mixerRoot.node.audio.volume = newVol
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Botón Mute App
+            Rectangle {
+                width: 30; height: 30; radius: 7
+                Layout.alignment: Qt.AlignVCenter
+                clip: true
+                color: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted)
+                       ? Theme.accent
+                       : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+
+                Image {
+                    anchors.centerIn: parent
+                    source: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted)
+                            ? Theme.iconsPath + "audio-volume-muted.svg"
+                            : Theme.iconsPath + "audio-volume-medium.svg"
+                    width: 15; height: 15
+                    sourceSize: Qt.size(15, 15)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? Theme.textOn(Theme.accent) : Theme.accent
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (mixerRoot.node && mixerRoot.node.audio)
+                            mixerRoot.node.audio.muted = !mixerRoot.node.audio.muted
+                    }
+                }
+            }
+        }
     }
 
     ColumnLayout {
@@ -539,7 +797,7 @@ Item {
             }
         }
 
-        // ── LISTA DE MEZCLAS POR APLICACIÓN (Reutilizando MixerEntry) ───────
+        // ── LISTA DE MEZCLAS POR APLICACIÓN (appLinkTracker.linkGroups) ───────
         Flickable {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -553,15 +811,11 @@ Item {
                 spacing: 8
 
                 Repeater {
-                    model: appLinkTracker.links
+                    model: appLinkTracker.linkGroups
 
-                    delegate: MixerEntry {
-                        Layout.fillWidth: true
-                        node: modelData.target
-                        maxVol: AudioConfig.maxAppBoost
-                        scrollStep: AudioConfig.scrollStep
-                        applyUnmute: AudioConfig.unmuteOnVolumeChange
-                        textColor: Theme.accent
+                    delegate: AudioMixerEntry {
+                        required property var modelData
+                        node: modelData.source
                     }
                 }
             }
