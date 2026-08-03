@@ -63,6 +63,7 @@ Item {
 
             Rectangle {
                 width: 32; height: 32; radius: 8
+                clip: true
                 color: Qt.rgba(1, 1, 1, 0.12)
 
                 Image {
@@ -206,6 +207,7 @@ Item {
                                     Layout.fillWidth: true
                                     height: 44
                                     radius: 12
+                                    clip: true
                                     color: device.connected
                                         ? root.contentTextColor
                                         : (itemHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
@@ -352,6 +354,7 @@ Item {
                                             id: disconnBtn
                                             visible: device.connected
                                             width: 32; height: 32; radius: 10
+                                            clip: true
                                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                                             color: disHov.containsMouse
                                                 ? Qt.rgba(1, 0, 0, 0.25)
@@ -399,6 +402,7 @@ Item {
             Layout.fillWidth: true
             height: 42
             radius: 12
+            clip: true
 
             readonly property color btnBaseBg: root.btEnabled ? root.contentTextColor : Theme.accent
             readonly property color btnContentColor: root.btEnabled ? root.activeBtColor : Theme.textOn(Theme.accent)
