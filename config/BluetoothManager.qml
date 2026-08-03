@@ -900,7 +900,7 @@ Item {
                                                 width: 18
                                                 height: 18
                                                 Layout.alignment: Qt.AlignVCenter
-                                                source: Quickshell.iconPath(device.icon)
+                                                source: Theme.getBtDeviceIcon(device)
                                                 sourceSize: Qt.size(18, 18)
                                                 layer.enabled: true
 
@@ -1299,7 +1299,7 @@ Item {
                                                 width: 18
                                                 height: 18
                                                 Layout.alignment: Qt.AlignVCenter
-                                                source: Quickshell.iconPath(device.icon)
+                                                source: Theme.getBtDeviceIcon(device)
                                                 sourceSize: Qt.size(18, 18)
                                                 layer.enabled: true
 
