@@ -364,10 +364,13 @@ Item {
 
             Text {
                 anchors.centerIn: parent
+                width: parent.width - 32
                 visible: !WifiState.wifiEnabled
                 text: I18n.t("applets.wifi.no_networks", "No hay redes disponibles.")
                 color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
                 font { family: Theme.fontFamily; pixelSize: 13 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
 
             ScrollView {
