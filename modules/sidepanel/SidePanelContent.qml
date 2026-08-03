@@ -848,24 +848,7 @@ Rectangle {
                 Layout.fillWidth: true
                 spacing: 14
 
-                RowLayout {
-                    spacing: 8
-                    Image {
-                        width: 16; height: 16
-                        source: Theme.iconsPath + "settings.svg"
-                        sourceSize: Qt.size(16, 16)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.text
-                        }
-                    }
-                    Text {
-                        text: I18n.t("applets.quicksettings.title", "Ajustes Rápidos")
-                        color: Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 14; bold: true }
-                    }
-                }
+
 
                 RowLayout {
                     Layout.fillWidth: true
