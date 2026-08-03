@@ -87,7 +87,7 @@ Rectangle {
     MouseArea {
         id: bgSubmenuDismissMa
         anchors.fill: parent
-        z: (panelRoot.wifiMenuOpen || panelRoot.btMenuOpen) ? 12 : -1
+        z: (panelRoot.wifiMenuOpen || panelRoot.btMenuOpen) ? 2 : -1
         enabled: panelRoot.wifiMenuOpen || panelRoot.btMenuOpen
         cursorShape: Qt.PointingHandCursor
         onClicked: {
