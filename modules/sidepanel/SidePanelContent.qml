@@ -275,22 +275,19 @@ Rectangle {
             spacing: 16
 
             // ── 1. SECCIÓN DE BATERÍA (Condicional) ─────────────────────────
-            Rectangle {
+            // ── 1. SECCIÓN DE BATERÍA (Condicional y Suelta) ─────────────────
+            Item {
                 id: batteryCard
                 Layout.fillWidth: true
                 visible: BatteryState.hasBattery
-                implicitHeight: visible ? batteryLayout.implicitHeight + 24 : 0
-                radius: 18
-                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.05)
-                border.width: 1
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+                implicitHeight: visible ? batteryLayout.implicitHeight : 0
 
                 ColumnLayout {
                     id: batteryLayout
                     anchors {
-                        top: parent.top; topMargin: 12
-                        left: parent.left; leftMargin: 16
-                        right: parent.right; rightMargin: 16
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
                     }
                     spacing: 4
 
@@ -306,21 +303,185 @@ Rectangle {
 
                         Item { Layout.fillWidth: true }
 
-                        Rectangle {
-                            width: 52; height: 32; radius: 16
-                            color: BatteryState.state === 1
-                                ? Theme.accent
-                                : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                        Item {
+                            id: pillItem
+                            width: 58
+                            height: 28
+                            Layout.alignment: Qt.AlignVCenter
 
-                            Image {
-                                anchors.centerIn: parent
-                                width: 18; height: 18
-                                source: Theme.iconsPath + (BatteryState.state === 1 ? "bolt.svg" : "battery.svg")
-                                sourceSize: Qt.size(18, 18)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: BatteryState.state === 1 ? Theme.textOn(Theme.accent) : Theme.text
+                            property bool _isCharging: BatteryState.state === 1
+                            property bool showHealth: false
+
+                            Timer {
+                                id: healthRevertTimer
+                                interval: 3000
+                                repeat: false
+                                onTriggered: pillItem.showHealth = false
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (BatteryState.healthPercentage > 0) {
+                                        pillItem.showHealth = !pillItem.showHealth
+                                        if (pillItem.showHealth) healthRevertTimer.restart()
+                                    }
+                                }
+                            }
+
+                            ClippingRectangle {
+                                anchors.fill: parent
+                                radius: height / 2
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: BatteryState.state === 1
+                                        ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue * 0.50, 1)
+                                        : Qt.hsva(Theme.color15.hsvHue, Theme.color15.hsvSaturation, Theme.color15.hsvValue * 0.40, 1)
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled
+                                        ColorAnimation { duration: 400 }
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: pillFillRect
+                                    width: Math.max(0, Math.min(parent.width, parent.width * (BatteryState.percentage / 100)))
+                                    height: parent.height
+                                    anchors.left: parent.left
+                                    color: BatteryState.state === 1 ? Theme.color1 : Theme.color15
+                                    Behavior on width {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 600; easing.type: Easing.InOutQuad }
+                                    }
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled
+                                        ColorAnimation { duration: 400 }
+                                    }
+                                }
+
+                                // Split-zone (misma técnica que en BatteryApplet.qml)
+                                Item {
+                                    id: splitZone
+                                    anchors.fill: parent
+
+                                    property real fillW: pillFillRect.width
+
+                                    property color fillColor: BatteryState.state === 1 ? Theme.color1 : Theme.color15
+                                    property color emptyColor: Qt.hsva(fillColor.hsvHue, fillColor.hsvSaturation,
+                                                                   fillColor.hsvValue * (BatteryState.state === 1 ? 0.50 : 0.40), 1)
+                                    property color colorOnFill: (0.299*fillColor.r + 0.587*fillColor.g + 0.114*fillColor.b) > 0.5
+                                                                  ? "#111111" : "#ffffff"
+                                    property color colorOnEmpty: (0.299*emptyColor.r + 0.587*emptyColor.g + 0.114*emptyColor.b) > 0.5
+                                                                  ? "#111111" : "#ffffff"
+
+                                    // Zona izquierda (sobre el relleno)
+                                    Item {
+                                        clip: true; x: 0; y: 0
+                                        width: splitZone.fillW; height: parent.height
+
+                                        Image {
+                                            x: (splitZone.width - 14) / 2
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 14; height: 14; sourceSize: Qt.size(14, 14)
+                                            source: Theme.iconsPath + "bolt.svg"
+                                            opacity: pillItem._isCharging && !pillItem.showHealth ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 300 }
+                                            }
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: splitZone.colorOnFill
+                                            }
+                                        }
+
+                                        Row {
+                                            x: (splitZone.width - implicitWidth) / 2
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 2
+                                            opacity: (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 300 }
+                                            }
+
+                                            Image {
+                                                width: 10; height: 10; sourceSize: Qt.size(10, 10)
+                                                source: Theme.iconsPath + "battery_plus.svg"
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: splitZone.colorOnFill
+                                                }
+                                            }
+                                            Text {
+                                                text: Math.round(BatteryState.healthPercentage) + "%"
+                                                color: splitZone.colorOnFill
+                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+                                    }
+
+                                    // Zona derecha (sobre el vacío)
+                                    Item {
+                                        clip: true
+                                        x: splitZone.fillW; y: 0
+                                        width: splitZone.width - splitZone.fillW; height: parent.height
+
+                                        Image {
+                                            x: (splitZone.width - 14) / 2 - parent.x
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            width: 14; height: 14; sourceSize: Qt.size(14, 14)
+                                            source: Theme.iconsPath + "bolt.svg"
+                                            opacity: pillItem._isCharging && !pillItem.showHealth ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 300 }
+                                            }
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: splitZone.colorOnEmpty
+                                            }
+                                        }
+
+                                        Row {
+                                            x: (splitZone.width - implicitWidth) / 2 - parent.x
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            spacing: 2
+                                            opacity: (pillItem.showHealth || !pillItem._isCharging) && BatteryState.healthPercentage > 0 ? 1 : 0
+                                            visible: opacity > 0
+                                            Behavior on opacity {
+                                                enabled: Theme.animationsEnabled
+                                                NumberAnimation { duration: 300 }
+                                            }
+
+                                            Image {
+                                                width: 10; height: 10; sourceSize: Qt.size(10, 10)
+                                                source: Theme.iconsPath + "battery_plus.svg"
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: splitZone.colorOnEmpty
+                                                }
+                                            }
+                                            Text {
+                                                text: Math.round(BatteryState.healthPercentage) + "%"
+                                                color: splitZone.colorOnEmpty
+                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
