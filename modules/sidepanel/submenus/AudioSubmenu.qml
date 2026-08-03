@@ -98,7 +98,7 @@ Item {
             anchors.fill: parent
             radius: 12
             clip: true
-            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12)
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
         }
 
         RowLayout {
@@ -391,246 +391,261 @@ Item {
             }
         }
 
-        // ── SELECTOR DE SALIDA DE AUDIO CON HIGHLIGHT ANIMADO ──────────────
-        ColumnLayout {
+        // ── SELECTOR DE SALIDA DE AUDIO UNIFICADO (Card Expandible) ──────────────
+        Rectangle {
+            id: sinkSelectorCard
             Layout.fillWidth: true
-            spacing: 6
+            radius: 14
+            clip: true
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
 
-            // Botón Caja del Selector Activo
-            Rectangle {
-                id: sinkSelectorBtn
-                Layout.fillWidth: true
-                height: 48
-                radius: 12
-                clip: true
-                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
+            readonly property real collapsedHeight: 48
+            readonly property real expandedHeight: 48 + 8 + sinkItemsCol.implicitHeight + 8
 
-                RowLayout {
-                    anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
-                    spacing: 10
+            implicitHeight: root.sinkMenuOpen ? expandedHeight : collapsedHeight
 
-                    Image {
-                        width: 20; height: 20
-                        source: root.getSinkIcon(Pipewire.defaultAudioSink)
-                        sourceSize: Qt.size(20, 20)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.accent
-                        }
-                    }
+            Behavior on implicitHeight {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
 
-                    // Título con animación de marquesina (Marquee) si es largo
-                    Item {
-                        id: sinkBoxClip
-                        Layout.fillWidth: true
-                        height: 20
-                        clip: true
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 0
 
-                        readonly property string sinkBoxText: root.nodeLabel(Pipewire.defaultAudioSink)
-                        readonly property bool overflows: sinkBoxTextA.implicitWidth > sinkBoxClip.width
-                        readonly property real gap: 36
-                        readonly property real stride: sinkBoxTextA.implicitWidth + gap
-                        property real offset: 0
+                // Encabezado (siempre visible, height 48)
+                Item {
+                    Layout.fillWidth: true
+                    height: 48
 
-                        onSinkBoxTextChanged: offset = 0
-                        onWidthChanged: if (!overflows) offset = 0
+                    RowLayout {
+                        anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
+                        spacing: 10
 
-                        SequentialAnimation on offset {
-                            running: sinkBoxClip.overflows && Theme.animationsEnabled && root.visible
-                            loops: Animation.Infinite
-                            PauseAnimation { duration: 1500 }
-                            NumberAnimation {
-                                from: 0; to: -sinkBoxClip.stride
-                                duration: Math.max(2000, sinkBoxClip.stride * 14)
-                                easing.type: Easing.Linear
+                        Image {
+                            width: 20; height: 20
+                            source: root.getSinkIcon(Pipewire.defaultAudioSink)
+                            sourceSize: Qt.size(20, 20)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
                             }
                         }
 
-                        Text {
-                            id: sinkBoxTextA
-                            x: sinkBoxClip.overflows ? sinkBoxClip.offset : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            text: sinkBoxClip.sinkBoxText
-                            color: Theme.accent
-                            font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        // Título con animación de marquesina (Marquee) si es largo
+                        Item {
+                            id: sinkBoxClip
+                            Layout.fillWidth: true
+                            height: 20
+                            clip: true
+
+                            readonly property string sinkBoxText: root.nodeLabel(Pipewire.defaultAudioSink)
+                            readonly property bool overflows: sinkBoxTextA.implicitWidth > sinkBoxClip.width
+                            readonly property real gap: 36
+                            readonly property real stride: sinkBoxTextA.implicitWidth + gap
+                            property real offset: 0
+
+                            onSinkBoxTextChanged: offset = 0
+                            onWidthChanged: if (!overflows) offset = 0
+
+                            SequentialAnimation on offset {
+                                running: sinkBoxClip.overflows && Theme.animationsEnabled && root.visible
+                                loops: Animation.Infinite
+                                PauseAnimation { duration: 1500 }
+                                NumberAnimation {
+                                    from: 0; to: -sinkBoxClip.stride
+                                    duration: Math.max(2000, sinkBoxClip.stride * 14)
+                                    easing.type: Easing.Linear
+                                }
+                            }
+
+                            Text {
+                                id: sinkBoxTextA
+                                x: sinkBoxClip.overflows ? sinkBoxClip.offset : 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: sinkBoxClip.sinkBoxText
+                                color: Theme.accent
+                                font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                            }
+
+                            Text {
+                                x: sinkBoxClip.overflows ? sinkBoxClip.offset + sinkBoxClip.stride : 0
+                                anchors.verticalCenter: parent.verticalCenter
+                                visible: sinkBoxClip.overflows
+                                text: sinkBoxTextA.text
+                                color: sinkBoxTextA.color
+                                font: sinkBoxTextA.font
+                            }
                         }
 
-                        Text {
-                            x: sinkBoxClip.overflows ? sinkBoxClip.offset + sinkBoxClip.stride : 0
-                            anchors.verticalCenter: parent.verticalCenter
-                            visible: sinkBoxClip.overflows
-                            text: sinkBoxTextA.text
-                            color: sinkBoxTextA.color
-                            font: sinkBoxTextA.font
+                        Image {
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "chevron-down.svg"
+                            sourceSize: Qt.size(14, 14)
+                            rotation: root.sinkMenuOpen ? 180 : 0
+                            Behavior on rotation {
+                                enabled: Theme.animationsEnabled
+                                NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
+                            }
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
                         }
                     }
 
-                    Image {
-                        width: 14; height: 14
-                        source: Theme.iconsPath + "chevron-down.svg"
-                        sourceSize: Qt.size(14, 14)
-                        rotation: root.sinkMenuOpen ? 180 : 0
-                        Behavior on rotation {
-                            enabled: Theme.animationsEnabled
-                            NumberAnimation { duration: 150; easing.type: Easing.InOutQuad }
-                        }
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1.0
-                            colorizationColor: Theme.accent
-                        }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.sinkMenuOpen = !root.sinkMenuOpen
                     }
                 }
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.sinkMenuOpen = !root.sinkMenuOpen
-                }
-            }
-
-            // Menú Desplegable con Highlight Desplazable Animado
-            Rectangle {
-                id: sinkListDropdown
-                visible: root.sinkMenuOpen
-                Layout.fillWidth: true
-                clip: true
-                Layout.preferredHeight: root.sinkMenuOpen ? Math.min(180, sinkItemsCol.implicitHeight + 8) : 0
-                Behavior on Layout.preferredHeight {
-                    enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
-                }
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.95)
-
+                // Sección desplegable de opciones (dentro del mismo contenedor)
                 Item {
-                    id: highlightContainer
-                    anchors.fill: parent
-                    anchors.margins: 4
+                    id: dropdownContent
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    visible: opacity > 0
+                    opacity: root.sinkMenuOpen ? 1 : 0
 
-                    // Pastilla de highlight deslizante animada (estilo ConfigApp)
-                    Rectangle {
-                        id: sinkHighlight
-                        z: 0
-                        width: parent.width
-                        height: root.activeSinkItemRef ? root.activeSinkItemRef.height : 0
-                        radius: 10
-                        color: Theme.accent
-                        visible: root.activeSinkItemRef !== null
-
-                        y: root.activeSinkItemRef ? (root.activeSinkItemRef.y + sinkItemsCol.y) : 0
-
-                        Behavior on y {
-                            enabled: Theme.animationsEnabled && root.sinkMenuOpen
-                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                        }
-                        Behavior on height {
-                            enabled: Theme.animationsEnabled
-                            NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
-                        }
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 180 }
                     }
 
-                    ColumnLayout {
-                        id: sinkItemsCol
-                        width: parent.width
-                        spacing: 4
+                    Item {
+                        id: highlightContainer
+                        anchors.fill: parent
+                        anchors.leftMargin: 6
+                        anchors.rightMargin: 6
+                        anchors.bottomMargin: 6
 
-                        Repeater {
-                            model: root.sinkList
+                        // Pastilla de highlight deslizante animada
+                        Rectangle {
+                            id: sinkHighlight
+                            z: 0
+                            width: parent.width
+                            height: root.activeSinkItemRef ? root.activeSinkItemRef.height : 0
+                            radius: 10
+                            color: Theme.accent
+                            visible: root.activeSinkItemRef !== null
 
-                            delegate: Rectangle {
-                                id: sinkItemDel
-                                required property var modelData
-                                required property int index
-                                Layout.fillWidth: true
-                                height: 40
-                                radius: 10
-                                clip: true
-                                color: "transparent"
+                            y: root.activeSinkItemRef ? (root.activeSinkItemRef.y + sinkItemsCol.y) : 0
 
-                                readonly property bool isCurrent: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.name === modelData.name
+                            Behavior on y {
+                                enabled: Theme.animationsEnabled && root.sinkMenuOpen
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on height {
+                                enabled: Theme.animationsEnabled
+                                NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                            }
+                        }
 
-                                Component.onCompleted: {
-                                    if (isCurrent) root.activeSinkItemRef = sinkItemDel
-                                }
-                                onIsCurrentChanged: {
-                                    if (isCurrent) root.activeSinkItemRef = sinkItemDel
-                                }
+                        ColumnLayout {
+                            id: sinkItemsCol
+                            width: parent.width
+                            spacing: 4
 
-                                RowLayout {
-                                    anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
-                                    spacing: 8
-                                    z: 1
+                            Repeater {
+                                model: root.sinkList
 
-                                    Image {
-                                        width: 16; height: 16
-                                        source: root.getSinkIcon(modelData)
-                                        sourceSize: Qt.size(16, 16)
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
-                                        }
+                                delegate: Rectangle {
+                                    id: sinkItemDel
+                                    required property var modelData
+                                    required property int index
+                                    Layout.fillWidth: true
+                                    height: 38
+                                    radius: 10
+                                    clip: true
+                                    color: "transparent"
+
+                                    readonly property bool isCurrent: Pipewire.defaultAudioSink && Pipewire.defaultAudioSink.name === modelData.name
+
+                                    Component.onCompleted: {
+                                        if (isCurrent) root.activeSinkItemRef = sinkItemDel
+                                    }
+                                    onIsCurrentChanged: {
+                                        if (isCurrent) root.activeSinkItemRef = sinkItemDel
                                     }
 
-                                    // Título del item desplegable con Marquesina
-                                    Item {
-                                        id: sinkItemClip
-                                        Layout.fillWidth: true
-                                        height: 20
-                                        clip: true
+                                    RowLayout {
+                                        anchors { fill: parent; leftMargin: 10; rightMargin: 10 }
+                                        spacing: 8
+                                        z: 1
 
-                                        readonly property string itemText: root.nodeLabel(modelData)
-                                        readonly property bool overflows: itemTextA.implicitWidth > sinkItemClip.width
-                                        readonly property real gap: 36
-                                        readonly property real stride: itemTextA.implicitWidth + gap
-                                        property real offset: 0
-
-                                        onItemTextChanged: offset = 0
-                                        onWidthChanged: if (!overflows) offset = 0
-
-                                        SequentialAnimation on offset {
-                                            running: sinkItemClip.overflows && Theme.animationsEnabled && root.sinkMenuOpen
-                                            loops: Animation.Infinite
-                                            PauseAnimation { duration: 1500 }
-                                            NumberAnimation {
-                                                from: 0; to: -sinkItemClip.stride
-                                                duration: Math.max(2000, sinkItemClip.stride * 14)
-                                                easing.type: Easing.Linear
+                                        Image {
+                                            width: 16; height: 16
+                                            source: root.getSinkIcon(modelData)
+                                            sourceSize: Qt.size(16, 16)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
                                             }
                                         }
 
-                                        Text {
-                                            id: itemTextA
-                                            x: sinkItemClip.overflows ? sinkItemClip.offset : 0
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            text: sinkItemClip.itemText
-                                            color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
-                                            font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
-                                        }
+                                        Item {
+                                            id: sinkItemClip
+                                            Layout.fillWidth: true
+                                            height: 20
+                                            clip: true
 
-                                        Text {
-                                            x: sinkItemClip.overflows ? sinkItemClip.offset + sinkItemClip.stride : 0
-                                            anchors.verticalCenter: parent.verticalCenter
-                                            visible: sinkItemClip.overflows
-                                            text: itemTextA.text
-                                            color: itemTextA.color
-                                            font: itemTextA.font
+                                            readonly property string itemText: root.nodeLabel(modelData)
+                                            readonly property bool overflows: itemTextA.implicitWidth > sinkItemClip.width
+                                            readonly property real gap: 36
+                                            readonly property real stride: itemTextA.implicitWidth + gap
+                                            property real offset: 0
+
+                                            onItemTextChanged: offset = 0
+                                            onWidthChanged: if (!overflows) offset = 0
+
+                                            SequentialAnimation on offset {
+                                                running: sinkItemClip.overflows && Theme.animationsEnabled && root.sinkMenuOpen
+                                                loops: Animation.Infinite
+                                                PauseAnimation { duration: 1500 }
+                                                NumberAnimation {
+                                                    from: 0; to: -sinkItemClip.stride
+                                                    duration: Math.max(2000, sinkItemClip.stride * 14)
+                                                    easing.type: Easing.Linear
+                                                }
+                                            }
+
+                                            Text {
+                                                id: itemTextA
+                                                x: sinkItemClip.overflows ? sinkItemClip.offset : 0
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: sinkItemClip.itemText
+                                                color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
+                                                font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
+                                            }
+
+                                            Text {
+                                                x: sinkItemClip.overflows ? sinkItemClip.offset + sinkItemClip.stride : 0
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                visible: sinkItemClip.overflows
+                                                text: itemTextA.text
+                                                color: itemTextA.color
+                                                font: itemTextA.font
+                                            }
                                         }
                                     }
-                                }
 
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (!sinkItemDel.isCurrent) {
-                                            setDefaultSinkProc.sinkName = modelData.name
-                                            setDefaultSinkProc.running = false
-                                            setDefaultSinkProc.running = true
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            if (!sinkItemDel.isCurrent) {
+                                                setDefaultSinkProc.sinkName = modelData.name
+                                                setDefaultSinkProc.running = false
+                                                setDefaultSinkProc.running = true
+                                            }
+                                            root.sinkMenuOpen = false
                                         }
-                                        root.sinkMenuOpen = false
                                     }
                                 }
                             }
