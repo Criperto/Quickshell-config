@@ -487,7 +487,6 @@ Item {
                                     }
                                 }
 
-                                Item { Layout.fillWidth: true }
 
                                 Image {
                                     width: 14; height: 14
