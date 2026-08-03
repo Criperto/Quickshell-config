@@ -226,7 +226,11 @@ Item {
                             height: parent.height; radius: 3
                             color: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted)
                                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                                   : Theme.accent
+                                   : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 150 }
+                            }
                         }
 
                         Rectangle {
@@ -655,6 +659,12 @@ Item {
             }
         }
 
+        PwNodePeakMonitor {
+            id: masterPeakMonitor
+            node: Pipewire.defaultAudioSink
+            enabled: root.visible
+        }
+
         // ── CONTROL MÁSTER DE VOLUMEN (Basado en VolumeApplet.qml) ────────
         Rectangle {
             Layout.fillWidth: true
@@ -702,16 +712,33 @@ Item {
                     }
 
                     Rectangle {
+                        id: masterVolLimitBar
                         anchors.verticalCenter: parent.verticalCenter
                         x: 0
                         width: Math.max(height, masterSliderTrack.vol * masterSliderTrack.width)
                         height: 6; radius: 3
                         color: (Pipewire.defaultAudioSink?.audio?.muted)
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                            : Theme.accent
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 150 }
+                        }
+                    }
+
+                    Rectangle {
+                        id: masterActivityBar
+                        width: {
+                            if (!Pipewire.defaultAudioSink || !Pipewire.defaultAudioSink.audio || Pipewire.defaultAudioSink.audio.muted) return 0
+                            return Math.min(masterVolLimitBar.width, masterPeakMonitor.peak * masterVolLimitBar.width)
+                        }
+                        height: 6; anchors.verticalCenter: parent.verticalCenter; radius: 3
+                        color: Theme.accent
+                        visible: Pipewire.defaultAudioSink?.audio && !Pipewire.defaultAudioSink.audio.muted && masterPeakMonitor.peak > 0.001
+
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 80; easing.type: Easing.OutQuad }
                         }
                     }
 
