@@ -252,11 +252,9 @@ Rectangle {
 
         ScriptAction {
             script: {
-                mainContentLayer.enabled = false
                 morphingVolCard.visible = true
                 volDetailView.visible = true
                 volDetailView.enabled = true
-                volDetailView.opacity = 0
             }
         }
 
@@ -266,19 +264,6 @@ Rectangle {
             SpringAnimation { target: morphingVolCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingVolCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingVolCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-
-            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 90 }
-                NumberAnimation {
-                    target: volDetailView
-                    property: "opacity"
-                    to: 1
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
     }
 
@@ -292,37 +277,11 @@ Rectangle {
         }
 
         ParallelAnimation {
-            SequentialAnimation {
-                NumberAnimation {
-                    target: volDetailView
-                    property: "opacity"
-                    to: 0
-                    duration: 80
-                    easing.type: Easing.OutCubic
-                }
-                ScriptAction {
-                    script: {
-                        volDetailView.visible = false
-                    }
-                }
-            }
-
             SpringAnimation { target: morphingVolCard; property: "x"; to: panelRoot.volButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "y"; to: panelRoot.volButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "width"; to: panelRoot.volButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "height"; to: panelRoot.volButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "radius"; to: 14; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 40 }
-                NumberAnimation {
-                    target: mainContentLayer
-                    property: "opacity"
-                    to: 1
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         ScriptAction {
@@ -330,8 +289,6 @@ Rectangle {
                 volDetailView.visible = false
                 volDetailView.enabled = false
                 morphingVolCard.visible = true
-                mainContentLayer.opacity = 1
-                mainContentLayer.enabled = true
                 panelRoot.volMenuOpen = false
                 panelRoot.morphingVolCardElevated = false
             }
@@ -389,11 +346,9 @@ Rectangle {
 
         ScriptAction {
             script: {
-                mainContentLayer.enabled = false
                 morphingBtCard.visible = true
                 btDetailView.visible = true
                 btDetailView.enabled = true
-                btDetailView.opacity = 0
             }
         }
 
@@ -403,19 +358,6 @@ Rectangle {
             SpringAnimation { target: morphingBtCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingBtCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingBtCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-
-            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 90 }
-                NumberAnimation {
-                    target: btDetailView
-                    property: "opacity"
-                    to: 1
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
     }
 
@@ -429,37 +371,11 @@ Rectangle {
         }
 
         ParallelAnimation {
-            SequentialAnimation {
-                NumberAnimation {
-                    target: btDetailView
-                    property: "opacity"
-                    to: 0
-                    duration: 80
-                    easing.type: Easing.OutCubic
-                }
-                ScriptAction {
-                    script: {
-                        btDetailView.visible = false
-                    }
-                }
-            }
-
             SpringAnimation { target: morphingBtCard; property: "x"; to: panelRoot.btButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "y"; to: panelRoot.btButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "width"; to: panelRoot.btButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "height"; to: panelRoot.btButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 40 }
-                NumberAnimation {
-                    target: mainContentLayer
-                    property: "opacity"
-                    to: 1
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         ScriptAction {
@@ -467,8 +383,6 @@ Rectangle {
                 btDetailView.visible = false
                 btDetailView.enabled = false
                 morphingBtCard.visible = true
-                mainContentLayer.opacity = 1
-                mainContentLayer.enabled = true
                 panelRoot.btMenuOpen = false
                 panelRoot.morphingBtCardElevated = false
             }
@@ -480,11 +394,9 @@ Rectangle {
 
         ScriptAction {
             script: {
-                mainContentLayer.enabled = false
                 morphingWifiCard.visible = true
                 wifiDetailView.visible = true
                 wifiDetailView.enabled = true
-                wifiDetailView.opacity = 0
             }
         }
 
@@ -494,19 +406,6 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-
-            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 90 }
-                NumberAnimation {
-                    target: wifiDetailView
-                    property: "opacity"
-                    to: 1
-                    duration: 140
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
     }
 
@@ -520,37 +419,11 @@ Rectangle {
         }
 
         ParallelAnimation {
-            SequentialAnimation {
-                NumberAnimation {
-                    target: wifiDetailView
-                    property: "opacity"
-                    to: 0
-                    duration: 80
-                    easing.type: Easing.OutCubic
-                }
-                ScriptAction {
-                    script: {
-                        wifiDetailView.visible = false
-                    }
-                }
-            }
-
             SpringAnimation { target: morphingWifiCard; property: "x"; to: panelRoot.wifiButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "y"; to: panelRoot.wifiButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-
-            SequentialAnimation {
-                PauseAnimation { duration: 40 }
-                NumberAnimation {
-                    target: mainContentLayer
-                    property: "opacity"
-                    to: 1
-                    duration: 180
-                    easing.type: Easing.OutCubic
-                }
-            }
         }
 
         ScriptAction {
@@ -558,8 +431,6 @@ Rectangle {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
                 morphingWifiCard.visible = true
-                mainContentLayer.opacity = 1
-                mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
                 panelRoot.morphingCardElevated = false
             }
@@ -849,93 +720,13 @@ Rectangle {
                         id: wifiButton
                         Layout.fillWidth: true
                         height: 52
-                        radius: 16
                         color: "transparent"
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
-                        }
 
                         onXChanged: panelRoot.updateWifiGeom()
                         onYChanged: panelRoot.updateWifiGeom()
                         onWidthChanged: panelRoot.updateWifiGeom()
                         onHeightChanged: panelRoot.updateWifiGeom()
-
                         Component.onCompleted: panelRoot.updateWifiGeom()
-
-                        RowLayout {
-                            id: wifiButtonContent
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 8
-                            spacing: 8
-
-                            MouseArea {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: parent.height
-                                cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton) {
-                                        panelRoot.openWifiMenu()
-                                    } else {
-                                        panelRoot.toggleWifiRadio()
-                                    }
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    spacing: 8
-
-                                    Image {
-                                        width: 18; height: 18
-                                        source: {
-                                            if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
-                                            if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
-                                            if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
-                                            if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
-                                            return Theme.iconsPath + "wifi-3.svg"
-                                        }
-                                        sourceSize: Qt.size(18, 18)
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                        }
-                                    }
-
-                                    Text {
-                                        text: WifiState.wifiEnabled
-                                            ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI")
-                                            : "WI-FI"
-                                        color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                width: 28; height: 28
-                                Layout.alignment: Qt.AlignVCenter
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: panelRoot.openWifiMenu()
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 16; height: 16
-                                    source: Theme.iconsPath + "chevron-right.svg"
-                                    sourceSize: Qt.size(16, 16)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                    }
-                                }
-                            }
-                        }
                     }
 
                     // ── BOTÓN BLUETOOTH ─────────────────────────────────────
@@ -943,87 +734,13 @@ Rectangle {
                         id: btButton
                         Layout.fillWidth: true
                         height: 52
-                        radius: 16
                         color: "transparent"
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
-                        }
 
                         onXChanged: panelRoot.updateBtGeom()
                         onYChanged: panelRoot.updateBtGeom()
                         onWidthChanged: panelRoot.updateBtGeom()
                         onHeightChanged: panelRoot.updateBtGeom()
-
                         Component.onCompleted: panelRoot.updateBtGeom()
-
-                        RowLayout {
-                            id: btButtonContent
-                            anchors.fill: parent
-                            anchors.leftMargin: 12
-                            anchors.rightMargin: 8
-                            spacing: 8
-
-                            MouseArea {
-                                Layout.fillWidth: true
-                                Layout.fillHeight: parent.height
-                                cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-
-                                onClicked: mouse => {
-                                    if (mouse.button === Qt.RightButton) {
-                                        panelRoot.openBtMenu()
-                                    } else {
-                                        if (panelRoot.btAdapter) {
-                                            panelRoot.btAdapter.enabled = !panelRoot.btAdapter.enabled
-                                        }
-                                    }
-                                }
-
-                                RowLayout {
-                                    anchors.fill: parent
-                                    spacing: 8
-
-                                    Image {
-                                        width: 18; height: 18
-                                        source: Theme.iconsPath + (panelRoot.btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
-                                        sourceSize: Qt.size(18, 18)
-                                        layer.enabled: true
-                                        layer.effect: MultiEffect {
-                                            colorization: 1.0
-                                            colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                        }
-                                    }
-
-                                    Text {
-                                        text: I18n.t("applets.bluetooth.title", "Bluetooth")
-                                        color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
-                                        elide: Text.ElideRight
-                                        Layout.fillWidth: true
-                                    }
-                                }
-                            }
-
-                            MouseArea {
-                                width: 28; height: 28
-                                Layout.alignment: Qt.AlignVCenter
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: panelRoot.openBtMenu()
-
-                                Image {
-                                    anchors.centerIn: parent
-                                    width: 16; height: 16
-                                    source: Theme.iconsPath + "chevron-right.svg"
-                                    sourceSize: Qt.size(16, 16)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
-                                    }
-                                }
-                            }
-                        }
                     }
                 }
 
@@ -1168,38 +885,17 @@ Rectangle {
                         Rectangle {
                             id: volChevronBtn
                             width: 38; height: 38
-                            radius: 14
-                            clip: true
                             color: "transparent"
 
                             Component.onCompleted: Qt.callLater(() => panelRoot.updateVolGeom())
                             onXChanged: panelRoot.updateVolGeom()
                             onYChanged: panelRoot.updateVolGeom()
                             onWidthChanged: panelRoot.updateVolGeom()
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 16; height: 16
-                                source: Theme.iconsPath + "chevron-right.svg"
-                                sourceSize: Qt.size(16, 16)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: Theme.accent
-                                }
-                            }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: panelRoot.openVolMenu()
-                            }
                         }
                     }
                 }
-            }
 
-            // ── 3. SECCIÓN NOTIFICACIONES (Importado directamente de NotificationApplet.qml) ──
+                // ── 3. SECCIÓN NOTIFICACIONES (Importado directamente de NotificationApplet.qml) ──
             ColumnLayout {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -1810,7 +1506,6 @@ Rectangle {
                                                         notifDel.itemId, modelData.identifier)
                                                 }
                                             }
-                                        }
                                     }
                                 }
                             }
@@ -1848,6 +1543,91 @@ Rectangle {
         clip: true
         visible: true
 
+        // ── CONTENIDO DEL BOTÓN WIFI (Se desvanece al abrir el submenú) ───
+        RowLayout {
+            id: wifiButtonContent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 52
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 8
+            opacity: panelRoot.wifiMenuOpen ? 0 : 1
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            MouseArea {
+                Layout.fillWidth: true
+                Layout.fillHeight: parent.height
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        panelRoot.openWifiMenu()
+                    } else {
+                        panelRoot.toggleWifiRadio()
+                    }
+                }
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18; height: 18
+                        source: {
+                            if (WifiState.ethernetConnected) return Theme.iconsPath + "ethernet.svg"
+                            if (!WifiState.wifiEnabled || !WifiState.isConnected) return Theme.iconsPath + "wifi-off.svg"
+                            if (WifiState.signalLevel === 1) return Theme.iconsPath + "wifi-1.svg"
+                            if (WifiState.signalLevel === 2) return Theme.iconsPath + "wifi-2.svg"
+                            return Theme.iconsPath + "wifi-3.svg"
+                        }
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        }
+                    }
+
+                    Text {
+                        text: WifiState.wifiEnabled
+                            ? (WifiState.currentSsid !== "" ? WifiState.currentSsid : "WI-FI")
+                            : "WI-FI"
+                        color: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            MouseArea {
+                width: 28; height: 28
+                Layout.alignment: Qt.AlignVCenter
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panelRoot.openWifiMenu()
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16; height: 16
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: WifiState.wifiEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                    }
+                }
+            }
+        }
+
         // ─────────────────────────────────────────────────────────────────────
         // VISTA DETALLADA DEL MENÚ WIFI (Importado de submenus/WifiSubmenu.qml)
         // ─────────────────────────────────────────────────────────────────────
@@ -1856,8 +1636,12 @@ Rectangle {
             z: 20
             anchors.fill: parent
             anchors.margins: 16
-            opacity: 0
-            visible: false
+            opacity: panelRoot.wifiMenuOpen ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
             panelRoot: panelRoot
             morphingCard: morphingWifiCard
         }
@@ -1890,13 +1674,96 @@ Rectangle {
         clip: true
         visible: true
 
+        // ── CONTENIDO DEL BOTÓN BLUETOOTH (Se desvanece al abrir el submenú) ───
+        RowLayout {
+            id: btButtonContent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 52
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 8
+            opacity: panelRoot.btMenuOpen ? 0 : 1
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            MouseArea {
+                Layout.fillWidth: true
+                Layout.fillHeight: parent.height
+                cursorShape: Qt.PointingHandCursor
+                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        panelRoot.openBtMenu()
+                    } else {
+                        if (panelRoot.btAdapter) {
+                            panelRoot.btAdapter.enabled = !panelRoot.btAdapter.enabled
+                        }
+                    }
+                }
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18; height: 18
+                        source: Theme.iconsPath + (panelRoot.btEnabled ? "bluetooth-connected.svg" : "bluetooth-off.svg")
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("applets.bluetooth.title", "Bluetooth")
+                        color: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            MouseArea {
+                width: 28; height: 28
+                Layout.alignment: Qt.AlignVCenter
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panelRoot.openBtMenu()
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 16; height: 16
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(16, 16)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                    }
+                }
+            }
+        }
+
         BluetoothSubmenu {
             id: btDetailView
             z: 20
             anchors.fill: parent
             anchors.margins: 16
-            opacity: 0
-            visible: false
+            opacity: panelRoot.btMenuOpen ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
             panelRoot: panelRoot
             morphingCard: morphingBtCard
         }
@@ -1929,13 +1796,48 @@ Rectangle {
         clip: true
         visible: true
 
+        // ── CONTENIDO DEL BOTÓN VOLUMEN (Se desvanece al abrir el submenú) ───
+        Item {
+            id: volChevronContent
+            anchors.fill: parent
+            opacity: panelRoot.volMenuOpen ? 0 : 1
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 140; easing.type: Easing.OutCubic }
+            }
+
+            Image {
+                anchors.centerIn: parent
+                width: 16; height: 16
+                source: Theme.iconsPath + "chevron-right.svg"
+                sourceSize: Qt.size(16, 16)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.accent
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panelRoot.openVolMenu()
+            }
+        }
+
         AudioSubmenu {
             id: volDetailView
             z: 20
             anchors.fill: parent
             anchors.margins: 16
-            opacity: 0
-            visible: false
+            opacity: panelRoot.volMenuOpen ? 1 : 0
+            visible: opacity > 0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+            }
             panelRoot: panelRoot
             morphingCard: morphingVolCard
         }
@@ -1950,4 +1852,6 @@ Rectangle {
         if (h > 0) return h + "h " + m + "m"
         return m + " min"
     }
+}
+}
 }
