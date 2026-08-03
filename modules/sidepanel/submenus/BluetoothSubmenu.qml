@@ -156,12 +156,15 @@ Item {
 
             Text {
                 anchors.centerIn: parent
+                width: parent.width - 32
                 visible: !root.btEnabled || !root.btAvailable
                 text: !root.btAvailable
                     ? I18n.t("applets.bluetooth.no_adapter", "Sin adaptador Bluetooth")
                     : I18n.t("applets.bluetooth.turn_on_hint", "Enciende Bluetooth para ver dispositivos.")
                 color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
                 font { family: Theme.fontFamily; pixelSize: 13 }
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
             }
 
             ScrollView {
@@ -205,7 +208,8 @@ Item {
                                     radius: 12
                                     color: device.connected
                                         ? root.contentTextColor
-                                        : (itemMa.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+                                        : (itemHov.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
+                                    HoverHandler { id: itemHov }
 
                                     RowLayout {
                                         anchors.fill: parent
@@ -213,111 +217,132 @@ Item {
                                         anchors.rightMargin: 12
                                         spacing: 10
 
-                                        Image {
-                                            width: 18; height: 18
-                                            Layout.alignment: Qt.AlignVCenter
-                                            source: Theme.getBtDeviceIcon(device)
-                                            sourceSize: Qt.size(18, 18)
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                colorization: 1.0
-                                                colorizationColor: device.connected ? root.activeBtColor : root.contentTextColor
-                                            }
-                                        }
-
-                                        ColumnLayout {
+                                        // Área Clicable Izquierda (Conectar si está desconectado)
+                                        Item {
                                             Layout.fillWidth: true
-                                            Layout.alignment: Qt.AlignVCenter
-                                            spacing: 1
+                                            Layout.fillHeight: true
 
-                                            // Nombre con Marquee cuando desborda
-                                            Item {
-                                                id: nameClip
-                                                Layout.fillWidth: true
-                                                height: nameTextA.implicitHeight
-                                                clip: true
+                                            RowLayout {
+                                                anchors.fill: parent
+                                                spacing: 10
 
-                                                readonly property bool overflows: nameTextA.implicitWidth > nameClip.width
-                                                readonly property real gap: 36
-                                                readonly property real stride: nameTextA.implicitWidth + gap
-                                                property real offset: 0
-
-                                                SequentialAnimation on offset {
-                                                    running: nameClip.overflows && Theme.animationsEnabled && root.visible
-                                                    loops: Animation.Infinite
-                                                    PauseAnimation { duration: 1500 }
-                                                    NumberAnimation {
-                                                        from: 0; to: -nameClip.stride
-                                                        duration: Math.max(2000, nameClip.stride * 14)
-                                                        easing.type: Easing.Linear
+                                                Image {
+                                                    width: 18; height: 18
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    source: Theme.getBtDeviceIcon(device)
+                                                    sourceSize: Qt.size(18, 18)
+                                                    layer.enabled: true
+                                                    layer.effect: MultiEffect {
+                                                        colorization: 1.0
+                                                        colorizationColor: device.connected ? root.activeBtColor : root.contentTextColor
                                                     }
                                                 }
 
-                                                Text {
-                                                    id: nameTextA
-                                                    x: nameClip.overflows ? nameClip.offset : 0
-                                                    text: device.name
-                                                    color: device.connected ? root.activeBtColor : root.contentTextColor
-                                                    font { family: Theme.fontFamily; pixelSize: 12; bold: device.connected }
-                                                    onTextChanged: nameClip.offset = 0
-                                                }
+                                                ColumnLayout {
+                                                    Layout.fillWidth: true
+                                                    Layout.alignment: Qt.AlignVCenter
+                                                    spacing: 1
 
-                                                Text {
-                                                    x: nameClip.overflows ? nameClip.offset + nameClip.stride : 0
-                                                    visible: nameClip.overflows
-                                                    text: nameTextA.text
-                                                    color: nameTextA.color
-                                                    font: nameTextA.font
+                                                    // Nombre con Marquee cuando desborda
+                                                    Item {
+                                                        id: nameClip
+                                                        Layout.fillWidth: true
+                                                        height: nameTextA.implicitHeight
+                                                        clip: true
+
+                                                        readonly property bool overflows: nameTextA.implicitWidth > nameClip.width
+                                                        readonly property real gap: 36
+                                                        readonly property real stride: nameTextA.implicitWidth + gap
+                                                        property real offset: 0
+
+                                                        SequentialAnimation on offset {
+                                                            running: nameClip.overflows && Theme.animationsEnabled && root.visible
+                                                            loops: Animation.Infinite
+                                                            PauseAnimation { duration: 1500 }
+                                                            NumberAnimation {
+                                                                from: 0; to: -nameClip.stride
+                                                                duration: Math.max(2000, nameClip.stride * 14)
+                                                                easing.type: Easing.Linear
+                                                            }
+                                                        }
+
+                                                        Text {
+                                                            id: nameTextA
+                                                            x: nameClip.overflows ? nameClip.offset : 0
+                                                            text: device.name
+                                                            color: device.connected ? root.activeBtColor : root.contentTextColor
+                                                            font { family: Theme.fontFamily; pixelSize: 12; bold: device.connected }
+                                                            onTextChanged: nameClip.offset = 0
+                                                        }
+
+                                                        Text {
+                                                            x: nameClip.overflows ? nameClip.offset + nameClip.stride : 0
+                                                            visible: nameClip.overflows
+                                                            text: nameTextA.text
+                                                            color: nameTextA.color
+                                                            font: nameTextA.font
+                                                        }
+                                                    }
+
+                                                    // Subtítulo Estado/Batería con Marquesina
+                                                    Item {
+                                                        id: subClip
+                                                        visible: device.connected || device.state === BluetoothDeviceState.Connecting
+                                                        Layout.fillWidth: true
+                                                        height: subTextA.implicitHeight
+                                                        clip: true
+
+                                                        readonly property bool overflows: subTextA.implicitWidth > subClip.width
+                                                        readonly property real gap: 36
+                                                        readonly property real stride: subTextA.implicitWidth + gap
+                                                        property real offset: 0
+
+                                                        SequentialAnimation on offset {
+                                                            running: subClip.overflows && Theme.animationsEnabled && root.visible
+                                                            loops: Animation.Infinite
+                                                            PauseAnimation { duration: 1500 }
+                                                            NumberAnimation {
+                                                                from: 0; to: -subClip.stride
+                                                                duration: Math.max(2000, subClip.stride * 14)
+                                                                easing.type: Easing.Linear
+                                                            }
+                                                        }
+
+                                                        Text {
+                                                            id: subTextA
+                                                            x: subClip.overflows ? subClip.offset : 0
+                                                            text: {
+                                                                if (device.state === BluetoothDeviceState.Connecting)
+                                                                    return I18n.t("common.actions.connecting", "Conectando…")
+                                                                if (device.batteryAvailable)
+                                                                    return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
+                                                                return I18n.t("common.states.connected", "Conectado")
+                                                            }
+                                                            color: device.connected
+                                                                ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
+                                                                : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
+                                                            font { family: Theme.fontFamily; pixelSize: 10 }
+                                                            onTextChanged: subClip.offset = 0
+                                                        }
+
+                                                        Text {
+                                                            x: subClip.overflows ? subClip.offset + subClip.stride : 0
+                                                            visible: subClip.overflows
+                                                            text: subTextA.text
+                                                            color: subTextA.color
+                                                            font: subTextA.font
+                                                        }
+                                                    }
                                                 }
                                             }
 
-                                            // Subtítulo Estado/Batería con Marquesina
-                                            Item {
-                                                id: subClip
-                                                visible: device.connected || device.state === BluetoothDeviceState.Connecting
-                                                Layout.fillWidth: true
-                                                height: subTextA.implicitHeight
-                                                clip: true
-
-                                                readonly property bool overflows: subTextA.implicitWidth > subClip.width
-                                                readonly property real gap: 36
-                                                readonly property real stride: subTextA.implicitWidth + gap
-                                                property real offset: 0
-
-                                                SequentialAnimation on offset {
-                                                    running: subClip.overflows && Theme.animationsEnabled && root.visible
-                                                    loops: Animation.Infinite
-                                                    PauseAnimation { duration: 1500 }
-                                                    NumberAnimation {
-                                                        from: 0; to: -subClip.stride
-                                                        duration: Math.max(2000, subClip.stride * 14)
-                                                        easing.type: Easing.Linear
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: !device.connected && device.state !== BluetoothDeviceState.Connecting ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                                onClicked: {
+                                                    if (!device.connected && device.state !== BluetoothDeviceState.Connecting) {
+                                                        device.connect()
                                                     }
-                                                }
-
-                                                Text {
-                                                    id: subTextA
-                                                    x: subClip.overflows ? subClip.offset : 0
-                                                    text: {
-                                                        if (device.state === BluetoothDeviceState.Connecting)
-                                                            return I18n.t("common.actions.connecting", "Conectando…")
-                                                        if (device.batteryAvailable)
-                                                            return I18n.t("common.states.connected", "Conectado") + " · " + Math.round(device.battery * 100) + "%"
-                                                        return I18n.t("common.states.connected", "Conectado")
-                                                    }
-                                                    color: device.connected
-                                                        ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
-                                                        : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
-                                                    font { family: Theme.fontFamily; pixelSize: 10 }
-                                                    onTextChanged: subClip.offset = 0
-                                                }
-
-                                                Text {
-                                                    x: subClip.overflows ? subClip.offset + subClip.stride : 0
-                                                    visible: subClip.overflows
-                                                    text: subTextA.text
-                                                    color: subTextA.color
-                                                    font: subTextA.font
                                                 }
                                             }
                                         }
@@ -325,7 +350,6 @@ Item {
                                         // Botón Desconectar (badge al estar conectado)
                                         Rectangle {
                                             id: disconnBtn
-                                            z: 10
                                             visible: device.connected
                                             width: 32; height: 32; radius: 10
                                             Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
@@ -354,18 +378,10 @@ Item {
                                             MouseArea {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
-                                                onClicked: device.disconnect()
-                                            }
-                                        }
-                                    }
-
-                                    HoverHandler { id: itemMa }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: !device.connected && device.state !== BluetoothDeviceState.Connecting ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        onClicked: {
-                                            if (!device.connected && device.state !== BluetoothDeviceState.Connecting) {
-                                                device.connect()
+                                                onClicked: {
+                                                    console.log("[BT] Disconnecting device:", device.name)
+                                                    device.disconnect()
+                                                }
                                             }
                                         }
                                     }
