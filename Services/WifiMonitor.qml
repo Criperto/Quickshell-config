@@ -163,4 +163,10 @@ Scope {
             console.log("[WifiMonitor] Error procesando resultado Ethernet: " + e)
         }
     }
+
+    Component.onDestruction: {
+        if (nmMonitor.running) nmMonitor.running = false
+        if (pollProc.running)  pollProc.running  = false
+        if (ethProc.running)   ethProc.running   = false
+    }
 }
