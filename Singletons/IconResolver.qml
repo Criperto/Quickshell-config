@@ -282,6 +282,13 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         }
     }
 
+    Component.onDestruction: {
+        if (themeConfigWatcher.running) themeConfigWatcher.running = false
+        if (findIconsProc.running)      findIconsProc.running      = false
+        if (themeDetectProc.running)    themeDetectProc.running    = false
+        if (rmSyncCacheProc.running)    rmSyncCacheProc.running    = false
+    }
+
     Connections {
         target: DesktopEntries.applications
         // valuesChanged se dispara al instalar/desinstalar una app

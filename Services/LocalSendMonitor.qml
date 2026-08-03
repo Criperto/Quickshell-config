@@ -45,4 +45,9 @@ Scope {
         ]
         notifyProc.running = true
     }
+
+    Component.onDestruction: {
+        if (inotifyProc.running) inotifyProc.running = false
+        if (notifyProc.running)  notifyProc.running  = false
+    }
 }
