@@ -1190,7 +1190,7 @@ Rectangle {
                             width: 38; height: 38
                             radius: 12
                             clip: true
-                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                            color: "transparent"
 
                             Image {
                                 anchors.centerIn: parent
@@ -1942,7 +1942,7 @@ Rectangle {
         }
 
         clip: true
-        visible: panelRoot.volMenuOpen || openVolMenuAnim.running || closeVolMenuAnim.running
+        visible: true
 
         AudioSubmenu {
             id: volDetailView
