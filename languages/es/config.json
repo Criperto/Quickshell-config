@@ -736,6 +736,7 @@
     "general_menu": "Abrir el menú general de opciones.",
     "wallpaper": "Abrir selector de fondos de pantalla.",
     "gameoverlay": "Alternar panel de juegos.",
+    "sidepanel": "Alternar panel lateral.",
     "configapp": "Alternar aplicación de configuración.",
     "config": "Abrir selector de archivos de configuración.",
     "lock": "Bloquear la sesión de usuario.",
