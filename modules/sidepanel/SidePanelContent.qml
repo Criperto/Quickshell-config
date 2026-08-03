@@ -30,6 +30,11 @@ Rectangle {
     readonly property color btOnColor: Theme.accent
     readonly property color activeBtColor: btEnabled ? btOnColor : wifiOffColor
 
+    property bool volMenuOpen: false
+    property var  volButtonGeom: ({ x: 260, y: 160, width: 38, height: 38 })
+    property bool morphingVolCardElevated: false
+    readonly property color activeVolColor: (volumeMuted || volumeLevel <= 0) ? wifiOffColor : Theme.accent
+
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
     property real draggingOffset: 0
@@ -178,8 +183,165 @@ Rectangle {
         morphingBtCard.height = btButtonGeom.height
         morphingBtCard.radius = 16
 
+        openVolMenuAnim.stop()
+        closeVolMenuAnim.stop()
+        volMenuOpen = false
+        morphingVolCardElevated = false
+        volDetailView.opacity = 0
+        volDetailView.visible = false
+        volDetailView.enabled = false
+        morphingVolCard.visible = true
+        morphingVolCard.x = volButtonGeom.x
+        morphingVolCard.y = volButtonGeom.y
+        morphingVolCard.width = volButtonGeom.width
+        morphingVolCard.height = volButtonGeom.height
+        morphingVolCard.radius = 16
+
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ AUDIO
+    // ─────────────────────────────────────────────────────────────────────────
+    function updateVolGeom() {
+        if (typeof volChevronBtn === "undefined" || !volChevronBtn || !panelRoot) return
+        var pt = volChevronBtn.mapToItem(panelRoot, 0, 0)
+        if (pt && volChevronBtn.width > 0) {
+            panelRoot.volButtonGeom = {
+                x: pt.x,
+                y: pt.y,
+                width: volChevronBtn.width,
+                height: volChevronBtn.height
+            }
+            if (typeof morphingVolCard !== "undefined" && morphingVolCard && !volMenuOpen && !openVolMenuAnim.running && !closeVolMenuAnim.running) {
+                morphingVolCard.x = pt.x
+                morphingVolCard.y = pt.y
+                morphingVolCard.width = volChevronBtn.width
+                morphingVolCard.height = volChevronBtn.height
+                morphingVolCard.radius = 12
+            }
+        }
+    }
+
+    function openVolMenu() {
+        if (volMenuOpen) return
+        updateVolGeom()
+        volMenuOpen = true
+        morphingVolCardElevated = true
+        closeVolMenuAnim.stop()
+        morphingVolCard.x = volButtonGeom.x
+        morphingVolCard.y = volButtonGeom.y
+        morphingVolCard.width = volButtonGeom.width
+        morphingVolCard.height = volButtonGeom.height
+        morphingVolCard.radius = 12
+        mainContentLayer.enabled = false
+        morphingVolCard.visible = true
+        openVolMenuAnim.restart()
+    }
+
+    function closeVolMenu() {
+        if (!volMenuOpen) return
+        volMenuOpen = false
+        openVolMenuAnim.stop()
+        closeVolMenuAnim.restart()
+    }
+
+    SequentialAnimation {
+        id: openVolMenuAnim
+
+        ScriptAction {
+            script: {
+                mainContentLayer.enabled = false
+                morphingVolCard.visible = true
+                volDetailView.visible = true
+                volDetailView.enabled = true
+                volDetailView.opacity = 0
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingVolCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingVolCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingVolCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingVolCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingVolCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+
+            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 90 }
+                NumberAnimation {
+                    target: volDetailView
+                    property: "opacity"
+                    to: 1
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: closeVolMenuAnim
+
+        ScriptAction {
+            script: {
+                volDetailView.enabled = false
+            }
+        }
+
+        ParallelAnimation {
+            SequentialAnimation {
+                NumberAnimation {
+                    target: volDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        volDetailView.visible = false
+                    }
+                }
+            }
+
+            SpringAnimation { target: morphingVolCard; property: "x"; to: panelRoot.volButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingVolCard; property: "y"; to: panelRoot.volButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingVolCard; property: "width"; to: panelRoot.volButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingVolCard; property: "height"; to: panelRoot.volButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingVolCard; property: "radius"; to: 12; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                ScriptAction {
+                    script: {
+                        panelRoot.morphingVolCardElevated = false
+                        mainContentLayer.enabled = true
+                        panelRoot.volMenuOpen = false
+                    }
+                }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 100
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                volDetailView.visible = false
+                volDetailView.enabled = false
+                morphingVolCard.visible = true
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
+                panelRoot.volMenuOpen = false
+            }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1022,10 +1184,12 @@ Rectangle {
                             }
                         }
 
-                        // Botón Chevron Mixer
+                        // Botón Chevron Mixer / Audio Submenu
                         Rectangle {
+                            id: volChevronBtn
                             width: 38; height: 38
                             radius: 12
+                            clip: true
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                             Image {
@@ -1043,7 +1207,7 @@ Rectangle {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: AppletManager.triggerByName("volume")
+                                onClicked: panelRoot.openVolMenu()
                             }
                         }
                     }
@@ -1750,6 +1914,45 @@ Rectangle {
             visible: false
             panelRoot: panelRoot
             morphingCard: morphingBtCard
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MORPHING AUDIO MENU CONTAINER
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: morphingVolCard
+        z: panelRoot.morphingVolCardElevated ? 15 : 5
+
+        x: panelRoot.volButtonGeom.x
+        y: panelRoot.volButtonGeom.y
+        width: panelRoot.volButtonGeom.width
+        height: panelRoot.volButtonGeom.height
+        radius: 12
+        color: panelRoot.activeVolColor
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
+
+        property color contentTextColor: Theme.text
+        Behavior on contentTextColor {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 200 }
+        }
+
+        clip: true
+        visible: true
+
+        AudioSubmenu {
+            id: volDetailView
+            z: 20
+            anchors.fill: parent
+            anchors.margins: 16
+            opacity: 0
+            visible: false
+            panelRoot: panelRoot
+            morphingCard: morphingVolCard
         }
     }
 
