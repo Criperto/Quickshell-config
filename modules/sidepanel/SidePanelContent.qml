@@ -312,6 +312,17 @@ Rectangle {
             SpringAnimation { target: morphingVolCard; property: "width"; to: panelRoot.volButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "height"; to: panelRoot.volButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "radius"; to: 14; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 40 }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 180
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         ScriptAction {
@@ -319,22 +330,10 @@ Rectangle {
                 volDetailView.visible = false
                 volDetailView.enabled = false
                 morphingVolCard.visible = true
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
                 panelRoot.volMenuOpen = false
                 panelRoot.morphingVolCardElevated = false
-            }
-        }
-
-        NumberAnimation {
-            target: mainContentLayer
-            property: "opacity"
-            to: 1
-            duration: 100
-            easing.type: Easing.OutCubic
-        }
-
-        ScriptAction {
-            script: {
-                mainContentLayer.enabled = true
             }
         }
     }
@@ -450,6 +449,17 @@ Rectangle {
             SpringAnimation { target: morphingBtCard; property: "width"; to: panelRoot.btButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "height"; to: panelRoot.btButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingBtCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 40 }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 180
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         ScriptAction {
@@ -457,22 +467,10 @@ Rectangle {
                 btDetailView.visible = false
                 btDetailView.enabled = false
                 morphingBtCard.visible = true
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
                 panelRoot.btMenuOpen = false
                 panelRoot.morphingBtCardElevated = false
-            }
-        }
-
-        NumberAnimation {
-            target: mainContentLayer
-            property: "opacity"
-            to: 1
-            duration: 100
-            easing.type: Easing.OutCubic
-        }
-
-        ScriptAction {
-            script: {
-                mainContentLayer.enabled = true
             }
         }
     }
@@ -542,6 +540,17 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "width"; to: panelRoot.wifiButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "height"; to: panelRoot.wifiButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingWifiCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 40 }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 180
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         ScriptAction {
@@ -549,22 +558,10 @@ Rectangle {
                 wifiDetailView.visible = false
                 wifiDetailView.enabled = false
                 morphingWifiCard.visible = true
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
                 panelRoot.morphingCardElevated = false
-            }
-        }
-
-        NumberAnimation {
-            target: mainContentLayer
-            property: "opacity"
-            to: 1
-            duration: 100
-            easing.type: Easing.OutCubic
-        }
-
-        ScriptAction {
-            script: {
-                mainContentLayer.enabled = true
             }
         }
     }
