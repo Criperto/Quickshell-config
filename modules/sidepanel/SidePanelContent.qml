@@ -24,6 +24,11 @@ Rectangle {
 
     property bool wifiMenuOpen: false
     property var  wifiButtonGeom: ({ x: 16, y: 100, width: 184, height: 52 })
+    property bool btMenuOpen: false
+    property var  btButtonGeom: ({ x: 200, y: 100, width: 184, height: 52 })
+    property bool morphingBtCardElevated: false
+    readonly property color btOnColor: Theme.accent
+    readonly property color activeBtColor: btEnabled ? btOnColor : wifiOffColor
 
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
@@ -158,8 +163,166 @@ Rectangle {
         morphingWifiCard.width = wifiButtonGeom.width
         morphingWifiCard.height = wifiButtonGeom.height
         morphingWifiCard.radius = 16
+
+        openBtMenuAnim.stop()
+        closeBtMenuAnim.stop()
+        btMenuOpen = false
+        morphingBtCardElevated = false
+        btDetailView.opacity = 0
+        btDetailView.visible = false
+        btDetailView.enabled = false
+        morphingBtCard.visible = true
+        morphingBtCard.x = btButtonGeom.x
+        morphingBtCard.y = btButtonGeom.y
+        morphingBtCard.width = btButtonGeom.width
+        morphingBtCard.height = btButtonGeom.height
+        morphingBtCard.radius = 16
+
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ BLUETOOTH
+    // ─────────────────────────────────────────────────────────────────────────
+    function updateBtGeom() {
+        if (typeof btButton === "undefined" || !btButton || !panelRoot) return
+        var pt = btButton.mapToItem(panelRoot, 0, 0)
+        if (pt && btButton.width > 0) {
+            panelRoot.btButtonGeom = {
+                x: pt.x,
+                y: pt.y,
+                width: btButton.width,
+                height: btButton.height
+            }
+            if (typeof morphingBtCard !== "undefined" && morphingBtCard && !btMenuOpen && !openBtMenuAnim.running && !closeBtMenuAnim.running) {
+                morphingBtCard.x = pt.x
+                morphingBtCard.y = pt.y
+                morphingBtCard.width = btButton.width
+                morphingBtCard.height = btButton.height
+                morphingBtCard.radius = 16
+            }
+        }
+    }
+
+    function openBtMenu() {
+        if (btMenuOpen) return
+        updateBtGeom()
+        btMenuOpen = true
+        morphingBtCardElevated = true
+        closeBtMenuAnim.stop()
+        morphingBtCard.x = btButtonGeom.x
+        morphingBtCard.y = btButtonGeom.y
+        morphingBtCard.width = btButtonGeom.width
+        morphingBtCard.height = btButtonGeom.height
+        morphingBtCard.radius = 16
+        mainContentLayer.enabled = false
+        morphingBtCard.visible = true
+        openBtMenuAnim.restart()
+    }
+
+    function closeBtMenu() {
+        if (!btMenuOpen) return
+        btMenuOpen = false
+        openBtMenuAnim.stop()
+        closeBtMenuAnim.restart()
+    }
+
+    SequentialAnimation {
+        id: openBtMenuAnim
+
+        ScriptAction {
+            script: {
+                mainContentLayer.enabled = false
+                morphingBtCard.visible = true
+                btDetailView.visible = true
+                btDetailView.enabled = true
+                btDetailView.opacity = 0
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingBtCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingBtCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingBtCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingBtCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingBtCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+
+            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 90 }
+                NumberAnimation {
+                    target: btDetailView
+                    property: "opacity"
+                    to: 1
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: closeBtMenuAnim
+
+        ScriptAction {
+            script: {
+                btDetailView.enabled = false
+            }
+        }
+
+        ParallelAnimation {
+            SequentialAnimation {
+                NumberAnimation {
+                    target: btDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        btDetailView.visible = false
+                    }
+                }
+            }
+
+            SpringAnimation { target: morphingBtCard; property: "x"; to: panelRoot.btButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingBtCard; property: "y"; to: panelRoot.btButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingBtCard; property: "width"; to: panelRoot.btButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingBtCard; property: "height"; to: panelRoot.btButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingBtCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                ScriptAction {
+                    script: {
+                        panelRoot.morphingBtCardElevated = false
+                        mainContentLayer.enabled = true
+                        panelRoot.btMenuOpen = false
+                    }
+                }
+                NumberAnimation {
+                    target: mainContentLayer
+                    property: "opacity"
+                    to: 1
+                    duration: 100
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                btDetailView.visible = false
+                btDetailView.enabled = false
+                morphingBtCard.visible = true
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
+                panelRoot.btMenuOpen = false
+            }
+        }
     }
 
     SequentialAnimation {
@@ -638,15 +801,22 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: panelRoot.btEnabled
-                            ? Theme.accent
-                            : panelRoot.wifiOffColor
+                        color: "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
 
+                        onXChanged: panelRoot.updateBtGeom()
+                        onYChanged: panelRoot.updateBtGeom()
+                        onWidthChanged: panelRoot.updateBtGeom()
+                        onHeightChanged: panelRoot.updateBtGeom()
+
+                        Component.onCompleted: panelRoot.updateBtGeom()
+
                         RowLayout {
+                            id: btButtonContent
+                            z: 15
                             anchors.fill: parent
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
@@ -656,9 +826,15 @@ Rectangle {
                                 Layout.fillWidth: true
                                 Layout.fillHeight: parent.height
                                 cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (panelRoot.btAdapter) {
-                                        panelRoot.btAdapter.enabled = !panelRoot.btAdapter.enabled
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                                onClicked: mouse => {
+                                    if (mouse.button === Qt.RightButton) {
+                                        panelRoot.openBtMenu()
+                                    } else {
+                                        if (panelRoot.btAdapter) {
+                                            panelRoot.btAdapter.enabled = !panelRoot.btAdapter.enabled
+                                        }
                                     }
                                 }
 
@@ -687,15 +863,22 @@ Rectangle {
                                 }
                             }
 
-                            Image {
-                                width: 16; height: 16
+                            MouseArea {
+                                width: 28; height: 28
                                 Layout.alignment: Qt.AlignVCenter
-                                source: Theme.iconsPath + "chevron-right.svg"
-                                sourceSize: Qt.size(16, 16)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1.0
-                                    colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: panelRoot.openBtMenu()
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 16; height: 16
+                                    source: Theme.iconsPath + "chevron-right.svg"
+                                    sourceSize: Qt.size(16, 16)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                                    }
                                 }
                             }
                         }
@@ -1528,6 +1711,45 @@ Rectangle {
             visible: false
             panelRoot: panelRoot
             morphingCard: morphingWifiCard
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MORPHING BLUETOOTH MENU CONTAINER
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: morphingBtCard
+        z: panelRoot.morphingBtCardElevated ? 15 : 5
+
+        x: panelRoot.btButtonGeom.x
+        y: panelRoot.btButtonGeom.y
+        width: panelRoot.btButtonGeom.width
+        height: panelRoot.btButtonGeom.height
+        radius: 16
+        color: panelRoot.activeBtColor
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
+
+        property color contentTextColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+        Behavior on contentTextColor {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 200 }
+        }
+
+        clip: true
+        visible: true
+
+        BluetoothSubmenu {
+            id: btDetailView
+            z: 20
+            anchors.fill: parent
+            anchors.margins: 16
+            opacity: 0
+            visible: false
+            panelRoot: panelRoot
+            morphingCard: morphingBtCard
         }
     }
 
