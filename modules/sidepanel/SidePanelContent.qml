@@ -83,19 +83,6 @@ Rectangle {
     border.width: 1
     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
-    // MouseArea para cerrar submenús al hacer clic en el fondo general del panel
-    MouseArea {
-        id: bgSubmenuDismissMa
-        anchors.fill: parent
-        z: (panelRoot.wifiMenuOpen || panelRoot.btMenuOpen) ? 2 : -1
-        enabled: panelRoot.wifiMenuOpen || panelRoot.btMenuOpen
-        cursorShape: Qt.PointingHandCursor
-        onClicked: {
-            if (panelRoot.wifiMenuOpen) panelRoot.closeWifiMenu()
-            if (panelRoot.btMenuOpen) panelRoot.closeBtMenu()
-        }
-    }
-
     // Colores dinámicos uniformes para Wi-Fi (solamente 2 estados ON / OFF con 100% opacidad)
     readonly property color wifiOnColor: Theme.accent
     readonly property color wifiOffColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.06), 1.0)
