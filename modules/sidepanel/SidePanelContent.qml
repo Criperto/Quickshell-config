@@ -219,7 +219,7 @@ Rectangle {
                 morphingVolCard.y = pt.y
                 morphingVolCard.width = volChevronBtn.width
                 morphingVolCard.height = volChevronBtn.height
-                morphingVolCard.radius = 12
+                morphingVolCard.radius = 14
             }
         }
     }
@@ -234,7 +234,7 @@ Rectangle {
         morphingVolCard.y = volButtonGeom.y
         morphingVolCard.width = volButtonGeom.width
         morphingVolCard.height = volButtonGeom.height
-        morphingVolCard.radius = 12
+        morphingVolCard.radius = 14
         mainContentLayer.enabled = false
         morphingVolCard.visible = true
         openVolMenuAnim.restart()
@@ -311,7 +311,7 @@ Rectangle {
             SpringAnimation { target: morphingVolCard; property: "y"; to: panelRoot.volButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "width"; to: panelRoot.volButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingVolCard; property: "height"; to: panelRoot.volButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: morphingVolCard; property: "radius"; to: 12; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingVolCard; property: "radius"; to: 14; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
             SequentialAnimation {
                 PauseAnimation { duration: 60 }
@@ -1065,7 +1065,7 @@ Rectangle {
                         // Botón Altavoz
                         Rectangle {
                             width: 38; height: 38
-                            radius: 12
+                            radius: 14
                             color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                             Image {
@@ -1188,7 +1188,7 @@ Rectangle {
                         Rectangle {
                             id: volChevronBtn
                             width: 38; height: 38
-                            radius: 12
+                            radius: 14
                             clip: true
                             color: "transparent"
 
@@ -1933,8 +1933,8 @@ Rectangle {
         y: panelRoot.volButtonGeom.y
         width: panelRoot.volButtonGeom.width
         height: panelRoot.volButtonGeom.height
-        radius: 12
-        color: panelRoot.activeVolColor
+        radius: 14
+        color: panelRoot.volMenuOpen ? panelRoot.activeVolColor : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
         Behavior on color {
             enabled: Theme.animationsEnabled
             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
