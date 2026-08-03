@@ -428,12 +428,44 @@ Item {
                                     Layout.alignment: Qt.AlignVCenter
                                     spacing: 1
 
-                                    Text {
-                                        text: model.ssid
-                                        color: model.inUse ? root.activeWifiColor : root.contentTextColor
-                                        font { family: Theme.fontFamily; pixelSize: 12; bold: model.inUse }
-                                        elide: Text.ElideRight
+                                    Item {
+                                        id: ssidClip
                                         Layout.fillWidth: true
+                                        height: ssidTextA.implicitHeight
+                                        clip: true
+
+                                        readonly property bool overflows: ssidTextA.implicitWidth > ssidClip.width
+                                        readonly property real gap: 36
+                                        readonly property real stride: ssidTextA.implicitWidth + gap
+                                        property real offset: 0
+
+                                        SequentialAnimation on offset {
+                                            running: ssidClip.overflows && Theme.animationsEnabled && root.visible
+                                            loops: Animation.Infinite
+                                            PauseAnimation { duration: 1500 }
+                                            NumberAnimation {
+                                                from: 0; to: -ssidClip.stride
+                                                duration: Math.max(2000, ssidClip.stride * 14)
+                                                easing.type: Easing.Linear
+                                            }
+                                        }
+
+                                        Text {
+                                            id: ssidTextA
+                                            x: ssidClip.overflows ? ssidClip.offset : 0
+                                            text: model.ssid
+                                            color: model.inUse ? root.activeWifiColor : root.contentTextColor
+                                            font { family: Theme.fontFamily; pixelSize: 12; bold: model.inUse }
+                                            onTextChanged: ssidClip.offset = 0
+                                        }
+
+                                        Text {
+                                            x: ssidClip.overflows ? ssidClip.offset + ssidClip.stride : 0
+                                            visible: ssidClip.overflows
+                                            text: ssidTextA.text
+                                            color: ssidTextA.color
+                                            font: ssidTextA.font
+                                        }
                                     }
                                     Text {
                                         id: itemSubLabel
