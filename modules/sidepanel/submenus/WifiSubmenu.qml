@@ -213,6 +213,7 @@ Item {
 
             Rectangle {
                 width: 32; height: 32; radius: 8
+                clip: true
                 color: Qt.rgba(1, 1, 1, 0.12)
 
                 Image {
@@ -404,6 +405,7 @@ Item {
                             Layout.fillWidth: true
                             height: 44
                             radius: 12
+                            clip: true
                             color: model.inUse
                                 ? root.contentTextColor
                                 : (itemMa.hovered ? Qt.rgba(1, 1, 1, 0.14) : "transparent")
@@ -523,6 +525,7 @@ Item {
             Layout.fillWidth: true
             height: 42
             radius: 12
+            clip: true
 
             readonly property color btnBaseBg: WifiState.wifiEnabled ? root.contentTextColor : Theme.accent
             readonly property color btnContentColor: WifiState.wifiEnabled ? root.activeWifiColor : Theme.textOn(Theme.accent)
