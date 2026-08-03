@@ -735,6 +735,7 @@
     "launcher": "Ouvrir le lanceur d'applications.",
     "wallpaper": "Ouvrir le sélecteur de fonds d'écran.",
     "gameoverlay": "Basculer le panneau de jeu.",
+    "sidepanel": "Basculer le panneau latéral.",
     "configapp": "Basculer l'application de configuration.",
     "config": "Ouvrir le sélecteur de fichiers de configuration.",
     "lock": "Verrouiller la session utilisateur.",

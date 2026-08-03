@@ -735,6 +735,7 @@
     "launcher": "打开应用程序启动器。",
     "wallpaper": "打开壁纸选择器。",
     "gameoverlay": "切换游戏面板。",
+    "sidepanel": "切换侧边栏面板。",
     "configapp": "切换设置应用程序。",
     "config": "打开配置文件选择器。",
     "lock": "锁定用户会话。",

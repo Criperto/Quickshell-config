@@ -735,6 +735,7 @@
     "launcher": "Abrir o lançador de aplicativos.",
     "wallpaper": "Abrir o seletor de papéis de parede.",
     "gameoverlay": "Alternar o painel de jogos.",
+    "sidepanel": "Alternar o painel lateral.",
     "configapp": "Alternar o aplicativo de configuração.",
     "config": "Abrir o seletor de arquivos de configuração.",
     "lock": "Bloquear a sessão do usuário.",
