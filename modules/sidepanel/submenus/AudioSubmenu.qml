@@ -7,13 +7,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Services.Pipewire
+import "../../.."
 
 Item {
     id: root
     property var panelRoot: null
     property var morphingCard: null
     readonly property color activeVolColor: (panelRoot && panelRoot.activeVolColor !== undefined) ? panelRoot.activeVolColor : Theme.surface
-    readonly property color contentTextColor: (panelRoot && panelRoot.contentTextColor !== undefined) ? panelRoot.contentTextColor : Theme.text
+    readonly property color contentTextColor: Theme.accent
 
     // ── Mantener nodos PipeWire vivos ──────────────────────────────────────
     PwObjectTracker { objects: [ Pipewire.defaultAudioSink, Pipewire.defaultAudioSource ] }
@@ -88,7 +89,7 @@ Item {
             Rectangle {
                 width: 32; height: 32; radius: 8
                 clip: true
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                 Image {
                     anchors.centerIn: parent
@@ -98,7 +99,7 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: root.contentTextColor
+                        colorizationColor: Theme.accent
                     }
                 }
 
@@ -120,13 +121,13 @@ Item {
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0
-                        colorizationColor: root.contentTextColor
+                        colorizationColor: Theme.accent
                     }
                 }
 
                 Text {
                     text: I18n.t("applets.volume.title", "Audio")
-                    color: root.contentTextColor
+                    color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 15; bold: true }
                 }
             }
@@ -144,7 +145,7 @@ Item {
                 height: 48
                 radius: 12
                 clip: true
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
 
                 RowLayout {
                     anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -157,16 +158,54 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: root.contentTextColor
+                            colorizationColor: Theme.accent
                         }
                     }
 
-                    Text {
+                    // Título con animación de marquesina (Marquee) si es largo
+                    Item {
+                        id: sinkBoxClip
                         Layout.fillWidth: true
-                        text: root.nodeLabel(Pipewire.defaultAudioSink)
-                        color: root.contentTextColor
-                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
-                        elide: Text.ElideRight
+                        height: 20
+                        clip: true
+
+                        readonly property string sinkBoxText: root.nodeLabel(Pipewire.defaultAudioSink)
+                        readonly property bool overflows: sinkBoxTextA.implicitWidth > sinkBoxClip.width
+                        readonly property real gap: 36
+                        readonly property real stride: sinkBoxTextA.implicitWidth + gap
+                        property real offset: 0
+
+                        onSinkBoxTextChanged: offset = 0
+                        onWidthChanged: if (!overflows) offset = 0
+
+                        SequentialAnimation on offset {
+                            running: sinkBoxClip.overflows && Theme.animationsEnabled && root.visible
+                            loops: Animation.Infinite
+                            PauseAnimation { duration: 1500 }
+                            NumberAnimation {
+                                from: 0; to: -sinkBoxClip.stride
+                                duration: Math.max(2000, sinkBoxClip.stride * 14)
+                                easing.type: Easing.Linear
+                            }
+                        }
+
+                        Text {
+                            id: sinkBoxTextA
+                            x: sinkBoxClip.overflows ? sinkBoxClip.offset : 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: sinkBoxClip.sinkBoxText
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        }
+
+                        Text {
+                            x: sinkBoxClip.overflows ? sinkBoxClip.offset + sinkBoxClip.stride : 0
+                            anchors.verticalCenter: parent.verticalCenter
+                            visible: sinkBoxClip.overflows
+                            text: sinkBoxTextA.text
+                            color: sinkBoxTextA.color
+                            font: sinkBoxTextA.font
+                        }
                     }
 
                     Image {
@@ -181,7 +220,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: root.contentTextColor
+                            colorizationColor: Theme.accent
                         }
                     }
                 }
@@ -205,14 +244,14 @@ Item {
                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
                 }
                 radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.85)
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.05), 0.95)
 
                 Item {
                     id: highlightContainer
                     anchors.fill: parent
                     anchors.margins: 4
 
-                    // pastilla de highlight deslizante animada (estilo ConfigApp)
+                    // Pastilla de highlight deslizante animada (estilo ConfigApp)
                     Rectangle {
                         id: sinkHighlight
                         z: 0
@@ -273,16 +312,54 @@ Item {
                                         layer.enabled: true
                                         layer.effect: MultiEffect {
                                             colorization: 1.0
-                                            colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
+                                            colorizationColor: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
                                         }
                                     }
 
-                                    Text {
+                                    // Título del item desplegable con Marquesina
+                                    Item {
+                                        id: sinkItemClip
                                         Layout.fillWidth: true
-                                        text: root.nodeLabel(modelData)
-                                        color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : root.contentTextColor
-                                        font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
-                                        elide: Text.ElideRight
+                                        height: 20
+                                        clip: true
+
+                                        readonly property string itemText: root.nodeLabel(modelData)
+                                        readonly property bool overflows: itemTextA.implicitWidth > sinkItemClip.width
+                                        readonly property real gap: 36
+                                        readonly property real stride: itemTextA.implicitWidth + gap
+                                        property real offset: 0
+
+                                        onItemTextChanged: offset = 0
+                                        onWidthChanged: if (!overflows) offset = 0
+
+                                        SequentialAnimation on offset {
+                                            running: sinkItemClip.overflows && Theme.animationsEnabled && root.sinkMenuOpen
+                                            loops: Animation.Infinite
+                                            PauseAnimation { duration: 1500 }
+                                            NumberAnimation {
+                                                from: 0; to: -sinkItemClip.stride
+                                                duration: Math.max(2000, sinkItemClip.stride * 14)
+                                                easing.type: Easing.Linear
+                                            }
+                                        }
+
+                                        Text {
+                                            id: itemTextA
+                                            x: sinkItemClip.overflows ? sinkItemClip.offset : 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            text: sinkItemClip.itemText
+                                            color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
+                                            font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
+                                        }
+
+                                        Text {
+                                            x: sinkItemClip.overflows ? sinkItemClip.offset + sinkItemClip.stride : 0
+                                            anchors.verticalCenter: parent.verticalCenter
+                                            visible: sinkItemClip.overflows
+                                            text: itemTextA.text
+                                            color: itemTextA.color
+                                            font: itemTextA.font
+                                        }
                                     }
                                 }
 
@@ -311,7 +388,7 @@ Item {
             height: 48
             radius: 12
             clip: true
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.14)
 
             RowLayout {
                 anchors { fill: parent; leftMargin: 12; rightMargin: 12 }
@@ -319,7 +396,7 @@ Item {
 
                 Text {
                     text: Math.round(((Pipewire.defaultAudioSink?.audio?.volume) || 0) * 100) + "%"
-                    color: root.contentTextColor
+                    color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 13; bold: true }
                     Layout.preferredWidth: 40
                 }
@@ -429,8 +506,8 @@ Item {
                     width: 30; height: 30; radius: 7
                     clip: true
                     color: (Pipewire.defaultAudioSink?.audio?.muted)
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.85)
-                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.18), 0.7)
+                        ? Theme.accent
+                        : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                     Behavior on color {
                         enabled: Theme.animationsEnabled
@@ -445,7 +522,7 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1.0
-                            colorizationColor: Theme.text
+                            colorizationColor: (Pipewire.defaultAudioSink?.audio?.muted) ? Theme.textOn(Theme.accent) : Theme.accent
                         }
                     }
 
@@ -484,6 +561,7 @@ Item {
                         maxVol: AudioConfig.maxAppBoost
                         scrollStep: AudioConfig.scrollStep
                         applyUnmute: AudioConfig.unmuteOnVolumeChange
+                        textColor: Theme.accent
                     }
                 }
             }
@@ -497,13 +575,13 @@ Item {
             radius: 12
             clip: true
 
-            readonly property color btnBaseBg: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.12), 0.9)
-            readonly property color btnContentColor: Theme.text
+            readonly property color btnBaseBg: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+            readonly property color btnContentColor: Theme.accent
 
             color: gestionMa.pressed
-                ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.max(0, btnBaseBg.hsvValue - 0.1), 0.95)
+                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.35)
                 : (gestionHov.containsMouse
-                    ? Qt.hsva(btnBaseBg.hsvHue, btnBaseBg.hsvSaturation, Math.min(1, btnBaseBg.hsvValue + 0.08), 0.95)
+                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.25)
                     : btnBaseBg)
 
             Behavior on color {
