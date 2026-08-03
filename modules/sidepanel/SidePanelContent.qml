@@ -85,7 +85,7 @@ Rectangle {
 
     // Colores dinámicos uniformes para Wi-Fi (solamente 2 estados ON / OFF con 100% opacidad)
     readonly property color wifiOnColor: Theme.accent
-    readonly property color wifiOffColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.06), 1.0)
+    readonly property color wifiOffColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.14), 1.0)
     readonly property color activeWifiColor: WifiState.wifiEnabled ? wifiOnColor : wifiOffColor
     property bool morphingCardElevated: false
 
