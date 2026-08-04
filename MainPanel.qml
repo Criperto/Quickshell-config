@@ -738,7 +738,11 @@ PanelWindow {
                         width:            15
                         height:           15
                         anchors.centerIn: parent
-                        source:           mainBar.notifIconSource()
+                        source: NotificationStore.doNotDisturb
+                            ? Theme.iconsPath + "notifications-off.svg"
+                            : (NotificationStore.unreadCount > 0
+                                ? Theme.iconsPath + "notifications-unread.svg"
+                                : Theme.iconsPath + "notifications.svg")
                         sourceSize:       Qt.size(15, 15)
 
                         layer.enabled: true

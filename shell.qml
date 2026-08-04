@@ -218,12 +218,13 @@ ShellRoot {
 
         function sidepanel() {
             sidePanel.toggle()
+            NotificationStore.markAllRead()
         }
 
-        function sidepanelWifi() { sidePanel.openWithSubmenu("wifi") }
-        function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth") }
-        function sidepanelVolume() { sidePanel.openWithSubmenu("volume") }
-        function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy") }
+        function sidepanelWifi() { sidePanel.openWithSubmenu("wifi"); NotificationStore.markAllRead() }
+        function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth"); NotificationStore.markAllRead() }
+        function sidepanelVolume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
+        function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
 
         target: "panel"
     }
@@ -239,6 +240,7 @@ ShellRoot {
 
         function open(submenu: string) {
             sidePanel.openWithSubmenu(submenu)
+            NotificationStore.markAllRead()
         }
 
         function close() {
@@ -247,14 +249,15 @@ ShellRoot {
 
         function toggle() {
             sidePanel.toggle()
+            NotificationStore.markAllRead()
         }
 
-        function wifi() { sidePanel.openWithSubmenu("wifi") }
-        function bluetooth() { sidePanel.openWithSubmenu("bluetooth") }
-        function bt() { sidePanel.openWithSubmenu("bt") }
-        function volume() { sidePanel.openWithSubmenu("volume") }
-        function audio() { sidePanel.openWithSubmenu("audio") }
-        function privacy() { sidePanel.openWithSubmenu("privacy") }
+        function wifi() { sidePanel.openWithSubmenu("wifi"); NotificationStore.markAllRead() }
+        function bluetooth() { sidePanel.openWithSubmenu("bluetooth"); NotificationStore.markAllRead() }
+        function bt() { sidePanel.openWithSubmenu("bt"); NotificationStore.markAllRead() }
+        function volume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
+        function audio() { sidePanel.openWithSubmenu("audio"); NotificationStore.markAllRead() }
+        function privacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
     }
 
     // ── IPC: abre mixer según preferencia ─────────────────────────────────

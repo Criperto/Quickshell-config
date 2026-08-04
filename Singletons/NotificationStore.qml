@@ -195,20 +195,16 @@ Singleton {
     // ── Badge de no leídas ────────────────────────────────────────────────────
     property int unreadCount: 0
     function markAllRead() {
-        unreadCount = 0
-        var changed = false
         var keys = Object.keys(root._persistedTs)
         for (var i = 0; i < keys.length; i++) {
             var k = keys[i]
-            if (root._persistedTs[k] && root._persistedTs[k].unread) {
+            if (root._persistedTs[k] && typeof root._persistedTs[k] === "object") {
                 root._persistedTs[k].unread = false
-                changed = true
             }
         }
-        if (changed) {
-            root._persistedTsChanged()
-            root._saveTs()
-        }
+        unreadCount = 0
+        root._persistedTsChanged()
+        root._saveTs()
     }
 
     function recalculateUnreadCount() {

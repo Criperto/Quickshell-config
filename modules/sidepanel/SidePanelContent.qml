@@ -22,6 +22,9 @@ Rectangle {
 
     signal closeRequested()
 
+    Component.onCompleted: NotificationStore.markAllRead()
+    onVisibleChanged: if (visible) NotificationStore.markAllRead()
+
     property bool wifiMenuOpen: false
     property var  wifiButtonGeom: ({ x: 16, y: 100, width: 184, height: 52 })
     property bool btMenuOpen: false

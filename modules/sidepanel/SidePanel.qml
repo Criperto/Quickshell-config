@@ -4,6 +4,7 @@
 
 import "."
 import ".."
+import "../.."
 import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -31,9 +32,7 @@ Scope {
         _windowVisible = true
         openTimer.restart()
 
-        if (typeof NotificationStore !== "undefined") {
-            NotificationStore.markAllRead()
-        }
+        NotificationStore.markAllRead()
     }
 
     function close() {
