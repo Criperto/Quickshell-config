@@ -135,7 +135,7 @@ Scope {
             }
 
             // Clics dentro no se propagan al backdrop
-            MouseArea { anchors.fill: parent; z: -1 }
+            MouseArea { anchors.fill: parent; z: -1; onClicked: {} }
 
             SidePanelContent {
                 id: sidePanelContent
