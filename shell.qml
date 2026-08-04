@@ -216,24 +216,23 @@ ShellRoot {
             appLauncher.showClipboard("")
         }
 
-        function sidepanel(arg: string) {
-            if (arg === undefined || arg === null || arg === "") {
-                sidePanel.toggle()
-            } else if (arg === "close") {
-                sidePanel.close()
-            } else {
-                sidePanel.openWithSubmenu(arg)
-            }
+        function sidepanel() {
+            sidePanel.toggle()
         }
+
+        function sidepanelWifi() { sidePanel.openWithSubmenu("wifi") }
+        function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth") }
+        function sidepanelVolume() { sidePanel.openWithSubmenu("volume") }
 
         target: "panel"
     }
 
     // ── IPC: Control directo del SidePanel y sus submenús ─────────────────
     // Uso:
-    //   qs ipc call panel sidepanel [wifi|bluetooth|volume]
-    //   qs ipc call sidepanel open [wifi|bluetooth|volume]
-    //   qs ipc call sidepanel wifi / bluetooth / volume / close / toggle
+    //   qs ipc call panel sidepanel             # Toggle SidePanel
+    //   qs ipc call sidepanel wifi / bt / audio # Abre submenú específico
+    //   qs ipc call sidepanel open wifi          # Abre submenú con parámetro
+    //   qs ipc call sidepanel toggle / close    # Toggle o cerrar
     IpcHandler {
         target: "sidepanel"
 
@@ -245,12 +244,8 @@ ShellRoot {
             sidePanel.close()
         }
 
-        function toggle(submenu: string) {
-            if (sidePanel._panelOpen) {
-                sidePanel.close()
-            } else {
-                sidePanel.openWithSubmenu(submenu)
-            }
+        function toggle() {
+            sidePanel.toggle()
         }
 
         function wifi() { sidePanel.openWithSubmenu("wifi") }
