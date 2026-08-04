@@ -818,7 +818,22 @@ done
                     model: clipMode ? clipFilteredItems : filteredApps
                     currentIndex: clipMode ? clipSelectedIndex : selectedIndex
                     interactive: false
-                    onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
+                    property real _lastSelectTime: 0
+                    property int _dynamicDuration: 160
+
+                    onCurrentIndexChanged: {
+                        positionViewAtIndex(currentIndex, ListView.Contain)
+                        var now = Date.now()
+                        var delta = _lastSelectTime > 0 ? (now - _lastSelectTime) : 200
+                        _lastSelectTime = now
+                        if (delta < 25) {
+                            _dynamicDuration = 0
+                        } else if (delta < 70) {
+                            _dynamicDuration = Math.max(30, Math.round(delta * 1.1))
+                        } else {
+                            _dynamicDuration = 160
+                        }
+                    }
                     onModelChanged: {
                         _modelResetting = true
                         positionViewAtBeginning()
@@ -839,15 +854,15 @@ done
 
                             Behavior on y {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
                             }
                             Behavior on height {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
                             }
                             Behavior on width {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
                             }
 
                             Rectangle {
