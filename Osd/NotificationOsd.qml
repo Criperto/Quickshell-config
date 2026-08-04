@@ -485,29 +485,15 @@ Scope {
                                     font.family: Theme.fontFamily
                                 }
                                 Rectangle {
-                                    visible: true
+                                    visible: del.urgency === 2 || del.urgency === 0
                                     width:   urgBadge.implicitWidth + 12;  height: 18;  radius: 6
                                     color: del.urgency === 2
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                        : (del.urgency === 1
-                                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                                            : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15))
-                                    border.color: del.urgency === 2
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
-                                        : (del.urgency === 1
-                                            ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
-                                            : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.30))
-                                    border.width: 1
+                                        : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15)
                                     Text {
                                         id: urgBadge;  anchors.centerIn: parent
-                                        text: del.urgency === 2
-                                            ? I18n.t("applets.notifications.urgent")
-                                            : (del.urgency === 1
-                                                ? I18n.t("osd.urgency_normal")
-                                                : I18n.t("osd.urgency_low"))
-                                        color: del.urgency === 2
-                                            ? Theme.accent
-                                            : (del.urgency === 1 ? Theme.text : Theme.muted)
+                                        text: del.urgency === 2 ? I18n.t("applets.notifications.urgent") : I18n.t("osd.urgency_low")
+                                        color: del.urgency === 2 ? Theme.accent : Theme.muted
                                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                     }
                                 }

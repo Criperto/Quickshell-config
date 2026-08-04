@@ -1872,9 +1872,9 @@ Rectangle {
                                         elide: Text.ElideRight
                                     }
 
-                                    // Badge de Urgencia / Prioridad (baja, normal, crítica) estilo botón
+                                    // Badge de Urgencia / Prioridad (baja, crítica) estilo botón sin borde
                                     Rectangle {
-                                        visible: true
+                                        visible: notifDel.itemUrgency === 2 || notifDel.itemUrgency === 0
                                         height: 18
                                         width:  urgText.implicitWidth + 12
                                         radius: 6
