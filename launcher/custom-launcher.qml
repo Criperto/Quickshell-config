@@ -1306,7 +1306,7 @@ ShellRoot {
                             readonly property bool isMarked: false
                             readonly property bool isImage:  modelData.isImage === true
 
-                            width:  prevResultsList.width
+                            width:  prevResultsList.width - (!Theme.hideScrollbars && prevResultsList.contentHeight > prevResultsList.height ? 6 : 0)
                             height: isImage ? card.rowImageH : card.itemH
                             radius: 10
                             color:  "transparent"
@@ -1427,7 +1427,7 @@ ShellRoot {
                             readonly property bool isMarked: multiSelect && selectedValues.indexOf(modelData.value) !== -1
                             readonly property bool isImage:  modelData.isImage === true
 
-                            width:  resultsList.width - (resultsList.contentHeight > resultsList.height ? 6 : 0)
+                            width:  resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                             height: isImage ? card.rowImageH : card.itemH
                             radius: 10
 

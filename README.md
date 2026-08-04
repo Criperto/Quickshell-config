@@ -287,7 +287,7 @@ Text {
 3. Registrar el módulo en `ConfigRegistry.categories`.
 4. `SchemaForm` genera la UI automáticamente; si necesitas una vista custom, usar `"view": "MiVista"`.
 
-**Módulos SchemaForm** (UI auto-generada): General (Opacidad de paneles, Desactivar scrollbars, Indicadores táctiles/visuales de scroll con blur, scroll animado suave y soporte para teclas RePag/AvPag), Barra, Notificaciones OSD, Overview, Dock, Anime, Hyprland.
+**Módulos SchemaForm** (UI auto-generada): General (Opacidad de paneles, Desactivar scrollbars —oculta y libera su espacio invisible en listas—, Indicadores táctiles/visuales de scroll con blur, scroll animado suave y soporte para teclas RePag/AvPag), Barra, Notificaciones OSD, Overview, Dock, Anime, Hyprland.
 **Managers actuales** (vistas custom): WiFi, Bluetooth, Audio, Fecha/Hora, Pantallas, Energía, Idioma, Iconos, Fuentes, Tema, Wallpaper, Usuarios, Atajos, Grabación, Acerca de.
 
 **EN**: The Config App (`config/ConfigApp.qml`) is a floating control panel. It exposes configurable properties of each feature singleton and persists them in plain `.conf` files (INI format) under `config/`.
@@ -310,7 +310,7 @@ Text {
 3. Register the module in `ConfigRegistry.categories`.
 4. `SchemaForm` auto-generates the UI; if you need a custom view, use `"view": "MyView"`.
 
-**SchemaForm modules** (auto-generated UI): General, Bar, Notifications OSD, Overview, Dock, Anime, Hyprland.
+**SchemaForm modules** (auto-generated UI): General (Panel opacity, Hide scrollbars —hides and releases invisible scrollbar space in lists—, Touch/visual scroll indicators with blur, smooth animated scroll, and PageUp/PageDown key support), Bar, Notifications OSD, Overview, Dock, Anime, Hyprland.
 **Current managers** (custom views): WiFi, Bluetooth, Audio, Date/Time, Displays, Energy, Language, Icons, Fonts, Theme, Wallpaper, Users, Shortcuts, Recording, About.
 
 ---

@@ -858,7 +858,7 @@ done
                         required property int index
                         readonly property bool isSel: clipMode ? (index === clipSelectedIndex) : (index === selectedIndex)
                         property var appData: modelData
-                        width: resultsList.width - (resultsList.contentHeight > resultsList.height ? 6 : 0)
+                        width: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                         height: clipMode ? clipRowH : card.itemH
                         radius: 10
                         color: isSel ? Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18) : rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
