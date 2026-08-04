@@ -1859,7 +1859,7 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.wifiMenuOpen ? 1 : mainContentLayer.opacity
+        opacity: panelRoot.morphingCardElevated ? 1 : mainContentLayer.opacity
         visible: opacity > 0
 
         RowLayout {
@@ -1968,7 +1968,7 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.btMenuOpen ? 1 : mainContentLayer.opacity
+        opacity: panelRoot.morphingBtCardElevated ? 1 : mainContentLayer.opacity
         visible: opacity > 0
 
         RowLayout {
@@ -2066,7 +2066,7 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.volMenuOpen ? 1 : mainContentLayer.opacity
+        opacity: panelRoot.morphingVolCardElevated ? 1 : mainContentLayer.opacity
         visible: opacity > 0
 
         Item {
