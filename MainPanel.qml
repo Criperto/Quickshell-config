@@ -315,6 +315,19 @@ PanelWindow {
         running: false
     }
 
+    // IPC para abrir SidePanel y SidePanelPrivacy
+    Process {
+        id: openSidepanelProc
+        command: ["qs", "ipc", "call", "panel", "sidepanel"]
+        running: false
+    }
+
+    Process {
+        id: openSidepanelPrivacyProc
+        command: ["qs", "ipc", "call", "panel", "sidepanelPrivacy"]
+        running: false
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
     // ─────────────────────────────────────────────────────────────────────────
@@ -691,221 +704,160 @@ PanelWindow {
             }
         }
 
-        // ── ÍCONO NOTIFICACIONES ──────────────────────────────────────────────
-        Rectangle {
-            id:     notifBtn
-            width:  20
+        // ── CLUSTER DE ESTADO UNIFICADO (Notificaciones, Volumen, Bluetooth, Red) ──
+        Item {
+            id: statusCluster
             height: 30
-            color:  "transparent"
+            width: statusClusterRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
 
-            Component.onCompleted: AppletManager.registerAnchor("notifications", notifBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("notifications", notifBtn)
+            Row {
+                id: statusClusterRow
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 3
 
-            property color iconColor: {
-                if (NotificationStore.doNotDisturb) return Theme.muted
-                if (NotificationStore.unreadCount > 0) return Theme.accent
-                return Theme.text
-            }
-            Behavior on iconColor {
-                enabled: Theme.animationsEnabled
-                 ColorAnimation { duration: 120 } }
+                // ── ÍCONO NOTIFICACIONES ──────────────────────────────────────────────
+                Rectangle {
+                    id:     notifBtn
+                    width:  20
+                    height: 30
+                    color:  "transparent"
+                    anchors.verticalCenter: parent.verticalCenter
 
-            Image {
-                id:               notifIcon
-                width:            15
-                height:           15
-                anchors.centerIn: parent
-                source:           mainBar.notifIconSource()
-                sourceSize:       Qt.size(15, 15)
+                    property color iconColor: {
+                        if (NotificationStore.doNotDisturb) return Theme.muted
+                        if (NotificationStore.unreadCount > 0) return Theme.accent
+                        return Theme.text
+                    }
+                    Behavior on iconColor {
+                        enabled: Theme.animationsEnabled
+                         ColorAnimation { duration: 120 } }
 
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization:      1.0
-                    colorizationColor: notifBtn.iconColor
-                }
+                    Image {
+                        id:               notifIcon
+                        width:            15
+                        height:           15
+                        anchors.centerIn: parent
+                        source:           mainBar.notifIconSource()
+                        sourceSize:       Qt.size(15, 15)
 
-                property real _prevUnread: 0
-                Connections {
-                    target: NotificationStore
-                    function onUnreadCountChanged() {
-                        if (NotificationStore.unreadCount > notifIcon._prevUnread
-                            && !NotificationStore.doNotDisturb) {
-                            notifPop.restart()
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization:      1.0
+                            colorizationColor: notifBtn.iconColor
                         }
-                        notifIcon._prevUnread = NotificationStore.unreadCount
-                    }
-                }
-                SequentialAnimation {
-                    id: notifPop
-                    NumberAnimation { target: notifIcon; property: "scale"; to: 1.35; duration: 100; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: notifIcon; property: "scale"; to: 1.0;  duration: 160; easing.type: Easing.InOutQuad }
-                }
-            }
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("notifosd")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("notifications", p.x, modelData)
-                        if (AppletManager.isOpen("notifications"))
-                            NotificationStore.markAllRead()
-                    }
-                }
-            }
-        }
-
-        // ── ÍCONO VOLUMEN ─────────────────────────────────────────────────────
-        Rectangle {
-            id: volumeBtn
-            width:  20
-            height: 30
-            color:  "transparent"
-            anchors.verticalCenter: parent.verticalCenter
-
-            Component.onCompleted: AppletManager.registerAnchor("volume", volumeBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("volume", volumeBtn)
-
-            PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
-
-            Image {
-                width:      15
-                height:     15
-                anchors.centerIn: parent
-                source:     mainBar.volumeIconSource()
-                sourceSize: Qt.size(15, 15)
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization:      1
-                    colorizationColor: Theme.text
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        if (!AudioConfig.useConfigAppForMixer) {
-                            AppletManager.triggerByName("volume")
-                        } else {
-                            ConfigAppState.select("audio")
+                        property real _prevUnread: 0
+                        Connections {
+                            target: NotificationStore
+                            function onUnreadCountChanged() {
+                                if (NotificationStore.unreadCount > notifIcon._prevUnread
+                                    && !NotificationStore.doNotDisturb) {
+                                    notifPop.restart()
+                                }
+                                notifIcon._prevUnread = NotificationStore.unreadCount
+                            }
+                        }
+                        SequentialAnimation {
+                            id: notifPop
+                            NumberAnimation { target: notifIcon; property: "scale"; to: 1.35; duration: 100; easing.type: Easing.OutQuad }
+                            NumberAnimation { target: notifIcon; property: "scale"; to: 1.0;  duration: 160; easing.type: Easing.InOutQuad }
                         }
                     }
                 }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("volume", p.x, modelData)
+
+                // ── ÍCONO VOLUMEN ─────────────────────────────────────────────────────
+                Rectangle {
+                    id: volumeBtn
+                    width:  20
+                    height: 30
+                    color:  "transparent"
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
+
+                    Image {
+                        width:      15
+                        height:     15
+                        anchors.centerIn: parent
+                        source:     mainBar.volumeIconSource()
+                        sourceSize: Qt.size(15, 15)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization:      1
+                            colorizationColor: Theme.text
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        propagateComposedEvents: true
+                        onWheel: (wheel) => {
+                            var sink = Pipewire.defaultAudioSink
+                            if (sink && sink.audio) {
+                                var delta = wheel.angleDelta.y / 120
+                                sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
+                            }
+                        }
                     }
                 }
-                onWheel: (wheel) => {
-                    var sink = Pipewire.defaultAudioSink
-                    if (sink && sink.audio) {
-                        var delta = wheel.angleDelta.y / 120
-                        sink.audio.volume = AudioConfig.clampVolume(sink.audio.volume + delta * 0.01)
+
+                // ── ÍCONO BLUETOOTH ───────────────────────────────────────────────────
+                Rectangle {
+                    id: bluetoothBtn
+                    visible: mainBar._btAvailable
+                    width:  20
+                    height: 30
+                    color:  "transparent"
+                    anchors.verticalCenter: parent.verticalCenter
+
+                    Image {
+                        width:      15
+                        height:     15
+                        anchors.centerIn: parent
+                        source:     mainBar.bluetoothIconSource()
+                        sourceSize: Qt.size(15, 15)
+                        opacity:    mainBar._btEnabled ? 1.0 : 0.45
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization:      1
+                            colorizationColor: Theme.text
+                        }
                     }
                 }
-            }
-        }
 
-        // ── ÍCONO BLUETOOTH ───────────────────────────────────────────────────
-        Rectangle {
-            id: bluetoothBtn
-            visible: mainBar._btAvailable
-            width:  20
-            height: 30
-            color:  "transparent"
-            anchors.verticalCenter: parent.verticalCenter
+                // ── ÍCONO DE RED ──────────────────────────────────────────────────────
+                Rectangle {
+                    id: networkBtn
+                    visible: WifiState.wifiAvailable || WifiState.ethernetConnected
+                    width:  20
+                    height: 30
+                    color:  "transparent"
+                    anchors.verticalCenter: parent.verticalCenter
 
-            Component.onCompleted: AppletManager.registerAnchor("bluetooth", bluetoothBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("bluetooth", bluetoothBtn)
-
-            Image {
-                width:      15
-                height:     15
-                anchors.centerIn: parent
-                source:     mainBar.bluetoothIconSource()
-                sourceSize: Qt.size(15, 15)
-                opacity:    mainBar._btEnabled ? 1.0 : 0.45
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization:      1
-                    colorizationColor: Theme.text
+                    Image {
+                        width:      15
+                        height:     15
+                        anchors.centerIn: parent
+                        source:     mainBar.networkIconSource()
+                        sourceSize: Qt.size(15, 15)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization:      1
+                            colorizationColor: Theme.text
+                        }
+                    }
                 }
             }
 
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("bluetooth")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("bluetooth", p.x, modelData)
-                    }
+                onClicked: {
+                    openSidepanelProc.running = true
                 }
             }
         }
-
-        // ── ÍCONO DE RED ──────────────────────────────────────────────────────
-        Rectangle {
-            id: networkBtn
-            visible: WifiState.wifiAvailable || WifiState.ethernetConnected
-            width:  20
-            height: 30
-            color:  "transparent"
-            anchors.verticalCenter: parent.verticalCenter
-
-            Component.onCompleted: AppletManager.registerAnchor("wifi", networkBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("wifi", networkBtn)
-
-            Image {
-                width:      15
-                height:     15
-                anchors.centerIn: parent
-                source:     mainBar.networkIconSource()
-                sourceSize: Qt.size(15, 15)
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization:      1
-                    colorizationColor: Theme.text
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("wifi")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("wifi", p.x, modelData)
-                    }
-                }
-            }
-        }
-
-
 
         // ── BATERÍA ───────────────────────────────────────────────────────────
         ClippingRectangle {
@@ -1134,8 +1086,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    var p = privacyPill.mapToItem(null, privacyPill.width/2, 0)
-                    AppletManager.toggle("privacy", p.x, modelData)
+                    openSidepanelPrivacyProc.running = true
                 }
             }
         }

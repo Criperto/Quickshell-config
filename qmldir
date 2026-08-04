@@ -69,13 +69,8 @@ SudoAskDialog    1.0 polkit/SudoAskDialog.qml
 
 # Applets (popups)
 BatteryApplet      1.0 Applets/BatteryApplet.qml
-BluetoothApplet    1.0 Applets/BluetoothApplet.qml
 CalendarApplet     1.0 Applets/CalendarApplet.qml
-WifiApplet         1.0 Applets/WifiApplet.qml
-VolumeApplet       1.0 Applets/VolumeApplet.qml
 SystemTrayApplet   1.0 Applets/SystemTrayApplet.qml
-NotificationApplet 1.0 Applets/NotificationApplet.qml
-PrivacyApplet      1.0 Applets/PrivacyApplet.qml
 MediaPlayerApplet  1.0 Applets/MediaPlayerApplet.qml
 RecordingApplet    1.0 Applets/RecordingApplet.qml
 MixerEntry         1.0 Applets/MixerEntry.qml

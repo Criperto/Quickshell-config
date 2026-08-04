@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 import "../.."
@@ -34,6 +35,12 @@ PanelWindow {
     WlrLayershell.margins.bottom: BarStyleConfig.barPosition === "bottom" ? 4 : 0
 
     mask: Region {}
+
+    Process {
+        id: openPrivacyProc
+        command: ["qs", "ipc", "call", "panel", "sidepanelPrivacy"]
+        running: false
+    }
 
     readonly property string activeSensorsKey: [
         PrivacyState.cameraActive,
@@ -132,6 +139,12 @@ PanelWindow {
                     colorizationColor: "#000000"
                 }
             }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape:  Qt.PointingHandCursor
+            onClicked:   openPrivacyProc.running = true
         }
     }
 }
