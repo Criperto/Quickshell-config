@@ -204,6 +204,18 @@ Rectangle {
         mainContentLayer.enabled = true
     }
 
+    function openSubmenuByName(name) {
+        if (!name) return
+        var clean = name.toString().toLowerCase().trim()
+        if (clean === "wifi" || clean === "network" || clean === "red") {
+            openWifiMenu()
+        } else if (clean === "bluetooth" || clean === "bt") {
+            openBtMenu()
+        } else if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "vol" || clean === "mixer") {
+            openVolMenu()
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ AUDIO
     // ─────────────────────────────────────────────────────────────────────────

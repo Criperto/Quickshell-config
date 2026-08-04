@@ -52,6 +52,19 @@ Scope {
         }
     }
 
+    function openWithSubmenu(name) {
+        if (!name || name === "") {
+            open()
+            return
+        }
+        open()
+        Qt.callLater(function() {
+            if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function") {
+                sidePanelContent.openSubmenuByName(name)
+            }
+        })
+    }
+
     Timer {
         id: openTimer
         interval: 16
