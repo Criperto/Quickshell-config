@@ -819,7 +819,43 @@ done
                     currentIndex: clipMode ? clipSelectedIndex : selectedIndex
                     interactive: false
                     onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                    onModelChanged: positionViewAtBeginning()
+                    onModelChanged: {
+                        _modelResetting = true
+                        positionViewAtBeginning()
+                        Qt.callLater(() => { _modelResetting = false })
+                    }
+                    property bool _modelResetting: false
+
+                    highlightFollowsCurrentItem: false
+                    highlight: Component {
+                        Rectangle {
+                            id: hlRect
+                            width: resultsList.currentItem ? resultsList.currentItem.width : resultsList.width
+                            height: resultsList.currentItem ? resultsList.currentItem.height : (clipMode ? clipRowH : card.itemH)
+                            y: resultsList.currentItem ? resultsList.currentItem.y : 0
+                            radius: 10
+                            color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
+                            visible: resultsList.count > 0 && resultsList.currentIndex >= 0 && resultsList.currentItem !== null
+
+                            Behavior on y {
+                                enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on height {
+                                enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+                            Behavior on width {
+                                enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                            }
+
+                            Rectangle {
+                                width: 3; height: 22; radius: 2; color: Theme.accent
+                                anchors { left: parent.left; leftMargin: 3; verticalCenter: parent.verticalCenter }
+                            }
+                        }
+                    }
                     anchors {
                         top: (clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom
                         topMargin: 4
@@ -861,7 +897,7 @@ done
                         width: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                         height: clipMode ? clipRowH : card.itemH
                         radius: 10
-                        color: isSel ? Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18) : rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
+                        color: rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
@@ -880,11 +916,6 @@ done
                                 if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
                                 else { selectedIndex = index; launchSelected() }
                             }
-                        }
-                        Rectangle {
-                            visible: isSel
-                            width: 3; height: 22; radius: 2; color: Theme.accent
-                            anchors { left: parent.left; leftMargin: 3; verticalCenter: parent.verticalCenter }
                         }
                         Item {
                             visible: clipMode
