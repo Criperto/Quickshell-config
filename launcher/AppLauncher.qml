@@ -882,14 +882,31 @@ done
                         anchors.fill: parent
                         propagateComposedEvents: true
                         onWheel: (wheel) => {
-                            if (clipMode) {
-                                if (clipFilteredItems.length === 0) return
-                                if (wheel.angleDelta.y < 0) clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length-1 ? 0 : clipSelectedIndex+1
-                                else clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length-1 : clipSelectedIndex-1
-                            } else {
-                                if (filteredApps.length === 0) return
-                                if (wheel.angleDelta.y < 0) selectedIndex = selectedIndex >= filteredApps.length-1 ? 0 : selectedIndex+1
-                                else selectedIndex = selectedIndex <= 0 ? filteredApps.length-1 : selectedIndex-1
+                            if (wheel.angleDelta.y !== 0) {
+                                if (clipMode) {
+                                    if (clipFilteredItems.length === 0) return
+                                    if (wheel.angleDelta.y < 0) clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
+                                    else clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
+                                } else {
+                                    if (filteredApps.length === 0) return
+                                    selectedActionIndex = 0
+                                    if (wheel.angleDelta.y < 0) selectedIndex = selectedIndex >= filteredApps.length - 1 ? 0 : selectedIndex + 1
+                                    else selectedIndex = selectedIndex <= 0 ? filteredApps.length - 1 : selectedIndex - 1
+                                }
+                            } else if (wheel.angleDelta.x !== 0) {
+                                if (!clipMode && filteredApps.length > 0) {
+                                    var app = filteredApps[selectedIndex]
+                                    if (app && app.id) {
+                                        var actCount = AppService.getActions(app.id).length
+                                        if (actCount > 0) {
+                                            if (wheel.angleDelta.x > 0) {
+                                                selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1
+                                            } else {
+                                                selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
+                                            }
+                                        }
+                                    }
+                                }
                             }
                         }
                         onClicked: (mouse) => { return mouse.accepted = false }
