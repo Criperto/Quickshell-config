@@ -2,6 +2,7 @@
   "capslock_on": "Bloq Mayús: ACTIVO",
   "capslock_off": "Bloq Mayús: INACTIVO",
   "urgency_critical": "crítica",
+  "urgency_normal": "normal",
   "urgency_low": "baja",
   "kblayout": {
     "spanish": "Español",
