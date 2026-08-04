@@ -1872,22 +1872,38 @@ Rectangle {
                                         elide: Text.ElideRight
                                     }
 
+                                    // Badge de Urgencia / Prioridad (baja, normal, crítica) estilo botón
                                     Rectangle {
-                                        visible: notifDel.itemUrgency === 2 || notifDel.itemUrgency === 0
-                                        width:   urgText.implicitWidth + 8; height: 14; radius: 7
+                                        visible: true
+                                        height: 18
+                                        width:  urgText.implicitWidth + 12
+                                        radius: 6
+
                                         color: notifDel.itemUrgency === 2
-                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                            : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15)
-                                        border.color: notifDel.itemUrgency === 2 ? Theme.accent : Theme.muted
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                            : (notifDel.itemUrgency === 1
+                                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                                : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.15))
+
+                                        border.color: notifDel.itemUrgency === 2
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.50)
+                                            : (notifDel.itemUrgency === 1
+                                                ? Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.25)
+                                                : Qt.rgba(Theme.muted.r, Theme.muted.g, Theme.muted.b, 0.30))
                                         border.width: 1
+
                                         Text {
                                             id: urgText
                                             anchors.centerIn: parent
                                             text: notifDel.itemUrgency === 2
                                                 ? I18n.t("applets.notifications.urgent")
-                                                : I18n.t("osd.urgency_low")
-                                            color: notifDel.itemUrgency === 2 ? Theme.accent : Theme.muted
-                                            font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                : (notifDel.itemUrgency === 1
+                                                    ? I18n.t("osd.urgency_normal")
+                                                    : I18n.t("osd.urgency_low"))
+                                            color: notifDel.itemUrgency === 2
+                                                ? Theme.accent
+                                                : (notifDel.itemUrgency === 1 ? Theme.text : Theme.muted)
+                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                         }
                                     }
 
