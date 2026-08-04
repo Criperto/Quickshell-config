@@ -899,7 +899,7 @@ done
                                     if (app && app.id) {
                                         var actCount = AppService.getActions(app.id).length
                                         if (actCount > 0) {
-                                            if (wheel.angleDelta.x > 0) {
+                                            if (wheel.angleDelta.x < 0) {
                                                 selectedActionIndex = selectedActionIndex >= actCount ? 0 : selectedActionIndex + 1
                                             } else {
                                                 selectedActionIndex = selectedActionIndex <= 0 ? actCount : selectedActionIndex - 1
