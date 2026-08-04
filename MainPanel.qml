@@ -691,49 +691,6 @@ PanelWindow {
             }
         }
 
-        // ── ÍCONO SCREEN-RECORD (visible cuando NO hay grabación) ─────────────
-        Rectangle {
-            id: screenRecordBtn
-            visible: !RecordingState.recording
-            width:   20
-            height:  30
-            color:   "transparent"
-            anchors.verticalCenter: parent.verticalCenter
-
-            Component.onCompleted: AppletManager.registerAnchor("recording", screenRecordBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("recording", screenRecordBtn)
-
-            Image {
-                width:      15
-                height:     15
-                anchors.centerIn: parent
-                source:     Theme.iconsPath + "screen-record.svg"
-                sourceSize: Qt.size(15, 15)
-                layer.enabled: true
-                layer.effect: MultiEffect {
-                    colorization:      1
-                    colorizationColor: Theme.text
-                }
-            }
-
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.PointingHandCursor
-                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                onPressed: (mouse) => {
-                    if (mouse.button === Qt.RightButton) {
-                        ConfigAppState.select("recording")
-                    }
-                }
-                onClicked: (mouse) => {
-                    if (mouse.button === Qt.LeftButton) {
-                        var p = parent.mapToItem(null, parent.width/2, 0)
-                        AppletManager.toggle("recording", p.x, modelData)
-                    }
-                }
-            }
-        }
-
         // ── ÍCONO NOTIFICACIONES ──────────────────────────────────────────────
         Rectangle {
             id:     notifBtn
