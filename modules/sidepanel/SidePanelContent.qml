@@ -252,11 +252,11 @@ Rectangle {
         privacyMenuOpen = true
         morphingPrivacyCardElevated = true
         closePrivacyMenuAnim.stop()
-        morphingPrivacyCard.x = panelRoot.width - 30
-        morphingPrivacyCard.y = -30
-        morphingPrivacyCard.width = 10
-        morphingPrivacyCard.height = 10
-        morphingPrivacyCard.radius = 5
+        morphingPrivacyCard.x = panelRoot.width - 40
+        morphingPrivacyCard.y = 16
+        morphingPrivacyCard.width = 24
+        morphingPrivacyCard.height = 24
+        morphingPrivacyCard.radius = 12
         morphingPrivacyCard.opacity = 0
         morphingPrivacyCard.visible = true
         updatePrivacyGeom()
@@ -331,11 +331,11 @@ Rectangle {
                 }
             }
 
-            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.width - 30; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: -30; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: 10; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: morphingPrivacyCard; property: "height"; to: 10; spring: 6.0; damping: 0.45; epsilon: 0.08 }
-            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 5; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.width - 40; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "height"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 12; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
             NumberAnimation { target: morphingPrivacyCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
         }
