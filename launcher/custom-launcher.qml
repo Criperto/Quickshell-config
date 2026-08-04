@@ -1390,7 +1390,47 @@ ShellRoot {
                         interactive:  false
 
                         onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-                        onModelChanged:        positionViewAtBeginning()
+                        onModelChanged: {
+                            _modelResetting = true
+                            positionViewAtBeginning()
+                            Qt.callLater(() => { _modelResetting = false })
+                        }
+                        property bool _modelResetting: false
+
+                        highlightFollowsCurrentItem: false
+                        highlight: Component {
+                            Rectangle {
+                                id: hlRect
+                                width: resultsList.currentItem ? resultsList.currentItem.width : resultsList.width
+                                height: resultsList.currentItem ? resultsList.currentItem.height : card.itemH
+                                y: resultsList.currentItem ? resultsList.currentItem.y : 0
+                                radius: 10
+                                color: Qt.hsva(Theme.accent.hsvHue,
+                                               Math.min(1, Theme.accent.hsvSaturation),
+                                               Math.min(1, Theme.accent.hsvValue), 0.18)
+                                visible: resultsList.count > 0 && resultsList.currentIndex >= 0 && resultsList.currentItem !== null
+
+                                Behavior on y {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on height {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on width {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                                }
+
+                                Rectangle {
+                                    width: 3; height: 22; radius: 2
+                                    color: Theme.accent
+                                    anchors { left: parent.left; leftMargin: 3
+                                              verticalCenter: parent.verticalCenter }
+                                }
+                            }
+                        }
 
                         ScrollBar.vertical: ScrollBar {
                             visible: !Theme.hideScrollbars
@@ -1431,11 +1471,7 @@ ShellRoot {
                             height: isImage ? card.rowImageH : card.itemH
                             radius: 10
 
-                            color: isSel
-                                ? Qt.hsva(Theme.accent.hsvHue,
-                                          Math.min(1, Theme.accent.hsvSaturation),
-                                          Math.min(1, Theme.accent.hsvValue), 0.18)
-                                : rowHov.containsMouse
+                            color: rowHov.containsMouse
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
@@ -1444,15 +1480,6 @@ ShellRoot {
                                  ColorAnimation { duration: 100 } }
 
                             HoverHandler { id: rowHov }
-
-                            // Barra lateral de selección
-                            Rectangle {
-                                visible: isSel
-                                anchors { left: parent.left; leftMargin: 3
-                                          verticalCenter: parent.verticalCenter }
-                                width: 3; height: 22; radius: 2
-                                color: Theme.accent
-                            }
 
                             // Indicador de marcado (multi-select)
                             Rectangle {
