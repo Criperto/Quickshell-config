@@ -303,19 +303,6 @@ ShellRoot {
     BatteryApplet {
     }
 
-    // BluetoothApplet — carga diferida (_openedOnce). El Scope vive tras la
-    // primera apertura; el PanelWindow del popup se recrea cada apertura vía
-    // el LazyLoader interno de AppletPopup.
-    Loader {
-        active: AppletManager.isOpen("bluetooth") || shellRoot._openedApplets["bluetooth"] === true
-        sourceComponent: BluetoothApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["bluetooth"] = true
-            shellRoot._openedApplets = o
-        }
-    }
-
     // CalendarApplet — carga diferida (_openedOnce).
     Loader {
         active: AppletManager.isOpen("calendar") || shellRoot._openedApplets["calendar"] === true
@@ -338,17 +325,6 @@ ShellRoot {
         }
     }
 
-    // NotificationApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("notifications") || shellRoot._openedApplets["notifications"] === true
-        sourceComponent: NotificationApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["notifications"] = true
-            shellRoot._openedApplets = o
-        }
-    }
-
     OverviewApplet {
     }
 
@@ -357,17 +333,6 @@ ShellRoot {
     }
 
     GameOverlayApplet {
-    }
-
-    // PrivacyApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("privacy") || shellRoot._openedApplets["privacy"] === true
-        sourceComponent: PrivacyApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["privacy"] = true
-            shellRoot._openedApplets = o
-        }
     }
 
     // RecordingApplet — carga diferida (_openedOnce).
@@ -382,28 +347,6 @@ ShellRoot {
     }
 
     SystemTrayApplet {
-    }
-
-    // VolumeApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("volume") || shellRoot._openedApplets["volume"] === true
-        sourceComponent: VolumeApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["volume"] = true
-            shellRoot._openedApplets = o
-        }
-    }
-
-    // WifiApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("wifi") || shellRoot._openedApplets["wifi"] === true
-        sourceComponent: WifiApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["wifi"] = true
-            shellRoot._openedApplets = o
-        }
     }
 
     // ── OSDs ─────────────────────────────────────────────────────────────────
