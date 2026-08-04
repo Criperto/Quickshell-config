@@ -137,6 +137,7 @@ Rectangle {
 
     function openWifiMenu() {
         if (wifiMenuOpen) return
+        snapFinishAllCloseAnims()
         updateWifiGeom()
         wifiMenuOpen = true
         morphingCardElevated = true
@@ -156,6 +157,65 @@ Rectangle {
         wifiMenuOpen = false
         openWifiMenuAnim.stop()
         closeWifiMenuAnim.restart()
+    }
+
+    // ── Cancelar instantáneamente TODAS las animaciones de cierre activas ──
+    // Snap las tarjetas a su estado reposo y bajar z para que no se superpongan
+    // con la nueva tarjeta que se va a abrir.
+    function snapFinishAllCloseAnims() {
+        if (closeWifiMenuAnim.running) {
+            closeWifiMenuAnim.stop()
+            wifiDetailView.visible = false
+            wifiDetailView.enabled = false
+            wifiCardBtnContent.opacity = 1
+            morphingWifiCard.x = wifiButtonGeom.x
+            morphingWifiCard.y = wifiButtonGeom.y
+            morphingWifiCard.width = wifiButtonGeom.width
+            morphingWifiCard.height = wifiButtonGeom.height
+            morphingWifiCard.radius = 16
+            panelRoot.wifiMenuOpen = false
+            panelRoot.morphingCardElevated = false
+        }
+        if (closeBtMenuAnim.running) {
+            closeBtMenuAnim.stop()
+            btDetailView.visible = false
+            btDetailView.enabled = false
+            btCardBtnContent.opacity = 1
+            morphingBtCard.x = btButtonGeom.x
+            morphingBtCard.y = btButtonGeom.y
+            morphingBtCard.width = btButtonGeom.width
+            morphingBtCard.height = btButtonGeom.height
+            morphingBtCard.radius = 16
+            panelRoot.btMenuOpen = false
+            panelRoot.morphingBtCardElevated = false
+        }
+        if (closeVolMenuAnim.running) {
+            closeVolMenuAnim.stop()
+            volDetailView.visible = false
+            volDetailView.enabled = false
+            volCardBtnContent.opacity = 1
+            morphingVolCard.x = volButtonGeom.x
+            morphingVolCard.y = volButtonGeom.y
+            morphingVolCard.width = volButtonGeom.width
+            morphingVolCard.height = volButtonGeom.height
+            morphingVolCard.radius = 14
+            panelRoot.volMenuOpen = false
+            panelRoot.morphingVolCardElevated = false
+        }
+        if (closePrivacyMenuAnim.running) {
+            closePrivacyMenuAnim.stop()
+            privacyDetailView.visible = false
+            privacyDetailView.enabled = false
+            morphingPrivacyCard.opacity = 0
+            morphingPrivacyCard.visible = false
+            morphingPrivacyCard.x = panelRoot.width - 40
+            morphingPrivacyCard.y = 16
+            morphingPrivacyCard.width = 24
+            morphingPrivacyCard.height = 24
+            morphingPrivacyCard.radius = 12
+            panelRoot.privacyMenuOpen = false
+            panelRoot.morphingPrivacyCardElevated = false
+        }
     }
 
     function resetSubmenus() {
@@ -257,6 +317,7 @@ Rectangle {
 
     function openPrivacyMenu() {
         if (privacyMenuOpen) return
+        snapFinishAllCloseAnims()
         privacyMenuOpen = true
         morphingPrivacyCardElevated = true
         closePrivacyMenuAnim.stop()
@@ -384,6 +445,7 @@ Rectangle {
 
     function openVolMenu() {
         if (volMenuOpen) return
+        snapFinishAllCloseAnims()
         updateVolGeom()
         volMenuOpen = true
         morphingVolCardElevated = true
@@ -529,6 +591,7 @@ Rectangle {
 
     function openBtMenu() {
         if (btMenuOpen) return
+        snapFinishAllCloseAnims()
         updateBtGeom()
         btMenuOpen = true
         morphingBtCardElevated = true
