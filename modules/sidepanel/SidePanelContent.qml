@@ -211,6 +211,13 @@ Rectangle {
         privacyDetailView.opacity = 0
         privacyDetailView.visible = false
         privacyDetailView.enabled = false
+        morphingPrivacyCard.opacity = 0
+        morphingPrivacyCard.visible = false
+        morphingPrivacyCard.x = panelRoot.width - 40
+        morphingPrivacyCard.y = 16
+        morphingPrivacyCard.width = 24
+        morphingPrivacyCard.height = 24
+        morphingPrivacyCard.radius = 12
 
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
@@ -237,12 +244,13 @@ Rectangle {
     function updatePrivacyGeom() {
         if (typeof privacyLayoutPlaceholder === "undefined" || !privacyLayoutPlaceholder || !panelRoot) return
         var pt = privacyLayoutPlaceholder.mapToItem(panelRoot, 0, 0)
+        var h = (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 180
         if (pt && privacyLayoutPlaceholder.width > 0) {
             panelRoot.privacyGeom = {
                 x: pt.x,
                 y: pt.y,
                 width: privacyLayoutPlaceholder.width,
-                height: privacyLayoutPlaceholder.height
+                height: h
             }
         }
     }
@@ -2278,11 +2286,17 @@ Rectangle {
         id: morphingPrivacyCard
         z: panelRoot.morphingPrivacyCardElevated ? 15 : 5
 
-        x: panelRoot.width - 40
-        y: 16
-        width: 24
-        height: 24
-        radius: 20
+        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : panelRoot.width - 40)
+        y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.y : 16)
+        width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.width : 24)
+        height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
+        radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? 20 : 12)
+
+        Behavior on height {
+            enabled: Theme.animationsEnabled && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running
+            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+        }
+
         color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
         Behavior on color {
             enabled: Theme.animationsEnabled
