@@ -216,11 +216,48 @@ ShellRoot {
             appLauncher.showClipboard("")
         }
 
-        function sidepanel() {
-            sidePanel.toggle()
+        function sidepanel(arg: string) {
+            if (arg === undefined || arg === null || arg === "") {
+                sidePanel.toggle()
+            } else if (arg === "close") {
+                sidePanel.close()
+            } else {
+                sidePanel.openWithSubmenu(arg)
+            }
         }
 
         target: "panel"
+    }
+
+    // ── IPC: Control directo del SidePanel y sus submenús ─────────────────
+    // Uso:
+    //   qs ipc call panel sidepanel [wifi|bluetooth|volume]
+    //   qs ipc call sidepanel open [wifi|bluetooth|volume]
+    //   qs ipc call sidepanel wifi / bluetooth / volume / close / toggle
+    IpcHandler {
+        target: "sidepanel"
+
+        function open(submenu: string) {
+            sidePanel.openWithSubmenu(submenu)
+        }
+
+        function close() {
+            sidePanel.close()
+        }
+
+        function toggle(submenu: string) {
+            if (sidePanel._panelOpen) {
+                sidePanel.close()
+            } else {
+                sidePanel.openWithSubmenu(submenu)
+            }
+        }
+
+        function wifi() { sidePanel.openWithSubmenu("wifi") }
+        function bluetooth() { sidePanel.openWithSubmenu("bluetooth") }
+        function bt() { sidePanel.openWithSubmenu("bt") }
+        function volume() { sidePanel.openWithSubmenu("volume") }
+        function audio() { sidePanel.openWithSubmenu("audio") }
     }
 
     // ── IPC: abre mixer según preferencia ─────────────────────────────────
