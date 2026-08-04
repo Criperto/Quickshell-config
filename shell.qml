@@ -223,6 +223,7 @@ ShellRoot {
         function sidepanelWifi() { sidePanel.openWithSubmenu("wifi") }
         function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth") }
         function sidepanelVolume() { sidePanel.openWithSubmenu("volume") }
+        function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy") }
 
         target: "panel"
     }
@@ -230,8 +231,8 @@ ShellRoot {
     // ── IPC: Control directo del SidePanel y sus submenús ─────────────────
     // Uso:
     //   qs ipc call panel sidepanel             # Toggle SidePanel
-    //   qs ipc call sidepanel wifi / bt / audio # Abre submenú específico
-    //   qs ipc call sidepanel open wifi          # Abre submenú con parámetro
+    //   qs ipc call sidepanel wifi / bt / audio / privacy # Abre submenú específico
+    //   qs ipc call sidepanel open privacy       # Abre submenú con parámetro
     //   qs ipc call sidepanel toggle / close    # Toggle o cerrar
     IpcHandler {
         target: "sidepanel"
@@ -253,6 +254,7 @@ ShellRoot {
         function bt() { sidePanel.openWithSubmenu("bt") }
         function volume() { sidePanel.openWithSubmenu("volume") }
         function audio() { sidePanel.openWithSubmenu("audio") }
+        function privacy() { sidePanel.openWithSubmenu("privacy") }
     }
 
     // ── IPC: abre mixer según preferencia ─────────────────────────────────

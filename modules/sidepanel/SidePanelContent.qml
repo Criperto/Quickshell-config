@@ -35,6 +35,10 @@ Rectangle {
     property bool morphingVolCardElevated: false
     readonly property color activeVolColor: wifiOffColor
 
+    property bool privacyMenuOpen: false
+    property var  privacyGeom: ({ x: 16, y: 16, width: 388, height: 200 })
+    property bool morphingPrivacyCardElevated: false
+
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
     property real draggingOffset: 0
@@ -200,8 +204,17 @@ Rectangle {
         morphingVolCard.height = volButtonGeom.height
         morphingVolCard.radius = 16
 
+        openPrivacyMenuAnim.stop()
+        closePrivacyMenuAnim.stop()
+        privacyMenuOpen = false
+        morphingPrivacyCardElevated = false
+        privacyDetailView.opacity = 0
+        privacyDetailView.visible = false
+        privacyDetailView.enabled = false
+
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
+        topSectionGroup.opacity = 1
     }
 
     function openSubmenuByName(name) {
@@ -213,6 +226,128 @@ Rectangle {
             openBtMenu()
         } else if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "vol" || clean === "mixer") {
             openVolMenu()
+        } else if (clean === "privacy" || clean === "privacidad") {
+            openPrivacyMenu()
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // FUNCIONES Y ANIMACIONES PARA EL MENÚ PRIVACIDAD
+    // ─────────────────────────────────────────────────────────────────────────
+    function updatePrivacyGeom() {
+        if (typeof privacyLayoutPlaceholder === "undefined" || !privacyLayoutPlaceholder || !panelRoot) return
+        var pt = privacyLayoutPlaceholder.mapToItem(panelRoot, 0, 0)
+        if (pt && privacyLayoutPlaceholder.width > 0) {
+            panelRoot.privacyGeom = {
+                x: pt.x,
+                y: pt.y,
+                width: privacyLayoutPlaceholder.width,
+                height: privacyLayoutPlaceholder.height
+            }
+        }
+    }
+
+    function openPrivacyMenu() {
+        if (privacyMenuOpen) return
+        privacyMenuOpen = true
+        morphingPrivacyCardElevated = true
+        closePrivacyMenuAnim.stop()
+        morphingPrivacyCard.x = panelRoot.width - 30
+        morphingPrivacyCard.y = -30
+        morphingPrivacyCard.width = 10
+        morphingPrivacyCard.height = 10
+        morphingPrivacyCard.radius = 5
+        morphingPrivacyCard.opacity = 0
+        morphingPrivacyCard.visible = true
+        updatePrivacyGeom()
+        openPrivacyMenuAnim.restart()
+    }
+
+    function closePrivacyMenu() {
+        if (!privacyMenuOpen) return
+        privacyMenuOpen = false
+        openPrivacyMenuAnim.stop()
+        closePrivacyMenuAnim.restart()
+    }
+
+    SequentialAnimation {
+        id: openPrivacyMenuAnim
+
+        ScriptAction {
+            script: {
+                topSectionGroup.opacity = 0
+                morphingPrivacyCard.visible = true
+                privacyDetailView.visible = true
+                privacyDetailView.enabled = true
+                privacyDetailView.opacity = 0
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.privacyGeom.x; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: panelRoot.privacyGeom.y; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: panelRoot.privacyGeom.width; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "height"; to: panelRoot.privacyGeom.height; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+
+            NumberAnimation { target: morphingPrivacyCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 90 }
+                NumberAnimation {
+                    target: privacyDetailView
+                    property: "opacity"
+                    to: 1
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: closePrivacyMenuAnim
+
+        ScriptAction {
+            script: {
+                privacyDetailView.enabled = false
+                topSectionGroup.opacity = 1
+            }
+        }
+
+        ParallelAnimation {
+            SequentialAnimation {
+                NumberAnimation {
+                    target: privacyDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        privacyDetailView.visible = false
+                    }
+                }
+            }
+
+            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.width - 30; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: -30; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: 10; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "height"; to: 10; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 5; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            NumberAnimation { target: morphingPrivacyCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        ScriptAction {
+            script: {
+                privacyDetailView.visible = false
+                privacyDetailView.enabled = false
+                morphingPrivacyCard.visible = false
+                panelRoot.privacyMenuOpen = false
+                panelRoot.morphingPrivacyCardElevated = false
+            }
         }
     }
 
@@ -619,6 +754,13 @@ Rectangle {
         ColumnLayout {
             anchors.fill: parent
             spacing: 16
+
+            // Contenedor de Batería y Ajustes Rápidos (se oculta al abrir Privacidad)
+            ColumnLayout {
+                id: topSectionGroup
+                Layout.fillWidth: true
+                spacing: 16
+                visible: !panelRoot.privacyMenuOpen
 
             // ── 1. SECCIÓN DE BATERÍA (Condicional) ─────────────────────────
             // ── 1. SECCIÓN DE BATERÍA (Condicional y Suelta) ─────────────────
@@ -1222,6 +1364,21 @@ Rectangle {
                         }
                     }
                 }
+            }
+        }
+
+            // Placeholder para calcular geometría dinámica del submenú de Privacidad
+            Item {
+                id: privacyLayoutPlaceholder
+                Layout.fillWidth: true
+                visible: panelRoot.privacyMenuOpen
+                implicitHeight: visible ? privacyDetailView.implicitHeight : 0
+
+                onImplicitHeightChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
+                onWidthChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
+                onXChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
+                onYChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
+                Component.onCompleted: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
             }
 
             // ── 3. SECCIÓN NOTIFICACIONES (Importado directamente de NotificationApplet.qml) ──
@@ -2111,6 +2268,39 @@ Rectangle {
             visible: false
             panelRoot: panelRoot
             morphingCard: morphingVolCard
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MORPHING PRIVACY MENU CONTAINER
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: morphingPrivacyCard
+        z: panelRoot.morphingPrivacyCardElevated ? 15 : 5
+
+        x: panelRoot.width - 40
+        y: 16
+        width: 24
+        height: 24
+        radius: 20
+        color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
+
+        clip: true
+        opacity: panelRoot.morphingPrivacyCardElevated ? 1 : 0
+        visible: opacity > 0
+
+        PrivacySubmenu {
+            id: privacyDetailView
+            z: 20
+            anchors.fill: parent
+            opacity: 0
+            visible: false
+            panelRoot: panelRoot
+            morphingCard: morphingPrivacyCard
         }
     }
 
