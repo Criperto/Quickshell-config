@@ -37,13 +37,22 @@ Item {
         anchors.fill: parent
         renderTarget: Canvas.Image
 
+        property string _loadedUrl: ""
+
         function refresh() {
             Qt.callLater(function() {
                 if (!root.hasCover) return
                 var url = root.player ? (root.player.trackArtUrl || "") : ""
                 if (!url) return
-                if (isImageLoaded(url)) requestPaint()
-                else loadImage(url)
+                if (isImageLoaded(url)) {
+                    requestPaint()
+                } else {
+                    if (_loadedUrl !== "" && _loadedUrl !== url) {
+                        try { colorExtractor.unloadImage(_loadedUrl) } catch(e) {}
+                    }
+                    _loadedUrl = url
+                    loadImage(url)
+                }
             })
         }
 
