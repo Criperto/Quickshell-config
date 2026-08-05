@@ -734,7 +734,7 @@ Item {
                         }
                         height: 6; anchors.verticalCenter: parent.verticalCenter; radius: 3
                         color: Theme.accent
-                        visible: Pipewire.defaultAudioSink?.audio && !Pipewire.defaultAudioSink.audio.muted && masterPeakMonitor.peak > 0.001
+                        visible: Boolean(Pipewire.defaultAudioSink?.audio && !Pipewire.defaultAudioSink.audio.muted && masterPeakMonitor.peak > 0.001)
 
                         Behavior on width {
                             enabled: Theme.animationsEnabled
