@@ -190,7 +190,12 @@ Scope {
 
             // targetWidth es la suma de anchos individuales de cada tile +
             // gaps + padding. Cada ventana puede tener ancho distinto.
-            readonly property real targetWidth: {
+            // targetWidth es la suma de anchos individuales de cada tile +
+            // gaps + padding. Cada ventana puede tener ancho distinto.
+            readonly property real maxAllowedWidth: isHorizontal ? (_winW * 0.75) : (tileW + 16)
+            readonly property real maxAllowedHeight: isHorizontal ? (tileH + titleH + 22) : (_winH * 0.75)
+
+            readonly property real unconstrainedWidth: {
                 if (root.windows.length === 0) return tileW + 16
                 if (isHorizontal) {
                     var total = 0
@@ -207,9 +212,19 @@ Scope {
                     return maxW + 16
                 }
             }
-            readonly property real targetHeight: isHorizontal
+
+            readonly property real unconstrainedHeight: isHorizontal
                 ? (tileH + titleH + 16)
                 : (root.windows.length * (tileH + titleH) + Math.max(0, root.windows.length - 1) * gap + 16)
+
+            readonly property bool isOverflowing: isHorizontal
+                ? (unconstrainedWidth > maxAllowedWidth)
+                : (unconstrainedHeight > maxAllowedHeight)
+
+            readonly property real targetWidth: Math.min(maxAllowedWidth, unconstrainedWidth)
+            readonly property real targetHeight: isHorizontal
+                ? (isOverflowing ? (tileH + titleH + 22) : (tileH + titleH + 16))
+                : Math.min(maxAllowedHeight, unconstrainedHeight)
 
             // ── Posicionamiento usando dimensiones de ventana o screen en fallback ──
             readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
@@ -217,6 +232,9 @@ Scope {
 
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
+                    if (isOverflowing) {
+                        return (_winW - targetWidth) / 2
+                    }
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
@@ -232,6 +250,9 @@ Scope {
                 } else if (root.dockPos === "top") {
                     return 8
                 } else { // left | right
+                    if (isOverflowing) {
+                        return (_winH - targetHeight) / 2
+                    }
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
                 }
@@ -262,121 +283,201 @@ Scope {
                 border.width: 1
             }
 
-            GridLayout {
+            Flickable {
+                id: tilesFlickable
                 anchors.fill: parent
-                anchors.margins: 8
-                rows:    previewRow.isHorizontal ? 1 : root.windows.length
-                columns: previewRow.isHorizontal ? root.windows.length : 1
-                rowSpacing:    previewRow.isHorizontal ? 0 : previewRow.gap
-                columnSpacing: previewRow.isHorizontal ? previewRow.gap : 0
+                anchors.topMargin: 8
+                anchors.leftMargin: 8
+                anchors.rightMargin: 8
+                anchors.bottomMargin: (previewRow.isOverflowing && previewRow.isHorizontal) ? 14 : 8
+                contentWidth: previewRow.isHorizontal ? gridContent.implicitWidth : width
+                contentHeight: previewRow.isHorizontal ? height : gridContent.implicitHeight
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+                flickableDirection: previewRow.isHorizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
 
-                Repeater {
-                    model: root.windows
-
-                    delegate: ClippingRectangle {
-                        id: tileClip
-                        required property var modelData
-                        required property int index
-
-                        // Ancho individual calculado desde el aspect ratio real de la ventana.
-                        readonly property int _effectiveTileW: previewRow._tileWidthForAddr(modelData.address)
-
-                        Layout.preferredWidth:  _effectiveTileW
-                        Layout.preferredHeight: previewRow.tileH + previewRow.titleH
-                        radius: 8
-                        color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
-
-                        // ── Title bar ──────────────────────────────────────
-                        Rectangle {
-                            id: titleBar
-                            anchors.top: parent.top
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            height: previewRow.titleH
-                            color: Qt.rgba(0, 0, 0, 0.25)
-                            z: 2
-
-                            Text {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: closeBtn.width + 16
-                                verticalAlignment: Text.AlignVCenter
-                                elide: Text.ElideRight
-                                text: tileClip.modelData.title
-                                color: Theme.text
-                                font { pixelSize: 12; family: Theme.fontFamily }
-                            }
-
-                            MouseArea {
-                                id: closeBtn
-                                anchors.right: parent.right
-                                anchors.verticalCenter: parent.verticalCenter
-                                anchors.rightMargin: 4
-                                width: 24; height: 24
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "×"
-                                    color: closeBtn.containsMouse
-                                        ? Qt.rgba(0.9, 0.3, 0.3, 1.0)
-                                        : Theme.text
-                                    font { pixelSize: 18; bold: true; family: Theme.fontFamily }
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 100 } }
-                                }
-                                onClicked: {
-                                    var addr = tileClip.modelData.address
-                                    if (addr) {
-                                        if (!addr.startsWith("0x")) addr = "0x" + addr
-                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
-                                    }
-                                }
-                            }
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.NoButton
+                    propagateComposedEvents: true
+                    onWheel: (wheel) => {
+                        var delta = (wheel.angleDelta.y !== 0 ? -wheel.angleDelta.y : -wheel.angleDelta.x)
+                        if (previewRow.isHorizontal) {
+                            tilesFlickable.contentX = Math.max(0, Math.min(tilesFlickable.contentWidth - tilesFlickable.width, tilesFlickable.contentX + delta))
+                        } else {
+                            tilesFlickable.contentY = Math.max(0, Math.min(tilesFlickable.contentHeight - tilesFlickable.height, tilesFlickable.contentY + delta))
                         }
+                    }
+                }
 
-                        // ── Preview live (ScreencopyView) ──────────────────
-                        Rectangle {
-                            id: previewBox
-                            anchors.top: titleBar.bottom
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            color: "transparent"
-                            clip: true
+                RowLayout {
+                    id: gridContent
+                    spacing: previewRow.gap
 
-                            // Gate: require both the QML box AND the real
-                            // Hyprland surface to have positive dimensions.
-                            // Without the surface check, ScreencopyView asks
-                            // the compositor for a zero-sized frame → fatal
-                            // wl_shm protocol error → crash.
-                            readonly property bool _validForCapture: {
-                                if (width < 4 || height < 4) return false
-                                if (tileClip.modelData.tl?.wayland == null) return false
-                                var addr = tileClip.modelData.address || ""
-                                var c = root.clientsMap ? root.clientsMap[addr] : null
-                                if (c && c.size && c.size.length >= 2) {
-                                    if (c.size[0] <= 0 || c.size[1] <= 0) return false
+                    Repeater {
+                        model: root.windows
+
+                        delegate: ClippingRectangle {
+                            id: tileClip
+                            required property var modelData
+                            required property int index
+
+                            readonly property int _effectiveTileW: previewRow._tileWidthForAddr(modelData.address)
+
+                            // Culling de viewport: sólo cargar/renderear la screencopy si el tile está dentro de la zona visible del scroll
+                            readonly property bool isTileInViewport: {
+                                if (!root.active) return false
+                                if (previewRow.isHorizontal) {
+                                    var tileLeft = x
+                                    var tileRight = x + width
+                                    var viewLeft = tilesFlickable.contentX - 40
+                                    var viewRight = tilesFlickable.contentX + tilesFlickable.width + 40
+                                    return tileRight >= viewLeft && tileLeft <= viewRight
                                 } else {
-                                    // Fallback: check lastIpcObject from the toplevel
-                                    var ipc = tileClip.modelData.tl?.lastIpcObject
-                                    if (ipc && ipc.size && ipc.size.length >= 2) {
-                                        if (ipc.size[0] <= 0 || ipc.size[1] <= 0) return false
-                                    }
+                                    var tileTop = y
+                                    var tileBottom = y + height
+                                    var viewTop = tilesFlickable.contentY - 40
+                                    var viewBottom = tilesFlickable.contentY + tilesFlickable.height + 40
+                                    return tileBottom >= viewTop && tileTop <= viewBottom
                                 }
-                                return true
                             }
 
-                            ScreencopyView {
-                                id: capture
-                                anchors.fill: parent
-                                captureSource: root.active && previewBox._validForCapture
-                                    ? (tileClip.modelData.tl?.wayland ?? null)
-                                    : null
-                                live: root.active && captureSource !== null
-                                paintCursor: false
-                                smooth: true
+                            Layout.preferredWidth:  _effectiveTileW
+                            Layout.preferredHeight: previewRow.tileH + previewRow.titleH
+                            radius: 8
+                            color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
+
+                            // ── Title bar ──────────────────────────────────────
+                            Rectangle {
+                                id: titleBar
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: previewRow.titleH
+                                color: Qt.rgba(0, 0, 0, 0.25)
+                                z: 2
+
+                                Text {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: closeBtn.width + 16
+                                    verticalAlignment: Text.AlignVCenter
+                                    elide: Text.ElideRight
+                                    text: tileClip.modelData.title
+                                    color: Theme.text
+                                    font { pixelSize: 12; family: Theme.fontFamily }
+                                }
+
+                                MouseArea {
+                                    id: closeBtn
+                                    anchors.right: parent.right
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    anchors.rightMargin: 4
+                                    width: 24; height: 24
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: "×"
+                                        color: closeBtn.containsMouse
+                                            ? Qt.rgba(0.9, 0.3, 0.3, 1.0)
+                                            : Theme.text
+                                        font { pixelSize: 18; bold: true; family: Theme.fontFamily }
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                             ColorAnimation { duration: 100 } }
+                                    }
+                                    onClicked: {
+                                        var addr = tileClip.modelData.address
+                                        if (addr) {
+                                            if (!addr.startsWith("0x")) addr = "0x" + addr
+                                            Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+                                        }
+                                    }
+                                }
+                            }
+
+                            // ── Preview live (ScreencopyView) ──────────────────
+                            Rectangle {
+                                id: previewBox
+                                anchors.top: titleBar.bottom
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                anchors.bottom: parent.bottom
+                                color: "transparent"
+                                clip: true
+
+                                // Gate: require both the QML box AND the real
+                                // Hyprland surface to have positive dimensions.
+                                // Without the surface check, ScreencopyView asks
+                                // the compositor for a zero-sized frame → fatal
+                                // wl_shm protocol error → crash.
+                                readonly property bool _validForCapture: {
+                                    if (width < 4 || height < 4) return false
+                                    if (tileClip.modelData.tl?.wayland == null) return false
+                                    var addr = tileClip.modelData.address || ""
+                                    var c = root.clientsMap ? root.clientsMap[addr] : null
+                                    if (c && c.size && c.size.length >= 2) {
+                                        if (c.size[0] <= 0 || c.size[1] <= 0) return false
+                                    } else {
+                                        // Fallback: check lastIpcObject from the toplevel
+                                        var ipc = tileClip.modelData.tl?.lastIpcObject
+                                        if (ipc && ipc.size && ipc.size.length >= 2) {
+                                            if (ipc.size[0] <= 0 || ipc.size[1] <= 0) return false
+                                        }
+                                    }
+                                    return true
+                                }
+
+                                ScreencopyView {
+                                    id: capture
+                                    anchors.fill: parent
+                                    captureSource: (root.active && previewBox._validForCapture && tileClip.isTileInViewport)
+                                        ? (tileClip.modelData.tl?.wayland ?? null)
+                                        : null
+                                    live: root.active && captureSource !== null && tileClip.isTileInViewport
+                                    paintCursor: false
+                                    smooth: true
+
+                                    opacity: 0
+                                    Behavior on opacity {
+                                        enabled: Theme.animationsEnabled
+                                        
+                                        NumberAnimation {
+                                            duration: Math.max(120, root._transitionDuration * 2.5)
+                                            easing.type: Easing.OutCubic
+                                        }
+                                    }
+
+                                    layer.enabled: true
+                                    layer.smooth: true
+                                    layer.effect: MultiEffect {
+                                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                                        blurMax: HyprlandConfig.quickshellBlurMax
+                                        blur: DockConfig.previewUseOverviewBlur ? (OverviewState?.blurStrength ?? 0) : 0
+                                        blurMultiplier: 1.2
+                                    }
+
+                                    onCaptureSourceChanged: {
+                                        // FIX: Limpiar opacity residual antes de iniciar nueva captura
+                                        _cleanupTimer.restart()
+                                        _renderDelayTimer.stop()
+                                        capture.opacity = 0
+                                        if (captureSource !== null) {
+                                            _renderDelayTimer.restart()
+                                        }
+                                    }
+                                }
+
+                                AppIcon {
+                                    id: fallbackIcon
+                                    anchors.centerIn: parent
+                                    readonly property real iconSize: Math.min(parent.width, parent.height) * 0.45
+                                    width: Math.max(16, Math.min(64, iconSize))
+                                    height: width
+                                    appClass: root.currentItem?.windowClass || ""
+                                    visible: width >= 16 && (!previewBox._validForCapture || !tileClip.isTileInViewport || capture.opacity < 0.5)
+                                }
 
                                 opacity: 0
                                 Behavior on opacity {
@@ -470,6 +571,28 @@ Scope {
                             HoverHandler { id: tileHov }
                         }
                     }
+                }
+            }
+
+            Rectangle {
+                id: scrollbarTrack
+                visible: previewRow.isOverflowing && previewRow.isHorizontal
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: 3
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width - 24
+                height: 4
+                radius: 2
+                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
+                z: 5
+
+                Rectangle {
+                    id: scrollbarThumb
+                    height: parent.height
+                    radius: 2
+                    color: Theme.accent
+                    width: Math.max(24, parent.width * (tilesFlickable.width / Math.max(1, tilesFlickable.contentWidth)))
+                    x: Math.max(0, Math.min(parent.width - width, (tilesFlickable.contentX / Math.max(1, tilesFlickable.contentWidth - tilesFlickable.width)) * (parent.width - width)))
                 }
             }
         }
