@@ -290,8 +290,8 @@ Scope {
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
                 anchors.bottomMargin: (previewRow.isOverflowing && previewRow.isHorizontal) ? 14 : 8
-                contentWidth: previewRow.isHorizontal ? gridContent.implicitWidth : width
-                contentHeight: previewRow.isHorizontal ? height : gridContent.implicitHeight
+                contentWidth: previewRow.isHorizontal ? gridContent.width : width
+                contentHeight: previewRow.isHorizontal ? height : gridContent.height
                 clip: true
                 boundsBehavior: Flickable.StopAtBounds
                 flickableDirection: previewRow.isHorizontal ? Flickable.HorizontalFlick : Flickable.VerticalFlick
@@ -310,7 +310,7 @@ Scope {
                     }
                 }
 
-                RowLayout {
+                Row {
                     id: gridContent
                     spacing: previewRow.gap
                     height: tilesFlickable.height
@@ -327,8 +327,6 @@ Scope {
 
                             width: _effectiveTileW
                             height: previewRow.tileH + previewRow.titleH
-                            Layout.preferredWidth: _effectiveTileW
-                            Layout.preferredHeight: previewRow.tileH + previewRow.titleH
 
                             // Culling de viewport: sólo cargar/renderear la screencopy si el tile está dentro de la zona visible del scroll
                             readonly property bool isTileInViewport: {
@@ -508,43 +506,43 @@ Scope {
                                 repeat: false
                                 onTriggered: capture.opacity = 0
                             }
-                        }
 
-                        // Click sobre tile → focus a esa ventana
-                        MouseArea {
-                            anchors.fill: parent
-                            anchors.topMargin: titleBar.height
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton | Qt.MiddleButton
-                            onClicked: (mouse) => {
-                                var addr = tileClip.modelData.address
-                                if (!addr) { root.close(); return }
-                                if (!addr.startsWith("0x")) addr = "0x" + addr
-                                if (mouse.button === Qt.MiddleButton) {
-                                    if (mouse.modifiers & Qt.ShiftModifier)
-                                        Hyprland.dispatch("killwindow address:" + addr)
-                                    else
-                                        Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
-                                } else {
-                                    Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
-                                    root.close()
+                            // Click sobre tile → focus a esa ventana
+                            MouseArea {
+                                anchors.fill: parent
+                                anchors.topMargin: previewRow.titleH
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                acceptedButtons: Qt.LeftButton | Qt.MiddleButton
+                                onClicked: (mouse) => {
+                                    var addr = tileClip.modelData.address
+                                    if (!addr) { root.close(); return }
+                                    if (!addr.startsWith("0x")) addr = "0x" + addr
+                                    if (mouse.button === Qt.MiddleButton) {
+                                        if (mouse.modifiers & Qt.ShiftModifier)
+                                            Hyprland.dispatch("killwindow address:" + addr)
+                                        else
+                                            Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
+                                    } else {
+                                        Hyprland.dispatch("hl.dsp.focus({window=\"address:" + addr + "\"})")
+                                        root.close()
+                                    }
                                 }
                             }
-                        }
 
-                        // Tinte hover suave
-                        Rectangle {
-                            anchors.fill: parent
-                            anchors.topMargin: titleBar.height
-                            color: tileHov.hovered
-                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                                : "transparent"
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                 ColorAnimation { duration: 120 } }
-                            z: 1
-                            HoverHandler { id: tileHov }
+                            // Tinte hover suave
+                            Rectangle {
+                                anchors.fill: parent
+                                anchors.topMargin: previewRow.titleH
+                                color: tileHov.hovered
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                                    : "transparent"
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                     ColorAnimation { duration: 120 } }
+                                z: 1
+                                HoverHandler { id: tileHov }
+                            }
                         }
                     }
                 }
