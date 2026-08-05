@@ -512,7 +512,12 @@ Singleton {
 
             // Limitar tamaño máximo del historial en memoria a 50 notificaciones (Bounded Buffer)
             while (storedModel.count >= 50) {
-                storedModel.remove(storedModel.count - 1)
+                var lastIdx = storedModel.count - 1
+                var evictedNid = storedModel.get(lastIdx).notifId
+                storedModel.remove(lastIdx)
+                if (!root._isInOsd(evictedNid)) {
+                    root._removeInternal(evictedNid, false)
+                }
             }
 
             // Re-persistir timestamp y unread status
@@ -522,6 +527,40 @@ Singleton {
         }
 
         return isReplay ? "replay" : "new"
+    }
+
+    function _isInStoredModel(nid) {
+        var nidStr = String(nid)
+        for (var i = 0; i < storedModel.count; i++) {
+            if (String(storedModel.get(i).notifId) === nidStr) return true
+        }
+        return false
+    }
+
+    function _isInOsd(nid) {
+        var nidStr = String(nid)
+        for (var i = 0; i < _osdModel.count; i++) {
+            if (String(_osdModel.get(i).notifId) === nidStr) return true
+        }
+        return false
+    }
+
+    function cleanupOrphanedNotifications() {
+        var keys = Object.keys(liveObjects)
+        for (var i = 0; i < keys.length; i++) {
+            var k = keys[i]
+            var nid = parseInt(k)
+            if (!_isInStoredModel(nid) && !_isInOsd(nid)) {
+                _removeInternal(nid, false)
+            }
+        }
+    }
+
+    Timer {
+        interval: 60000
+        running: true
+        repeat: true
+        onTriggered: root.cleanupOrphanedNotifications()
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -911,6 +950,10 @@ Singleton {
             }
         }
         delete root._osdIdxCache[String(nid)]
+
+        if (!root._isInStoredModel(nid)) {
+            root._removeInternal(nid, false)
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1091,7 +1134,12 @@ Singleton {
         })
 
         if (kind === "replay" || kind === "dismissed") return
-        if (doNotDisturb) return
+        if (doNotDisturb) {
+            if (!!notif.transient) {
+                _removeInternal(notif.id, false)
+            }
+            return
+        }
 
         addToOsd(notif, adData)
 
