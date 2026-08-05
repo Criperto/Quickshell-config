@@ -108,9 +108,11 @@ Scope {
         }
         color: "transparent"
 
-        // Backdrop: click fuera cierra el panel
+        // Backdrop: click fuera cierra el panel (no cubre el MainPanel)
         MouseArea {
             anchors.fill: parent
+            anchors.topMargin: BarStyleConfig.barPosition === "top" ? BarStyleConfig.barHeight : 0
+            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? BarStyleConfig.barHeight : 0
             onClicked: root.close()
         }
 
