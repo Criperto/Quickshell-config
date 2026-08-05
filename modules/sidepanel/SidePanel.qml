@@ -117,7 +117,10 @@ Scope {
         // Tarjeta lateral derecha animada.
         Item {
             id: panelCard
-            width: 420
+            readonly property real minWidth: 320
+            readonly property real maxWidth: 520
+            readonly property real desiredWidth: Math.round(panelWin.width * 0.25)
+            width: Math.min(maxWidth, Math.max(minWidth, desiredWidth))
             anchors.right: parent.right
 
             anchors.top: parent.top
