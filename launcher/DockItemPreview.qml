@@ -221,9 +221,11 @@ Scope {
                 ? (unconstrainedWidth > maxAllowedWidth)
                 : (unconstrainedHeight > maxAllowedHeight)
 
+            readonly property bool showScrollbar: isOverflowing && !Theme.hideScrollbars
+
             readonly property real targetWidth: Math.min(maxAllowedWidth, unconstrainedWidth)
             readonly property real targetHeight: isHorizontal
-                ? (isOverflowing ? (tileH + titleH + 22) : (tileH + titleH + 16))
+                ? (showScrollbar ? (tileH + titleH + 22) : (tileH + titleH + 16))
                 : Math.min(maxAllowedHeight, unconstrainedHeight)
 
             // ── Posicionamiento usando dimensiones de ventana o screen en fallback ──
@@ -289,7 +291,7 @@ Scope {
                 anchors.topMargin: 8
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
-                anchors.bottomMargin: (previewRow.isOverflowing && previewRow.isHorizontal) ? 14 : 8
+                anchors.bottomMargin: (previewRow.showScrollbar && previewRow.isHorizontal) ? 14 : 8
                 contentWidth: previewRow.isHorizontal ? gridContent.width : width
                 contentHeight: previewRow.isHorizontal ? height : gridContent.height
                 clip: true
@@ -303,11 +305,37 @@ Scope {
                     onWheel: (wheel) => {
                         var delta = (wheel.angleDelta.y !== 0 ? -wheel.angleDelta.y : -wheel.angleDelta.x)
                         if (previewRow.isHorizontal) {
-                            tilesFlickable.contentX = Math.max(0, Math.min(tilesFlickable.contentWidth - tilesFlickable.width, tilesFlickable.contentX + delta))
+                            smoothScrollAnimX.stop()
+                            var startX = smoothScrollAnimX.running ? smoothScrollAnimX.to : tilesFlickable.contentX
+                            var targetX = Math.max(0, Math.min(tilesFlickable.contentWidth - tilesFlickable.width, startX + delta * 1.5))
+                            smoothScrollAnimX.from = tilesFlickable.contentX
+                            smoothScrollAnimX.to = targetX
+                            smoothScrollAnimX.start()
                         } else {
-                            tilesFlickable.contentY = Math.max(0, Math.min(tilesFlickable.contentHeight - tilesFlickable.height, tilesFlickable.contentY + delta))
+                            smoothScrollAnimY.stop()
+                            var startY = smoothScrollAnimY.running ? smoothScrollAnimY.to : tilesFlickable.contentY
+                            var targetY = Math.max(0, Math.min(tilesFlickable.contentHeight - tilesFlickable.height, startY + delta * 1.5))
+                            smoothScrollAnimY.from = tilesFlickable.contentY
+                            smoothScrollAnimY.to = targetY
+                            smoothScrollAnimY.start()
                         }
                     }
+                }
+
+                NumberAnimation {
+                    id: smoothScrollAnimX
+                    target: tilesFlickable
+                    property: "contentX"
+                    duration: 200
+                    easing.type: Easing.OutCubic
+                }
+
+                NumberAnimation {
+                    id: smoothScrollAnimY
+                    target: tilesFlickable
+                    property: "contentY"
+                    duration: 200
+                    easing.type: Easing.OutCubic
                 }
 
                 Row {
@@ -550,7 +578,7 @@ Scope {
 
             Rectangle {
                 id: scrollbarTrack
-                visible: previewRow.isOverflowing && previewRow.isHorizontal
+                visible: previewRow.showScrollbar && previewRow.isHorizontal
                 anchors.bottom: parent.bottom
                 anchors.bottomMargin: 3
                 anchors.horizontalCenter: parent.horizontalCenter
