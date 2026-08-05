@@ -957,24 +957,40 @@ Singleton {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // AUTO-DND: CREADO 100% NATIVO (0 subprocesos, 0ms latencia)
     // ─────────────────────────────────────────────────────────────────────────
-    function checkAutoDndNative() {
-        if (!NotifOsdConfig.autoDndEnabled) return
-        var activeWsId = Hyprland.focusedMonitor?.activeWorkspace?.id ?? -1
-        var tls = Hyprland.toplevels?.values ?? []
-        var isFs = false
-        for (var i = 0; i < tls.length; i++) {
-            var t = tls[i]
-            if ((t.workspace?.id ?? -2) === activeWsId) {
-                var c = t.lastIpcObject
-                if (c && c.fullscreen !== 0) {
-                    isFs = true
-                    break
-                }
+    // AUTO-DND: Detección en tiempo real vía hyprctl activeworkspace -j
+    // ─────────────────────────────────────────────────────────────────────────
+    property string _autoDndStdout: ""
+
+    Process {
+        id: autoDndQueryProcess
+        command: ["hyprctl", "activeworkspace", "-j"]
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                root._autoDndStdout += line
             }
         }
-        root.doNotDisturb = isFs
+        onExited: {
+            if (!NotifOsdConfig.autoDndEnabled) {
+                root._autoDndStdout = ""
+                return
+            }
+            try {
+                var json = JSON.parse(root._autoDndStdout)
+                if (json && json.hasfullscreen !== undefined) {
+                    root.doNotDisturb = !!json.hasfullscreen
+                }
+            } catch(e) {}
+            root._autoDndStdout = ""
+        }
+    }
+
+    function checkAutoDnd() {
+        if (!NotifOsdConfig.autoDndEnabled) return
+        if (autoDndQueryProcess.running) return
+        _autoDndStdout = ""
+        autoDndQueryProcess.running = true
     }
 
     Connections {
@@ -990,7 +1006,7 @@ Singleton {
         target: NotifOsdConfig
         function onAutoDndEnabledChanged() {
             if (NotifOsdConfig.autoDndEnabled) {
-                checkAutoDndNative()
+                checkAutoDnd()
             } else {
                 root.doNotDisturb = false
             }
@@ -999,14 +1015,14 @@ Singleton {
 
     Component.onCompleted: {
         dndReadProcess.running = true
-        checkAutoDndNative()
+        checkAutoDnd()
     }
 
     Timer {
         id: checkFullscreenTimer
         interval: 40
         repeat: false
-        onTriggered: checkAutoDndNative()
+        onTriggered: checkAutoDnd()
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1192,7 +1208,7 @@ Singleton {
         if (dndReadProcess.running)         dndReadProcess.running         = false
         if (dndWriteProcess.running)        dndWriteProcess.running        = false
         if (dndNotifyProcess.running)       dndNotifyProcess.running       = false
-        if (checkFullscreenProcess.running) checkFullscreenProcess.running = false
+        if (autoDndQueryProcess.running)    autoDndQueryProcess.running    = false
         if (dndWatcherRestartTimer.running) dndWatcherRestartTimer.stop()
         if (checkFullscreenTimer.running)   checkFullscreenTimer.stop()
         if (pollingTimer.running)           pollingTimer.stop()
