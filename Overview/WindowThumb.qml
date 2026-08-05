@@ -453,10 +453,21 @@ Item {
         // Tamaño válido del surface — gate de captura para no romper buffers SHM
         // cuando hyprctl reporta size <= 0 (dwindle con muchas divisiones) o
         // el item del thumb tiene dimensiones inválidas.
-        readonly property bool _validForCapture:
-            (root.freshInfo?.size?.[0] ?? 0) > 0
-            && (root.freshInfo?.size?.[1] ?? 0) > 0
-            && width >= 4 && height >= 4
+        readonly property bool _validForCapture: {
+            if (width < 4 || height < 4) return false
+            // Primary: hyprctl clients data (refreshed every 500ms)
+            var sz = root.freshInfo?.size
+            if (sz && sz.length >= 2) {
+                if (sz[0] <= 0 || sz[1] <= 0) return false
+            } else {
+                // Fallback: toplevel's own IPC object
+                var ipcSz = root.ipc?.size
+                if (ipcSz && ipcSz.length >= 2) {
+                    if (ipcSz[0] <= 0 || ipcSz[1] <= 0) return false
+                }
+            }
+            return true
+        }
 
         readonly property bool validForCapture: _validForCapture
 
