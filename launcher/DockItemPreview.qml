@@ -478,35 +478,6 @@ Scope {
                                     appClass: root.currentItem?.windowClass || ""
                                     visible: width >= 16 && (!previewBox._validForCapture || !tileClip.isTileInViewport || capture.opacity < 0.5)
                                 }
-
-                                opacity: 0
-                                Behavior on opacity {
-                                    enabled: Theme.animationsEnabled
-                                    
-                                    NumberAnimation {
-                                        duration: Math.max(120, root._transitionDuration * 2.5)
-                                        easing.type: Easing.OutCubic
-                                    }
-                                }
-
-                                layer.enabled: true
-                                layer.smooth: true
-                                layer.effect: MultiEffect {
-                                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-                                    blurMax: HyprlandConfig.quickshellBlurMax
-                                    blur: DockConfig.previewUseOverviewBlur ? (OverviewState?.blurStrength ?? 0) : 0
-                                    blurMultiplier: 1.2
-                                }
-
-                                onCaptureSourceChanged: {
-                                    // FIX: Limpiar opacity residual antes de iniciar nueva captura
-                                    _cleanupTimer.restart()
-                                    _renderDelayTimer.stop()
-                                    capture.opacity = 0
-                                    if (captureSource !== null) {
-                                        _renderDelayTimer.restart()
-                                    }
-                                }
                             }
 
                             // ── Renderizado con timer de delay para evitar parpadeo ──────
