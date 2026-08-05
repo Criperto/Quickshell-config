@@ -346,8 +346,27 @@ Scope {
                             color: "transparent"
                             clip: true
 
-                            readonly property bool _validForCapture:
-                                width >= 4 && height >= 4 && tileClip.modelData.tl?.wayland != null
+                            // Gate: require both the QML box AND the real
+                            // Hyprland surface to have positive dimensions.
+                            // Without the surface check, ScreencopyView asks
+                            // the compositor for a zero-sized frame → fatal
+                            // wl_shm protocol error → crash.
+                            readonly property bool _validForCapture: {
+                                if (width < 4 || height < 4) return false
+                                if (tileClip.modelData.tl?.wayland == null) return false
+                                var addr = tileClip.modelData.address || ""
+                                var c = root.clientsMap ? root.clientsMap[addr] : null
+                                if (c && c.size && c.size.length >= 2) {
+                                    if (c.size[0] <= 0 || c.size[1] <= 0) return false
+                                } else {
+                                    // Fallback: check lastIpcObject from the toplevel
+                                    var ipc = tileClip.modelData.tl?.lastIpcObject
+                                    if (ipc && ipc.size && ipc.size.length >= 2) {
+                                        if (ipc.size[0] <= 0 || ipc.size[1] <= 0) return false
+                                    }
+                                }
+                                return true
+                            }
 
                             ScreencopyView {
                                 id: capture
