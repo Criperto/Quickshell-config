@@ -10,6 +10,7 @@ import QtQuick
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Wayland
+import Quickshell.Io
 
 Scope {
     id: root
@@ -17,9 +18,36 @@ Scope {
     property bool active: false
     property bool _windowVisible: false
     property bool _panelOpen: false
+    property bool hasFullscreenWindow: false
+    property string _fsStdout: ""
+
+    readonly property bool barVisible: !hasFullscreenWindow
+    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top") ? (BarStyleConfig.barHeight - 1) : 0
+    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom") ? (BarStyleConfig.barHeight - 1) : 0
+
+    Process {
+        id: fsQueryProcess
+        command: ["hyprctl", "activeworkspace", "-j"]
+        running: false
+        stdout: SplitParser {
+            onRead: function(line) {
+                root._fsStdout += line
+            }
+        }
+        onExited: {
+            try {
+                var json = JSON.parse(root._fsStdout)
+                root.hasFullscreenWindow = !!json.hasfullscreen
+            } catch(e) {}
+            root._fsStdout = ""
+        }
+    }
 
     function open() {
         closeTimer.stop()
+        fsQueryProcess.running = false
+        fsQueryProcess.running = true
+
         if (_panelOpen && active) return
 
         if (!_panelOpen) {
@@ -108,12 +136,28 @@ Scope {
         }
         color: "transparent"
 
-        // Backdrop: click fuera cierra el panel (no cubre el MainPanel)
+        // Input mask: limita los eventos de mouse al backdrop y panelCard.
+        // La zona del MainPanel queda fuera de la máscara para permitir interacción libre (workspaces, etc.)
+        mask: Region {
+            item: backdropMouseArea
+        }
+
+        // Backdrop: click fuera cierra el panel
         MouseArea {
+            id: backdropMouseArea
             anchors.fill: parent
-            anchors.topMargin: BarStyleConfig.barPosition === "top" ? BarStyleConfig.barHeight : 0
-            anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? BarStyleConfig.barHeight : 0
+            anchors.topMargin: root.topMarginVal
+            anchors.bottomMargin: root.bottomMarginVal
             onClicked: root.close()
+
+            Behavior on anchors.topMargin {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+            Behavior on anchors.bottomMargin {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
         }
 
         // Tarjeta lateral derecha animada.
@@ -127,8 +171,17 @@ Scope {
 
             anchors.top: parent.top
             anchors.bottom: parent.bottom
-            anchors.topMargin: (BarStyleConfig.barPosition === "top" ? BarStyleConfig.barHeight : 0) - 1
-            anchors.bottomMargin: (BarStyleConfig.barPosition === "bottom" ? BarStyleConfig.barHeight : 0) - 1
+            anchors.topMargin: root.topMarginVal
+            anchors.bottomMargin: root.bottomMarginVal
+
+            Behavior on anchors.topMargin {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+            Behavior on anchors.bottomMargin {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
 
             // Offset de entrada/salida deslizante
             anchors.rightMargin: root._panelOpen ? -1 : -width
