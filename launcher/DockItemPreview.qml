@@ -313,6 +313,7 @@ Scope {
                 RowLayout {
                     id: gridContent
                     spacing: previewRow.gap
+                    height: tilesFlickable.height
 
                     Repeater {
                         model: root.windows
@@ -324,9 +325,15 @@ Scope {
 
                             readonly property int _effectiveTileW: previewRow._tileWidthForAddr(modelData.address)
 
+                            width: _effectiveTileW
+                            height: previewRow.tileH + previewRow.titleH
+                            Layout.preferredWidth: _effectiveTileW
+                            Layout.preferredHeight: previewRow.tileH + previewRow.titleH
+
                             // Culling de viewport: sólo cargar/renderear la screencopy si el tile está dentro de la zona visible del scroll
                             readonly property bool isTileInViewport: {
                                 if (!root.active) return false
+                                if (!previewRow.isOverflowing) return true
                                 if (previewRow.isHorizontal) {
                                     var tileLeft = x
                                     var tileRight = x + width
@@ -342,8 +349,6 @@ Scope {
                                 }
                             }
 
-                            Layout.preferredWidth:  _effectiveTileW
-                            Layout.preferredHeight: previewRow.tileH + previewRow.titleH
                             radius: 8
                             color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
 
