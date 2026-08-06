@@ -14,7 +14,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import "."
-import "./Overview"
+import "./modules/overview"
 import "./modules/bar"
 import "./modules/bar/widgets"
 

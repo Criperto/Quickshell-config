@@ -4,7 +4,7 @@
 //import "./keyboard_layout"
 
 import "."
-import "./Overview"
+import "./modules/overview"
 import "./config"
 import "./game_overlay"
 import QtQuick
