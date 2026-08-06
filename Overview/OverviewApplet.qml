@@ -164,13 +164,13 @@ Scope {
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                     NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 Behavior on scale   {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                     SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 } }
                 Behavior on y       {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 260; easing.type: Easing.InOutCubic } }
+                     SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 } }
 
                 // Fondo translúcido del stage (no cubre toda la pantalla)
                 Rectangle {
