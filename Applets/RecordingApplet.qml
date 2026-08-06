@@ -12,8 +12,7 @@ import Quickshell.Io
 import Quickshell.Widgets
 import QtQuick
 import QtQuick.Effects
-import ".."
-
+import quickshell 1.0
 Scope {
     id: root
 

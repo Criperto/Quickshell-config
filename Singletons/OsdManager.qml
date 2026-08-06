@@ -5,7 +5,6 @@ import Quickshell.Wayland
 import Quickshell.Services.Pipewire
 import QtQuick
 import quickshell 1.0
-import ".."
 
 Singleton {
     id: root

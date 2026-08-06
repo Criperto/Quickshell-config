@@ -3,7 +3,7 @@
 // redes guardadas, compartir QR y WiFi Direct (best-effort).
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -2705,7 +2705,6 @@ Item {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

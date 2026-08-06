@@ -12,7 +12,7 @@
 //   7. Modal de confirmación 15s con revert (overlay)
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -3337,7 +3337,6 @@ Item {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

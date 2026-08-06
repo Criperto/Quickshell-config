@@ -9,7 +9,7 @@
 //   MODELO · SATA · SSD/HDD  (subtítulo muteado)
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

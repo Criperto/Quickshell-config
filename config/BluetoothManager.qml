@@ -2,7 +2,7 @@
 // Toda la lógica de bluetooth/shell.qml adaptada como vista inline (sin ventana propia).
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -1911,7 +1911,6 @@ Item {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

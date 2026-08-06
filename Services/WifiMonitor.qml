@@ -3,7 +3,6 @@ import Quickshell.Io
 import Quickshell.Networking
 import QtQuick
 import quickshell 1.0
-import ".."
 
 Scope {
     id: monitor

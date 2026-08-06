@@ -1,7 +1,7 @@
 // RecordingManager.qml — Ventana de configuración de Grabación de pantalla.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

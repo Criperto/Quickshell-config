@@ -6,8 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Widgets
-import ".."
-
+import quickshell 1.0
 Scope {
     id: root
 
@@ -15,7 +14,6 @@ Scope {
     readonly property var modes: CpuPowerService.modes
     readonly property string currentGovernor: CpuPowerService.currentGovernor
     function modeForKey(k) { return CpuPowerService.modeForKey(k) }
-
 
     // Sincroniza popupOpen con BatteryState para que el timer acelere mientras el popup es visible.
     Binding { target: BatteryState; property: "popupOpen"; value: AppletManager.current === "battery" }
@@ -39,8 +37,6 @@ Scope {
 
                 Rectangle {
                     id: batteryCard
-
-
 
                 width:  200
                 height: cardCol.implicitHeight + 24
@@ -93,7 +89,6 @@ Scope {
                 }
                 onWidthChanged:  AppletManager.cardWidth  = width
                 onHeightChanged: AppletManager.cardHeight = height
-
 
                 MouseArea { anchors.fill: parent; onClicked: {} }
 
@@ -475,5 +470,4 @@ Scope {
     }
 }
 }
-
 

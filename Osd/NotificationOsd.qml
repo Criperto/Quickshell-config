@@ -21,8 +21,7 @@
 //   Al colapsar   → NotificationStore.unfreezeOsdTimer(prev, 3000) — reanuda con 3 s extra
 //   Notifs con acciones nunca tienen timer
 // ─────────────────────────────────────────────────────────────────────────────
-
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import Quickshell

@@ -2,7 +2,7 @@
 // Replaces the generic SchemaForm.qml for the "wallpaper" module.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

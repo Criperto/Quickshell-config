@@ -2,7 +2,7 @@
 // Usado por AboutThisPC. Estética: Nested Card L1 de kitchen-sink.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -156,7 +156,6 @@ Rectangle {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

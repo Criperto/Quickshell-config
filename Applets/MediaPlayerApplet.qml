@@ -13,8 +13,7 @@ import Quickshell.Io
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import ".."
-
+import quickshell 1.0
 Scope {
     id: root
 
@@ -189,7 +188,6 @@ Scope {
         }
     }
 
-
     // ─────────────────────────────────────────────────────────────────────────
     AppletPopup {
         id: popup
@@ -289,7 +287,6 @@ Scope {
                         : MediaColors.textOn(Theme.surface)
 
                     MouseArea { anchors.fill: parent; onClicked: {} }
-
 
                     // ── LAYOUT VERTICAL ───────────────────────────────────────────
                     ColumnLayout {

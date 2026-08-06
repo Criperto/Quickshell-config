@@ -163,8 +163,7 @@
 pragma Singleton
 import Quickshell
 import QtQuick
-import ".."
-
+import quickshell 1.0
 Singleton {
 
     // Nombre del popup actualmente visible.

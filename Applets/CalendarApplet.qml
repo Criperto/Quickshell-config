@@ -5,8 +5,7 @@ import Quickshell.Wayland
 import Qt5Compat.GraphicalEffects
 import QtQuick
 import QtQuick.Layouts
-import ".."
-
+import quickshell 1.0
 Scope {
     id: root
 
@@ -172,7 +171,6 @@ Scope {
 
                 Rectangle {
                     id: calendarContent
-
 
                     width:         calendarCardContainer.cardW
                     implicitWidth: calendarCardContainer.cardW

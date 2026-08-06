@@ -9,8 +9,7 @@ import QtQuick.Effects
 import Quickshell
 import Quickshell.Bluetooth
 import Quickshell.Io
-import "../../.."
-
+import quickshell 1.0
 Item {
     id: root
 
