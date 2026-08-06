@@ -9,8 +9,7 @@
 //   click en ítem → sendTriggered() + vuelve a la vista de íconos.
 //   click en ← o fuera → vuelve a la vista de íconos.
 // ─────────────────────────────────────────────────────────────────────────────
-
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

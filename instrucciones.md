@@ -182,8 +182,8 @@ Text {
 **ES**:
 
 1. **No symlinks**: no enlaces simbólicos para `Theme.qml`/`I18n.qml` en subcarpetas.
-2. **No imports padre**: no usar `import ".."` para singletons.
-3. **Import nominal**: usar `import quickshell 1.0` para `Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.
+2. **No imports padre / relativos**: Queda estrictamente prohibido usar imports relativos (`import ".."` / `import "../.."` / `import "../../.."`) para acceder a Singletons. Qt QML crea instancias duplicadas de cada Singleton por cada ruta de importación relativa distinta, lo que duplica subprocesos (`gdbus`, `pactl`, `inotifywait`), timers e IPCs.
+3. **Import nominal**: Usar **únicamente** `import quickshell 1.0` para acceder a Singletons (`Theme`, `I18n`, `PrivacyState`, `NotificationStore`, `RecordingState`, `HyprlandConfig`, `GamemodeService`, etc.).
 4. **Fuentes explícitas**: todo texto debe tener `font.family` asignada (`Theme.fontFamily`, `Theme.fontFamilyDisplay` o `Theme.fontFamilyRounded`).
 5. **Blur unificado**: todo `MultiEffect` de blur usa:
    ```qml
@@ -204,8 +204,8 @@ Text {
 **EN**:
 
 1. **No symlinks**: no symlinks for `Theme.qml`/`I18n.qml` in subfolders.
-2. **No parent imports**: do not use `import ".."` for singletons.
-3. **Named import**: use `import quickshell 1.0` for `Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.
+2. **No parent / relative imports**: Do not use relative imports (`import ".."`, `import "../.."`, `import "../../.."`) for accessing Singletons. Qt QML creates duplicate instances of each Singleton for every distinct relative import path, leading to duplicate background processes (`gdbus`, `pactl`, `inotifywait`), timers, and IPC calls.
+3. **Named import**: Always use `import quickshell 1.0` to access Singletons (`Theme`, `I18n`, `PrivacyState`, `NotificationStore`, `RecordingState`, `HyprlandConfig`, `GamemodeService`, etc.).
 4. **Explicit fonts**: every text element must set `font.family` (`Theme.fontFamily`, `Theme.fontFamilyDisplay`, or `Theme.fontFamilyRounded`).
 5. **Unified blur**: every `MultiEffect` blur uses:
    ```qml

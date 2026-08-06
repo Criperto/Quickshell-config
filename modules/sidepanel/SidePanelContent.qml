@@ -4,7 +4,7 @@
 
 import "."
 import "submenus"
-import "../.."
+
 import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
@@ -1075,8 +1075,6 @@ Rectangle {
             ColumnLayout {
                 Layout.fillWidth: true
                 spacing: 14
-
-
 
                 RowLayout {
                     Layout.fillWidth: true

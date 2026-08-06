@@ -7,7 +7,7 @@
 //   • Gráfico de historial de porcentaje de batería (canvas, estilo StatsMenu).
 
 import "."
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -58,7 +58,6 @@ Item {
     // El historial vive en BatteryState (persiste aunque ConfigApp esté cerrado)
     // BatteryState.batteryHistory    → array de porcentajes
     // BatteryState.batteryTimestamps → array de timestamps (Date.now())
-
 
     // ── Helpers de texto (igual que BatteryApplet) ────────────────────────────
     function stateLabel() {
@@ -394,7 +393,6 @@ Item {
                     onToggled: GamemodeService.setGamemodeManual(Theme.animationsEnabled)
                 }
             }
-
 
             // ── Separador ─────────────────────────────────────────────────
             Rectangle {

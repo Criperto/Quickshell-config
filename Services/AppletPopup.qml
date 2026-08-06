@@ -2,8 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
-import ".."
-
+import quickshell 1.0
 LazyLoader {
     id: root
 
@@ -27,8 +26,6 @@ LazyLoader {
         id: win
 
         screen: AppletManager.anchorScreen ?? Quickshell.screens[0]
-
-
 
         WlrLayershell.namespace:     appletName + "_applet"
         WlrLayershell.layer:         WlrLayer.Overlay

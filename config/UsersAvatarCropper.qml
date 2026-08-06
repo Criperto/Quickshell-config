@@ -3,7 +3,7 @@
 // Al confirmar genera un PNG 256×256 en /tmp vía ImageMagick `convert`.
 
 import "."
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls

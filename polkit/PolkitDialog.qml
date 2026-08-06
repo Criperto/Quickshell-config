@@ -9,7 +9,7 @@
 // Ventana: patrón mixer/bluetooth/emoji (Overlay, Exclusive, card centrada)
 //   pero sin cierre al clickear fuera (seguridad).
 // ─────────────────────────────────────────────────────────────────────────────
-import ".."
+
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
@@ -908,7 +908,6 @@ Item {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

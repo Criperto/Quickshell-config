@@ -7,7 +7,7 @@
 // Stage + Aplicar único. Cancelar / sudo cancelado → reset al estado actual.
 
 import "."
-import ".."
+
 import "../assets/TzBoundaries.js" as TzBoundaries
 import QtQuick
 import QtQuick.Controls

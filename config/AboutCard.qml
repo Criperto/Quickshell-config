@@ -3,7 +3,7 @@
 // Icon+Text que abren URLs externas. Botones con URL vacía se ocultan.
 
 import "."
-import ".."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts
