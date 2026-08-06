@@ -11,9 +11,8 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
-import ".."
-import "../.."
-
+import quickshell 1.0
+import quickshell 1.0
 Singleton {
     id: root
 

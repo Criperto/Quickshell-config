@@ -13,8 +13,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Services.Mpris
-import ".."
-
+import quickshell 1.0
 // IMPORTANTE: Canvas necesita estar en un scene graph activo pa pintar.
 // `visible: false` o vivir como hijo directo de ShellRoot lo cullea — no paint.
 // Por eso se instancia adentro de un PanelWindow vía Loader (gateado a screen

@@ -2,8 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Io
-import "../.."
-
+import quickshell 1.0
 Item {
     id: controller
 

@@ -6,8 +6,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
-import "../../.."
-
+import quickshell 1.0
 Item {
     id: root
 

@@ -13,7 +13,7 @@ import Quickshell.Widgets
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
-import "."
+import quickshell 1.0
 import "./modules/overview"
 import "./modules/bar"
 import "./modules/bar/widgets"

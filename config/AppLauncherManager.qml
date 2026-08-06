@@ -3,7 +3,7 @@
 // pero con un archivo QML dedicado y enlace directo a las propiedades de AppService.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

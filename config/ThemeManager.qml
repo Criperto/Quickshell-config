@@ -1,5 +1,5 @@
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Dialogs
@@ -2133,7 +2133,6 @@ Item {
         }
 
     }
-
 
     ContextMenu {
         id: sharedContextMenu

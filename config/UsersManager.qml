@@ -8,7 +8,7 @@
 //      contraseña) + footer botones (Eliminar / Cancelar / Aplicar | Crear)
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
@@ -1570,7 +1570,6 @@ Item {
         anchors.fill: parent
         z: 100
     }
-
 
     ContextMenu {
         id: sharedContextMenu

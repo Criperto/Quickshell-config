@@ -5,8 +5,7 @@
 // y sus properties. set/getValue trabajan directo sobre las properties
 // del singleton → onXChanged → saveConfig() → .conf escrito → hot-reload
 // del resto de consumidores via FileView.watchChanges.
-
-import "../.."
+import quickshell 1.0
 import "."
 import QtQuick
 import Quickshell

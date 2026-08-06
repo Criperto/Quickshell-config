@@ -8,8 +8,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
 import Quickshell.Io
-import "../../.."
-
+import quickshell 1.0
 Item {
     id: root
 
@@ -491,7 +490,6 @@ Item {
                                         }
                                     }
                                 }
-
 
                                 Image {
                                     width: 14; height: 14

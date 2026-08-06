@@ -5,7 +5,7 @@
 // (motherboard, CPU, GPU, RAM, almacenamiento).
 
 import "."
-import ".."
+import quickshell 1.0
 import "./Singletons"
 import QtQuick
 import QtQuick.Layouts

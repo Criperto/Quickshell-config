@@ -8,7 +8,7 @@
 // Usa sudo -A para cambiar archivos de sistema de forma segura.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects

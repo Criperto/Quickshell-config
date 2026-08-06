@@ -1,8 +1,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // PrivacySubmenu.qml — Submenú detallado de Privacidad para SidePanel
 // ─────────────────────────────────────────────────────────────────────────────
-
-import "../../.."
+import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects

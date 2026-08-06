@@ -8,7 +8,7 @@
 //     radius/padding/colores). Sin hardcoding visual nuevo.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -177,8 +177,6 @@ Scope {
             root._rebuildFilterCache()
         }
     }
-
-
 
     function getTranslationKeysForModule(moduleId) {
         if (moduleId === "fonts") return ["font"];

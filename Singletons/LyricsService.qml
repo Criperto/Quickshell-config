@@ -1,8 +1,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
-import ".."
-
+import quickshell 1.0
 Singleton {
     id: root
 

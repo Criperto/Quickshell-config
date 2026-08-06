@@ -3,7 +3,7 @@
 // Sección prefs (AudioConfig): comportamiento, visibilidad, dispositivos.
 
 import "."
-import ".."
+
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls

@@ -3,8 +3,7 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell.Services.Pipewire
 import Quickshell.Widgets
-import ".."
-
+import quickshell 1.0
 Item {
     id: root
     required property PwNode node

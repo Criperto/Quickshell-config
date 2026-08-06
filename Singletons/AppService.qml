@@ -5,8 +5,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
-import ".."
-
+import quickshell 1.0
 Singleton {
     id: root
 
@@ -557,7 +556,6 @@ done
         root.ready  = true
         root.appsReady()
     }
-
 
     Connections {
         target: DesktopEntries.applications

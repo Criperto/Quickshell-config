@@ -6,7 +6,6 @@ import Quickshell
 import Quickshell.Wayland
 import Quickshell.Widgets
 import quickshell 1.0
-import ".."
 
 Scope {
     id: root

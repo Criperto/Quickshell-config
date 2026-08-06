@@ -8,8 +8,7 @@
 import Quickshell
 import Quickshell.Io
 import QtQuick
-import ".."
-
+import quickshell 1.0
 Scope {
     id: monitor
 

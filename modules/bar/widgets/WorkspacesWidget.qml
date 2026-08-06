@@ -3,8 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
 import Quickshell.Widgets
-import "../../.."
-
+import quickshell 1.0
 Item {
     id: root
 

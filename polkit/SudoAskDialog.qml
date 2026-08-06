@@ -7,7 +7,7 @@
 //   - Pill de usuario siempre visible (top-right, sin dropdown).
 //   - Sin shake/failure: sudo no reintenta dentro del mismo askpass.
 // ─────────────────────────────────────────────────────────────────────────────
-import ".."
+
 import QtQuick
 import QtQuick.Effects
 import QtQuick.Layouts

@@ -2,8 +2,7 @@
 // Fix: Cache habilitado + sin timestamps + timeout inteligente.
 
 import QtQuick
-import ".."
-
+import quickshell 1.0
 Item {
     id: root
 

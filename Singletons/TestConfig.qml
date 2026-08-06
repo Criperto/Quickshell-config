@@ -1,4 +1,4 @@
-import ".."
+import quickshell 1.0
 import QtQuick
 import Quickshell
 import Quickshell.Io
