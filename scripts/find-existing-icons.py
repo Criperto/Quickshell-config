@@ -159,36 +159,50 @@ def scan_subdir(subdir_path):
 def scan_theme(theme_name, bases):
     """
     Para un tema, parsea Directories= y escanea cada subdir declarado
-    en cada base donde el theme exista. Acepta ambas estructuras:
+    en todas las bases donde el theme exista. Acepta ambas estructuras:
     - Antigua: <theme>/<size>/<category>/    (hicolor: scalable/apps/)
     - Moderna: <theme>/<category>/<size>/    (KDE: apps/scalable/)
 
-    Se decide probando el path completo: si la entrada declarada existe
-    tal cual, se escanea; si no, se prueba con las dos primeras partes
-    invertidas. NO filtramos por "categoría conocida": la lista
-    Directories= ya está curada por el autor del tema. Filtrar
-    ciegamente por nombre rompía el escaneo de hicolor (donde la
-    primera parte es el tamaño: "scalable/apps", "16x16/apps", etc.)
-    dejando hicolor con 0 URLs indexadas.
+    Además, auto-descubre subdirectorios reales en disco para cubrir
+    directorios de íconos locales (ej. ~/.local/share/icons/hicolor)
+    que no contienen su propio index.theme pero tienen subdirectorios
+    de tamaños (256x256/apps, 128x128/apps, etc.).
     """
     urls = set()
     names = set()
+
+    # Recopilar directorios declarados en index.theme de cualquier base
+    declared = set()
+    for base in bases:
+        t_dir = os.path.join(base, theme_name)
+        if os.path.isdir(t_dir):
+            declared.update(parse_theme_directories(t_dir))
+
+    if not declared:
+        # Sin index.theme en ninguna base: fallback a hicolor-style de tamaños comunes
+        sizes = ("scalable", "symbolic", "512x512", "256x256", "128x128", "64x64", "48x48", "32x32", "24x24", "22x22", "16x16", "512", "256", "128", "64", "48", "32", "24", "22", "16")
+        for size in sizes:
+            for cat in RELEVANT_CATEGORIES:
+                declared.add(f"{size}/{cat}")
+
     for base in bases:
         theme_dir = os.path.join(base, theme_name)
         if not os.path.isdir(theme_dir):
             continue
-        declared = parse_theme_directories(theme_dir)
-        if not declared:
-            # Sin index.theme: fallback mínimo a hicolor-style (size/category).
-            for cat in RELEVANT_CATEGORIES:
-                declared.add(f"32/{cat}")
-                declared.add(f"scalable/{cat}")
-                declared.add(f"symbolic/{cat}")
-        for sub in declared:
-            # Probar el path literal; si no existe, invertir las dos
-            # primeras partes. Acepta subdirs con 2+ partes (p.ej.
-            # "stock/chart" en hicolor no ocurre acá porque el
-            # escaneo es de 2 partes: size/cat o cat/size).
+
+        effective_declared = set(declared)
+        # Auto-descubrir subdirectorios locales si existen físicamente en disco
+        try:
+            for entry in os.listdir(theme_dir):
+                full_entry = os.path.join(theme_dir, entry)
+                if os.path.isdir(full_entry):
+                    for sub in os.listdir(full_entry):
+                        if os.path.isdir(os.path.join(full_entry, sub)):
+                            effective_declared.add(f"{entry}/{sub}")
+        except Exception:
+            pass
+
+        for sub in effective_declared:
             parts = sub.split("/")
             if len(parts) < 2:
                 continue
