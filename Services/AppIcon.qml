@@ -35,14 +35,20 @@ Item {
         
         var candidates = AppService.iconCandidates(appClass)
         
-        // Fallbacks genéricos del tema
-        candidates = candidates.concat([
-            "image://icon/application-x-executable",
-            "image://icon/application-x-generic", 
-            "image://icon/application-default-icon",
-            "image://icon/system-run",
-            "image://icon/exec"
-        ])
+        // Fallbacks genéricos del tema (solo los que existan en el tema activo)
+        var genericFallbacks = [
+            "application-x-executable",
+            "application-x-generic", 
+            "application-default-icon",
+            "system-run",
+            "exec"
+        ]
+        for (var f = 0; f < genericFallbacks.length; f++) {
+            var gName = genericFallbacks[f]
+            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(gName)) {
+                candidates.push("image://icon/" + gName)
+            }
+        }
         
         _srcs = candidates
         _advance()
