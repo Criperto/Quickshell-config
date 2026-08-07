@@ -4,6 +4,7 @@
 
 import "."
 import "submenus"
+import "components"
 
 import quickshell 1.0
 import QtQuick
@@ -19,8 +20,17 @@ import Quickshell.Bluetooth
 
 Rectangle {
     id: panelRoot
+    clip: true
 
     signal closeRequested()
+
+    property int activePage: 0
+    onActivePageChanged: {
+        if (activePage !== 0) {
+            snapFinishAllCloseAnims()
+        }
+        mainContentLayer.opacity = Qt.binding(function() { return panelRoot.activePage === 0 ? 1 : 0 })
+    }
 
     Component.onCompleted: NotificationStore.markAllRead()
     onVisibleChanged: if (visible) NotificationStore.markAllRead()
@@ -119,6 +129,7 @@ Rectangle {
     // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ WIFI
     // ─────────────────────────────────────────────────────────────────────────
     function updateWifiGeom() {
+        if (panelRoot.activePage !== 0) return
         if (typeof wifiButton === "undefined" || !wifiButton || !panelRoot) return
         var pt = wifiButton.mapToItem(panelRoot, 0, 0)
         if (pt && wifiButton.width > 0) {
@@ -127,13 +138,6 @@ Rectangle {
                 y: pt.y,
                 width: wifiButton.width,
                 height: wifiButton.height
-            }
-            if (typeof morphingWifiCard !== "undefined" && morphingWifiCard && !wifiMenuOpen && !openWifiMenuAnim.running && !closeWifiMenuAnim.running) {
-                morphingWifiCard.x = pt.x
-                morphingWifiCard.y = pt.y
-                morphingWifiCard.width = wifiButton.width
-                morphingWifiCard.height = wifiButton.height
-                morphingWifiCard.radius = 16
             }
         }
     }
@@ -171,11 +175,6 @@ Rectangle {
             wifiDetailView.visible = false
             wifiDetailView.enabled = false
             wifiCardBtnContent.opacity = 1
-            morphingWifiCard.x = wifiButtonGeom.x
-            morphingWifiCard.y = wifiButtonGeom.y
-            morphingWifiCard.width = wifiButtonGeom.width
-            morphingWifiCard.height = wifiButtonGeom.height
-            morphingWifiCard.radius = 16
             panelRoot.wifiMenuOpen = false
             panelRoot.morphingCardElevated = false
         }
@@ -184,11 +183,6 @@ Rectangle {
             btDetailView.visible = false
             btDetailView.enabled = false
             btCardBtnContent.opacity = 1
-            morphingBtCard.x = btButtonGeom.x
-            morphingBtCard.y = btButtonGeom.y
-            morphingBtCard.width = btButtonGeom.width
-            morphingBtCard.height = btButtonGeom.height
-            morphingBtCard.radius = 16
             panelRoot.btMenuOpen = false
             panelRoot.morphingBtCardElevated = false
         }
@@ -197,11 +191,6 @@ Rectangle {
             volDetailView.visible = false
             volDetailView.enabled = false
             volCardBtnContent.opacity = 1
-            morphingVolCard.x = volButtonGeom.x
-            morphingVolCard.y = volButtonGeom.y
-            morphingVolCard.width = volButtonGeom.width
-            morphingVolCard.height = volButtonGeom.height
-            morphingVolCard.radius = 14
             panelRoot.volMenuOpen = false
             panelRoot.morphingVolCardElevated = false
         }
@@ -211,11 +200,6 @@ Rectangle {
             privacyDetailView.enabled = false
             morphingPrivacyCard.opacity = 0
             morphingPrivacyCard.visible = false
-            morphingPrivacyCard.x = panelRoot.width - 40
-            morphingPrivacyCard.y = 16
-            morphingPrivacyCard.width = 24
-            morphingPrivacyCard.height = 24
-            morphingPrivacyCard.radius = 12
             panelRoot.privacyMenuOpen = false
             panelRoot.morphingPrivacyCardElevated = false
         }
@@ -285,11 +269,43 @@ Rectangle {
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
         topSectionGroup.opacity = 1
+        activePage = 0
+    }
+
+    Timer {
+        id: pageSwitchSubmenuTimer
+        interval: 280
+        repeat: false
+        property string pendingSubmenu: ""
+        onTriggered: {
+            var clean = pendingSubmenu
+            if (clean === "wifi" || clean === "network" || clean === "red") {
+                openWifiMenu()
+            } else if (clean === "bluetooth" || clean === "bt") {
+                openBtMenu()
+            } else if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "vol" || clean === "mixer") {
+                openVolMenu()
+            } else if (clean === "privacy" || clean === "privacidad") {
+                openPrivacyMenu()
+            }
+        }
     }
 
     function openSubmenuByName(name) {
         if (!name) return
         var clean = name.toString().toLowerCase().trim()
+        if (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj") {
+            resetSubmenus()
+            activePage = 1
+            return
+        }
+        if (panelRoot.activePage !== 0) {
+            resetSubmenus()
+            panelRoot.activePage = 0
+            pageSwitchSubmenuTimer.pendingSubmenu = clean
+            pageSwitchSubmenuTimer.restart()
+            return
+        }
         if (clean === "wifi" || clean === "network" || clean === "red") {
             openWifiMenu()
         } else if (clean === "bluetooth" || clean === "bt") {
@@ -305,6 +321,7 @@ Rectangle {
     // FUNCIONES Y ANIMACIONES PARA EL MENÚ PRIVACIDAD
     // ─────────────────────────────────────────────────────────────────────────
     function updatePrivacyGeom() {
+        if (panelRoot.activePage !== 0) return
         if (typeof privacyLayoutPlaceholder === "undefined" || !privacyLayoutPlaceholder || !panelRoot) return
         var pt = privacyLayoutPlaceholder.mapToItem(panelRoot, 0, 0)
         var h = (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 180
@@ -427,6 +444,7 @@ Rectangle {
     // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ AUDIO
     // ─────────────────────────────────────────────────────────────────────────
     function updateVolGeom() {
+        if (panelRoot.activePage !== 0) return
         if (typeof volChevronBtn === "undefined" || !volChevronBtn || !panelRoot) return
         var pt = volChevronBtn.mapToItem(panelRoot, 0, 0)
         if (pt && volChevronBtn.width > 0) {
@@ -435,13 +453,6 @@ Rectangle {
                 y: pt.y,
                 width: volChevronBtn.width,
                 height: volChevronBtn.height
-            }
-            if (typeof morphingVolCard !== "undefined" && morphingVolCard && !volMenuOpen && !openVolMenuAnim.running && !closeVolMenuAnim.running) {
-                morphingVolCard.x = pt.x
-                morphingVolCard.y = pt.y
-                morphingVolCard.width = volChevronBtn.width
-                morphingVolCard.height = volChevronBtn.height
-                morphingVolCard.radius = 14
             }
         }
     }
@@ -573,6 +584,7 @@ Rectangle {
     // FUNCIONES Y ANIMACIONES SEQUENTIALES PARA ABRIR Y CERRAR EL MENÚ BLUETOOTH
     // ─────────────────────────────────────────────────────────────────────────
     function updateBtGeom() {
+        if (panelRoot.activePage !== 0) return
         if (typeof btButton === "undefined" || !btButton || !panelRoot) return
         var pt = btButton.mapToItem(panelRoot, 0, 0)
         if (pt && btButton.width > 0) {
@@ -581,13 +593,6 @@ Rectangle {
                 y: pt.y,
                 width: btButton.width,
                 height: btButton.height
-            }
-            if (typeof morphingBtCard !== "undefined" && morphingBtCard && !btMenuOpen && !openBtMenuAnim.running && !closeBtMenuAnim.running) {
-                morphingBtCard.x = pt.x
-                morphingBtCard.y = pt.y
-                morphingBtCard.width = btButton.width
-                morphingBtCard.height = btButton.height
-                morphingBtCard.radius = 16
             }
         }
     }
@@ -820,10 +825,22 @@ Rectangle {
     Item {
         id: mainContentLayer
         z: 10
-        anchors.fill: parent
-        anchors.margins: 16
-        opacity: 1
-        enabled: true
+        x: panelRoot.activePage === 0 ? 16 : 16 - 60
+        y: 16
+        width: parent.width - 32
+        height: parent.height - 44
+        opacity: panelRoot.activePage === 0 ? 1 : 0
+        visible: opacity > 0
+        enabled: panelRoot.activePage === 0
+
+        Behavior on x {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -1086,7 +1103,7 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: "transparent"
+                        color: panelRoot.activeWifiColor
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -1105,7 +1122,7 @@ Rectangle {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
                             spacing: 8
-                            opacity: 0
+                            opacity: panelRoot.morphingCardElevated ? 0 : 1
 
                             MouseArea {
                                 Layout.fillWidth: true
@@ -1181,7 +1198,7 @@ Rectangle {
                         Layout.fillWidth: true
                         height: 52
                         radius: 16
-                        color: "transparent"
+                        color: panelRoot.activeBtColor
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
@@ -1200,7 +1217,7 @@ Rectangle {
                             anchors.leftMargin: 12
                             anchors.rightMargin: 8
                             spacing: 8
-                            opacity: 0
+                            opacity: panelRoot.morphingBtCardElevated ? 0 : 1
 
                             MouseArea {
                                 Layout.fillWidth: true
@@ -2098,11 +2115,11 @@ Rectangle {
         id: morphingWifiCard
         z: panelRoot.morphingCardElevated ? 15 : 5
 
-        x: panelRoot.wifiButtonGeom.x
-        y: panelRoot.wifiButtonGeom.y
-        width: panelRoot.wifiButtonGeom.width
-        height: panelRoot.wifiButtonGeom.height
-        radius: 16
+        x: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.x : (panelRoot.wifiMenuOpen ? 16 : (panelRoot.wifiButtonGeom.x + (mainContentLayer.x - 16)))
+        y: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.y : (panelRoot.wifiMenuOpen ? 16 : panelRoot.wifiButtonGeom.y)
+        width: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.width : (panelRoot.wifiMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.wifiButtonGeom.width)
+        height: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.height : (panelRoot.wifiMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.wifiButtonGeom.height)
+        radius: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.radius : (panelRoot.wifiMenuOpen ? 22 : 16)
         color: panelRoot.activeWifiColor
         Behavior on color {
             enabled: Theme.animationsEnabled
@@ -2116,8 +2133,12 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.morphingCardElevated ? 1 : mainContentLayer.opacity
-        visible: opacity > 0
+        opacity: panelRoot.morphingCardElevated ? 1 : 0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        visible: panelRoot.morphingCardElevated || openWifiMenuAnim.running || closeWifiMenuAnim.running
 
         RowLayout {
             id: wifiCardBtnContent
@@ -2207,11 +2228,11 @@ Rectangle {
         id: morphingBtCard
         z: panelRoot.morphingBtCardElevated ? 15 : 5
 
-        x: panelRoot.btButtonGeom.x
-        y: panelRoot.btButtonGeom.y
-        width: panelRoot.btButtonGeom.width
-        height: panelRoot.btButtonGeom.height
-        radius: 16
+        x: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.x : (panelRoot.btMenuOpen ? 16 : (panelRoot.btButtonGeom.x + (mainContentLayer.x - 16)))
+        y: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.y : (panelRoot.btMenuOpen ? 16 : panelRoot.btButtonGeom.y)
+        width: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.width : (panelRoot.btMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.btButtonGeom.width)
+        height: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.height : (panelRoot.btMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.btButtonGeom.height)
+        radius: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.radius : (panelRoot.btMenuOpen ? 22 : 16)
         color: panelRoot.activeBtColor
         Behavior on color {
             enabled: Theme.animationsEnabled
@@ -2225,8 +2246,12 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.morphingBtCardElevated ? 1 : mainContentLayer.opacity
-        visible: opacity > 0
+        opacity: panelRoot.morphingBtCardElevated ? 1 : 0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        visible: panelRoot.morphingBtCardElevated || openBtMenuAnim.running || closeBtMenuAnim.running
 
         RowLayout {
             id: btCardBtnContent
@@ -2305,11 +2330,11 @@ Rectangle {
         id: morphingVolCard
         z: panelRoot.morphingVolCardElevated ? 15 : 5
 
-        x: panelRoot.volButtonGeom.x
-        y: panelRoot.volButtonGeom.y
-        width: panelRoot.volButtonGeom.width
-        height: panelRoot.volButtonGeom.height
-        radius: 14
+        x: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.x : (panelRoot.volMenuOpen ? 16 : (panelRoot.volButtonGeom.x + (mainContentLayer.x - 16)))
+        y: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.y : (panelRoot.volMenuOpen ? 16 : panelRoot.volButtonGeom.y)
+        width: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.width : (panelRoot.volMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.volButtonGeom.width)
+        height: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.height : (panelRoot.volMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.volButtonGeom.height)
+        radius: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.radius : (panelRoot.volMenuOpen ? 22 : 14)
         color: panelRoot.volMenuOpen ? panelRoot.activeVolColor : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
         Behavior on color {
             enabled: Theme.animationsEnabled
@@ -2323,8 +2348,12 @@ Rectangle {
         }
 
         clip: true
-        opacity: panelRoot.morphingVolCardElevated ? 1 : mainContentLayer.opacity
-        visible: opacity > 0
+        opacity: panelRoot.morphingVolCardElevated ? 1 : 0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        visible: panelRoot.morphingVolCardElevated || openVolMenuAnim.running || closeVolMenuAnim.running
 
         Item {
             id: volCardBtnContent
@@ -2366,7 +2395,7 @@ Rectangle {
         id: morphingPrivacyCard
         z: panelRoot.morphingPrivacyCardElevated ? 15 : 5
 
-        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : panelRoot.width - 40)
+        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : (panelRoot.width - 40 + (mainContentLayer.x - 16)))
         y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.y : 16)
         width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.width : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
@@ -2385,7 +2414,11 @@ Rectangle {
 
         clip: true
         opacity: panelRoot.morphingPrivacyCardElevated ? 1 : 0
-        visible: opacity > 0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        visible: panelRoot.morphingPrivacyCardElevated || openPrivacyMenuAnim.running || closePrivacyMenuAnim.running
 
         PrivacySubmenu {
             id: privacyDetailView
@@ -2406,5 +2439,123 @@ Rectangle {
         m = m % 60
         if (h > 0) return h + "h " + m + "m"
         return m + " min"
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // CAPA PÁGINA 2: RELOJ Y CALENDARIO (Maqueta)
+    // ─────────────────────────────────────────────────────────────────────────
+    CalendarPage {
+        id: calendarPageLayer
+        z: 10
+        x: panelRoot.activePage === 1 ? 16 : 16 + 60
+        y: 16
+        width: parent.width - 32
+        height: parent.height - 44
+        opacity: panelRoot.activePage === 1 ? 1 : 0
+        visible: opacity > 0
+        enabled: panelRoot.activePage === 1
+
+        Behavior on x {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // INDICADOR DE PÁGINAS (PUNTOS ABAJO) & CONTROL SCROLL HORIZONTAL
+    // ─────────────────────────────────────────────────────────────────────────
+    MouseArea {
+        id: pageWheelArea
+        anchors.fill: parent
+        z: 1
+        propagateComposedEvents: true
+        onClicked: (mouse) => { mouse.accepted = false }
+        onPressed: (mouse) => { mouse.accepted = false }
+        onReleased: (mouse) => { mouse.accepted = false }
+        onWheel: (wheel) => {
+            if (panelRoot.wifiMenuOpen || panelRoot.btMenuOpen || panelRoot.volMenuOpen || panelRoot.privacyMenuOpen) {
+                wheel.accepted = false
+                return
+            }
+            var dx = wheel.angleDelta.x
+            var dy = wheel.angleDelta.y
+
+            if (Math.abs(dx) > Math.abs(dy) || (wheel.modifiers & Qt.ShiftModifier)) {
+                var delta = Math.abs(dx) > Math.abs(dy) ? dx : dy
+                if (delta < 0 && panelRoot.activePage === 0) {
+                    panelRoot.activePage = 1
+                    wheel.accepted = true
+                } else if (delta > 0 && panelRoot.activePage === 1) {
+                    panelRoot.activePage = 0
+                    wheel.accepted = true
+                } else {
+                    wheel.accepted = false
+                }
+            } else {
+                wheel.accepted = false
+            }
+        }
+    }
+
+    Row {
+        id: pageDotsRow
+        z: 30
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: 12
+        anchors.horizontalCenter: parent.horizontalCenter
+        spacing: 8
+        visible: !panelRoot.wifiMenuOpen && !panelRoot.btMenuOpen && !panelRoot.volMenuOpen && !panelRoot.privacyMenuOpen
+
+        // Punto 0: Ajustes Rápidos & Notificaciones
+        Rectangle {
+            width: panelRoot.activePage === 0 ? 18 : 7
+            height: 7
+            radius: 3.5
+            color: panelRoot.activePage === 0 ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.35)
+
+            Behavior on width {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 200 }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panelRoot.activePage = 0
+            }
+        }
+
+        // Punto 1: Reloj y Calendario
+        Rectangle {
+            width: panelRoot.activePage === 1 ? 18 : 7
+            height: 7
+            radius: 3.5
+            color: panelRoot.activePage === 1 ? Theme.accent : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.35)
+
+            Behavior on width {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+            }
+            Behavior on color {
+                enabled: Theme.animationsEnabled
+                ColorAnimation { duration: 200 }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                anchors.margins: -6
+                cursorShape: Qt.PointingHandCursor
+                onClicked: panelRoot.activePage = 1
+            }
+        }
     }
 }
