@@ -226,6 +226,7 @@ ShellRoot {
         function sidepanelBluetooth() { sidePanel.openWithSubmenu("bluetooth"); NotificationStore.markAllRead() }
         function sidepanelVolume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
         function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
+        function sidepanelCalendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
 
         target: "panel"
     }
@@ -233,8 +234,8 @@ ShellRoot {
     // ── IPC: Control directo del SidePanel y sus submenús ─────────────────
     // Uso:
     //   qs ipc call panel sidepanel             # Toggle SidePanel
-    //   qs ipc call sidepanel wifi / bt / audio / privacy # Abre submenú específico
-    //   qs ipc call sidepanel open privacy       # Abre submenú con parámetro
+    //   qs ipc call sidepanel wifi / bt / audio / privacy / calendar # Abre submenú/sección
+    //   qs ipc call sidepanel open calendar      # Abre sección con parámetro
     //   qs ipc call sidepanel toggle / close    # Toggle o cerrar
     IpcHandler {
         target: "sidepanel"
@@ -259,6 +260,8 @@ ShellRoot {
         function volume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
         function audio() { sidePanel.openWithSubmenu("audio"); NotificationStore.markAllRead() }
         function privacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
+        function calendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
+        function reloj() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
     }
 
     // ── IPC: abre mixer según preferencia ─────────────────────────────────
@@ -305,19 +308,6 @@ ShellRoot {
     // dispara la instanciación del servicio por sí solo.
 
     // ── Applets ──────────────────────────────────────────────────────────────
-    BatteryApplet {
-    }
-
-    // CalendarApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("calendar") || shellRoot._openedApplets["calendar"] === true
-        sourceComponent: CalendarApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["calendar"] = true
-            shellRoot._openedApplets = o
-        }
-    }
 
     // MediaPlayerApplet — carga diferida (_openedOnce).
     Loader {

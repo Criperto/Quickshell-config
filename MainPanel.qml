@@ -872,9 +872,6 @@ PanelWindow {
             height:                 16
             radius:                 8
 
-            Component.onCompleted: AppletManager.registerAnchor("battery", batteryBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("battery", batteryBtn)
-
             // Fondo: parte sin cargar
             Rectangle {
                 anchors.fill: parent
@@ -972,8 +969,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    var p = parent.mapToItem(null, parent.width/2, 0)
-                    AppletManager.toggle("battery", p.x, modelData)
+                    openSidepanelProc.running = true
                 }
             }
         }
