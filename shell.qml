@@ -162,7 +162,8 @@ ShellRoot {
     // bluetooth no disponible, batería ausente) la llamada no hace nada.
     IpcHandler {
         function volume() {
-            AppletManager.triggerByName("volume");
+            sidePanel.openWithSubmenu("volume");
+            NotificationStore.markAllRead();
         }
 
         function bluetooth() {
@@ -268,7 +269,8 @@ ShellRoot {
 
         function open() {
             if (!AudioConfig.useConfigAppForMixer) {
-                AppletManager.triggerByName("volume")
+                sidePanel.openWithSubmenu("volume")
+                NotificationStore.markAllRead()
                 return
             }
             configApp.openMixer()
