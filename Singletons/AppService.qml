@@ -612,6 +612,13 @@ done
     }
     function addBoth(s) { add(s); add((s || "").replace(/_/g, "-")) }
 
+    // ── PRIORIDAD 0: Mapeo explícito de Steam Apps ──
+    // "steam_app_4162040" / "steam-app-4162040" → "steam_icon_4162040"
+    var steamMatch = lower.match(/^steam[-_]app[-_](\d+)$/i)
+    if (steamMatch) {
+        addBoth("steam_icon_" + steamMatch[1])
+    }
+
     // ── PRIORIDAD 1: Nombre base limpio (sin versiones, sin sufijos) ──
     // "Minecraft* 26.1.2" → "minecraft"
     // "discord-canary-0.1.2" → "discord-canary" → "discord"
@@ -819,11 +826,16 @@ done
                 add(fileCands[j])
             }
 
-            // image://icon como último recurso - SIEMPRE se prueba para
-            // cada variante. QIconLoader puede resolver herencia de temas
-            // o nombres con case distinto que el índice no detectó.
-            add("image://icon/" + variant)
-            add("image://icon/" + variant + "-symbolic")
+            // image://icon como último recurso — solo si IconResolver no
+            // está listo o confirma que el tema realmente contiene la clave.
+            // Pasar nombres inexistentes a QIconLoader causa bloqueos síncronos
+            // en el Hilo Principal de Qt.
+            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
+                add("image://icon/" + variant)
+            }
+            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant + "-symbolic")) {
+                add("image://icon/" + variant + "-symbolic")
+            }
         }
 
         // 4. Fallback final: primer token alfabético
@@ -839,7 +851,9 @@ done
                     add(tokenResCands[tk])
                 }
             }
-            add("image://icon/" + token)
+            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(token)) {
+                add("image://icon/" + token)
+            }
         }
 
         return srcs
