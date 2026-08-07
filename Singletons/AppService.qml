@@ -779,7 +779,7 @@ done
             return root._iconCandidatesCache[key]
         }
         var res = _resolveIconCandidates(classOrId)
-        if (res.length > 0 && typeof IconResolver !== "undefined" && IconResolver.ready) {
+        if (typeof IconResolver !== "undefined" && IconResolver.ready) {
             root._iconCandidatesCache[key] = res
         }
         return res
