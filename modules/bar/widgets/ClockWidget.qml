@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import quickshell 1.0
+
 Text {
     id: clockBtn
 
@@ -9,7 +10,7 @@ Text {
 
     anchors.verticalCenter: parent.verticalCenter
     leftPadding: 7
-    text:  Qt.formatDateTime(clock.date, "hh:mm")
+    text: Qt.formatDateTime(clock.date, "hh:mm")
     color: Theme.text
     font { family: Theme.fontFamily; pixelSize: 16; bold: true }
 
@@ -18,12 +19,14 @@ Text {
         precision: SystemClock.Seconds
     }
 
-    Component.onCompleted: AppletManager.registerAnchor("calendar", clockBtn, modelData)
-    Component.onDestruction: AppletManager.unregisterAnchor("calendar", clockBtn)
+    Process {
+        id: openCalendarProc
+        command: ["qs", "ipc", "call", "sidepanel", "calendar"]
+    }
 
     MouseArea {
         anchors.fill: parent
-        cursorShape:  Qt.PointingHandCursor
+        cursorShape: Qt.PointingHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) {
@@ -32,8 +35,8 @@ Text {
         }
         onClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton) {
-                var p = parent.mapToItem(null, parent.width/2, 0)
-                AppletManager.toggle("calendar", p.x, modelData)
+                openCalendarProc.running = false
+                openCalendarProc.running = true
             }
         }
     }
