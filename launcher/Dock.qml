@@ -500,6 +500,7 @@ Scope {
                 var _map = root._clientsMap
                 var items = []
                 var seen = ({})
+                var localClassCache = ({})
 
                 // 1. Pinned (orden estable según DockConfig.pinnedApps)
                 var pinned = DockConfig.pinnedApps || []
@@ -507,8 +508,12 @@ Scope {
                 for (var i = 0; i < pinned.length; i++) {
                     var id = pinned[i]
                     if (!id || seen[id]) continue
-                    var app = AppService.appById(id) || AppService.appByWindowClass(id)
-                    var tls = _toplevelsForApp(id, app, _map)
+                    var app = AppService.appById(id)
+                    if (!app) {
+                        if (id in localClassCache) app = localClassCache[id]
+                        else { app = AppService.appByWindowClass(id); localClassCache[id] = app }
+                    }
+                    var tls = _toplevelsForApp(id, app, _map, localClassCache)
                     
                     seen[id] = true
                     seen[id.toLowerCase()] = true
@@ -551,7 +556,11 @@ Scope {
                         if (root._clientsMapLoaded) continue
                     }
 
-                    var matched = AppService.appByWindowClass(ident.cls)
+                    var matched = localClassCache[ident.cls]
+                    if (typeof matched === "undefined") {
+                        matched = AppService.appByWindowClass(ident.cls)
+                        localClassCache[ident.cls] = matched
+                    }
                     var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
                     var normKey = key.replace(/\.desktop$/i, "").toLowerCase()
                     var clsKey = ident.cls.toLowerCase()
@@ -567,7 +576,7 @@ Scope {
                         app: matched,
                         windowClass: ident.cls,
                         windowTitle: ident.title,
-                        toplevels: _toplevelsForApp(key, matched, _map),
+                        toplevels: _toplevelsForApp(key, matched, _map, localClassCache),
                         pinned: false
                     })
                 }
@@ -587,7 +596,7 @@ Scope {
                 return items
             }
 
-            function _toplevelsForApp(appId, appObj, map) {
+            function _toplevelsForApp(appId, appObj, map, localClassCache) {
                 var out = []
                 if (!appId) return out
                 var appIdClean = appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "")
@@ -607,7 +616,11 @@ Scope {
                     }
 
                     // 2. AppService desktop entry match
-                    var matched = AppService.appByWindowClass(cls)
+                    var matched = localClassCache ? localClassCache[cls] : undefined
+                    if (typeof matched === "undefined") {
+                        matched = AppService.appByWindowClass(cls)
+                        if (localClassCache) localClassCache[cls] = matched
+                    }
                     if (matched) {
                         var mIdClean = (matched.id || "").toLowerCase().replace(/\.desktop$/i, "")
                         if (mIdClean && (mIdClean === appIdClean || (objIdClean && mIdClean === objIdClean))) {

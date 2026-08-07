@@ -58,6 +58,13 @@ Item {
         }
     }
 
+    Timer {
+        id: fsDebounceTimer
+        interval: 40
+        repeat: false
+        onTriggered: controller.queryFullscreen()
+    }
+
     function queryFullscreen() {
         if (fsQueryProcess.running) return
         _fsStdout = ""
@@ -83,13 +90,13 @@ Item {
         function onFullscreenChanged() {
             // Query directo: el evento fullscreen>> indica que algo cambió,
             // consultamos a Hyprland el estado real del workspace activo.
-            controller.queryFullscreen()
+            fsDebounceTimer.restart()
         }
     }
 
     onActiveWsIdChanged: {
         updateTimer.restart()
-        queryFullscreen()
+        fsDebounceTimer.restart()
     }
 
     function recalculate() {
