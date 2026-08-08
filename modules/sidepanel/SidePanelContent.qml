@@ -417,9 +417,9 @@ Rectangle {
         }
 
         ParallelAnimation {
-            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.privacyGeom.x; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: panelRoot.privacyGeom.y; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: panelRoot.privacyGeom.width; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingPrivacyCard; property: "height"; to: panelRoot.privacyGeom.height; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
@@ -2580,9 +2580,9 @@ Rectangle {
         id: morphingPrivacyCard
         z: panelRoot.morphingPrivacyCardElevated ? 15 : 5
 
-        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : (panelRoot.width - 40 + mainContentLayer.x))
-        y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.y : 16)
-        width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.width : 24)
+        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? 16 : (panelRoot.width - 40 + mainContentLayer.x))
+        y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? 16 : 16)
+        width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? (panelRoot.width - 32) : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
         radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? 20 : 12)
 
