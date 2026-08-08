@@ -28,7 +28,7 @@ Singleton {
         },
         {
             "key": "fontSizeScale",
-            "type": "double",
+            "type": "real",
             "default": 1.0,
             "min": 0.70,
             "max": 1.40,
