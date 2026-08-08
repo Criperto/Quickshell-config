@@ -1607,11 +1607,13 @@ Rectangle {
                 }
 
                 // ── ÁREA DE LISTA DE NOTIFICACIONES ───────────────────────────
-                Item {
+                ClippingRectangle {
                     id: listArea
-                    Layout.fillWidth: true
+                    x: -16
+                    width: panelRoot.width
                     Layout.fillHeight: true
-                    clip: true
+                    radius: 16
+                    color: "transparent"
 
                     // ESTADO VACÍO
                     Column {
@@ -1641,14 +1643,11 @@ Rectangle {
                     // LISTA CON SWIPE TO DISMISS
                     ListView {
                         id: notifListView
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        x: -16
-                        width: panelRoot.width
+                        anchors.fill: parent
                         visible: NotificationStore.model.count > 0
                         model: NotificationStore.model
                         spacing: 6
-                        clip: false
+                        clip: true
                         readonly property bool _sbVis: !GeneralConfig.hideScrollbars && (typeof notifSb !== "undefined" && notifSb.size < 1.0)
                         readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
 
