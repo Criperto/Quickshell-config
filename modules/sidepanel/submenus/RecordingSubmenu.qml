@@ -233,6 +233,14 @@ Item {
                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                 border.width: 1
                 opacity: root.recording ? 0.6 : 1.0
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
 
                 Image {
                     anchors.centerIn: parent
@@ -271,6 +279,14 @@ Item {
                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                 border.width: 1
                 opacity: root.recording ? 0.6 : 1.0
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
 
                 Image {
                     anchors.centerIn: parent
@@ -309,6 +325,14 @@ Item {
                     : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                 border.width: 1
                 opacity: root.recording ? 0.6 : 1.0
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
+                Behavior on border.color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
 
                 Image {
                     anchors.centerIn: parent
