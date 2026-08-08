@@ -66,7 +66,8 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: {
+                    onClicked: mouse => {
+                        mouse.accepted = true
                         if (root.panelRoot && typeof root.panelRoot.closeRecordingMenu === "function") {
                             root.panelRoot.closeRecordingMenu()
                         }
