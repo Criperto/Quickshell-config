@@ -1045,10 +1045,12 @@ done
                                 rightMargin: 14
                             }
 
-                            Item {
+                            ClippingRectangle {
                                 visible: !modelData.isCalc && !modelData.isBang
                                 width: 28
                                 height: 28
+                                radius: GeneralConfig.iconRadius * width / 200
+                                color: "transparent"
 
                                 Image {
                                     id: appIco
@@ -1087,7 +1089,7 @@ done
                                     // fallback: sin source, nulo, o todos los tamaños fallaron
                                     visible: appIco.source === "" || appIco.status === Image.Null || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0)) && appIco._try >= appIco._sizes.length - 1)
                                     anchors.fill: parent
-                                    radius: 7
+                                    radius: GeneralConfig.iconRadius * width / 200
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
 
                                     Text {
@@ -1113,7 +1115,7 @@ done
                                 visible: modelData.isBang || false
                                 width: 28
                                 height: 28
-                                radius: 6
+                                radius: GeneralConfig.iconRadius * width / 200
                                 color: "transparent"
 
                                 // El source sólo se actualiza cuando el prefijo o la versión cambia
@@ -1137,7 +1139,7 @@ done
                                 Rectangle {
                                     visible: !bangIco.visible
                                     anchors.fill: parent
-                                    radius: 6
+                                    radius: GeneralConfig.iconRadius * width / 200
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
 
                                     Text {

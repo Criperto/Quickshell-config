@@ -1531,7 +1531,7 @@ Scope {
                                         anchors.centerIn: parent
                                         width:  DockConfig.iconSize
                                         height: DockConfig.iconSize
-                                        radius: DockConfig.iconRadius * DockConfig.iconSize / 200
+                                        radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
                                         color: "transparent"
 
                                         Image {
@@ -1608,7 +1608,7 @@ Scope {
                                         anchors.centerIn: parent
                                         width: DockConfig.iconSize
                                         height: DockConfig.iconSize
-                                        radius: DockConfig.iconRadius * DockConfig.iconSize / 200
+                                        radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
                                         color: Qt.hsva(Theme.accent.hsvHue,
                                                        Math.min(1, Theme.accent.hsvSaturation * 0.55),
                                                        Math.min(1, Theme.accent.hsvValue), 0.24)

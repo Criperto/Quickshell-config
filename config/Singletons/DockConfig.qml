@@ -54,9 +54,6 @@ Singleton {
         { header: I18n.t("config.dock.header_layout"),
           key: "iconSize", type: "int", min: 24, max: 80, default: 40,
           label: I18n.t("config.dock.icon_size") },
-        { key: "iconRadius", type: "int", min: 0, max: 100, default: 45,
-          label: I18n.t("config.dock.icon_radius"),
-          comment: I18n.t("config.dock.icon_radius_comment") },
         { key: "iconSpacing", type: "int", min: 0, max: 32, default: 10,
           label: I18n.t("config.dock.icon_spacing") },
         { key: "edgeGap", type: "int", min: 0, max: 32, default: 8,
@@ -123,7 +120,6 @@ Singleton {
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     property int radius: 20
     property int iconSize: 40
-    property int iconRadius: 45
     property int iconSpacing: 10
     property int edgeGap: 8
     property string widthMode: "dynamic"

@@ -2,6 +2,7 @@
 // Fix: Cache habilitado + sin timestamps + timeout inteligente.
 
 import QtQuick
+import Quickshell.Widgets
 import quickshell 1.0
 Item {
     id: root
@@ -80,29 +81,37 @@ Item {
         }
     }
 
-    Image {
-        id: img
+    ClippingRectangle {
+        id: clipRect
         anchors.fill: parent
-        sourceSize: Qt.size(width, height)
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        mipmap: false
-        asynchronous: true
-        cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
+        radius: GeneralConfig.iconRadius * Math.min(width, height) / 200
+        color: "transparent"
         visible: !root._allFailed
 
-        onStatusChanged: {
-            if (!_loading) return
-            if (status === Image.Loading) return
-            
-            loaderTimer.stop()
-            _loading = false
-            
-            var blank = (status === Image.Ready && (paintedWidth <= 1 || paintedHeight <= 1))
-            
-            if (status === Image.Error || status === Image.Null || blank) {
-                // Pequeño delay para evitar spam en overview
-                advanceTimer.restart()
+        Image {
+            id: img
+            anchors.fill: parent
+            sourceSize: Qt.size(width, height)
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: false
+            asynchronous: true
+            cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
+            visible: true
+
+            onStatusChanged: {
+                if (!_loading) return
+                if (status === Image.Loading) return
+                
+                loaderTimer.stop()
+                _loading = false
+                
+                var blank = (status === Image.Ready && (paintedWidth <= 1 || paintedHeight <= 1))
+                
+                if (status === Image.Error || status === Image.Null || blank) {
+                    // Pequeño delay para evitar spam en overview
+                    advanceTimer.restart()
+                }
             }
         }
     }
@@ -136,7 +145,7 @@ Item {
     Rectangle {
         visible: root._allFailed
         anchors.fill: parent
-        radius: Math.min(width, height) * 0.18
+        radius: GeneralConfig.iconRadius * Math.min(width, height) / 200
         color: root.fallbackBg
         border.color: Qt.lighter(root.fallbackBg, 1.2)
         border.width: 1
