@@ -49,7 +49,8 @@ Rectangle {
     readonly property color activeVolColor: wifiOffColor
 
     property bool privacyMenuOpen: false
-    property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 200 })
+    property real topSectionHeight: 220
+    property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
     property bool morphingPrivacyCardElevated: false
 
     // ── LUZ NOCTURNA / HYPRSUNSET SYNCHRONIZATION ──────────────────────────
@@ -369,7 +370,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     function updatePrivacyGeom() {
         if (panelRoot.activePage !== 0) return
-        var h = (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 180
+        var h = Math.max(panelRoot.topSectionHeight, (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 0)
         panelRoot.privacyGeom = {
             x: 16,
             y: 16,
@@ -897,6 +898,13 @@ Rectangle {
                 Layout.rightMargin: 16
                 spacing: 16
                 visible: !panelRoot.privacyMenuOpen
+
+                onImplicitHeightChanged: {
+                    if (implicitHeight > 0 && !panelRoot.privacyMenuOpen) {
+                        panelRoot.topSectionHeight = implicitHeight
+                        panelRoot.updatePrivacyGeom()
+                    }
+                }
 
             // ── 1. SECCIÓN DE BATERÍA (Condicional) ─────────────────────────
             // ── 1. SECCIÓN DE BATERÍA (Condicional y Suelta) ─────────────────
@@ -1639,16 +1647,10 @@ Rectangle {
 
             // Placeholder para calcular geometría dinámica del submenú de Privacidad
             Item {
-                id: privacyLayoutPlaceholder
+                id: privacySpacePlaceholder
                 Layout.fillWidth: true
                 visible: panelRoot.privacyMenuOpen
-                implicitHeight: visible ? privacyDetailView.implicitHeight : 0
-
-                onImplicitHeightChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
-                onWidthChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
-                onXChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
-                onYChanged: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
-                Component.onCompleted: Qt.callLater(function() { panelRoot.updatePrivacyGeom() })
+                implicitHeight: visible ? panelRoot.privacyGeom.height : 0
             }
 
             // ── 3. SECCIÓN NOTIFICACIONES (Importado directamente de NotificationApplet.qml) ──
