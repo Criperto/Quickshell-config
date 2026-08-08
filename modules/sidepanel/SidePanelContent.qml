@@ -551,8 +551,8 @@ Rectangle {
 
         ScriptAction {
             script: {
-                topSectionGroup.opacity = 0
                 morphingRecordCard.visible = true
+                recordingCardBtnContent.opacity = 1
                 recordingDetailView.visible = true
                 recordingDetailView.enabled = true
                 recordingDetailView.opacity = 0
@@ -567,6 +567,7 @@ Rectangle {
             SpringAnimation { target: morphingRecordCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: topSectionGroup; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: recordingCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
@@ -588,11 +589,25 @@ Rectangle {
         ScriptAction {
             script: {
                 recordingDetailView.enabled = false
-                topSectionGroup.opacity = 1
             }
         }
 
         ParallelAnimation {
+            SequentialAnimation {
+                NumberAnimation {
+                    target: recordingDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        recordingDetailView.visible = false
+                    }
+                }
+            }
+
             SpringAnimation { target: morphingRecordCard; property: "x"; to: panelRoot.recordingButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingRecordCard; property: "y"; to: panelRoot.recordingButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingRecordCard; property: "width"; to: panelRoot.recordingButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
@@ -602,11 +617,12 @@ Rectangle {
             NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
+                PauseAnimation { duration: 40 }
                 NumberAnimation {
-                    target: recordingDetailView
+                    target: topSectionGroup
                     property: "opacity"
-                    to: 0
-                    duration: 90
+                    to: 1
+                    duration: 180
                     easing.type: Easing.OutCubic
                 }
             }
@@ -623,6 +639,7 @@ Rectangle {
                 recordingDetailView.enabled = false
                 morphingRecordCard.visible = false
                 recordingCardBtnContent.opacity = 1
+                topSectionGroup.opacity = 1
                 panelRoot.recordingMenuOpen = false
                 panelRoot.morphingRecordCardElevated = false
             }
@@ -1576,11 +1593,11 @@ Rectangle {
                         onWidthChanged: panelRoot.updateRecordingGeom()
 
                         RowLayout {
-                            id: recordingCardBtnContent
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             spacing: 0
+                            opacity: panelRoot.morphingRecordCardElevated ? 0 : 1
 
                             Item {
                                 Layout.fillWidth: true
@@ -2825,6 +2842,64 @@ Rectangle {
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
         visible: panelRoot.morphingRecordCardElevated || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
+
+        RowLayout {
+            id: recordingCardBtnContent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: 52
+            anchors.leftMargin: 12
+            anchors.rightMargin: 8
+            spacing: 8
+            z: 10
+
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: parent.height
+
+                RowLayout {
+                    anchors.fill: parent
+                    spacing: 8
+
+                    Image {
+                        width: 18; height: 18
+                        source: Theme.iconsPath + "screen-record.svg"
+                        sourceSize: Qt.size(18, 18)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("applets.quicksettings.recording", "Grabación")
+                        color: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
+            Item {
+                width: 28; height: 28
+                Layout.alignment: Qt.AlignVCenter
+
+                Image {
+                    anchors.centerIn: parent
+                    width: 14; height: 14
+                    source: Theme.iconsPath + "chevron-right.svg"
+                    sourceSize: Qt.size(14, 14)
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.muted
+                    }
+                }
+            }
+        }
 
         RecordingSubmenu {
             id: recordingDetailView
