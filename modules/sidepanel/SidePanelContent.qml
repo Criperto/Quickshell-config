@@ -470,7 +470,7 @@ Rectangle {
 
         ScriptAction {
             script: {
-                topSectionGroup.opacity = 0
+                mainContentLayer.enabled = false
                 morphingPrivacyCard.visible = true
                 privacyDetailView.visible = true
                 privacyDetailView.enabled = true
@@ -540,6 +540,7 @@ Rectangle {
                 privacyDetailView.visible = false
                 privacyDetailView.enabled = false
                 morphingPrivacyCard.visible = false
+                mainContentLayer.enabled = true
                 panelRoot.privacyMenuOpen = false
                 panelRoot.morphingPrivacyCardElevated = false
             }
@@ -551,6 +552,7 @@ Rectangle {
 
         ScriptAction {
             script: {
+                mainContentLayer.enabled = false
                 morphingRecordCard.visible = true
                 recordingCardBtnContent.opacity = 1
                 recordingDetailView.visible = true
@@ -638,6 +640,7 @@ Rectangle {
                 morphingRecordCard.visible = true
                 recordingCardBtnContent.opacity = 1
                 topSectionGroup.opacity = 1
+                mainContentLayer.enabled = true
                 panelRoot.recordingMenuOpen = false
                 panelRoot.morphingRecordCardElevated = false
             }
@@ -2803,6 +2806,11 @@ Rectangle {
         }
         visible: panelRoot.morphingPrivacyCardElevated || openPrivacyMenuAnim.running || closePrivacyMenuAnim.running
 
+        MouseArea {
+            anchors.fill: parent
+            onClicked: (mouse) => { mouse.accepted = true }
+        }
+
         PrivacySubmenu {
             id: privacyDetailView
             z: 20
@@ -2840,6 +2848,11 @@ Rectangle {
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
         visible: panelRoot.morphingRecordCardElevated || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
+
+        MouseArea {
+            anchors.fill: parent
+            onClicked: (mouse) => { mouse.accepted = true }
+        }
 
         RowLayout {
             id: recordingCardBtnContent
