@@ -565,6 +565,7 @@ Rectangle {
             SpringAnimation { target: morphingRecordCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: recordingCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
                 PauseAnimation { duration: 90 }
@@ -607,6 +608,11 @@ Rectangle {
                     easing.type: Easing.OutCubic
                 }
             }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 60 }
+                NumberAnimation { target: recordingCardBtnContent; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            }
         }
 
         ScriptAction {
@@ -614,6 +620,7 @@ Rectangle {
                 recordingDetailView.visible = false
                 recordingDetailView.enabled = false
                 morphingRecordCard.visible = false
+                recordingCardBtnContent.opacity = 1
                 panelRoot.recordingMenuOpen = false
                 panelRoot.morphingRecordCardElevated = false
             }
@@ -1567,14 +1574,13 @@ Rectangle {
                         onWidthChanged: panelRoot.updateRecordingGeom()
 
                         RowLayout {
+                            id: recordingCardBtnContent
                             anchors.fill: parent
                             anchors.leftMargin: 8
                             anchors.rightMargin: 8
                             spacing: 0
-                            opacity: panelRoot.morphingRecordCardElevated ? 0 : 1
 
                             Item {
-                                id: recordingCardBtnContent
                                 Layout.fillWidth: true
                                 height: parent.height
 
