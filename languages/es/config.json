@@ -817,6 +817,8 @@
     "panel_opacity_comment": "Opacidad general del fondo de paneles, tarjetas y ventanas flotantes (%)",
     "osd_opacity": "Opacidad del OSD (%)",
     "osd_opacity_comment": "Opacidad del fondo de los indicadores OSD (volumen, brillo, Bloq Mayús, teclado). Valores < 50% cambian el layer de Wayland a qsf- para evitar reglas de blur.",
+    "applet_opacity": "Opacidad de applets (%)",
+    "applet_opacity_comment": "Opacidad del fondo de las tarjetas y menús emergentes de los applets (%)",
     "config_header": "Ajustes Generales de Interfaz — Configuración persistente",
     "hide_scrollbars": "Desactivar barras de desplazamiento",
     "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos",
