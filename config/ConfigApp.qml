@@ -423,7 +423,7 @@ Scope {
                                             anchors.centerIn: parent
                                             text: UserInfo.initial
                                             color: Theme.accent
-                                            font { pixelSize: 16; bold: true; family: Theme.fontFamilyDisplay }
+                                            font { pixelSize: Theme.fontSizeTitleLarge; bold: true; family: Theme.fontFamilyDisplay }
                                             visible: avatarImg.status !== Image.Ready
                                         }
 
@@ -449,7 +449,7 @@ Scope {
                                         text: UserInfo.username
                                         color: Theme.text
                                         elide: Text.ElideRight
-                                        font { pixelSize: 14; bold: true; family: Theme.fontFamily }
+                                        font { pixelSize: Theme.fontSizeTitle; bold: true; family: Theme.fontFamily }
                                     }
                                 }
 
@@ -507,7 +507,7 @@ Scope {
                                             clip: true
                                             selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                             selectedTextColor: Theme.text
-                                            font { pixelSize: 12; family: Theme.fontFamily }
+                                            font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
 
                                             onTextChanged: ConfigAppState.searchQuery = text
 
@@ -524,7 +524,7 @@ Scope {
                                                 color: Theme.muted
                                                 opacity: 0.65
                                                 visible: searchInput.text === ""
-                                                font { pixelSize: 12; family: Theme.fontFamily }
+                                                font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily }
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                         }
@@ -544,7 +544,7 @@ Scope {
                                                 anchors.centerIn: parent
                                                 text: "✕"
                                                 color: Theme.muted
-                                                font.pixelSize: 10
+                                                font.pixelSize: Theme.fontSizeSmall
                                             }
 
                                             MouseArea {
@@ -657,7 +657,7 @@ Scope {
                                                             text: catLayout.modelData.title
                                                             color: Theme.muted
                                                             font {
-                                                                pixelSize: 10
+                                                                pixelSize: Theme.fontSizeSmall
                                                                 bold: true
                                                                 family: Theme.fontFamily
                                                                 capitalization: Font.AllUppercase
@@ -712,7 +712,7 @@ Scope {
                                                                     color: modItem.sel ? Theme.accent : Theme.text
                                                                     elide: Text.ElideRight
                                                                     font {
-                                                                        pixelSize: 12
+                                                                        pixelSize: Theme.fontSizeBody
                                                                         bold: modItem.sel
                                                                         family: Theme.fontFamily
                                                                     }
@@ -1104,7 +1104,7 @@ Scope {
                             anchors.centerIn: parent
                             text: I18n.t("config.app.select_module")
                             color: Theme.muted
-                            font { pixelSize: 13; family: Theme.fontFamily }
+                            font { pixelSize: Theme.fontSizeSubheading; family: Theme.fontFamily }
                         }
                     }
                 }

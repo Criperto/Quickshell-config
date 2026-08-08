@@ -152,7 +152,7 @@ Item {
                     return t || a
                 }
                 color: Theme.text
-                font  { pixelSize: 11; family: Theme.fontFamilyRounded }
+                font  { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamilyRounded }
                 onTextChanged: pillTextClip.offset = 0
             }
 

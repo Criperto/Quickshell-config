@@ -595,7 +595,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text:  RecordingState.elapsedFormatted
                     color: "#000000"
-                    font { family: Theme.fontFamilyRounded; pixelSize: 11; bold: true }
+                    font { family: Theme.fontFamilyRounded; pixelSize: Theme.fontSizeBodySecondary; bold: true }
                 }
             }
 

@@ -434,6 +434,7 @@ QtObject {
         case "int":
             return toInt(raw, def);
         case "real":
+        case "double":
             return toReal(raw, def);
         case "bool":
             return toBool(raw, def);
@@ -479,6 +480,7 @@ QtObject {
         case "list":
             return (value || []).join((entry.separator || ";") + " ");
         case "real":
+        case "double":
             return Number(value).toString();
         case "int":
             return Math.round(Number(value)).toString();

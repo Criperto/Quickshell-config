@@ -162,7 +162,7 @@ Item {
                     color: Theme.text
 
                     font {
-                        pixelSize: 22
+                        pixelSize: Theme.fontSizeDisplay
                         bold: true
                         family: Theme.fontFamilyDisplay
                     }
@@ -175,7 +175,7 @@ Item {
                     color: Theme.muted
 
                     font {
-                        pixelSize: 11
+                        pixelSize: Theme.fontSizeBodySecondary
                         family: Theme.fontFamily
                     }
 
@@ -294,7 +294,7 @@ Item {
                         color: Theme.warning
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             bold: true
                             family: Theme.fontFamily
                         }
@@ -370,7 +370,7 @@ Item {
                 color: Theme.muted
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -421,7 +421,7 @@ Item {
                         }
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
                         }
 
@@ -451,7 +451,7 @@ Item {
                         visible: pathInput.text === "" && !pathInput.activeFocus
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
                             italic: true
                         }
@@ -540,7 +540,7 @@ Item {
                 Layout.leftMargin: 4
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     italic: true
                 }
@@ -576,7 +576,7 @@ Item {
                 color: Theme.text
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -613,7 +613,7 @@ Item {
                         Layout.fillWidth: true
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamilyMonospace
                         }
 
@@ -678,7 +678,7 @@ Item {
                         color: Theme.text
 
                         font {
-                            pixelSize: 13
+                            pixelSize: Theme.fontSizeSubheading
                             family: Theme.fontFamily
                         }
 
@@ -692,7 +692,7 @@ Item {
                         Layout.fillWidth: true
 
                         font {
-                            pixelSize: 11
+                            pixelSize: Theme.fontSizeBodySecondary
                             family: Theme.fontFamily
                         }
 
@@ -789,7 +789,7 @@ Item {
                 color: Theme.accent
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     bold: true
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
@@ -857,7 +857,7 @@ Item {
                     color: Theme.text
 
                     font {
-                        pixelSize: 13
+                        pixelSize: Theme.fontSizeSubheading
                         family: Theme.fontFamily
                     }
 
@@ -868,7 +868,7 @@ Item {
                     color: Theme.accent
 
                     font {
-                        pixelSize: 12
+                        pixelSize: Theme.fontSizeBody
                         bold: true
                         family: Theme.fontFamily
                     }
@@ -978,7 +978,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -1064,7 +1064,7 @@ Item {
                 opacity: nsf.isDisabled ? 0.5 : 1
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -1131,7 +1131,7 @@ Item {
                             }
 
                             font {
-                                pixelSize: 12
+                                pixelSize: Theme.fontSizeBody
                                 family: Theme.fontFamilyMonospace
                             }
 
@@ -1168,7 +1168,7 @@ Item {
                             color: Theme.muted
 
                             font {
-                                pixelSize: 11
+                                pixelSize: Theme.fontSizeBodySecondary
                                 family: Theme.fontFamily
                             }
 
@@ -1279,7 +1279,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -1326,7 +1326,7 @@ Item {
                 color: Theme.text
 
                 font {
-                    pixelSize: 13
+                    pixelSize: Theme.fontSizeSubheading
                     family: Theme.fontFamily
                 }
 
@@ -1479,7 +1479,7 @@ Item {
                                     onTextChanged: segmentTextClip.offset = 0
 
                                     font {
-                                        pixelSize: 11
+                                        pixelSize: Theme.fontSizeBodySecondary
                                         bold: segmentBtn.selected
                                         family: Theme.fontFamily
                                     }
@@ -1548,7 +1548,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -1594,7 +1594,7 @@ Item {
                 color: Theme.muted
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -1625,7 +1625,7 @@ Item {
 
                         font {
                             family: Theme.fontFamily
-                            pixelSize: 13
+                            pixelSize: Theme.fontSizeSubheading
                         }
 
                     }
@@ -1751,7 +1751,7 @@ Item {
 
                                     font {
                                         family: Theme.fontFamily
-                                        pixelSize: 13
+                                        pixelSize: Theme.fontSizeSubheading
                                     }
 
                                 }
@@ -1816,7 +1816,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -1858,7 +1858,7 @@ Item {
                 color: Theme.muted
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -1910,7 +1910,7 @@ Item {
                         }
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
                         }
 
@@ -1953,7 +1953,7 @@ Item {
                             anchors.centerIn: parent
                             text: "✕"
                             color: Theme.muted
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fontSizeSmall
                         }
 
                         MouseArea {
@@ -1995,7 +1995,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -2048,7 +2048,7 @@ Item {
                 color: Theme.muted
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -2096,7 +2096,7 @@ Item {
                         }
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
                         }
 
@@ -2118,7 +2118,7 @@ Item {
                         visible: input.text === "" && !input.activeFocus
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: Theme.fontFamily
                             italic: true
                         }
@@ -2298,7 +2298,7 @@ Item {
                                     elide: Text.ElideRight
 
                                     font {
-                                        pixelSize: 12
+                                        pixelSize: Theme.fontSizeBody
                                         family: Theme.fontFamily
                                     }
 
@@ -2411,7 +2411,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -2433,7 +2433,7 @@ Item {
             color: Theme.warning
 
             font {
-                pixelSize: 12
+                pixelSize: Theme.fontSizeBody
                 family: Theme.fontFamilyMonospace
             }
 
@@ -2552,7 +2552,7 @@ Item {
                         Layout.fillWidth: true
 
                         font {
-                            pixelSize: 14
+                            pixelSize: Theme.fontSizeTitle
                             bold: true
                             family: Theme.fontFamily
                         }
@@ -2622,7 +2622,7 @@ Item {
                             color: Theme.muted
 
                             font {
-                                pixelSize: 10
+                                pixelSize: Theme.fontSizeSmall
                                 bold: true
                                 family: Theme.fontFamily
                             }
@@ -2664,7 +2664,7 @@ Item {
                                 onTextChanged: colorPickerPopup.updateFromHex(text)
 
                                 font {
-                                    pixelSize: 12
+                                    pixelSize: Theme.fontSizeBody
                                     family: Theme.fontFamilyMonospace
                                 }
 
@@ -2707,7 +2707,7 @@ Item {
                             color: Theme.muted
 
                             font {
-                                pixelSize: 11
+                                pixelSize: Theme.fontSizeBodySecondary
                                 family: Theme.fontFamily
                             }
 
@@ -2811,7 +2811,7 @@ Item {
                             color: Theme.muted
 
                             font {
-                                pixelSize: 11
+                                pixelSize: Theme.fontSizeBodySecondary
                                 family: Theme.fontFamily
                             }
 
@@ -2890,7 +2890,7 @@ Item {
                             color: Theme.muted
 
                             font {
-                                pixelSize: 11
+                                pixelSize: Theme.fontSizeBodySecondary
                                 family: Theme.fontFamily
                             }
 
@@ -2983,7 +2983,7 @@ Item {
                         color: "#FFFFFF"
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             bold: true
                             family: Theme.fontFamily
                         }
@@ -3063,7 +3063,7 @@ Item {
                     color: Theme.text
 
                     font {
-                        pixelSize: 13
+                        pixelSize: Theme.fontSizeSubheading
                         family: Theme.fontFamily
                     }
 
@@ -3078,7 +3078,7 @@ Item {
                     color: Theme.accent
 
                     font {
-                        pixelSize: 12
+                        pixelSize: Theme.fontSizeBody
                         bold: true
                         family: Theme.fontFamily
                     }
@@ -3168,7 +3168,7 @@ Item {
                             color: Theme.text
 
                             font {
-                                pixelSize: 9
+                                pixelSize: Theme.fontSizeCaption
                                 bold: true
                                 family: Theme.fontFamily
                             }
@@ -3242,7 +3242,7 @@ Item {
                             color: Theme.text
 
                             font {
-                                pixelSize: 9
+                                pixelSize: Theme.fontSizeCaption
                                 bold: true
                                 family: Theme.fontFamily
                             }
@@ -3271,7 +3271,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
@@ -3312,7 +3312,7 @@ Item {
                 color: Theme.muted
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                     capitalization: Font.AllUppercase
                     letterSpacing: 0.8
@@ -3364,7 +3364,7 @@ Item {
                         }
 
                         font {
-                            pixelSize: 12
+                            pixelSize: Theme.fontSizeBody
                             family: pf.showPassword ? Theme.fontFamily : Theme.fontFamilyMonospace
                         }
 
@@ -3397,7 +3397,7 @@ Item {
                             color: Theme.accent
 
                             font {
-                                pixelSize: 10
+                                pixelSize: Theme.fontSizeSmall
                                 bold: true
                                 family: Theme.fontFamily
                             }
@@ -3456,7 +3456,7 @@ Item {
                     wrapMode: Text.WordWrap
 
                     font {
-                        pixelSize: 10
+                        pixelSize: Theme.fontSizeSmall
                         family: Theme.fontFamily
                         italic: true
                     }
@@ -3473,7 +3473,7 @@ Item {
                 wrapMode: Text.WordWrap
 
                 font {
-                    pixelSize: 11
+                    pixelSize: Theme.fontSizeBodySecondary
                     family: Theme.fontFamily
                 }
 
