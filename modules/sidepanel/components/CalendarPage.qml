@@ -100,7 +100,7 @@ Item {
         NumberAnimation {
             target:   slideContent
             property: "x"
-            to:       -root.slideDir * (calendarCard.width - 28)
+            to:       -root.slideDir * calendarCard.width
             duration: 120
             easing.type: Easing.InCubic
         }
@@ -108,7 +108,7 @@ Item {
             script: {
                 root.displayMonth = root.pendingMonth
                 root.displayYear  = root.pendingYear
-                slideContent.x = root.slideDir * (calendarCard.width - 28)
+                slideContent.x = root.slideDir * calendarCard.width
             }
         }
         NumberAnimation {
@@ -303,7 +303,7 @@ Item {
                             Repeater {
                                 model: root.dayNames
                                 Text {
-                                    width: (calendarCard.width - 28) / 7
+                                    width: calendarCard.width / 7
                                     horizontalAlignment: Text.AlignHCenter
                                     text: modelData
                                     color: Theme.accent
@@ -326,7 +326,7 @@ Item {
                                 model: 42
 
                                 Item {
-                                    width:  (calendarCard.width - 28) / 7
+                                    width: calendarCard.width / 7
                                     height: 32
 
                                     property bool isPrev: index < dayGrid.offset
