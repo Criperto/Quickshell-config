@@ -27,6 +27,15 @@ Singleton {
             "label": I18n.t("config.font.family_rounded")
         },
         {
+            "key": "fontSizeScale",
+            "type": "double",
+            "default": 1.0,
+            "min": 0.70,
+            "max": 1.40,
+            "step": 0.05,
+            "label": I18n.t("config.font.shell_font_scale")
+        },
+        {
             "key": "systemFontFamily",
             "type": "string",
             "default": "Google Sans",
@@ -59,6 +68,7 @@ Singleton {
     property string fontFamily: "Google Sans"
     property string fontFamilyDisplay: "Google Sans Display"
     property string fontFamilyRounded: "Google Sans"
+    property real fontSizeScale: 1.0
 
     property string systemFontFamily: "Google Sans"
     property int systemFontSize: 10

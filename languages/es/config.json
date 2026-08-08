@@ -314,6 +314,8 @@
     "system_size": "Tamaño de fuente",
     "system_monospace": "Fuente monoespaciada",
     "system_monospace_size": "Tamaño de fuente mono",
+    "shell_size": "Tamaño de fuente del shell",
+    "shell_font_scale": "Escala de fuentes de Quickshell",
     "config_header": "Fuentes — Configuración"
   },
   "system": {

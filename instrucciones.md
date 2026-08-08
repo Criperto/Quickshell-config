@@ -184,7 +184,7 @@ Text {
 1. **No symlinks**: no enlaces simbólicos para `Theme.qml`/`I18n.qml` en subcarpetas.
 2. **No imports padre / relativos**: Queda estrictamente prohibido usar imports relativos (`import ".."` / `import "../.."` / `import "../../.."`) para acceder a Singletons. Qt QML crea instancias duplicadas de cada Singleton por cada ruta de importación relativa distinta, lo que duplica subprocesos (`gdbus`, `pactl`, `inotifywait`), timers e IPCs.
 3. **Import nominal**: Usar **únicamente** `import quickshell 1.0` para acceder a Singletons (`Theme`, `I18n`, `PrivacyState`, `NotificationStore`, `RecordingState`, `HyprlandConfig`, `GamemodeService`, etc.).
-4. **Fuentes explícitas**: todo texto debe tener `font.family` asignada (`Theme.fontFamily`, `Theme.fontFamilyDisplay` o `Theme.fontFamilyRounded`).
+4. **Fuentes y tamaños explícitos**: todo texto debe tener `font.family` asignada (`Theme.fontFamily`, `Theme.fontFamilyDisplay` o `Theme.fontFamilyRounded`) y utilizar preferentemente los tokens semánticos de tamaño de `Theme` (`Theme.fontSizeBody`, `Theme.fontSizeSmall`, `Theme.fontSizeTitle`, etc.) en lugar de pixeles hardcodeados para respetar el escalado global del shell.
 5. **Blur unificado**: todo `MultiEffect` de blur usa:
    ```qml
    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
@@ -199,14 +199,14 @@ Text {
 12. **Gestión de Procesos y Prevención de Huérfanos**:
     - **Añadir `Component.onDestruction`**: todo `Process` persistente (`running: true`) o daemon/watcher en tiempo real (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`, bucles `while`) DEBE detener explícitamente el proceso (`proc.running = false`) al destruirse el objeto para evitar que quede huérfano en reloads (`qs-reload`).
     - **NUNCA usar tuberías Shell (`| grep`)**: las tuberías dentro de `command: ["sh", "-c", "cmd1 | grep"]` dejan subprocesos colgados en el PID 1 cuando `sh` recibe `SIGTERM`. Lanzar el comando base directamente (ej. `["pactl", "subscribe"]`) y filtrar los eventos en JavaScript dentro de `SplitParser`.
-    - **Usar `exec` en subshells**: al invocar `sh -c` o `bash -c`, incluir `exec` (ej. `exec inotifywait ...`) para que el ejecutable objetivo reemplace el PID de la shell.
+    - **Usar `exec` en subshells**: al invocar `sh -c` o `bash -c`, incluir `exec` (e.g. `exec inotifywait ...`) para que el ejecutable objetivo reemplace el PID de la shell.
 
 **EN**:
 
 1. **No symlinks**: no symlinks for `Theme.qml`/`I18n.qml` in subfolders.
 2. **No parent / relative imports**: Do not use relative imports (`import ".."`, `import "../.."`, `import "../../.."`) for accessing Singletons. Qt QML creates duplicate instances of each Singleton for every distinct relative import path, leading to duplicate background processes (`gdbus`, `pactl`, `inotifywait`), timers, and IPC calls.
 3. **Named import**: Always use `import quickshell 1.0` to access Singletons (`Theme`, `I18n`, `PrivacyState`, `NotificationStore`, `RecordingState`, `HyprlandConfig`, `GamemodeService`, etc.).
-4. **Explicit fonts**: every text element must set `font.family` (`Theme.fontFamily`, `Theme.fontFamilyDisplay`, or `Theme.fontFamilyRounded`).
+4. **Explicit fonts and sizes**: every text element must set `font.family` (`Theme.fontFamily`, `Theme.fontFamilyDisplay`, or `Theme.fontFamilyRounded`) and preferably use semantic size tokens from `Theme` (`Theme.fontSizeBody`, `Theme.fontSizeSmall`, `Theme.fontSizeTitle`, etc.) instead of hardcoded pixels to support global shell scaling.
 5. **Unified blur**: every `MultiEffect` blur uses:
    ```qml
    blurEnabled: HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
@@ -230,14 +230,14 @@ Text {
 **ES**:
 
 - **`Theme.qml`** lee `~/.cache/wal/colors.json` (pywal) y expone la paleta semántica: `accent`, `success`, `warning`, `danger`, `muted`, `text`, `surface`, `background`, `foreground`.
-- Las fuentes vienen de `FontConfig` y se acceden vía `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`.
+- Las fuentes vienen de `FontConfig` y se acceden vía `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`. El tamaño global de texto se escala mediante `Theme.fontSizeScale` y los tokens semánticos de tamaño (`Theme.fontSizeBody`, `Theme.fontSizeSmall`, `Theme.fontSizeTitle`, etc.).
 - Iconos se resuelven con `IconResolver` y se referencian como `Theme.iconsPath + "nombre.svg"`.
 - El blur se controla globalmente desde `HyprlandConfig` y se desactiva automáticamente en modo juego vía `GamemodeService`.
 
 **EN**:
 
 - **`Theme.qml`** reads `~/.cache/wal/colors.json` (pywal) and exposes the semantic palette: `accent`, `success`, `warning`, `danger`, `muted`, `text`, `surface`, `background`, `foreground`.
-- Fonts come from `FontConfig` and are accessed via `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`.
+- Fonts come from `FontConfig` and are accessed via `Theme.fontFamily`, `Theme.fontFamilyDisplay`, `Theme.fontFamilyRounded`. Global text size scales via `Theme.fontSizeScale` and semantic size tokens (`Theme.fontSizeBody`, `Theme.fontSizeSmall`, `Theme.fontSizeTitle`, etc.).
 - Icons are resolved through `IconResolver` and referenced as `Theme.iconsPath + "name.svg"`.
 - Blur is controlled globally via `HyprlandConfig` and auto-disabled in game mode via `GamemodeService`.
 
@@ -451,6 +451,7 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
   - Reutilizá managers, servicios, cards (`AboutCard`, `SpecCard`) y componentes existentes antes de inventar uno nuevo.
 - **Compatibilidad con gamemode desde el nacimiento**: todo `Behavior`, animación, blur, sombra u otro efecto visual debe gatearse con `!GamemodeService.gamemodeActive` para que el modo juego desactive automáticamente el trabajo extra de GPU/CPU.
 - **Preferí procesos nativos o `.sh` sobre Python**: los scripts shell/propios son más livianos; Python se reserva solo cuando es realmente necesario (por ejemplo, procesamiento de imágenes o lógica compleja que no tenga sentido en bash).
+- **Usá tokens de tamaño de fuente**: al crear o editar componentes QML, asigná `font.pixelSize: Theme.fontSizeBody` / `Theme.fontSize*` para respetar el escalado dinámico de texto configurado en `FontConfig`.
 
 **EN**: If you are going to modify this project, keep in mind:
 
@@ -466,6 +467,7 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
   - Reuse existing managers, services, cards (`AboutCard`, `SpecCard`), and components before inventing a new one.
 - **Gamemode compatibility from birth**: every `Behavior`, animation, blur, shadow, or visual effect must be gated with `!GamemodeService.gamemodeActive` so game mode automatically disables extra GPU/CPU work.
 - **Prefer native processes or `.sh` over Python**: shell/custom processes are lighter; reserve Python only when truly necessary (e.g., image processing or complex logic that does not make sense in bash).
+- **Use font size tokens**: when creating or editing QML components, use `font.pixelSize: Theme.fontSizeBody` / `Theme.fontSize*` to respect the dynamic text scaling configured in `FontConfig`.
 
 ---
 

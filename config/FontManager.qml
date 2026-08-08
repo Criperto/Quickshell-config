@@ -482,7 +482,7 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "El veloz murciélago hindú comía feliz cardo y trigo. La cigüeña tocaba el saxofón detrás del palenque de paja."
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : 13
+                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading
                                         font.family: root.currentSelectedFont
                                     }
                                 }
@@ -501,7 +501,7 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "The quick brown fox jumps over the lazy dog."
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : 13
+                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading
                                         font.family: root.currentSelectedFont
                                     }
                                 }
@@ -520,11 +520,95 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "0123456789\n() [] {} <> == != += -= -> =>\n+ - * / = % & | ! ? @ _ ~"
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 ? (root.activeSlot === 0 ? root.pendingSystemSize : root.pendingSystemMonoSize) : 13
+                                        font.pixelSize: root.activeTab === 1 ? (root.activeSlot === 0 ? root.pendingSystemSize : root.pendingSystemMonoSize) : Theme.fontSizeSubheading
                                         font.family: root.currentSelectedFont
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    // Ajustador de escala del shell (pestaña Quickshell)
+                    RowLayout {
+                        visible: root.activeTab === 0
+                        Layout.fillWidth: true
+                        spacing: 10
+                        Layout.topMargin: 4
+
+                        Text {
+                            text: I18n.t("config.font.shell_size", "Tamaño de fuente del shell")
+                            color: Theme.text
+                            font.pixelSize: Theme.fontSizeSubheading
+                            font.family: Theme.fontFamily
+                            Layout.fillWidth: true
+                            elide: Text.ElideRight
+                        }
+
+                        StepBtn {
+                            label: "−"
+                            onClicked: {
+                                var s = Math.max(0.70, Math.round((FontConfig.fontSizeScale - 0.05) * 100) / 100);
+                                FontConfig.fontSizeScale = s;
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredWidth: 60
+                            Layout.preferredHeight: 30
+                            radius: 8
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            border.width: 1
+
+                            TextField {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
+                                anchors.fill: parent
+                                anchors.margins: 2
+                                background: Item {}
+                                horizontalAlignment: TextInput.AlignHCenter
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                font.pixelSize: Theme.fontSizeSubheading
+                                font.family: Theme.fontFamily
+                                validator: IntValidator { bottom: 70; top: 140 }
+                                selectByMouse: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                selectedTextColor: Theme.text
+                                cursorDelegate: Component {
+                                    Rectangle { width: 2; color: Theme.accent }
+                                }
+                                text: String(Math.round(FontConfig.fontSizeScale * 100))
+                                onEditingFinished: {
+                                    var v = parseInt(text, 10);
+                                    if (isNaN(v)) v = Math.round(FontConfig.fontSizeScale * 100);
+                                    v = Math.max(70, Math.min(140, v));
+                                    FontConfig.fontSizeScale = Math.round(v) / 100;
+                                    text = String(v);
+                                }
+                            }
+                        }
+
+                        StepBtn {
+                            label: "+"
+                            onClicked: {
+                                var s = Math.min(1.40, Math.round((FontConfig.fontSizeScale + 0.05) * 100) / 100);
+                                FontConfig.fontSizeScale = s;
+                            }
+                        }
+
+                        Text {
+                            text: "%"
+                            color: Theme.muted
+                            font.pixelSize: Theme.fontSizeBody
+                            font.family: Theme.fontFamily
                         }
                     }
 

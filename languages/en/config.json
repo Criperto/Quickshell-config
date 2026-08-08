@@ -314,6 +314,8 @@
     "system_size": "Font size",
     "system_monospace": "Monospace font",
     "system_monospace_size": "Mono font size",
+    "shell_size": "Shell font size",
+    "shell_font_scale": "Quickshell font scale",
     "config_header": "Fonts — Configuration"
   },
   "system": {
