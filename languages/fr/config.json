@@ -193,7 +193,11 @@
     "bang_modal_new": "Nouvelle recherche rapide",
     "bang_modal_edit": "Modifier la recherche rapide",
     "bang_save": "Enregistrer",
-    "bang_cancel": "Annuler"
+    "bang_cancel": "Annuler",
+    "enable_calculator": "Activer la calculatrice rapide",
+    "enable_calculator_comment": "Résoudre les expressions mathématiques en tapant dans le lanceur",
+    "enable_bangs": "Activer les recherches rapides (Bangs)",
+    "enable_bangs_comment": "Permet de chercher avec !préfixe directement sur des services web (ex. !g, !yt)"
   },
   "anime": {
     "title": "Mode d'ouverture",
@@ -310,7 +314,9 @@
     "system_size": "Taille de police",
     "system_monospace": "Police monospace",
     "system_monospace_size": "Taille de police mono",
-    "config_header": "Polices — Configuration"
+    "config_header": "Polices — Configuration",
+    "shell_size": "Taille de police du shell",
+    "shell_font_scale": "Échelle de police Quickshell"
   },
   "system": {
     "language": {
@@ -819,6 +825,10 @@
     "osd_opacity_comment": "Opacité de l'arrière-plan des indicateurs OSD (volume, luminosité, Verr Maj, disposition clavier). Valeurs < 50% changent le namespace Wayland en qsf-.",
     "config_header": "Paramètres Généraux de l'Interface — Configuration permanente",
     "hide_scrollbars": "Désactiver les barres de défilement",
-    "hide_scrollbars_comment": "Masque visuellement les barres de défilement dans l’interface sans affecter le défilement"
+    "hide_scrollbars_comment": "Masque visuellement les barres de défilement dans l’interface sans affecter le défilement",
+    "applet_opacity": "Opacité de l'applet (%)",
+    "applet_opacity_comment": "Opacité de fond pour les cartes et fenêtres d'applet (%)",
+    "icon_radius": "Rognage des icônes",
+    "icon_radius_comment": "0 = pas de rognage (carré), 100 = icône circulaire"
   }
 }

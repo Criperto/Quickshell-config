@@ -193,7 +193,11 @@
     "bang_modal_new": "Nova pesquisa rápida",
     "bang_modal_edit": "Editar pesquisa rápida",
     "bang_save": "Salvar",
-    "bang_cancel": "Cancelar"
+    "bang_cancel": "Cancelar",
+    "enable_calculator": "Ativar calculadora rápida",
+    "enable_calculator_comment": "Resolver expressões matemáticas ao digitar no lançador",
+    "enable_bangs": "Ativar pesquisas rápidas (Bangs)",
+    "enable_bangs_comment": "Permite pesquisar com !prefixo diretamente em serviços web (ex: !g, !yt)"
   },
   "anime": {
     "title": "Modo de abertura",
@@ -310,7 +314,9 @@
     "system_size": "Tamanho da fonte",
     "system_monospace": "Fonte monoespaçada",
     "system_monospace_size": "Tamanho da fonte mono",
-    "config_header": "Fontes — Configuração"
+    "config_header": "Fontes — Configuração",
+    "shell_size": "Tamanho da fonte do shell",
+    "shell_font_scale": "Escala de fonte do Quickshell"
   },
   "system": {
     "language": {
@@ -819,6 +825,10 @@
     "osd_opacity_comment": "Opacidade do fundo dos indicadores OSD (volume, brilho, Caps Lock, layout de teclado). Valores < 50% mudam o namespace da camada Wayland para qsf-.",
     "config_header": "Configurações Gerais da Interface — Configuração persistente",
     "hide_scrollbars": "Desativar barras de rolagem",
-    "hide_scrollbars_comment": "Oculta visualmente as barras de rolagem em toda a interface sem afetar a rolagem por mouse ou gestos"
+    "hide_scrollbars_comment": "Oculta visualmente as barras de rolagem em toda a interface sem afetar a rolagem por mouse ou gestos",
+    "applet_opacity": "Opacidade dos applets (%)",
+    "applet_opacity_comment": "Opacidade de fundo para cartões de applets e janelas (%)",
+    "icon_radius": "Recorte de ícones",
+    "icon_radius_comment": "0 = sem recorte (quadrado natural), 100 = ícone circular"
   }
 }

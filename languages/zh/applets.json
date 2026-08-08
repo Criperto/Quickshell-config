@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": "在勿扰模式开启期间收到了 %1 条通知。"
   },
   "quicksettings": {
-    "title": "快捷设置"
+    "title": "快捷设置",
+    "nightlight": "夜间模式",
+    "recording": "录制",
+    "at_time": "于 %1",
+    "until_time": "直到 %1"
   },
   "volume": {
     "manage": "音量管理"

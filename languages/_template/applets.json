@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": ""
   },
   "quicksettings": {
-    "title": ""
+    "title": "",
+    "nightlight": "Night Light",
+    "recording": "Recording",
+    "at_time": "At %1",
+    "until_time": "Until %1"
   },
   "volume": {
     "manage": ""
