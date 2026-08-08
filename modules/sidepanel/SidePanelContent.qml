@@ -52,6 +52,9 @@ Rectangle {
     property var  privacyGeom: ({ x: 16, y: 16, width: 388, height: 200 })
     property bool morphingPrivacyCardElevated: false
 
+    property bool nightlightActive: false
+    property bool recordingActive: false
+
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
     property real draggingOffset: 0
@@ -1277,6 +1280,118 @@ Rectangle {
                                     layer.effect: MultiEffect {
                                         colorization: 1.0
                                         colorizationColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // ── FILA LUZ NOCTURNA Y GRABACIÓN ─────────────────────────
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 14
+
+                    // ── BOTÓN LUZ NOCTURNA ──────────────────────────────────
+                    Rectangle {
+                        id: nightlightButton
+                        Layout.fillWidth: true
+                        height: 52
+                        radius: 16
+                        color: panelRoot.nightlightActive ? Theme.accent : panelRoot.wifiOffColor
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panelRoot.nightlightActive = !panelRoot.nightlightActive
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+
+                                Image {
+                                    width: 18; height: 18
+                                    source: Theme.iconsPath + "weather/nightlight.svg"
+                                    sourceSize: Qt.size(18, 18)
+                                    rotation: panelRoot.nightlightActive ? -45 : 0
+                                    Behavior on rotation {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                                    }
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
+                                    }
+                                }
+
+                                Text {
+                                    text: I18n.t("applets.quicksettings.nightlight", "Luz nocturna")
+                                    color: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+                        }
+                    }
+
+                    // ── BOTÓN GRABACIÓN ─────────────────────────────────────
+                    Rectangle {
+                        id: recordingButton
+                        Layout.fillWidth: true
+                        height: 52
+                        radius: 16
+                        color: panelRoot.recordingActive ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: panelRoot.recordingActive = !panelRoot.recordingActive
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
+                                spacing: 8
+
+                                Image {
+                                    width: 18; height: 18
+                                    source: Theme.iconsPath + "screen-record.svg"
+                                    sourceSize: Qt.size(18, 18)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                    }
+                                }
+
+                                Text {
+                                    text: I18n.t("applets.quicksettings.recording", "Grabación")
+                                    color: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                Image {
+                                    width: 14; height: 14
+                                    source: Theme.iconsPath + "chevron-right.svg"
+                                    sourceSize: Qt.size(14, 14)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.muted
                                     }
                                 }
                             }
