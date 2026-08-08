@@ -614,8 +614,6 @@ Rectangle {
             SpringAnimation { target: morphingRecordCard; property: "height"; to: panelRoot.recordingButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingRecordCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
 
-            NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
-
             SequentialAnimation {
                 PauseAnimation { duration: 40 }
                 NumberAnimation {
@@ -637,7 +635,7 @@ Rectangle {
             script: {
                 recordingDetailView.visible = false
                 recordingDetailView.enabled = false
-                morphingRecordCard.visible = false
+                morphingRecordCard.visible = true
                 recordingCardBtnContent.opacity = 1
                 topSectionGroup.opacity = 1
                 panelRoot.recordingMenuOpen = false
