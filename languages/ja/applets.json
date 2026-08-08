@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": "応答不可モード中に%1件の通知が届きました。"
   },
   "quicksettings": {
-    "title": "クイック設定"
+    "title": "クイック設定",
+    "nightlight": "夜間モード",
+    "recording": "録画",
+    "at_time": "%1に",
+    "until_time": "%1まで"
   },
   "volume": {
     "manage": "音量を管理"
