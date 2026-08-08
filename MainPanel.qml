@@ -328,6 +328,12 @@ PanelWindow {
         running: false
     }
 
+    Process {
+        id: openSidepanelRecordingProc
+        command: ["qs", "ipc", "call", "panel", "sidepanelRecording"]
+        running: false
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
     // ─────────────────────────────────────────────────────────────────────────
@@ -542,9 +548,6 @@ PanelWindow {
             height:                 20
             radius:                 10
 
-            Component.onCompleted: AppletManager.registerAnchor("recording", recordingPill, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("recording", recordingPill)
-
             color: RecordingState.paused
                 ? Qt.rgba(1.0, 0.75, 0.10, 1.0)
                 : Qt.rgba(0.92, 0.15, 0.15, 1.0)
@@ -610,8 +613,7 @@ PanelWindow {
                 }
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
-                        var p = recordingPill.mapToItem(null, recordingPill.width/2, 0)
-                        AppletManager.toggle("recording", p.x, modelData)
+                        openSidepanelRecordingProc.running = true
                     }
                 }
             }
