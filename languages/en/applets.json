@@ -49,7 +49,9 @@
   "quicksettings": {
     "title": "Quick Settings",
     "nightlight": "Night Light",
-    "recording": "Recording"
+    "recording": "Recording",
+    "at_time": "At %1",
+    "until_time": "Until %1"
   },
   "volume": {
     "manage": "Manage volume"

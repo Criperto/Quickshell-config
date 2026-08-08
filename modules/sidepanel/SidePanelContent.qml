@@ -52,7 +52,51 @@ Rectangle {
     property var  privacyGeom: ({ x: 16, y: 16, width: 388, height: 200 })
     property bool morphingPrivacyCardElevated: false
 
-    property bool nightlightActive: false
+    // ── LUZ NOCTURNA / HYPRSUNSET SYNCHRONIZATION ──────────────────────────
+    property var currentTime: new Date()
+    Timer {
+        interval: 5000
+        running: true
+        repeat: true
+        onTriggered: panelRoot.currentTime = new Date()
+    }
+
+    readonly property bool nightlightScheduledActive: {
+        var startH = DisplaysState.sunsetStartHour
+        var startM = DisplaysState.sunsetStartMin
+        var endH   = DisplaysState.sunsetEndHour
+        var endM   = DisplaysState.sunsetEndMin
+        var now    = panelRoot.currentTime
+        var curM   = now.getHours() * 60 + now.getMinutes()
+        var startMins = startH * 60 + startM
+        var endMins   = endH * 60 + endM
+
+        if (startMins === endMins) return true
+        if (startMins < endMins) {
+            return curM >= startMins && curM < endMins
+        } else {
+            return curM >= startMins || curM < endMins
+        }
+    }
+
+    readonly property bool nightlightActive: {
+        if (!DisplaysState.sunsetEnabled) return false
+        if (!DisplaysState.sunsetScheduled) return true
+        return nightlightScheduledActive
+    }
+
+    readonly property string nightlightSubtitle: {
+        if (!DisplaysState.sunsetEnabled || !DisplaysState.sunsetScheduled) return ""
+        var pad = function(n) { return (n < 10 ? "0" : "") + n }
+        if (nightlightActive) {
+            var endTimeStr = pad(DisplaysState.sunsetEndHour) + ":" + pad(DisplaysState.sunsetEndMin)
+            return I18n.t("applets.quicksettings.until_time", "Hasta las %1").replace("%1", endTimeStr)
+        } else {
+            var startTimeStr = pad(DisplaysState.sunsetStartHour) + ":" + pad(DisplaysState.sunsetStartMin)
+            return I18n.t("applets.quicksettings.at_time", "A las %1").replace("%1", startTimeStr)
+        }
+    }
+
     property bool recordingActive: false
 
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
@@ -1307,7 +1351,7 @@ Rectangle {
                         MouseArea {
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: panelRoot.nightlightActive = !panelRoot.nightlightActive
+                            onClicked: DisplaysState.toggleBlueLightFilter()
 
                             RowLayout {
                                 anchors.fill: parent
@@ -1331,12 +1375,35 @@ Rectangle {
                                     }
                                 }
 
-                                Text {
-                                    text: I18n.t("applets.quicksettings.nightlight", "Luz nocturna")
-                                    color: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
-                                    elide: Text.ElideRight
+                                ColumnLayout {
                                     Layout.fillWidth: true
+                                    Layout.alignment: Qt.AlignVCenter
+                                    spacing: 1
+
+                                    Text {
+                                        text: I18n.t("applets.quicksettings.nightlight", "Luz nocturna")
+                                        color: panelRoot.nightlightActive ? Theme.textOn(Theme.accent) : Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+
+                                    Text {
+                                        id: nightlightSubText
+                                        text: panelRoot.nightlightSubtitle
+                                        color: panelRoot.nightlightActive
+                                            ? Qt.rgba(Theme.textOn(Theme.accent).r, Theme.textOn(Theme.accent).g, Theme.textOn(Theme.accent).b, 0.75)
+                                            : Theme.muted
+                                        font { family: Theme.fontFamily; pixelSize: 10; bold: false }
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                        visible: opacity > 0
+                                        opacity: text !== "" ? 1 : 0
+                                        Behavior on opacity {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                                        }
+                                    }
                                 }
                             }
                         }
