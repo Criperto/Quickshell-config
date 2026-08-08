@@ -427,29 +427,44 @@ done
         var base = s.replace(/\.(png|svg|svgz|xpm)$/i, "")
         var out = []
 
+        var hasFileCands = false
         if (typeof IconResolver !== "undefined") {
             var cands = IconResolver.candidates(base)
-            for (var i = 0; i < cands.length; i++)
+            for (var i = 0; i < cands.length; i++) {
                 out.push(cands[i])
+                hasFileCands = true
+            }
         }
-        // Último recurso: provider QIconLoader. SIEMPRE lo probamos
-        // para el nombre base, su versión en minúsculas y el último
-        // segmento tras un punto. QIconLoader puede resolver nombres
-        // que el índice fresco de IconResolver no detectó (herencia de
-        // temas, theme aliases, nombres con case distinto, etc.).
-        var bl = base.toLowerCase()
-        var lastDot = bl.lastIndexOf(".")
-        var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1)
-                     ? bl.substring(lastDot + 1) : ""
-        out.push("image://icon/" + base)
-        out.push("image://icon/" + base + "-symbolic")
-        if (bl !== base) {
-            out.push("image://icon/" + bl)
-            out.push("image://icon/" + bl + "-symbolic")
-        }
-        if (lastSeg !== "" && lastSeg !== bl) {
-            out.push("image://icon/" + lastSeg)
-            out.push("image://icon/" + lastSeg + "-symbolic")
+        // Último recurso: provider QIconLoader. Solo si no se obtuvieron rutas file://
+        // directas en disco para evitar advertencias de QIconLoader si no existe en el tema Qt.
+        if (!hasFileCands) {
+            var bl = base.toLowerCase()
+            var lastDot = bl.lastIndexOf(".")
+            var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1)
+                         ? bl.substring(lastDot + 1) : ""
+            var canQueryTheme = (typeof IconResolver === "undefined" || !IconResolver.ready)
+            if (canQueryTheme || IconResolver.hasIcon(base)) {
+                out.push("image://icon/" + base)
+            }
+            if (canQueryTheme || IconResolver.hasIcon(base + "-symbolic")) {
+                out.push("image://icon/" + base + "-symbolic")
+            }
+            if (bl !== base) {
+                if (canQueryTheme || IconResolver.hasIcon(bl)) {
+                    out.push("image://icon/" + bl)
+                }
+                if (canQueryTheme || IconResolver.hasIcon(bl + "-symbolic")) {
+                    out.push("image://icon/" + bl + "-symbolic")
+                }
+            }
+            if (lastSeg !== "" && lastSeg !== bl) {
+                if (canQueryTheme || IconResolver.hasIcon(lastSeg)) {
+                    out.push("image://icon/" + lastSeg)
+                }
+                if (canQueryTheme || IconResolver.hasIcon(lastSeg + "-symbolic")) {
+                    out.push("image://icon/" + lastSeg + "-symbolic")
+                }
+            }
         }
         return out
     }
@@ -529,9 +544,12 @@ done
         return false
     }
 
+    property var startupWmClassMap: ({})
+
     function _buildAppList() {
         var all = DesktopEntries.applications.values
         var map  = ({})
+        var wmMap = ({})
         for (var i = 0; i < all.length; i++) {
             var app = all[i]
             if (app.noDisplay === true) continue
@@ -544,6 +562,14 @@ done
             } else if (_isLocalApp(app) && !_isLocalApp(existing)) {
                 map[appId] = app
             }
+
+            if (app.startupClass && typeof app.startupClass === "string") {
+                var sc = app.startupClass.trim()
+                if (sc.length > 0) {
+                    wmMap[sc] = app
+                    wmMap[sc.toLowerCase()] = app
+                }
+            }
         }
 
         var list = []
@@ -553,6 +579,9 @@ done
         list.sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()))
         root.apps   = list
         root.appMap = map
+        root.startupWmClassMap = wmMap
+        root._windowClassCache = ({})
+        root._iconCandidatesCache = ({})
         root.ready  = true
         root.appsReady()
     }
@@ -579,6 +608,7 @@ done
         target: IconResolver
         function onResolvedChanged() {
             root._iconCandidatesCache = ({})
+            root._windowClassCache = ({})
             root.appsReady()
         }
     }
@@ -616,7 +646,10 @@ done
     // "steam_app_4162040" / "steam-app-4162040" → "steam_icon_4162040"
     var steamMatch = lower.match(/^steam[-_]app[-_](\d+)$/i)
     if (steamMatch) {
-        addBoth("steam_icon_" + steamMatch[1])
+        var appIdStr = steamMatch[1]
+        addBoth("steam_icon_" + appIdStr)
+        addBoth("steam_app_" + appIdStr)
+        return out
     }
 
     // ── PRIORIDAD 1: Nombre base limpio (sin versiones, sin sufijos) ──
@@ -700,72 +733,55 @@ done
     }
 
     function _resolveAppByWindowClass(clsLower, cls) {
-        // 1. Intento de coincidencia exacta por startupClass (estándar XDG)
-        for (var i = 0; i < root.apps.length; i++) {
-            var app = root.apps[i]
-            if (app.startupClass && app.startupClass.toLowerCase() === clsLower)
-                return app
+        if (!cls) return null
+
+        var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
+
+        // 1. Coincidencia exacta por StartupWMClass (mapa O(1) del estándar XDG)
+        if (cls in root.startupWmClassMap) {
+            var appSc = root.startupWmClassMap[cls]
+            if (!isSteamApp || (appSc.id !== "steam.desktop" && appSc.id !== "steam"))
+                return appSc
+        }
+        if (clsLower in root.startupWmClassMap) {
+            var appScL = root.startupWmClassMap[clsLower]
+            if (!isSteamApp || (appScL.id !== "steam.desktop" && appScL.id !== "steam"))
+                return appScL
         }
 
-        // 2. Coincidencia por variantes principales contra appId, name, o startupClass
+        // 2. Coincidencia directa por Desktop Entry ID (estándar XDG) o variantes
         var variants = _nameVariants(cls)
         for (var v = 0; v < variants.length; v++) {
             var q = variants[v]
-            if (q in root.appMap) return root.appMap[q]
+            if (q in root.appMap) {
+                var mApp = root.appMap[q]
+                if (isSteamApp && (mApp.id === "steam.desktop" || mApp.id === "steam")) continue
+                return mApp
+            }
+            if (q in root.startupWmClassMap) {
+                var mApp2 = root.startupWmClassMap[q]
+                if (isSteamApp && (mApp2.id === "steam.desktop" || mApp2.id === "steam")) continue
+                return mApp2
+            }
             for (var i = 0; i < root.apps.length; i++) {
                 var app = root.apps[i]
                 var appId = (typeof app.id === "string") ? app.id.toLowerCase() : ""
-                if (appId === q) return app
+                if (isSteamApp && (appId === "steam.desktop" || appId === "steam")) continue
+                if (appId === q || appId === q + ".desktop") return app
                 if ((app.name || "").toLowerCase() === q) return app
                 if (app.startupClass && app.startupClass.toLowerCase() === q) return app
             }
         }
 
-        // 3. Coincidencia difusa/contención limpia para Flatpaks y scripts wrapping (ej. "modrinth-app-wrapped" -> "com.modrinth.ModrinthApp")
-        var clsClean = clsLower.replace(/[-_.]/g, "")
-        for (var i2 = 0; i2 < root.apps.length; i2++) {
-            var app2 = root.apps[i2]
-            var appId2 = (typeof app2.id === "string") ? app2.id.toLowerCase() : ""
-            var scLower = app2.startupClass ? app2.startupClass.toLowerCase() : ""
-            
-            // Limpiar nombres para comparación robusta de subcadenas
-            var appIdClean = appId2.replace(/[-_.]/g, "")
-            var scClean = scLower.replace(/[-_.]/g, "")
-            
-            if (appIdClean.length >= 4) {
-                if (appIdClean.indexOf(clsClean) !== -1 || clsClean.indexOf(appIdClean) !== -1)
-                    return app2
-            }
-            
-            if (scClean.length >= 4) {
-                if (scClean.indexOf(clsClean) !== -1 || clsClean.indexOf(scClean) !== -1)
-                    return app2
-            }
-        }
+        // Si es una ventana de juego de Steam (steam_app_<id>), NUNCA matchear difusamente contra steam.desktop
+        if (isSteamApp) return null
 
-        // 4. Coincidencias parciales de variantes históricas/ad-hoc
-        for (var v2 = 0; v2 < variants.length; v2++) {
-            var q2 = variants[v2]
-            if (q2.length < 4) continue
-            var q2Clean = q2.replace(/[-_.]/g, "")
-            
-            for (var i3 = 0; i3 < root.apps.length; i3++) {
-                var app3 = root.apps[i3]
-                var appId3 = (typeof app3.id === "string") ? app3.id.toLowerCase() : ""
-                if (!appId3 || appId3.length < 4) continue
-                
-                if (q2.startsWith(appId3)) {
-                    var rest = q2.substring(appId3.length)
-                    if (rest === "" || rest[0] === "-" || rest[0] === "_" || rest[0] === ".")
-                        return app3
-                }
-                
-                if (appId3.indexOf(".") >= 0 && appId3.endsWith("." + q2))
-                    return app3
-                
-                var appIdClean3 = appId3.replace(/[-_.]/g, "")
-                if (appIdClean3.indexOf(q2Clean) !== -1 || q2Clean.indexOf(appIdClean3) !== -1)
-                    return app3
+        // 3. Fallback limpio de nombres rDNS (ej. org.gnome.Nautilus -> nautilus)
+        if (clsLower.indexOf(".") !== -1) {
+            var parts = clsLower.split(".")
+            var lastPart = parts[parts.length - 1]
+            if (lastPart && lastPart.length >= 3 && lastPart in root.appMap) {
+                return root.appMap[lastPart]
             }
         }
 
@@ -812,11 +828,14 @@ done
         for (var i = 0; i < variants.length; i++) {
             var variant = variants[i]
 
+            var variantHasFile = false
+
             // file:// reales del índice fresco (IconResolver)
             if (typeof IconResolver !== "undefined") {
                 var iconResCands = IconResolver.candidates(variant)
                 for (var k = 0; k < iconResCands.length; k++) {
                     add(iconResCands[k])
+                    variantHasFile = true
                 }
             }
 
@@ -824,17 +843,18 @@ done
             var fileCands = iconFileCandidates(variant)
             for (var j = 0; j < fileCands.length; j++) {
                 add(fileCands[j])
+                variantHasFile = true
             }
 
-            // image://icon como último recurso — solo si IconResolver no
-            // está listo o confirma que el tema realmente contiene la clave.
-            // Pasar nombres inexistentes a QIconLoader causa bloqueos síncronos
-            // en el Hilo Principal de Qt.
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
-                add("image://icon/" + variant)
-            }
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant + "-symbolic")) {
-                add("image://icon/" + variant + "-symbolic")
+            // image://icon como último recurso — solo si NO se encontró un file:// directo
+            // en disco para esta variante, y si IconResolver lo confirma o está cargando.
+            if (!variantHasFile) {
+                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
+                    add("image://icon/" + variant)
+                }
+                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant + "-symbolic")) {
+                    add("image://icon/" + variant + "-symbolic")
+                }
             }
         }
 
