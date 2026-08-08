@@ -98,7 +98,10 @@ Rectangle {
         }
     }
 
-    property bool recordingActive: false
+    readonly property bool recordingActive: RecordingState.recording
+    property bool recordingMenuOpen: false
+    property var  recordingButtonGeom: ({ x: 200, y: 160, width: 184, height: 52 })
+    property bool morphingRecordCardElevated: false
 
     // ── ESTADO Y ANIMACIONES DE NOTIFICACIONES (Reutilizado de NotificationApplet.qml)
     property int  draggingNid: -1
@@ -251,6 +254,15 @@ Rectangle {
             panelRoot.privacyMenuOpen = false
             panelRoot.morphingPrivacyCardElevated = false
         }
+        if (closeRecordingMenuAnim.running) {
+            closeRecordingMenuAnim.stop()
+            recordingDetailView.visible = false
+            recordingDetailView.enabled = false
+            morphingRecordCard.opacity = 0
+            morphingRecordCard.visible = false
+            panelRoot.recordingMenuOpen = false
+            panelRoot.morphingRecordCardElevated = false
+        }
     }
 
     function resetSubmenus() {
@@ -314,6 +326,21 @@ Rectangle {
         morphingPrivacyCard.height = 24
         morphingPrivacyCard.radius = 12
 
+        openRecordingMenuAnim.stop()
+        closeRecordingMenuAnim.stop()
+        recordingMenuOpen = false
+        morphingRecordCardElevated = false
+        recordingDetailView.opacity = 0
+        recordingDetailView.visible = false
+        recordingDetailView.enabled = false
+        recordingCardBtnContent.opacity = 1
+        morphingRecordCard.visible = true
+        morphingRecordCard.x = recordingButtonGeom.x
+        morphingRecordCard.y = recordingButtonGeom.y
+        morphingRecordCard.width = recordingButtonGeom.width
+        morphingRecordCard.height = recordingButtonGeom.height
+        morphingRecordCard.radius = 16
+
         mainContentLayer.opacity = 1
         mainContentLayer.enabled = true
         topSectionGroup.opacity = 1
@@ -362,6 +389,8 @@ Rectangle {
             openVolMenu()
         } else if (clean === "privacy" || clean === "privacidad") {
             openPrivacyMenu()
+        } else if (clean === "recording" || clean === "grabacion" || clean === "rec") {
+            openRecordingMenu()
         }
     }
 
@@ -396,11 +425,42 @@ Rectangle {
         openPrivacyMenuAnim.restart()
     }
 
-    function closePrivacyMenu() {
-        if (!privacyMenuOpen) return
-        privacyMenuOpen = false
-        openPrivacyMenuAnim.stop()
-        closePrivacyMenuAnim.restart()
+    function updateRecordingGeom() {
+        if (panelRoot.activePage !== 0) return
+        if (typeof recordingButton === "undefined" || !recordingButton) return
+        var pt = recordingButton.mapToItem(panelRoot, 0, 0)
+        if (pt && recordingButton.width > 0) {
+            panelRoot.recordingButtonGeom = {
+                x: pt.x,
+                y: pt.y,
+                width: recordingButton.width,
+                height: recordingButton.height
+            }
+        }
+    }
+
+    function openRecordingMenu() {
+        if (recordingMenuOpen) return
+        snapFinishAllCloseAnims()
+        recordingMenuOpen = true
+        morphingRecordCardElevated = true
+        closeRecordingMenuAnim.stop()
+        morphingRecordCard.x = panelRoot.recordingButtonGeom.x
+        morphingRecordCard.y = panelRoot.recordingButtonGeom.y
+        morphingRecordCard.width = panelRoot.recordingButtonGeom.width
+        morphingRecordCard.height = panelRoot.recordingButtonGeom.height
+        morphingRecordCard.radius = 16
+        morphingRecordCard.opacity = 1
+        morphingRecordCard.visible = true
+        updateRecordingGeom()
+        openRecordingMenuAnim.restart()
+    }
+
+    function closeRecordingMenu() {
+        if (!recordingMenuOpen) return
+        recordingMenuOpen = false
+        openRecordingMenuAnim.stop()
+        closeRecordingMenuAnim.restart()
     }
 
     SequentialAnimation {
@@ -480,6 +540,82 @@ Rectangle {
                 morphingPrivacyCard.visible = false
                 panelRoot.privacyMenuOpen = false
                 panelRoot.morphingPrivacyCardElevated = false
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: openRecordingMenuAnim
+
+        ScriptAction {
+            script: {
+                topSectionGroup.opacity = 0
+                morphingRecordCard.visible = true
+                recordingDetailView.visible = true
+                recordingDetailView.enabled = true
+                recordingDetailView.opacity = 0
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingRecordCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingRecordCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingRecordCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingRecordCard; property: "height"; to: panelRoot.topSectionHeight; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingRecordCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+
+            NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 90 }
+                NumberAnimation {
+                    target: recordingDetailView
+                    property: "opacity"
+                    to: 1
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: closeRecordingMenuAnim
+
+        ScriptAction {
+            script: {
+                recordingDetailView.enabled = false
+                topSectionGroup.opacity = 1
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingRecordCard; property: "x"; to: panelRoot.recordingButtonGeom.x; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingRecordCard; property: "y"; to: panelRoot.recordingButtonGeom.y; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingRecordCard; property: "width"; to: panelRoot.recordingButtonGeom.width; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingRecordCard; property: "height"; to: panelRoot.recordingButtonGeom.height; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingRecordCard; property: "radius"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                NumberAnimation {
+                    target: recordingDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 90
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                recordingDetailView.visible = false
+                recordingDetailView.enabled = false
+                morphingRecordCard.visible = false
+                panelRoot.recordingMenuOpen = false
+                panelRoot.morphingRecordCardElevated = false
             }
         }
     }
@@ -1425,37 +1561,76 @@ Rectangle {
                             ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
                         }
 
-                        MouseArea {
+                        Component.onCompleted: Qt.callLater(() => panelRoot.updateRecordingGeom())
+                        onXChanged: panelRoot.updateRecordingGeom()
+                        onYChanged: panelRoot.updateRecordingGeom()
+                        onWidthChanged: panelRoot.updateRecordingGeom()
+
+                        RowLayout {
                             anchors.fill: parent
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: panelRoot.recordingActive = !panelRoot.recordingActive
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 0
+                            opacity: panelRoot.morphingRecordCardElevated ? 0 : 1
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 8
+                            Item {
+                                id: recordingCardBtnContent
+                                Layout.fillWidth: true
+                                height: parent.height
 
-                                Image {
-                                    width: 18; height: 18
-                                    source: Theme.iconsPath + "screen-record.svg"
-                                    sourceSize: Qt.size(18, 18)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+
+                                    onClicked: mouse => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            panelRoot.openRecordingMenu()
+                                        } else {
+                                            if (panelRoot.recordingActive) {
+                                                RecordingState.stop()
+                                            } else {
+                                                panelRoot.openRecordingMenu()
+                                            }
+                                        }
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 4
+                                        anchors.rightMargin: 4
+                                        spacing: 8
+
+                                        Image {
+                                            width: 18; height: 18
+                                            source: Theme.iconsPath + "screen-record.svg"
+                                            sourceSize: Qt.size(18, 18)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                            }
+                                        }
+
+                                        Text {
+                                            text: I18n.t("applets.quicksettings.recording", "Grabación")
+                                            color: panelRoot.recordingActive ? "#ffffff" : Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                            elide: Text.ElideRight
+                                            Layout.fillWidth: true
+                                        }
                                     }
                                 }
+                            }
 
-                                Text {
-                                    text: I18n.t("applets.quicksettings.recording", "Grabación")
-                                    color: panelRoot.recordingActive ? "#ffffff" : Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
-                                    elide: Text.ElideRight
-                                    Layout.fillWidth: true
-                                }
+                            MouseArea {
+                                width: 28; height: 28
+                                Layout.alignment: Qt.AlignVCenter
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: panelRoot.openRecordingMenu()
 
                                 Image {
+                                    anchors.centerIn: parent
                                     width: 14; height: 14
                                     source: Theme.iconsPath + "chevron-right.svg"
                                     sourceSize: Qt.size(14, 14)
@@ -2613,6 +2788,44 @@ Rectangle {
             visible: false
             panelRoot: panelRoot
             morphingCard: morphingPrivacyCard
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // MORPHING RECORDING MENU CONTAINER
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: morphingRecordCard
+        z: panelRoot.morphingRecordCardElevated ? 15 : 5
+
+        x: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.x : (panelRoot.recordingMenuOpen ? 16 : (panelRoot.recordingButtonGeom.x + mainContentLayer.x))
+        y: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.y : (panelRoot.recordingMenuOpen ? 16 : (panelRoot.recordingButtonGeom.y + mainContentLayer.y))
+        width: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.width : (panelRoot.recordingMenuOpen ? (panelRoot.width - 32) : panelRoot.recordingButtonGeom.width)
+        height: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.height : (panelRoot.recordingMenuOpen ? panelRoot.topSectionHeight : panelRoot.recordingButtonGeom.height)
+        radius: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.radius : (panelRoot.recordingMenuOpen ? 20 : 16)
+
+        color: RecordingState.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 250; easing.type: Easing.OutCubic }
+        }
+
+        clip: true
+        opacity: panelRoot.morphingRecordCardElevated ? 1 : 0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+        }
+        visible: panelRoot.morphingRecordCardElevated || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
+
+        RecordingSubmenu {
+            id: recordingDetailView
+            z: 20
+            anchors.fill: parent
+            opacity: 0
+            visible: false
+            panelRoot: panelRoot
+            morphingCard: morphingRecordCard
         }
     }
 
