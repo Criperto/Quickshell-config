@@ -825,9 +825,9 @@ Rectangle {
     Item {
         id: mainContentLayer
         z: 10
-        x: panelRoot.activePage === 0 ? 16 : 16 - 60
+        x: panelRoot.activePage === 0 ? 0 : -60
         y: 16
-        width: parent.width - 32
+        width: parent.width
         height: parent.height - 44
         opacity: panelRoot.activePage === 0 ? 1 : 0
         visible: opacity > 0
@@ -850,6 +850,8 @@ Rectangle {
             ColumnLayout {
                 id: topSectionGroup
                 Layout.fillWidth: true
+                Layout.leftMargin: 16
+                Layout.rightMargin: 16
                 spacing: 16
                 visible: !panelRoot.privacyMenuOpen
 
@@ -1479,6 +1481,8 @@ Rectangle {
                 // Encabezado Notificaciones [Notificaciones] [DND] [Limpiar]
                 RowLayout {
                     Layout.fillWidth: true
+                    Layout.leftMargin: 16
+                    Layout.rightMargin: 16
                     spacing: 8
 
                     Image {
@@ -1609,8 +1613,7 @@ Rectangle {
                 // ── ÁREA DE LISTA DE NOTIFICACIONES ───────────────────────────
                 ClippingRectangle {
                     id: listArea
-                    x: -16
-                    width: panelRoot.width
+                    Layout.fillWidth: true
                     Layout.fillHeight: true
                     radius: 16
                     color: "transparent"
@@ -2116,7 +2119,7 @@ Rectangle {
         id: morphingWifiCard
         z: panelRoot.morphingCardElevated ? 15 : 5
 
-        x: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.x : (panelRoot.wifiMenuOpen ? 16 : (panelRoot.wifiButtonGeom.x + (mainContentLayer.x - 16)))
+        x: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.x : (panelRoot.wifiMenuOpen ? 16 : (panelRoot.wifiButtonGeom.x + mainContentLayer.x))
         y: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.y : (panelRoot.wifiMenuOpen ? 16 : panelRoot.wifiButtonGeom.y)
         width: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.width : (panelRoot.wifiMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.wifiButtonGeom.width)
         height: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.height : (panelRoot.wifiMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.wifiButtonGeom.height)
@@ -2229,7 +2232,7 @@ Rectangle {
         id: morphingBtCard
         z: panelRoot.morphingBtCardElevated ? 15 : 5
 
-        x: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.x : (panelRoot.btMenuOpen ? 16 : (panelRoot.btButtonGeom.x + (mainContentLayer.x - 16)))
+        x: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.x : (panelRoot.btMenuOpen ? 16 : (panelRoot.btButtonGeom.x + mainContentLayer.x))
         y: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.y : (panelRoot.btMenuOpen ? 16 : panelRoot.btButtonGeom.y)
         width: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.width : (panelRoot.btMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.btButtonGeom.width)
         height: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.height : (panelRoot.btMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.btButtonGeom.height)
@@ -2331,7 +2334,7 @@ Rectangle {
         id: morphingVolCard
         z: panelRoot.morphingVolCardElevated ? 15 : 5
 
-        x: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.x : (panelRoot.volMenuOpen ? 16 : (panelRoot.volButtonGeom.x + (mainContentLayer.x - 16)))
+        x: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.x : (panelRoot.volMenuOpen ? 16 : (panelRoot.volButtonGeom.x + mainContentLayer.x))
         y: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.y : (panelRoot.volMenuOpen ? 16 : panelRoot.volButtonGeom.y)
         width: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.width : (panelRoot.volMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.volButtonGeom.width)
         height: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.height : (panelRoot.volMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.volButtonGeom.height)
@@ -2396,7 +2399,7 @@ Rectangle {
         id: morphingPrivacyCard
         z: panelRoot.morphingPrivacyCardElevated ? 15 : 5
 
-        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : (panelRoot.width - 40 + (mainContentLayer.x - 16)))
+        x: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.x : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.x : (panelRoot.width - 40 + mainContentLayer.x))
         y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.y : 16)
         width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.width : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
