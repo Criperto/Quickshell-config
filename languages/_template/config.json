@@ -310,6 +310,8 @@
     "system_size": "",
     "system_monospace": "",
     "system_monospace_size": "",
+    "shell_size": "",
+    "shell_font_scale": "",
     "config_header": ""
   },
   "system": {

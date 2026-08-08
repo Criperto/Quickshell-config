@@ -78,6 +78,19 @@ Singleton {
     readonly property string fontFamilyRounded:   FontConfig.fontFamilyRounded
     readonly property string fontFamilyMonospace: FontConfig.systemMonospaceFontFamily
 
+    readonly property real fontSizeScale:         FontConfig.fontSizeScale
+
+    readonly property real fontSizeBadge:         Math.round(8  * fontSizeScale)
+    readonly property real fontSizeCaption:       Math.round(9  * fontSizeScale)
+    readonly property real fontSizeSmall:         Math.round(10 * fontSizeScale)
+    readonly property real fontSizeBodySecondary: Math.round(11 * fontSizeScale)
+    readonly property real fontSizeBody:          Math.round(12 * fontSizeScale)
+    readonly property real fontSizeSubheading:    Math.round(13 * fontSizeScale)
+    readonly property real fontSizeTitle:         Math.round(14 * fontSizeScale)
+    readonly property real fontSizeTitleLarge:    Math.round(16 * fontSizeScale)
+    readonly property real fontSizeHeader:        Math.round(18 * fontSizeScale)
+    readonly property real fontSizeDisplay:       Math.round(22 * fontSizeScale)
+
     // ── Ajustes Generales de Interfaz (GeneralConfig & HyprlandConfig) ─────────
     readonly property bool animationsEnabled:   HyprlandConfig.animationsEnabled && !GamemodeService.gamemodeActive
     readonly property real panelOpacity:        GeneralConfig.panelOpacity / 100.0
