@@ -1427,7 +1427,7 @@ Rectangle {
                             width: 38; height: 38
                             radius: 14
                             clip: true
-                            color: "transparent"
+                            color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
 
                             Component.onCompleted: Qt.callLater(() => panelRoot.updateVolGeom())
                             onXChanged: panelRoot.updateVolGeom()
@@ -1435,11 +1435,12 @@ Rectangle {
                             onWidthChanged: panelRoot.updateVolGeom()
 
                             Image {
+                                id: volChevronIcon
                                 anchors.centerIn: parent
                                 width: 16; height: 16
                                 source: Theme.iconsPath + "chevron-right.svg"
                                 sourceSize: Qt.size(16, 16)
-                                opacity: 0
+                                opacity: panelRoot.morphingVolCardElevated ? 0 : 1
                                 layer.enabled: true
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
