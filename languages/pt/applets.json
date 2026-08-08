@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": "%1 notificações chegaram enquanto o DND estava ativo."
   },
   "quicksettings": {
-    "title": "Configurações Rápidas"
+    "title": "Configurações Rápidas",
+    "nightlight": "Luz noturna",
+    "recording": "Gravação",
+    "at_time": "Às %1",
+    "until_time": "Até %1"
   },
   "volume": {
     "manage": "Gerenciar volume"

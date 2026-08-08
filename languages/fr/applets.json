@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": "%1 notifications sont arrivées pendant que Ne pas déranger était actif."
   },
   "quicksettings": {
-    "title": "Paramètres rapides"
+    "title": "Paramètres rapides",
+    "nightlight": "Mode nuit",
+    "recording": "Enregistrement",
+    "at_time": "À %1",
+    "until_time": "Jusqu'à %1"
   },
   "volume": {
     "manage": "Gérer le volume"

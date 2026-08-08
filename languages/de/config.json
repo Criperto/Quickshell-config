@@ -193,7 +193,11 @@
     "bang_modal_new": "Neue Schnellsuche",
     "bang_modal_edit": "Schnellsuche bearbeiten",
     "bang_save": "Speichern",
-    "bang_cancel": "Abbrechen"
+    "bang_cancel": "Abbrechen",
+    "enable_calculator": "Schnellrechner aktivieren",
+    "enable_calculator_comment": "Mathematische Ausdrücke beim Tippen im Launcher lösen",
+    "enable_bangs": "Schnellsuche aktivieren (Bangs)",
+    "enable_bangs_comment": "Ermöglicht die Suche mit !präfix direkt auf Webdiensten (z. B. !g, !yt)"
   },
   "anime": {
     "title": "Öffnungsmodus",
@@ -310,7 +314,9 @@
     "system_size": "Schriftgröße",
     "system_monospace": "Monospace-Schriftart",
     "system_monospace_size": "Mono-Schriftgröße",
-    "config_header": "Schriftarten — Konfiguration"
+    "config_header": "Schriftarten — Konfiguration",
+    "shell_size": "Schriftgröße der Shell",
+    "shell_font_scale": "Quickshell Schriftart-Skalierung"
   },
   "system": {
     "language": {
@@ -819,6 +825,10 @@
     "osd_opacity_comment": "Hintergrund-Deckkraft der OSD-Anzeigen (Lautstärke, Helligkeit, Feststelltaste, Tastatur-Layout). Werte < 50% wechseln den Wayland-Layer-Namespace zu qsf-.",
     "config_header": "Allgemeine Einstellungen — Permanente Konfiguration",
     "hide_scrollbars": "Bildlaufleisten deaktivieren",
-    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen"
+    "hide_scrollbars_comment": "Blendet Bildlaufleisten visuell in der Benutzeroberfläche aus, ohne das Scrollen zu beeinträchtigen",
+    "applet_opacity": "Applet-Deckkraft (%)",
+    "applet_opacity_comment": "Hintergrunddeckkraft für Applet-Karten und Popups (%)",
+    "icon_radius": "Icon-Beschneidung",
+    "icon_radius_comment": "0 = keine Beschneidung (Quadrat), 100 = kreisförmiges Icon"
   }
 }

@@ -47,7 +47,11 @@
     "dnd_disabled_body_plural": "%1 Benachrichtigungen sind eingegangen, während Nicht stören aktiv war."
   },
   "quicksettings": {
-    "title": "Schnelleinstellungen"
+    "title": "Schnelleinstellungen",
+    "nightlight": "Nachtmodus",
+    "recording": "Aufnahme",
+    "at_time": "Um %1 Uhr",
+    "until_time": "Bis %1 Uhr"
   },
   "volume": {
     "manage": "Lautstärke verwalten"

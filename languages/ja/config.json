@@ -193,7 +193,11 @@
     "bang_modal_new": "新しいクイック検索",
     "bang_modal_edit": "クイック検索を編集",
     "bang_save": "保存",
-    "bang_cancel": "キャンセル"
+    "bang_cancel": "キャンセル",
+    "enable_calculator": "クイック電卓を有効化",
+    "enable_calculator_comment": "ランチャーに入力時に計算式を自動計算",
+    "enable_bangs": "クイック検索 (Bangs) を有効化",
+    "enable_bangs_comment": "Webサービスで !プレフィックスを使って直接検索可能 (例: !g, !yt)"
   },
   "anime": {
     "title": "表示モード",
@@ -310,7 +314,9 @@
     "system_size": "フォントサイズ",
     "system_monospace": "等幅フォント",
     "system_monospace_size": "等幅フォントサイズ",
-    "config_header": "フォント — 設定"
+    "config_header": "フォント — 設定",
+    "shell_size": "シェルフォントサイズ",
+    "shell_font_scale": "Quickshell フォントスケール"
   },
   "system": {
     "language": {
@@ -819,6 +825,10 @@
     "osd_opacity_comment": "OSDインジケーターの背景不透明度（音量、輝度、CapsLock、キーボードレイアウト）。50%未満の値はWaylandレイヤー名前空間をqsf-に切り替えます。",
     "config_header": "一般インターフェース設定 — 永続設定",
     "hide_scrollbars": "スクロールバーを無効化",
-    "hide_scrollbars_comment": "マウスホイールやジェスチャーによるスクロールに影響を与えることなく、スクロールバーを視覚的に非表示にします"
+    "hide_scrollbars_comment": "マウスホイールやジェスチャーによるスクロールに影響を与えることなく、スクロールバーを視覚的に非表示にします",
+    "applet_opacity": "アプレットの不透明度 (%)",
+    "applet_opacity_comment": "アプレットカードおよびポップアップの背景不透明度 (%)",
+    "icon_radius": "アイコンの角丸",
+    "icon_radius_comment": "0 = 角丸なし (正方形), 100 = 円形アイコン"
   }
 }

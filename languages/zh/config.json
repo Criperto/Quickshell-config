@@ -193,7 +193,11 @@
     "bang_modal_new": "新建快速搜索",
     "bang_modal_edit": "编辑快速搜索",
     "bang_save": "保存",
-    "bang_cancel": "取消"
+    "bang_cancel": "取消",
+    "enable_calculator": "启用快速计算器",
+    "enable_calculator_comment": "在启动器中输入时求解数学表达式",
+    "enable_bangs": "启用快捷搜索 (Bangs)",
+    "enable_bangs_comment": "允许直接通过 !前缀 在 Web 服务上搜索（例如 !g、!yt）"
   },
   "anime": {
     "title": "打开模式",
@@ -310,7 +314,9 @@
     "system_size": "字体大小",
     "system_monospace": "等宽字体",
     "system_monospace_size": "等宽字体大小",
-    "config_header": "字体 — 配置"
+    "config_header": "字体 — 配置",
+    "shell_size": "Shell 字体大小",
+    "shell_font_scale": "Quickshell 字体缩放"
   },
   "system": {
     "language": {
@@ -819,6 +825,10 @@
     "osd_opacity_comment": "OSD 指示器（音量、亮度、大写锁定、键盘布局）背景不透明度。低于 50% 时将 Wayland 层命名空间切换为 qsf-。",
     "config_header": "常规界面设置 — 持久化配置",
     "hide_scrollbars": "禁用滚动条",
-    "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动"
+    "hide_scrollbars_comment": "在视觉上隐藏整个界面中的滚动条，不影响鼠标滚轮或手势滚动",
+    "applet_opacity": "小部件不透明度 (%)",
+    "applet_opacity_comment": "小部件卡片和弹出窗口的背景不透明度 (%)",
+    "icon_radius": "图标裁剪",
+    "icon_radius_comment": "0 = 不裁剪（自然方形），100 = 圆形图标"
   }
 }

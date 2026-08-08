@@ -193,7 +193,11 @@
     "bang_modal_new": "",
     "bang_modal_edit": "",
     "bang_save": "",
-    "bang_cancel": ""
+    "bang_cancel": "",
+    "enable_calculator": "Enable quick calculator",
+    "enable_calculator_comment": "Solve math expressions when typing in the launcher",
+    "enable_bangs": "Enable quick searches (Bangs)",
+    "enable_bangs_comment": "Allows searching with !prefix directly on web sites"
   },
   "anime": {
     "title": "",
@@ -310,8 +314,8 @@
     "system_size": "",
     "system_monospace": "",
     "system_monospace_size": "",
-    "shell_size": "",
-    "shell_font_scale": "",
+    "shell_size": "Shell font size",
+    "shell_font_scale": "Quickshell font scale",
     "config_header": ""
   },
   "system": {
@@ -821,6 +825,10 @@
     "osd_opacity_comment": "",
     "config_header": "",
     "hide_scrollbars": "Disable scrollbars",
-    "hide_scrollbars_comment": "Visually hides scrollbars across the interface without affecting mouse wheel or gesture scrolling"
+    "hide_scrollbars_comment": "Visually hides scrollbars across the interface without affecting mouse wheel or gesture scrolling",
+    "applet_opacity": "Applet opacity (%)",
+    "applet_opacity_comment": "Background opacity for applet cards and popups (%)",
+    "icon_radius": "Icon clipping",
+    "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping."
   }
 }
