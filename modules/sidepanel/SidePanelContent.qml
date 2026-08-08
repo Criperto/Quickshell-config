@@ -49,7 +49,7 @@ Rectangle {
     readonly property color activeVolColor: wifiOffColor
 
     property bool privacyMenuOpen: false
-    property var  privacyGeom: ({ x: 16, y: 16, width: 388, height: 200 })
+    property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 200 })
     property bool morphingPrivacyCardElevated: false
 
     // ── LUZ NOCTURNA / HYPRSUNSET SYNCHRONIZATION ──────────────────────────
@@ -369,16 +369,12 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     function updatePrivacyGeom() {
         if (panelRoot.activePage !== 0) return
-        if (typeof privacyLayoutPlaceholder === "undefined" || !privacyLayoutPlaceholder || !panelRoot) return
-        var pt = privacyLayoutPlaceholder.mapToItem(panelRoot, 0, 0)
         var h = (privacyDetailView && privacyDetailView.implicitHeight > 0) ? privacyDetailView.implicitHeight : 180
-        if (pt && privacyLayoutPlaceholder.width > 0) {
-            panelRoot.privacyGeom = {
-                x: pt.x,
-                y: pt.y,
-                width: privacyLayoutPlaceholder.width,
-                height: h
-            }
+        panelRoot.privacyGeom = {
+            x: 16,
+            y: 16,
+            width: Math.max(300, panelRoot.width - 32),
+            height: h
         }
     }
 
