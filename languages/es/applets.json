@@ -49,7 +49,9 @@
   "quicksettings": {
     "title": "Ajustes Rápidos",
     "nightlight": "Luz nocturna",
-    "recording": "Grabación"
+    "recording": "Grabación",
+    "at_time": "A las %1",
+    "until_time": "Hasta las %1"
   },
   "volume": {
     "manage": "Gestionar volumen"
