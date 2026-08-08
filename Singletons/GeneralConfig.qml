@@ -25,12 +25,16 @@ Singleton {
         { key: "hideScrollbars", type: "bool", default: false,
           label: I18n.t("config.general.hide_scrollbars"),
           comment: I18n.t("config.general.hide_scrollbars_comment") },
+        { key: "iconRadius", type: "int", min: 0, max: 100, default: 45,
+          label: I18n.t("config.general.icon_radius"),
+          comment: I18n.t("config.general.icon_radius_comment") },
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
     property int panelOpacity: 80
     property int osdOpacity: 75
     property bool hideScrollbars: false
+    property int iconRadius: 45
 
     ConfigBinder { target: root; configName: "general" }
 }
