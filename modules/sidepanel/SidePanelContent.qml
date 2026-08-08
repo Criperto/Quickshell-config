@@ -1607,12 +1607,11 @@ Rectangle {
                 }
 
                 // ── ÁREA DE LISTA DE NOTIFICACIONES ───────────────────────────
-                ClippingRectangle {
+                Item {
                     id: listArea
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 10
-                    color: "transparent"
+                    clip: true
 
                     // ESTADO VACÍO
                     Column {
@@ -1642,11 +1641,14 @@ Rectangle {
                     // LISTA CON SWIPE TO DISMISS
                     ListView {
                         id: notifListView
-                        anchors.fill: parent
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        x: -16
+                        width: panelRoot.width
                         visible: NotificationStore.model.count > 0
                         model: NotificationStore.model
                         spacing: 6
-                        clip: true
+                        clip: false
                         readonly property bool _sbVis: !GeneralConfig.hideScrollbars && (typeof notifSb !== "undefined" && notifSb.size < 1.0)
                         readonly property int firstVisibleIndex: indexAt(2, contentY + 2)
 
@@ -1656,7 +1658,7 @@ Rectangle {
                             visible: !GeneralConfig.hideScrollbars && (size < 1.0)
                             width: 4
                             anchors.right: parent.right
-                            anchors.rightMargin: 0
+                            anchors.rightMargin: 16
                             contentItem: Rectangle {
                                 implicitWidth: 4
                                 radius: 2
@@ -1686,7 +1688,7 @@ Rectangle {
                             id: notifDel
                             transform: Translate { x: baseCenter + dragX + adjX }
 
-                            property real baseCenter: 0
+                            property real baseCenter: 16
                             property real dragX: 0
                             property real adjX: {
                                 if (panelRoot.draggingListIndex === -1) return 0
@@ -1733,7 +1735,7 @@ Rectangle {
                             property string itemImgSrc:    (model && model.imgSrc) || ""
                             property int    itemProgress:  (model && model.progressValue !== undefined) ? model.progressValue : -1
 
-                            width:  ListView.view.width - (ListView.view._sbVis ? 8 : 0)
+                            width:  ListView.view.width - 32 - (ListView.view._sbVis ? 8 : 0)
                             height: notifItemCol.implicitHeight + 16
 
                             radius: 10
