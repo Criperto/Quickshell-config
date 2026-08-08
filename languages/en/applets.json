@@ -47,7 +47,9 @@
     "dnd_disabled_body_plural": "%1 notifications arrived while DND was active."
   },
   "quicksettings": {
-    "title": "Quick Settings"
+    "title": "Quick Settings",
+    "nightlight": "Night Light",
+    "recording": "Recording"
   },
   "volume": {
     "manage": "Manage volume"
