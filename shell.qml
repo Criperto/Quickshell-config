@@ -195,7 +195,8 @@ ShellRoot {
         }
 
         function recording() {
-            AppletManager.triggerByName("recording");
+            sidePanel.openWithSubmenu("recording");
+            NotificationStore.markAllRead();
         }
 
         function notifications() {
@@ -296,17 +297,6 @@ ShellRoot {
     }
 
     GameOverlayApplet {
-    }
-
-    // RecordingApplet — carga diferida (_openedOnce).
-    Loader {
-        active: AppletManager.isOpen("recording") || shellRoot._openedApplets["recording"] === true
-        sourceComponent: RecordingApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["recording"] = true
-            shellRoot._openedApplets = o
-        }
     }
 
     SystemTrayApplet {
