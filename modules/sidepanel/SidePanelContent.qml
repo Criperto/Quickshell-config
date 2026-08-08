@@ -336,7 +336,7 @@ Rectangle {
         recordingDetailView.visible = false
         recordingDetailView.enabled = false
         recordingCardBtnContent.opacity = 1
-        morphingRecordCard.visible = true
+        morphingRecordCard.visible = false
         morphingRecordCard.x = recordingButtonGeom.x
         morphingRecordCard.y = recordingButtonGeom.y
         morphingRecordCard.width = recordingButtonGeom.width
@@ -637,7 +637,7 @@ Rectangle {
             script: {
                 recordingDetailView.visible = false
                 recordingDetailView.enabled = false
-                morphingRecordCard.visible = true
+                morphingRecordCard.visible = false
                 recordingCardBtnContent.opacity = 1
                 topSectionGroup.opacity = 1
                 mainContentLayer.enabled = true
@@ -2847,7 +2847,7 @@ Rectangle {
             enabled: Theme.animationsEnabled
             NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
         }
-        visible: panelRoot.morphingRecordCardElevated || openRecordingMenuAnim.running || closeRecordingMenuAnim.running
+        visible: (panelRoot.morphingRecordCardElevated || openRecordingMenuAnim.running || closeRecordingMenuAnim.running) && panelRoot.activePage === 0
 
         MouseArea {
             anchors.fill: parent
