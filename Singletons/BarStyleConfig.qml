@@ -36,8 +36,6 @@ Singleton {
         { header: I18n.t("bar.header_appearance"),
           key: "bgOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
           label: I18n.t("bar.bg_opacity") },
-        { key: "appletOpacity", type: "real", min: 0.0, max: 1.0, default: 0.75,
-          label: I18n.t("bar.applet_opacity") },
         { key: "barHeight", type: "int", min: 5, max: 50, default: 30,
           label: I18n.t("bar.bar_height"),
           comment: I18n.t("bar.bar_height_comment") },
@@ -61,14 +59,14 @@ Singleton {
     property bool autoHide: false
     property string barPosition: "top"
     property real bgOpacity: 0.75
-    property real appletOpacity: 0.75
+    readonly property real appletOpacity: GeneralConfig.appletOpacity / 100.0
     property int barHeight: 30
     property int notchSpace: 0
     property bool privacyDot: true
     property bool privacyDotAnimation: true
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
-    readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : appletOpacity
+    readonly property real effectiveAppletOpacity: GeneralConfig.effectiveAppletOpacity
 
     readonly property color appletBgColor: Qt.hsva(Theme.surface.hsvHue,
                                                    Math.min(1, Theme.surface.hsvSaturation),
