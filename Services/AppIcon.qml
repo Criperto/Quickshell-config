@@ -28,6 +28,11 @@ Item {
         function onAppsReady() { root.tryLoad() }
     }
 
+    Connections {
+        target: typeof IconResolver !== "undefined" ? IconResolver : null
+        function onResolvedChanged() { root.tryLoad() }
+    }
+
     function tryLoad() {
         _allFailed = false
         _loading = false
@@ -35,18 +40,20 @@ Item {
         
         var candidates = AppService.iconCandidates(appClass)
         
-        // Fallbacks genéricos del tema (solo los que existan en el tema activo)
-        var genericFallbacks = [
-            "application-x-executable",
-            "application-x-generic", 
-            "application-default-icon",
-            "system-run",
-            "exec"
-        ]
-        for (var f = 0; f < genericFallbacks.length; f++) {
-            var gName = genericFallbacks[f]
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(gName)) {
-                candidates.push("image://icon/" + gName)
+        // Fallbacks genéricos del tema (solo si no se encontró una ruta de archivo previa)
+        if (candidates.length === 0) {
+            var genericFallbacks = [
+                "application-x-executable",
+                "application-x-generic", 
+                "application-default-icon",
+                "system-run",
+                "exec"
+            ]
+            for (var f = 0; f < genericFallbacks.length; f++) {
+                var gName = genericFallbacks[f]
+                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(gName)) {
+                    candidates.push("image://icon/" + gName)
+                }
             }
         }
         
