@@ -232,42 +232,6 @@ ShellRoot {
         target: "panel"
     }
 
-    // ── IPC: Control directo del SidePanel y sus submenús ─────────────────
-    // Uso:
-    //   qs ipc call panel sidepanel             # Toggle SidePanel
-    //   qs ipc call sidepanel wifi / bt / audio / privacy / calendar / recording # Abre submenú/sección
-    //   qs ipc call sidepanel open calendar      # Abre sección con parámetro
-    //   qs ipc call sidepanel toggle / close    # Toggle o cerrar
-    IpcHandler {
-        target: "sidepanel"
-
-        function open(submenu: string) {
-            sidePanel.openWithSubmenu(submenu)
-            NotificationStore.markAllRead()
-        }
-
-        function close() {
-            sidePanel.close()
-        }
-
-        function toggle() {
-            sidePanel.toggle()
-            NotificationStore.markAllRead()
-        }
-
-        function wifi() { sidePanel.openWithSubmenu("wifi"); NotificationStore.markAllRead() }
-        function bluetooth() { sidePanel.openWithSubmenu("bluetooth"); NotificationStore.markAllRead() }
-        function bt() { sidePanel.openWithSubmenu("bt"); NotificationStore.markAllRead() }
-        function volume() { sidePanel.openWithSubmenu("volume"); NotificationStore.markAllRead() }
-        function audio() { sidePanel.openWithSubmenu("audio"); NotificationStore.markAllRead() }
-        function privacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
-        function calendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
-        function reloj() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
-        function recording() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
-        function grabacion() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
-        function rec() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
-    }
-
     // ── IPC: abre mixer según preferencia ─────────────────────────────────
     // Uso: qs ipc call mixer open
     // La lógica de apertura ConfigApp está en configApp.openMixer()
