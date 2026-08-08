@@ -506,6 +506,13 @@ Item {
                 onToggled: AppService.search_keywords = !AppService.search_keywords
             }
 
+            FormSwitch {
+                checked: AppService.enable_calculator
+                label: I18n.t("config.applauncher.enable_calculator")
+                help: I18n.t("config.applauncher.enable_calculator_comment")
+                onToggled: AppService.enable_calculator = !AppService.enable_calculator
+            }
+
             // ── Portapapeles ────────────────────────────────────────────────
             FormHeader {
                 title: I18n.t("config.applauncher.header_clipboard")
@@ -567,6 +574,13 @@ Item {
             // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
             FormHeader {
                 title: I18n.t("config.applauncher.header_bangs")
+            }
+
+            FormSwitch {
+                checked: AppService.enable_bangs
+                label: I18n.t("config.applauncher.enable_bangs")
+                help: I18n.t("config.applauncher.enable_bangs_comment")
+                onToggled: AppService.enable_bangs = !AppService.enable_bangs
             }
 
             Text {
