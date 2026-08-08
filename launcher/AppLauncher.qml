@@ -167,6 +167,16 @@ Scope {
         console.log("[AppLauncher] AppService ready:", AppService.ready, "apps:", AppService.apps.length)
     }
 
+    Connections {
+        target: AppService
+        function onEnable_calculatorChanged() {
+            if (root.active && !root.clipMode) root.filterApps(searchInput.text)
+        }
+        function onEnable_bangsChanged() {
+            if (root.active && !root.clipMode) root.filterApps(searchInput.text)
+        }
+    }
+
     function show(prefill) {
         if (active) {
             // Ya abierto: si está en clipMode, quitar el ":" para ir a modo apps
@@ -222,7 +232,7 @@ Scope {
     // ── Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] + [bangItem?] ────
     function rebuildFiltered() {
         var res = baseFiltered.slice();
-        if (calcResult !== "")
+        if (AppService.enable_calculator && calcResult !== "")
             res.push({
             "name": "Copiar resultado: " + calcResult,
             "calcValue": calcResult,
@@ -233,7 +243,7 @@ Scope {
         });
 
         // Inyectar elemento de bang si hay coincidencia
-        if (currentBangMatch && !currentBangMatch.partial) {
+        if (AppService.enable_bangs && currentBangMatch && !currentBangMatch.partial) {
             var bang = currentBangMatch.bang
             var iconPath = AppService.bangIconPath(bang.prefix)
             res.unshift({
@@ -266,7 +276,7 @@ Scope {
         }
 
         // ── Detectar bang mode ─────────────────────────────────────────────
-        if (query.startsWith("!")) {
+        if (AppService.enable_bangs && query.startsWith("!")) {
             var bm = AppService.matchBang(query)
             if (bm !== null) {
                 if (!bm.partial) {
@@ -341,10 +351,12 @@ Scope {
         rebuildFiltered();
 
         // El cálculo matemático mantiene la query original para preservar operadores
-        var rawQ = query.toLowerCase().trim();
-        if (looksLikeMath(rawQ)) {
-            calcQuery = rawQ;
-            calcDebounce.restart();
+        if (AppService.enable_calculator) {
+            var rawQ = query.toLowerCase().trim();
+            if (looksLikeMath(rawQ)) {
+                calcQuery = rawQ;
+                calcDebounce.restart();
+            }
         }
     }
 

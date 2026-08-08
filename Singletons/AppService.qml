@@ -135,6 +135,9 @@ done
         { key: "search_keywords",     type: "bool", default: false,
           label: I18n.t("config.applauncher.search_keywords"),
           comment: I18n.t("config.applauncher.search_keywords_comment") },
+        { key: "enable_calculator",   type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_calculator"),
+          comment: I18n.t("config.applauncher.enable_calculator_comment") },
         { header: I18n.t("config.applauncher.header_clipboard"),
           key: "preview_position",    type: "enum",
           values: ["right","left","top","bottom"], default: "right",
@@ -157,7 +160,10 @@ done
           label: I18n.t("config.applauncher.bg_opacity") },
 
         { header: I18n.t("config.applauncher.header_bangs"),
-          key: "bangsJson",           type: "string",
+          key: "enable_bangs",        type: "bool", default: true,
+          label: I18n.t("config.applauncher.enable_bangs"),
+          comment: I18n.t("config.applauncher.enable_bangs_comment") },
+        { key: "bangsJson",           type: "string",
           default: JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}]),
           label: "Bangs (JSON)",
           comment: I18n.t("config.applauncher.bangs_description") },
@@ -166,6 +172,8 @@ done
     property bool   search_generic_name: true
     property bool   search_categories:   false
     property bool   search_keywords:     false
+    property bool   enable_calculator:   true
+    property bool   enable_bangs:        true
     property string preview_position:    "right"
     property int    preview_width:       320
     property int    preview_height:      180
