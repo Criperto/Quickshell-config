@@ -25,16 +25,17 @@ Item {
         });
     }
 
-    // Active selections based on slots
-    readonly property string currentSelectedFont: {
-        if (activeTab === 0) {
-            if (activeSlot === 0) return FontConfig.fontFamily;
-            if (activeSlot === 1) return FontConfig.fontFamilyDisplay;
-            return FontConfig.fontFamilyRounded;
-        } else {
-            if (activeSlot === 0) return root.pendingSystemFamily;
-            return root.pendingSystemMonoFamily;
-        }
+    // Temporary variables for Quickshell changes before applying
+    property string pendingFamily: FontConfig.fontFamily
+    property string pendingFamilyDisplay: FontConfig.fontFamilyDisplay
+    property string pendingFamilyRounded: FontConfig.fontFamilyRounded
+    property real pendingSizeScale: FontConfig.fontSizeScale
+
+    readonly property bool hasQuickshellChanges: {
+        return pendingFamily !== FontConfig.fontFamily ||
+               pendingFamilyDisplay !== FontConfig.fontFamilyDisplay ||
+               pendingFamilyRounded !== FontConfig.fontFamilyRounded ||
+               Math.abs(pendingSizeScale - FontConfig.fontSizeScale) > 0.001;
     }
 
     // Temporary variables for System changes before applying
@@ -50,10 +51,29 @@ Item {
                pendingSystemMonoSize !== FontConfig.systemMonospaceFontSize;
     }
 
+    readonly property bool hasChanges: root.activeTab === 0 ? root.hasQuickshellChanges : root.hasSystemChanges
+
+    // Active selections based on slots
+    readonly property string currentSelectedFont: {
+        if (activeTab === 0) {
+            if (activeSlot === 0) return root.pendingFamily;
+            if (activeSlot === 1) return root.pendingFamilyDisplay;
+            return root.pendingFamilyRounded;
+        } else {
+            if (activeSlot === 0) return root.pendingSystemFamily;
+            return root.pendingSystemMonoFamily;
+        }
+    }
+
     onActiveTabChanged: {
         activeSlot = 0;
         searchText = "";
-        // Sync pending system changes with current saved state on tab switch
+        // Sync pending changes with current saved state on tab switch
+        pendingFamily = FontConfig.fontFamily;
+        pendingFamilyDisplay = FontConfig.fontFamilyDisplay;
+        pendingFamilyRounded = FontConfig.fontFamilyRounded;
+        pendingSizeScale = FontConfig.fontSizeScale;
+
         pendingSystemFamily = FontConfig.systemFontFamily;
         pendingSystemSize = FontConfig.systemFontSize;
         pendingSystemMonoFamily = FontConfig.systemMonospaceFontFamily;
@@ -62,9 +82,9 @@ Item {
 
     function selectFontFamily(family) {
         if (activeTab === 0) {
-            if (activeSlot === 0) FontConfig.fontFamily = family;
-            else if (activeSlot === 1) FontConfig.fontFamilyDisplay = family;
-            else FontConfig.fontFamilyRounded = family;
+            if (activeSlot === 0) pendingFamily = family;
+            else if (activeSlot === 1) pendingFamilyDisplay = family;
+            else pendingFamilyRounded = family;
         } else {
             if (activeSlot === 0) pendingSystemFamily = family;
             else pendingSystemMonoFamily = family;
@@ -74,6 +94,11 @@ Item {
     // Connect to external changes to sync pending variables
     Connections {
         target: FontConfig
+        function onFontFamilyChanged() { pendingFamily = FontConfig.fontFamily }
+        function onFontFamilyDisplayChanged() { pendingFamilyDisplay = FontConfig.fontFamilyDisplay }
+        function onFontFamilyRoundedChanged() { pendingFamilyRounded = FontConfig.fontFamilyRounded }
+        function onFontSizeScaleChanged() { pendingSizeScale = FontConfig.fontSizeScale }
+
         function onSystemFontFamilyChanged() { pendingSystemFamily = FontConfig.systemFontFamily }
         function onSystemFontSizeChanged() { pendingSystemSize = FontConfig.systemFontSize }
         function onSystemMonospaceFontFamilyChanged() { pendingSystemMonoFamily = FontConfig.systemMonospaceFontFamily }
@@ -95,12 +120,12 @@ Item {
             Text {
                 text: I18n.t("config.font.title", "Fuentes")
                 color: Theme.text
-                font { pixelSize: 22; bold: true; family: Theme.fontFamilyDisplay }
+                font { pixelSize: Theme.fontSizeDisplay; bold: true; family: Theme.fontFamilyDisplay }
             }
             Text {
                 text: I18n.t("config.font.subtitle", "Personaliza las tipografías del shell y del sistema")
                 color: Theme.muted
-                font { pixelSize: 11; family: Theme.fontFamily }
+                font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily }
             }
         }
 
@@ -155,9 +180,9 @@ Item {
                     }
                     readonly property string valueText: {
                         if (root.activeTab === 0) {
-                            if (index === 0) return FontConfig.fontFamily;
-                            if (index === 1) return FontConfig.fontFamilyDisplay;
-                            return FontConfig.fontFamilyRounded;
+                            if (index === 0) return root.pendingFamily;
+                            if (index === 1) return root.pendingFamilyDisplay;
+                            return root.pendingFamilyRounded;
                         } else {
                             if (index === 0) return root.pendingSystemFamily + " (" + root.pendingSystemSize + "px)";
                             return root.pendingSystemMonoFamily + " (" + root.pendingSystemMonoSize + "px)";
@@ -187,7 +212,7 @@ Item {
                         Text {
                             text: slotCard.titleText
                             color: slotCard.isActive ? Theme.accent : Theme.muted
-                            font.pixelSize: 10
+                            font.pixelSize: Theme.fontSizeSmall
                             font.bold: true
                             font.family: Theme.fontFamily
                             font.capitalization: Font.AllUppercase
@@ -196,7 +221,7 @@ Item {
                         Text {
                             text: slotCard.valueText
                             color: Theme.text
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fontSizeSubheading
                             font.bold: slotCard.isActive
                             font.family: Theme.fontFamily
                             elide: Text.ElideRight
@@ -269,7 +294,7 @@ Item {
                                 Layout.fillWidth: true
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.text
-                                font.pixelSize: 12
+                                font.pixelSize: Theme.fontSizeBody
                                 font.family: Theme.fontFamily
                                 selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                                 selectedTextColor: Theme.text
@@ -284,7 +309,7 @@ Item {
                                     verticalAlignment: Text.AlignVCenter
                                     text: I18n.t("config.font.search_font", "Buscar fuente...")
                                     color: Theme.muted
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fontSizeBody
                                     font.family: Theme.fontFamily
                                     font.italic: true
                                     visible: parent.text === "" && !parent.activeFocus
@@ -350,7 +375,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: fontRow.modelData
                                     color: Theme.text
-                                    font.pixelSize: 12
+                                    font.pixelSize: Theme.fontSizeBody
                                     font.family: fontRow.modelData
                                     elide: Text.ElideRight
                                 }
@@ -400,7 +425,7 @@ Item {
                         Text {
                             text: I18n.t("config.font.preview", "Previsualización")
                             color: Theme.text
-                            font.pixelSize: 14
+                            font.pixelSize: Theme.fontSizeTitle
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -432,7 +457,7 @@ Item {
                                  x: fontTitleClip.overflows ? fontTitleClip.offset : fontTitleClip.width - implicitWidth
                                  text: root.currentSelectedFont
                                  color: Theme.accent
-                                 font { pixelSize: 12; bold: true; family: Theme.fontFamily }
+                                 font { pixelSize: Theme.fontSizeBody; bold: true; family: Theme.fontFamily }
                                  onTextChanged: fontTitleClip.offset = 0
                              }
 
@@ -473,7 +498,7 @@ Item {
                                     Text {
                                         text: "ESPAÑOL (Ñ, ACENTOS)"
                                         color: Theme.muted
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fontSizeCaption
                                         font.bold: true
                                         font.family: Theme.fontFamily
                                     }
@@ -482,7 +507,7 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "El veloz murciélago hindú comía feliz cardo y trigo. La cigüeña tocaba el saxofón detrás del palenque de paja."
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading
+                                        font.pixelSize: root.activeTab === 0 ? Math.round(13 * root.pendingSizeScale) : (root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading)
                                         font.family: root.currentSelectedFont
                                     }
                                 }
@@ -492,7 +517,7 @@ Item {
                                     Text {
                                         text: "ENGLISH (STANDARD SENTENCE)"
                                         color: Theme.muted
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fontSizeCaption
                                         font.bold: true
                                         font.family: Theme.fontFamily
                                     }
@@ -501,7 +526,7 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "The quick brown fox jumps over the lazy dog."
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 && root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading
+                                        font.pixelSize: root.activeTab === 0 ? Math.round(13 * root.pendingSizeScale) : (root.activeSlot === 0 ? root.pendingSystemSize : Theme.fontSizeSubheading)
                                         font.family: root.currentSelectedFont
                                     }
                                 }
@@ -511,7 +536,7 @@ Item {
                                     Text {
                                         text: "NÚMEROS Y SÍMBOLOS DE CÓDIGO"
                                         color: Theme.muted
-                                        font.pixelSize: 9
+                                        font.pixelSize: Theme.fontSizeCaption
                                         font.bold: true
                                         font.family: Theme.fontFamily
                                     }
@@ -520,7 +545,7 @@ Item {
                                         wrapMode: Text.WordWrap
                                         text: "0123456789\n() [] {} <> == != += -= -> =>\n+ - * / = % & | ! ? @ _ ~"
                                         color: Theme.text
-                                        font.pixelSize: root.activeTab === 1 ? (root.activeSlot === 0 ? root.pendingSystemSize : root.pendingSystemMonoSize) : Theme.fontSizeSubheading
+                                        font.pixelSize: root.activeTab === 0 ? Math.round(13 * root.pendingSizeScale) : (root.activeSlot === 0 ? root.pendingSystemSize : root.pendingSystemMonoSize)
                                         font.family: root.currentSelectedFont
                                     }
                                 }
@@ -547,8 +572,8 @@ Item {
                         StepBtn {
                             label: "−"
                             onClicked: {
-                                var s = Math.max(0.70, Math.round((FontConfig.fontSizeScale - 0.05) * 100) / 100);
-                                FontConfig.fontSizeScale = s;
+                                var s = Math.max(0.70, Math.round((root.pendingSizeScale - 0.05) * 100) / 100);
+                                root.pendingSizeScale = s;
                             }
                         }
 
@@ -585,12 +610,12 @@ Item {
                                 cursorDelegate: Component {
                                     Rectangle { width: 2; color: Theme.accent }
                                 }
-                                text: String(Math.round(FontConfig.fontSizeScale * 100))
+                                text: String(Math.round(root.pendingSizeScale * 100))
                                 onEditingFinished: {
                                     var v = parseInt(text, 10);
-                                    if (isNaN(v)) v = Math.round(FontConfig.fontSizeScale * 100);
+                                    if (isNaN(v)) v = Math.round(root.pendingSizeScale * 100);
                                     v = Math.max(70, Math.min(140, v));
-                                    FontConfig.fontSizeScale = Math.round(v) / 100;
+                                    root.pendingSizeScale = Math.round(v) / 100;
                                     text = String(v);
                                 }
                             }
@@ -599,8 +624,8 @@ Item {
                         StepBtn {
                             label: "+"
                             onClicked: {
-                                var s = Math.min(1.40, Math.round((FontConfig.fontSizeScale + 0.05) * 100) / 100);
-                                FontConfig.fontSizeScale = s;
+                                var s = Math.min(1.40, Math.round((root.pendingSizeScale + 0.05) * 100) / 100);
+                                root.pendingSizeScale = s;
                             }
                         }
 
@@ -622,7 +647,7 @@ Item {
                         Text {
                             text: I18n.t("config.font.system_size", "Tamaño de fuente")
                             color: Theme.text
-                            font.pixelSize: 13
+                            font.pixelSize: Theme.fontSizeSubheading
                             font.family: Theme.fontFamily
                             Layout.fillWidth: true
                             elide: Text.ElideRight
@@ -662,7 +687,7 @@ Item {
                                 horizontalAlignment: TextInput.AlignHCenter
                                 verticalAlignment: TextInput.AlignVCenter
                                 color: Theme.text
-                                font.pixelSize: 13
+                                font.pixelSize: Theme.fontSizeSubheading
                                 font.family: Theme.fontFamily
                                 validator: IntValidator { bottom: 6; top: 32 }
                                 selectByMouse: true
@@ -696,7 +721,7 @@ Item {
                         Text {
                             text: "px"
                             color: Theme.muted
-                            font.pixelSize: 12
+                            font.pixelSize: Theme.fontSizeBody
                             font.family: Theme.fontFamily
                         }
                     }
@@ -704,18 +729,17 @@ Item {
             }
         }
 
-        // ── Botonera inferior (para pestaña de sistema) ────────────────────
+        // ── Botonera inferior ───────────────────────────────────────────────
         RowLayout {
             Layout.fillWidth: true
             Layout.topMargin: 4
             Layout.bottomMargin: 4
-            visible: root.activeTab === 1
 
             Text {
                 visible: FontConfig.busyApplying
                 text: I18n.t("config.font.applying", "Aplicando…")
                 color: Theme.muted
-                font.pixelSize: 11
+                font.pixelSize: Theme.fontSizeBodySecondary
                 font.family: Theme.fontFamily
                 Layout.alignment: Qt.AlignVCenter
             }
@@ -724,7 +748,7 @@ Item {
 
             Rectangle {
                 id: applyBtn
-                readonly property bool enabledNow: root.hasSystemChanges && !FontConfig.busyApplying
+                readonly property bool enabledNow: root.hasChanges && !FontConfig.busyApplying
                 implicitWidth: applyTxt.implicitWidth + 32
                 implicitHeight: 34
                 radius: 8
@@ -745,7 +769,7 @@ Item {
                     anchors.centerIn: parent
                     text: I18n.t("config.font.apply", "Aplicar")
                     color: Theme.accent
-                    font.pixelSize: 13
+                    font.pixelSize: Theme.fontSizeSubheading
                     font.bold: true
                     font.family: Theme.fontFamily
                 }
@@ -755,11 +779,18 @@ Item {
                     enabled: applyBtn.enabledNow
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        FontConfig.systemFontFamily = root.pendingSystemFamily;
-                        FontConfig.systemFontSize = root.pendingSystemSize;
-                        FontConfig.systemMonospaceFontFamily = root.pendingSystemMonoFamily;
-                        FontConfig.systemMonospaceFontSize = root.pendingSystemMonoSize;
-                        FontConfig.applySystemSettings();
+                        if (root.activeTab === 0) {
+                            FontConfig.fontFamily = root.pendingFamily;
+                            FontConfig.fontFamilyDisplay = root.pendingFamilyDisplay;
+                            FontConfig.fontFamilyRounded = root.pendingFamilyRounded;
+                            FontConfig.fontSizeScale = root.pendingSizeScale;
+                        } else {
+                            FontConfig.systemFontFamily = root.pendingSystemFamily;
+                            FontConfig.systemFontSize = root.pendingSystemSize;
+                            FontConfig.systemMonospaceFontFamily = root.pendingSystemMonoFamily;
+                            FontConfig.systemMonospaceFontSize = root.pendingSystemMonoSize;
+                            FontConfig.applySystemSettings();
+                        }
                     }
                 }
             }
@@ -791,7 +822,7 @@ Item {
             anchors.centerIn: parent
             text: tab.label
             color: tab.active ? Theme.text : Theme.muted
-            font.pixelSize: 12
+            font.pixelSize: Theme.fontSizeBody
             font.family: Theme.fontFamily
             font.bold: tab.active
         }
@@ -841,7 +872,7 @@ Item {
             anchors.centerIn: parent
             text: stp.label
             color: Theme.text
-            font.pixelSize: 16
+            font.pixelSize: Theme.fontSizeTitleLarge
             font.bold: true
             font.family: Theme.fontFamily
         }

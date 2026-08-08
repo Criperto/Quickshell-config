@@ -190,7 +190,7 @@ Item {
                 color: isActive
                     ? Theme.textOn(Theme.color9)
                     : (ws ? Theme.color9 : Theme.color8)
-                font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                 verticalAlignment:   Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
 
