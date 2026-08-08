@@ -49,6 +49,8 @@ Rectangle {
     readonly property color activeVolColor: wifiOffColor
 
     property bool privacyMenuOpen: false
+    readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen
+
     property real topSectionHeight: 220
     property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
     property bool morphingPrivacyCardElevated: false
@@ -2881,7 +2883,7 @@ Rectangle {
         onPressed: (mouse) => { mouse.accepted = false }
         onReleased: (mouse) => { mouse.accepted = false }
         onWheel: (wheel) => {
-            if (panelRoot.wifiMenuOpen || panelRoot.btMenuOpen || panelRoot.volMenuOpen || panelRoot.privacyMenuOpen) {
+            if (panelRoot.anySubmenuOpen) {
                 wheel.accepted = false
                 return
             }
@@ -2912,7 +2914,7 @@ Rectangle {
         anchors.bottomMargin: 12
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 8
-        visible: !panelRoot.wifiMenuOpen && !panelRoot.btMenuOpen && !panelRoot.volMenuOpen && !panelRoot.privacyMenuOpen
+        visible: !panelRoot.anySubmenuOpen
 
         // Punto 0: Ajustes Rápidos & Notificaciones
         Rectangle {
