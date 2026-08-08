@@ -1,6 +1,6 @@
 ===============================================================================
 GUÍA DE ICONOS DE CLIMA EN MATERIAL SYMBOLS PARA QUICKSHELL
-Ubicación de iconos: ~/.config/quickshell/icons/
+Ubicación de iconos: ~/.config/quickshell/icons/weather/
 ===============================================================================
 
 Esta guía explica el significado de cada icono SVG descargado y su correspondencia
