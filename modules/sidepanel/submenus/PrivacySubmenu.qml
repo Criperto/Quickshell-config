@@ -1,30 +1,31 @@
+import QtQuick
+import QtQuick.Effects
+import QtQuick.Layouts
+import Quickshell
 // ─────────────────────────────────────────────────────────────────────────────
 // PrivacySubmenu.qml — Submenú detallado de Privacidad para SidePanel
 // ─────────────────────────────────────────────────────────────────────────────
 import quickshell 1.0
-import QtQuick
-import QtQuick.Layouts
-import QtQuick.Effects
-import Quickshell
 
 Item {
     id: root
 
     required property var panelRoot
     required property var morphingCard
-
-    readonly property var cameraApps:  PrivacyState.cameraApps
-    readonly property var micApps:     PrivacyState.micApps
+    readonly property var cameraApps: PrivacyState.cameraApps
+    readonly property var micApps: PrivacyState.micApps
     readonly property var sshSessions: PrivacyState.sshSessions
-    readonly property var castApps:    PrivacyState.castApps
-
-    implicitHeight: mainLayout.implicitHeight + 28
-
+    readonly property var castApps: PrivacyState.castApps
     // Color de contenido (oscuro para alto contraste sobre fondos verde/naranja)
     readonly property color contentColor: "#0F172A"
 
+    implicitHeight: mainLayout.implicitHeight + 28
+
     ColumnLayout {
         id: mainLayout
+
+        spacing: 10
+
         anchors {
             top: parent.top
             left: parent.left
@@ -33,7 +34,6 @@ Item {
             leftMargin: 14
             rightMargin: 14
         }
-        spacing: 10
 
         // ── ENCABEZADO ─────────────────────────────────────────────────────────
         RowLayout {
@@ -42,59 +42,80 @@ Item {
 
             // Botón Volver (Chevron Left)
             Rectangle {
-                width: 32; height: 32
+                width: 32
+                height: 32
                 radius: 10
-                color: backMa.containsPress ? Qt.rgba(0, 0, 0, 0.35) : (backMa.containsMouse ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.20))
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 150 }
-                }
+                color: backMa.containsPress ? Qt.rgba(0, 0, 0, 0.35) : (backMa.containsMouse ? Qt.rgba(0, 0, 0, 0.28) : Qt.rgba(0, 0, 0, 0.2))
 
                 Image {
                     anchors.centerIn: parent
-                    width: 16; height: 16
+                    width: 16
+                    height: 16
                     source: Theme.iconsPath + "chevron-left.svg"
                     sourceSize: Qt.size(16, 16)
                     layer.enabled: true
+
                     layer.effect: MultiEffect {
-                        colorization: 1.0
+                        colorization: 1
                         colorizationColor: root.contentColor
                     }
+
                 }
 
                 MouseArea {
                     id: backMa
+
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: {
-                        if (root.panelRoot && typeof root.panelRoot.closePrivacyMenu === "function") {
-                            root.panelRoot.closePrivacyMenu()
-                        }
+                        if (root.panelRoot && typeof root.panelRoot.closePrivacyMenu === "function")
+                            root.panelRoot.closePrivacyMenu();
+
                     }
                 }
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+
+                    ColorAnimation {
+                        duration: 150
+                    }
+
+                }
+
             }
 
             // Ícono de Escudo
             Image {
-                width: 18; height: 18
+                width: 18
+                height: 18
                 source: Theme.iconsPath + "shield.svg"
                 sourceSize: Qt.size(18, 18)
                 Layout.alignment: Qt.AlignVCenter
                 layer.enabled: true
+
                 layer.effect: MultiEffect {
-                    colorization: 1.0
+                    colorization: 1
                     colorizationColor: root.contentColor
                 }
+
             }
 
             // Título
             Text {
                 text: I18n.t("applets.privacy.in_use", "Se está usando ahora:")
                 color: root.contentColor
-                font { family: Theme.fontFamily; pixelSize: 13; bold: true }
                 Layout.fillWidth: true
+
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSizeSubheading
+                    bold: true
+                }
+
             }
+
         }
 
         // ── LÍNEA DIVISORIA ────────────────────────────────────────────────────
@@ -113,31 +134,46 @@ Item {
 
             RowLayout {
                 spacing: 6
+
                 Image {
-                    width: 14; height: 14
+                    width: 14
+                    height: 14
                     source: Theme.iconsPath + "microphone.svg"
                     sourceSize: Qt.size(14, 14)
                     layer.enabled: true
+
                     layer.effect: MultiEffect {
-                        colorization: 1.0
+                        colorization: 1
                         colorizationColor: root.contentColor
                     }
+
                 }
+
                 Text {
                     text: I18n.t("applets.privacy.microphone", "Micrófono")
                     color: root.contentColor
-                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                        bold: true
+                    }
+
                 }
+
             }
 
             Repeater {
                 model: micApps
+
                 delegate: RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
                     Rectangle {
-                        width: 5; height: 5; radius: 3
+                        width: 5
+                        height: 5
+                        radius: 3
                         color: root.contentColor
                         opacity: 0.7
                         Layout.alignment: Qt.AlignVCenter
@@ -146,12 +182,20 @@ Item {
                     Text {
                         text: model.appName
                         color: root.contentColor
-                        font { family: Theme.fontFamily; pixelSize: 12 }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeBody
+                        }
+
                     }
+
                 }
+
             }
+
         }
 
         // ── SECCIÓN CÁMARA ─────────────────────────────────────────────────────
@@ -162,31 +206,46 @@ Item {
 
             RowLayout {
                 spacing: 6
+
                 Image {
-                    width: 14; height: 14
+                    width: 14
+                    height: 14
                     source: Theme.iconsPath + "camera.svg"
                     sourceSize: Qt.size(14, 14)
                     layer.enabled: true
+
                     layer.effect: MultiEffect {
-                        colorization: 1.0
+                        colorization: 1
                         colorizationColor: root.contentColor
                     }
+
                 }
+
                 Text {
                     text: I18n.t("applets.privacy.camera", "Cámara")
                     color: root.contentColor
-                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                        bold: true
+                    }
+
                 }
+
             }
 
             Repeater {
                 model: cameraApps
+
                 delegate: RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
                     Rectangle {
-                        width: 5; height: 5; radius: 3
+                        width: 5
+                        height: 5
+                        radius: 3
                         color: root.contentColor
                         opacity: 0.7
                         Layout.alignment: Qt.AlignVCenter
@@ -195,12 +254,20 @@ Item {
                     Text {
                         text: model.appName
                         color: root.contentColor
-                        font { family: Theme.fontFamily; pixelSize: 12 }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeBody
+                        }
+
                     }
+
                 }
+
             }
+
         }
 
         // ── SECCIÓN PANTALLA COMPARTIDA / CAST ─────────────────────────────────
@@ -211,31 +278,46 @@ Item {
 
             RowLayout {
                 spacing: 6
+
                 Image {
-                    width: 14; height: 14
+                    width: 14
+                    height: 14
                     source: Theme.iconsPath + "cast.svg"
                     sourceSize: Qt.size(14, 14)
                     layer.enabled: true
+
                     layer.effect: MultiEffect {
-                        colorization: 1.0
+                        colorization: 1
                         colorizationColor: root.contentColor
                     }
+
                 }
+
                 Text {
                     text: I18n.t("applets.privacy.screen_share", "Pantalla compartida")
                     color: root.contentColor
-                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                        bold: true
+                    }
+
                 }
+
             }
 
             Repeater {
                 model: castApps
+
                 delegate: RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
                     Rectangle {
-                        width: 5; height: 5; radius: 3
+                        width: 5
+                        height: 5
+                        radius: 3
                         color: root.contentColor
                         opacity: 0.7
                         Layout.alignment: Qt.AlignVCenter
@@ -244,12 +326,20 @@ Item {
                     Text {
                         text: model.appName
                         color: root.contentColor
-                        font { family: Theme.fontFamily; pixelSize: 12 }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeBody
+                        }
+
                     }
+
                 }
+
             }
+
         }
 
         // ── SECCIÓN SSH ────────────────────────────────────────────────────────
@@ -260,31 +350,46 @@ Item {
 
             RowLayout {
                 spacing: 6
+
                 Image {
-                    width: 14; height: 14
+                    width: 14
+                    height: 14
                     source: Theme.iconsPath + "terminal.svg"
                     sourceSize: Qt.size(14, 14)
                     layer.enabled: true
+
                     layer.effect: MultiEffect {
-                        colorization: 1.0
+                        colorization: 1
                         colorizationColor: root.contentColor
                     }
+
                 }
+
                 Text {
                     text: I18n.t("applets.privacy.ssh_access", "SSH")
                     color: root.contentColor
-                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                        bold: true
+                    }
+
                 }
+
             }
 
             Repeater {
                 model: sshSessions
+
                 delegate: RowLayout {
                     Layout.fillWidth: true
                     spacing: 8
 
                     Rectangle {
-                        width: 5; height: 5; radius: 3
+                        width: 5
+                        height: 5
+                        radius: 3
                         color: root.contentColor
                         opacity: 0.7
                         Layout.alignment: Qt.AlignVCenter
@@ -293,12 +398,20 @@ Item {
                     Text {
                         text: model.sessionInfo
                         color: root.contentColor
-                        font { family: Theme.fontFamily; pixelSize: 12 }
                         elide: Text.ElideRight
                         Layout.fillWidth: true
+
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeBody
+                        }
+
                     }
+
                 }
+
             }
+
         }
 
         // ── ESTADO NINGUNA ACTIVIDAD ───────────────────────────────────────────
@@ -309,14 +422,25 @@ Item {
 
             Text {
                 id: emptyTxt
+
                 anchors.centerIn: parent
                 text: I18n.t("applets.privacy.no_activity", "No hay dispositivos en uso")
                 color: root.contentColor
                 opacity: 0.6
-                font { family: Theme.fontFamily; pixelSize: 12 }
+
+                font {
+                    family: Theme.fontFamily
+                    pixelSize: Theme.fontSizeBody
+                }
+
             }
+
         }
 
-        Item { height: 4 }
+        Item {
+            height: 4
+        }
+
     }
+
 }
