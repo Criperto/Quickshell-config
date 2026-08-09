@@ -150,7 +150,7 @@ Item {
                         x: nameClip.offset
                         text: nameClip.nameText
                         color: Theme.accent
-                        font { pixelSize: 12; family: Theme.fontFamily; bold: true }
+                        font { pixelSize: Theme.fontSizeBody; family: Theme.fontFamily; bold: true }
                         opacity: (mixerRoot.node && mixerRoot.node.audio) ? (mixerRoot.node.audio.muted ? 0.4 : 1.0) : 1.0
                     }
 
@@ -177,7 +177,7 @@ Item {
                     }
                     color: Theme.accent
                     opacity: (mixerRoot.node && mixerRoot.node.audio && mixerRoot.node.audio.muted) ? 0.25 : 0.6
-                    font { pixelSize: 10; family: Theme.fontFamily }
+                    font { pixelSize: Theme.fontSizeSmall; family: Theme.fontFamily }
                     elide: Text.ElideRight
                 }
 
@@ -190,7 +190,7 @@ Item {
                         text: (mixerRoot.node && mixerRoot.node.audio) ? `${Math.round(mixerRoot.node.audio.volume * 100)}%` : "0%"
                         color: Theme.accent
                         opacity: 0.75
-                        font { pixelSize: 11; family: Theme.fontFamily; bold: true }
+                        font { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamily; bold: true }
                         Layout.preferredWidth: 34
                     }
 
@@ -390,7 +390,7 @@ Item {
                 Text {
                     text: I18n.t("applets.volume.title", "Audio")
                     color: Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: Math.round(15 * Theme.fontSizeScale); bold: true }
                 }
             }
         }
@@ -470,7 +470,7 @@ Item {
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: sinkBoxClip.sinkBoxText
                                 color: Theme.accent
-                                font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                             }
 
                             Text {
@@ -625,7 +625,7 @@ Item {
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 text: sinkItemClip.itemText
                                                 color: sinkItemDel.isCurrent ? Theme.textOn(Theme.accent) : Theme.accent
-                                                font { family: Theme.fontFamily; pixelSize: 12; bold: sinkItemDel.isCurrent }
+                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: sinkItemDel.isCurrent }
                                             }
 
                                             Text {
@@ -680,7 +680,7 @@ Item {
                 Text {
                     text: Math.round(((Pipewire.defaultAudioSink?.audio?.volume) || 0) * 100) + "%"
                     color: Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                     Layout.preferredWidth: 40
                 }
 
@@ -904,7 +904,7 @@ Item {
                 Text {
                     text: I18n.t("applets.volume.manage", "Gestionar volumen")
                     color: gestionBtn.btnContentColor
-                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading; bold: true }
                 }
             }
 

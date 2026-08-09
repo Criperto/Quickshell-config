@@ -49,6 +49,7 @@ Item {
         id: openConfigBtProc
         command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "bluetooth"]
         running: false
+        Component.onDestruction: running = false
     }
 
     ColumnLayout {
@@ -104,7 +105,7 @@ Item {
                 Text {
                     text: I18n.t("applets.bluetooth.title", "Bluetooth")
                     color: root.contentTextColor
-                    font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -117,7 +118,7 @@ Item {
                         return raw.replace(/^[·\s-]+/, "")
                     }
                     color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
-                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                     Layout.fillWidth: true
                     elide: Text.ElideRight
                 }
@@ -162,7 +163,7 @@ Item {
                     ? I18n.t("applets.bluetooth.no_adapter", "Sin adaptador Bluetooth")
                     : I18n.t("applets.bluetooth.turn_on_hint", "Enciende Bluetooth para ver dispositivos.")
                 color: Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.6)
-                font { family: Theme.fontFamily; pixelSize: 13 }
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSubheading }
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
             }
@@ -272,7 +273,7 @@ Item {
                                                             x: nameClip.overflows ? nameClip.offset : 0
                                                             text: device.name
                                                             color: device.connected ? root.activeBtColor : root.contentTextColor
-                                                            font { family: Theme.fontFamily; pixelSize: 12; bold: device.connected }
+                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: device.connected }
                                                             onTextChanged: nameClip.offset = 0
                                                         }
 
@@ -322,7 +323,7 @@ Item {
                                                             color: device.connected
                                                                 ? Qt.hsva(root.activeBtColor.hsvHue, root.activeBtColor.hsvSaturation, root.activeBtColor.hsvValue, 0.8)
                                                                 : Qt.hsva(root.contentTextColor.hsvHue, root.contentTextColor.hsvSaturation, root.contentTextColor.hsvValue, 0.7)
-                                                            font { family: Theme.fontFamily; pixelSize: 10 }
+                                                            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall }
                                                             onTextChanged: subClip.offset = 0
                                                         }
 
@@ -441,7 +442,7 @@ Item {
                 Text {
                     text: I18n.t("applets.bluetooth.manage", "Gestionar Bluetooth")
                     color: gestionBtn.btnContentColor
-                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody; bold: true }
                 }
             }
 
