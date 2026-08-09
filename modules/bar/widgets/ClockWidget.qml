@@ -21,7 +21,7 @@ Text {
 
     Process {
         id: openCalendarProc
-        command: ["qs", "ipc", "call", "sidepanel", "calendar"]
+        command: ["qs", "ipc", "call", "panel", "sidepanelCalendar"]
     }
 
     MouseArea {
