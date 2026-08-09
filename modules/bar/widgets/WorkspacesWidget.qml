@@ -46,7 +46,9 @@ Item {
         readonly property int count: wsList.length
         readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled
 
-        readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : 30
+        readonly property int pillH:   Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+        readonly property int pillGap: Math.max(3, Math.round(pillH * 0.25))
+        readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
         property real pillW: targetPillW
         Behavior on pillW {
             enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
@@ -55,8 +57,6 @@ Item {
                 easing.type: Easing.InOutQuad
             }
         }
-        readonly property int pillH:   20
-        readonly property int pillGap: 5
 
         width:  count * pillW + Math.max(0, count - 1) * pillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
         height: pillH
@@ -190,7 +190,7 @@ Item {
                 color: isActive
                     ? Theme.textOn(Theme.color9)
                     : (ws ? Theme.color9 : Theme.color8)
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
+                font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
                 verticalAlignment:   Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
 

@@ -19,10 +19,11 @@ PanelWindow {
     anchors.top:    BarStyleConfig.barPosition !== "bottom"
     anchors.bottom: BarStyleConfig.barPosition === "bottom"
 
-    property bool isExpanded: false
+    readonly property int dotExpandedH: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+    readonly property int iconSize: Math.max(9, Math.round(dotExpandedH * 0.65))
 
-    implicitWidth:  108
-    implicitHeight: 24
+    implicitWidth:  Math.max(108, Math.round(BarStyleConfig.barHeight * 3.6))
+    implicitHeight: Math.max(24, Math.round(BarStyleConfig.barHeight * 0.8))
 
     color: "transparent"
     WlrLayershell.namespace: "privacy_dot"
@@ -69,9 +70,9 @@ PanelWindow {
         anchors.verticalCenter: parent.verticalCenter
         anchors.rightMargin:    4
 
-        width:  privacyDotWindow.isExpanded ? (4 + PrivacyState.iconCount * 24) : 8
-        height: privacyDotWindow.isExpanded ? 20 : 8
-        radius: privacyDotWindow.isExpanded ? 10 : 4
+        width:  privacyDotWindow.isExpanded ? Math.ceil(height * 0.2 + PrivacyState.iconCount * Math.round(height * 1.2)) : Math.max(6, Math.round(BarStyleConfig.barHeight * (8.0 / 30.0)))
+        height: privacyDotWindow.isExpanded ? privacyDotWindow.dotExpandedH : Math.max(6, Math.round(BarStyleConfig.barHeight * (8.0 / 30.0)))
+        radius: height / 2
 
         color: PrivacyState.sshActive ? '#FF8C00' : '#3DDC84'
 
@@ -93,9 +94,10 @@ PanelWindow {
 
             Image {
                 visible:    PrivacyState.cameraActive
-                width:      13; height: 13
+                width:      privacyDotWindow.iconSize
+                height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "camera.svg"
-                sourceSize: Qt.size(13, 13)
+                sourceSize: Qt.size(width, height)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization:      1.0
@@ -105,9 +107,10 @@ PanelWindow {
 
             Image {
                 visible:    PrivacyState.micActive
-                width:      13; height: 13
+                width:      privacyDotWindow.iconSize
+                height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "microphone.svg"
-                sourceSize: Qt.size(13, 13)
+                sourceSize: Qt.size(width, height)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization:      1.0
@@ -117,9 +120,10 @@ PanelWindow {
 
             Image {
                 visible:    PrivacyState.castActive
-                width:      13; height: 13
+                width:      privacyDotWindow.iconSize
+                height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "cast.svg"
-                sourceSize: Qt.size(13, 13)
+                sourceSize: Qt.size(width, height)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization:      1.0
@@ -129,9 +133,10 @@ PanelWindow {
 
             Image {
                 visible:    PrivacyState.sshActive
-                width:      13; height: 13
+                width:      privacyDotWindow.iconSize
+                height:     privacyDotWindow.iconSize
                 source:     Theme.iconsPath + "terminal.svg"
-                sourceSize: Qt.size(13, 13)
+                sourceSize: Qt.size(width, height)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization:      1.0

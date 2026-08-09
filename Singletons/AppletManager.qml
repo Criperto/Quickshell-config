@@ -196,7 +196,7 @@ Singleton {
     readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
 
     // Offset extra cuando autoHide=true (reserva espacio para barra oculta)
-    readonly property int barOffset: BarStyleConfig.autoHide ? 30 : 0
+    readonly property int barOffset: BarStyleConfig.autoHide ? BarStyleConfig.barHeight : 0
 
     // Aliases direccionales — cada applet usa el que corresponde a su borde
     readonly property int barTopOffset:    barAtBottom ? 0 : barOffset

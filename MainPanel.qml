@@ -221,7 +221,7 @@ PanelWindow {
         // Log de debug BT removido (ruido por monitor en cada reload).
     }
 
-    readonly property int barCurveR: 22
+    readonly property int barCurveR: Math.round(BarStyleConfig.barHeight * (22.0 / 30.0))
     property bool singleBar: BarStyleConfig.barStyle !== "pills"
 
     property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
@@ -467,8 +467,8 @@ PanelWindow {
         // BOTON DE WLOGOUT
         Rectangle {
             id: wlogoutBtn
-            width:  20
-            height: 30
+            width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: BarStyleConfig.barHeight
             color:  "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
@@ -476,11 +476,11 @@ PanelWindow {
             Component.onDestruction: AppletManager.unregisterAnchor("wlogout", wlogoutBtn)
 
             Image {
-                width:      15
-                height:     15
+                width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                height:     width
                 anchors.centerIn: parent
                 source:     Theme.iconsPath + "apps.svg"
-                sourceSize: Qt.size(15, 15)
+                sourceSize: Qt.size(width, height)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization:      1
@@ -545,8 +545,8 @@ PanelWindow {
         ClippingRectangle {
             id:                     recordingPill
             anchors.verticalCenter: parent.verticalCenter
-            height:                 20
-            radius:                 10
+            height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+            radius:                 height / 2
 
             color: RecordingState.paused
                 ? Qt.rgba(1.0, 0.75, 0.10, 1.0)
@@ -555,9 +555,9 @@ PanelWindow {
                 enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200 } }
 
-            // dot(8) + spacing(6) + text + padding lateral(9*2)
+            // dot + spacing + text + padding lateral
             readonly property int targetW: RecordingState.recording
-                ? Math.ceil(recText.implicitWidth + 8 + 6 + 18)
+                ? Math.ceil(recText.implicitWidth + recPillDot.width + 6 + (height * 0.9))
                 : 0
 
             width: targetW
@@ -580,7 +580,9 @@ PanelWindow {
 
                 Rectangle {
                     id:     recPillDot
-                    width:  8; height: 8; radius: 4
+                    width:  Math.max(4, Math.round(recordingPill.height * 0.4))
+                    height: width
+                    radius: width / 2
                     color:  "#000000"
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -598,7 +600,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text:  RecordingState.elapsedFormatted
                     color: "#000000"
-                    font { family: Theme.fontFamilyRounded; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                    font { family: Theme.fontFamilyRounded; pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); bold: true }
                 }
             }
 
@@ -631,8 +633,8 @@ PanelWindow {
         // ── ÍCONO SYSTEM TRAY (flecha abajo) ──────────────────────────────────
         Rectangle {
             id:     trayBtn
-            width:  20
-            height: 30
+            width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+            height: BarStyleConfig.barHeight
             color:  "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
@@ -682,11 +684,11 @@ PanelWindow {
             }
 
             Image {
-                width:            18
-                height:           18
+                width:            Math.max(10, Math.round(BarStyleConfig.barHeight * (18.0 / 30.0)))
+                height:           width
                 anchors.centerIn: parent
                 source:           Theme.iconsPath + "chevron-down.svg"
-                sourceSize:       Qt.size(14, 14)
+                sourceSize:       Qt.size(width, height)
                 rotation:         trayBtn.arrowAngle
 
                 layer.enabled: true
@@ -709,7 +711,7 @@ PanelWindow {
         // ── CLUSTER DE ESTADO UNIFICADO (Notificaciones, Volumen, Bluetooth, Red) ──
         Item {
             id: statusCluster
-            height: 30
+            height: BarStyleConfig.barHeight
             width: statusClusterRow.implicitWidth
             anchors.verticalCenter: parent.verticalCenter
 
@@ -721,8 +723,8 @@ PanelWindow {
                 // ── ÍCONO NOTIFICACIONES ──────────────────────────────────────────────
                 Rectangle {
                     id:     notifBtn
-                    width:  20
-                    height: 30
+                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+                    height: BarStyleConfig.barHeight
                     color:  "transparent"
                     anchors.verticalCenter: parent.verticalCenter
 
@@ -737,15 +739,15 @@ PanelWindow {
 
                     Image {
                         id:               notifIcon
-                        width:            15
-                        height:           15
+                        width:            Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                        height:           width
                         anchors.centerIn: parent
                         source: NotificationStore.doNotDisturb
                             ? Theme.iconsPath + "notifications-off.svg"
                             : (NotificationStore.unreadCount > 0
                                 ? Theme.iconsPath + "notifications-unread.svg"
                                 : Theme.iconsPath + "notifications.svg")
-                        sourceSize:       Qt.size(15, 15)
+                        sourceSize:       Qt.size(width, height)
 
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -775,19 +777,19 @@ PanelWindow {
                 // ── ÍCONO VOLUMEN ─────────────────────────────────────────────────────
                 Rectangle {
                     id: volumeBtn
-                    width:  20
-                    height: 30
+                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+                    height: BarStyleConfig.barHeight
                     color:  "transparent"
                     anchors.verticalCenter: parent.verticalCenter
 
                     PwObjectTracker { objects: [ Pipewire.defaultAudioSink ] }
 
                     Image {
-                        width:      15
-                        height:     15
+                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                        height:     width
                         anchors.centerIn: parent
                         source:     mainBar.volumeIconSource()
-                        sourceSize: Qt.size(15, 15)
+                        sourceSize: Qt.size(width, height)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization:      1
@@ -812,17 +814,17 @@ PanelWindow {
                 Rectangle {
                     id: bluetoothBtn
                     visible: mainBar._btAvailable
-                    width:  20
-                    height: 30
+                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+                    height: BarStyleConfig.barHeight
                     color:  "transparent"
                     anchors.verticalCenter: parent.verticalCenter
 
                     Image {
-                        width:      15
-                        height:     15
+                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                        height:     width
                         anchors.centerIn: parent
                         source:     mainBar.bluetoothIconSource()
-                        sourceSize: Qt.size(15, 15)
+                        sourceSize: Qt.size(width, height)
                         opacity:    mainBar._btEnabled ? 1.0 : 0.45
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -836,17 +838,17 @@ PanelWindow {
                 Rectangle {
                     id: networkBtn
                     visible: WifiState.wifiAvailable || WifiState.ethernetConnected
-                    width:  20
-                    height: 30
+                    width:  Math.round(BarStyleConfig.barHeight * (20.0 / 30.0))
+                    height: BarStyleConfig.barHeight
                     color:  "transparent"
                     anchors.verticalCenter: parent.verticalCenter
 
                     Image {
-                        width:      15
-                        height:     15
+                        width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
+                        height:     width
                         anchors.centerIn: parent
                         source:     mainBar.networkIconSource()
-                        sourceSize: Qt.size(15, 15)
+                        sourceSize: Qt.size(width, height)
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization:      1
@@ -870,9 +872,9 @@ PanelWindow {
             id: batteryBtn
             visible:                BatteryState.hasBattery
             anchors.verticalCenter: parent.verticalCenter
-            width:                  26
-            height:                 16
-            radius:                 8
+            height:                 Math.max(12, Math.round(BarStyleConfig.barHeight * (16.0 / 30.0)))
+            width:                  Math.max(20, Math.round(BarStyleConfig.barHeight * (26.0 / 30.0)))
+            radius:                 height / 2
 
             // Fondo: parte sin cargar
             Rectangle {
@@ -939,7 +941,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(BatteryState.percentage)
                         color: parent.parent.colorOnFill
-                        font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
+                        font { pixelSize: Math.max(8, Math.round(batteryBtn.height * 0.68)); bold: true; family: Theme.fontFamilyRounded }
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
@@ -959,7 +961,7 @@ PanelWindow {
                         anchors.verticalCenter: parent.verticalCenter
                         text: Math.round(BatteryState.percentage)
                         color: parent.parent.colorOnEmpty
-                        font { pixelSize: 11; bold: true; family: Theme.fontFamilyRounded }
+                        font { pixelSize: Math.max(8, Math.round(batteryBtn.height * 0.68)); bold: true; family: Theme.fontFamilyRounded }
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 400 } }
@@ -998,13 +1000,15 @@ PanelWindow {
         ClippingRectangle {
             id:                     privacyPill
             anchors.verticalCenter: parent.verticalCenter
-            height:                 20
-            radius:                 10
+            height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+            radius:                 height / 2
 
             Component.onCompleted: AppletManager.registerAnchor("privacy", privacyPill, modelData)
             Component.onDestruction: AppletManager.unregisterAnchor("privacy", privacyPill)
 
-            width: PrivacyState.iconCount > 0 ? (4 + PrivacyState.iconCount * 24) : 0
+            readonly property int iconSize: Math.max(9, Math.round(height * 0.65))
+            readonly property int iconItemWidth: Math.round(height * 1.2)
+            width: PrivacyState.iconCount > 0 ? Math.ceil(height * 0.2 + PrivacyState.iconCount * iconItemWidth) : 0
             Behavior on width {
                 enabled: Theme.animationsEnabled
                 
@@ -1030,10 +1034,10 @@ PanelWindow {
                 // ── Ícono cámara ──────────────────────────────────────────────
                 Image {
                     visible:    PrivacyState.cameraActive
-                    width:      13
-                    height:     13
+                    width:      privacyPill.iconSize
+                    height:     privacyPill.iconSize
                     source:     Theme.iconsPath + "camera.svg"
-                    sourceSize: Qt.size(13, 13)
+                    sourceSize: Qt.size(width, height)
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization:      1.0

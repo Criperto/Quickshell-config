@@ -14,10 +14,10 @@ Item {
 
     anchors.verticalCenter: parent.verticalCenter
 
-    readonly property int pillTargetWidth: 150
+    readonly property int pillTargetWidth: Math.max(100, Math.round(150 * (BarStyleConfig.barHeight / 30.0)))
 
     width:  mediaRef.player !== null ? pillTargetWidth : 0
-    height: 20
+    height: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
     clip:   true
 
     Behavior on width {
@@ -28,7 +28,7 @@ Item {
     ClippingRectangle {
         id: mediaPill
         anchors.fill: parent
-        radius:       10
+        radius:       height / 2
         color:        "transparent"
 
         Component.onCompleted: AppletManager.registerAnchor("mediaplayer", mediaPill, modelData)
@@ -152,7 +152,7 @@ Item {
                     return t || a
                 }
                 color: Theme.text
-                font  { pixelSize: Theme.fontSizeBodySecondary; family: Theme.fontFamilyRounded }
+                font  { pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0))); family: Theme.fontFamilyRounded }
                 onTextChanged: pillTextClip.offset = 0
             }
 
