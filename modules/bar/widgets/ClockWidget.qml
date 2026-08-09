@@ -12,7 +12,7 @@ Text {
     leftPadding: 7
     text: Qt.formatDateTime(clock.date, "hh:mm")
     color: Theme.text
-    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitleLarge; bold: true }
+    font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(Theme.fontSizeTitleLarge * (BarStyleConfig.barHeight / 30.0))); bold: true }
 
     SystemClock {
         id: clock
