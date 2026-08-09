@@ -86,13 +86,19 @@ Scope {
 
     function openWithSubmenu(name) {
         if (!name || name === "") {
-            open()
+            toggle()
+            return
+        }
+        var clean = name.toString().toLowerCase().trim()
+        var isCalendar = (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj")
+        if (isCalendar && (_panelOpen || openTimer.running) && sidePanelContent && sidePanelContent.activePage === 1) {
+            close()
             return
         }
         open()
         Qt.callLater(function() {
             if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function") {
-                sidePanelContent.openSubmenuByName(name)
+                sidePanelContent.openSubmenuByName(clean)
             }
         })
     }
