@@ -321,7 +321,7 @@ Item {
     }
 
     function applySystemLocale(locale, charset) {
-        var cmd = "env SUDO_ASKPASS=\"" + Quickshell.env("HOME") + "/.config/quickshell/polkit/asksudo\" sudo -A sh -c '"
+        var cmd = "env SUDO_ASKPASS=\"" + Quickshell.env("HOME") + "/.config/quickshell/modules/polkit/asksudo\" sudo -A sh -c '"
                 + "sed -i \"/^#\\s*" + locale + "\\s*" + charset + "/s/^#\\s*//\" /etc/locale.gen && "
                 + "locale-gen && "
                 + "echo \"LANG=" + locale + "\" > /etc/locale.conf"

@@ -155,7 +155,7 @@ Singleton {
 
     // ── Helpers de quoting / askpass ────────────────────────────────────
     function _askpass() {
-        return Quickshell.env("HOME") + "/.config/quickshell/polkit/asksudo"
+        return Quickshell.env("HOME") + "/.config/quickshell/modules/polkit/asksudo"
     }
 
     function _safeUser(username) {
