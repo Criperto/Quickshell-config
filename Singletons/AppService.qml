@@ -855,12 +855,12 @@ done
             }
 
             // image://icon como último recurso — solo si NO se encontró un file:// directo
-            // en disco para esta variante, y si IconResolver lo confirma o está cargando.
-            if (!variantHasFile) {
-                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant)) {
+            // en disco para esta variante, y si IconResolver lo confirma.
+            if (!variantHasFile && typeof IconResolver !== "undefined" && IconResolver.ready) {
+                if (IconResolver.hasIcon(variant)) {
                     add("image://icon/" + variant)
                 }
-                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(variant + "-symbolic")) {
+                if (IconResolver.hasIcon(variant + "-symbolic")) {
                     add("image://icon/" + variant + "-symbolic")
                 }
             }
@@ -879,7 +879,7 @@ done
                     add(tokenResCands[tk])
                 }
             }
-            if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(token)) {
+            if (typeof IconResolver !== "undefined" && IconResolver.ready && IconResolver.hasIcon(token)) {
                 add("image://icon/" + token)
             }
         }

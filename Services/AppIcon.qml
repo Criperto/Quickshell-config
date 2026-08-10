@@ -52,7 +52,7 @@ Item {
             ]
             for (var f = 0; f < genericFallbacks.length; f++) {
                 var gName = genericFallbacks[f]
-                if (typeof IconResolver === "undefined" || !IconResolver.ready || IconResolver.hasIcon(gName)) {
+                if (typeof IconResolver !== "undefined" && IconResolver.ready && IconResolver.hasIcon(gName)) {
                     candidates.push("image://icon/" + gName)
                 }
             }

@@ -19,6 +19,8 @@ PanelWindow {
     anchors.top:    BarStyleConfig.barPosition !== "bottom"
     anchors.bottom: BarStyleConfig.barPosition === "bottom"
 
+    property bool isExpanded: false
+
     readonly property int dotExpandedH: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
     readonly property int iconSize: Math.max(9, Math.round(dotExpandedH * 0.65))
 
