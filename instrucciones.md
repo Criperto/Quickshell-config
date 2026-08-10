@@ -41,7 +41,7 @@
 - **Applets** (`Applets/`) son popups anclados a íconos de la barra.
 - **Servicios** (`Services/`) son componentes reutilizables (popups base, iconos, blur, monitores en background).
 - **Scripts** (`scripts/`) contiene utilidades ejecutables aisladas (ej. `parse_xdg_desktop.py`, `qs-reload`).
-- **Launcher** (`launcher/`) agrupa el lanzador embebido, el dock y `custom-launcher.qml`.
+- **Launcher** (`modules/launcher/`) agrupa el lanzador embebido, el dock y `custom-launcher.qml`.
 - **Config App** (`config/`) es el panel de control con vistas dedicadas y formularios auto-generados.
 - **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) son sub-aplicaciones independientes lanzadas bajo demanda con `qs -p`.
 
@@ -53,7 +53,7 @@
 - **Applets** (`Applets/`) are popups anchored to bar icons.
 - **Services** (`Services/`) are reusable components (popup base, icons, blur, background monitors).
 - **Scripts** (`scripts/`) contains isolated executable scripts (e.g., `parse_xdg_desktop.py`, `qs-reload`).
-- **Launcher** (`launcher/`) contains the embedded launcher, dock, and `custom-launcher.qml`.
+- **Launcher** (`modules/launcher/`) contains the embedded launcher, dock, and `custom-launcher.qml`.
 - **Config App** (`config/`) is the settings panel with dedicated views and auto-generated forms.
 - **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) are independent sub-applications started on-demand with `qs -p`.
 
@@ -111,7 +111,7 @@ qs-reload --hard
 | `Services/` | Componentes reutilizables / Reusable components |
 | `scripts/` | Scripts binarios y auxiliares (`parse_xdg_desktop.py`, `qs-reload`) / Auxiliary scripts |
 | `Overview/` | Overview de workspaces / Workspace overview |
-| `launcher/` | Lanzador embebido, dock y custom-launcher / Embedded launcher, dock, custom-launcher |
+| `modules/launcher/` | Lanzador embebido, dock y custom-launcher / Embedded launcher, dock, custom-launcher |
 | `config/` | Config App y managers / Config App and managers |
 | `lockscreen/` | Pantalla de bloqueo / Lockscreen |
 | `wlogout/` | Menú de cierre/sesión / Logout/session menu |
@@ -471,6 +471,6 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
 
 ---
 
-> **ES**: Esta guía reemplaza a `DEVELOPER_GUIDE.md` y `STANDALONE_QML_GUIDE.md`. Para detalles específicos de subsistemas, consultá los otros `.md` del repositorio (`languages/TRANSLATORS_GUIDE.md`, `launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
+> **ES**: Esta guía reemplaza a `DEVELOPER_GUIDE.md` y `STANDALONE_QML_GUIDE.md`. Para detalles específicos de subsistemas, consultá los otros `.md` del repositorio (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
 >
-> **EN**: This guide replaces `DEVELOPER_GUIDE.md` and `STANDALONE_QML_GUIDE.md`. For subsystem-specific details, see the other `.md` files in the repo (`languages/TRANSLATORS_GUIDE.md`, `launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
+> **EN**: This guide replaces `DEVELOPER_GUIDE.md` and `STANDALONE_QML_GUIDE.md`. For subsystem-specific details, see the other `.md` files in the repo (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).

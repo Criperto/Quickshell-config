@@ -314,7 +314,7 @@ ShellRoot {
     }
 
     // Subcarpetas internas (primera letra mayúscula): Singletons/, Applets/,
-    // Osd/, Services/, Overview/, launcher/ (AppLauncher embebido).
+    // Osd/, Services/, Overview/, modules/launcher/ (AppLauncher embebido).
     // También MainPanel.qml y Theme.qml en raíz.
     // MediaColorSource se instancia dentro del PanelWindow primario de MainPanel
 

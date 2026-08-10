@@ -9,7 +9,7 @@ Archivo: [`custom-launcher.qml`](custom-launcher.qml)
 ## Uso básico
 
 ```sh
-CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+CUSTOM_LIST_CMD="..." CUSTOM_EXEC_CMD="..." qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - **`CUSTOM_LIST_CMD`** genera la lista (un ítem por línea)
@@ -119,7 +119,7 @@ CUSTOM_LINES=12 \
 CUSTOM_TOKENIZE=1 \
 CUSTOM_KEY_CUSTOM_1="cliphist delete" \
 CUSTOM_MESG="Enter: copiar  ·  Ctrl+1: borrar" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - `cliphist decode` y `cliphist delete` reciben la línea completa por stdin
@@ -135,7 +135,7 @@ CUSTOM_EXEC_CMD="xargs -I{} kitty nvim $HOME/.config/hypr/{}.conf" \
 CUSTOM_PLACEHOLDER="Configuraciones:" \
 CUSTOM_TOKENIZE=1 \
 CUSTOM_MATCH=fuzzy \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - `fuzzy`: escribir `kbd` matchea `keybindings`
@@ -150,7 +150,7 @@ CUSTOM_PLACEHOLDER="Ir a ventana..." \
 CUSTOM_TOKENIZE=1 \
 CUSTOM_KEY_CUSTOM_1='hyprctl dispatch closewindow address:$(cat)' \
 CUSTOM_MESG="Enter: ir  ·  Ctrl+1: cerrar" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 `list-windows.sh` produce líneas `<title>|||<address>`. Con `CUSTOM_DISPLAY_SEP="|||"` (default), la UI muestra solo el título y `EXEC_CMD` recibe sólo el address vía `$(cat)`.
@@ -162,7 +162,7 @@ CUSTOM_FORMAT="f" \
 CUSTOM_EXEC_CMD='fish -c "$1 &"' \
 CUSTOM_PLACEHOLDER="Ejecutar..." \
 CUSTOM_ICON="terminal.svg" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Modo `f`: sin lista, sin filtrado. El input pasa como `$1` a `EXEC_CMD`.
@@ -175,7 +175,7 @@ CUSTOM_PASSWORD=1 \
 CUSTOM_PLACEHOLDER="Contraseña sudo:" \
 CUSTOM_ICON="lock.svg" \
 CUSTOM_EXEC_CMD='echo "$1" | sudo -S whoami' \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - `CUSTOM_PASSWORD=1`: muestra dots animados (estilo lockscreen)
@@ -187,7 +187,7 @@ CUSTOM_EXEC_SEARCH_CMD='fd --type f . ~ 2>/dev/null | head -200 | grep -i -- "$1
 CUSTOM_EXEC_CMD='xdg-open "$(cat)"' \
 CUSTOM_DEBOUNCE_MS=120 \
 CUSTOM_PLACEHOLDER="Buscar archivo..." \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Cada cambio de query relanza `fd ... | grep` con la query como `$1`
@@ -201,7 +201,7 @@ CUSTOM_EXEC_CMD='xargs -I{} cp ~/Documents/{} ~/Backup/' \
 CUSTOM_MULTI_SELECT=1 \
 CUSTOM_OUTPUT_SEP="\n" \
 CUSTOM_MESG="Tab: marcar  ·  Enter: copiar todos a Backup" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Tab marca/desmarca cada ítem (dot accent a la derecha)
@@ -212,7 +212,7 @@ qs -p ~/.config/quickshell/launcher/custom-launcher.qml
 ```sh
 CUSTOM_LIST_CMD="printf 'Firefox|||firefox\nThunar|||thunar\n'" \
 CUSTOM_EXEC_CMD='setsid -f $(cat)' \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - UI muestra `Firefox`, `Thunar`
@@ -224,7 +224,7 @@ qs -p ~/.config/quickshell/launcher/custom-launcher.qml
 CUSTOM_LIST_CMD="printf 'firefox.svg|||Firefox|||firefox\nterminal.svg|||Kitty|||kitty\n'" \
 CUSTOM_EXEC_CMD='setsid -f $(cat)' \
 CUSTOM_ICONS_IN_ROWS=1 \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Cada línea: `<icon>|||<display>|||<value>`
@@ -238,7 +238,7 @@ CUSTOM_LIST_CMD='find ~/Imágenes/wallpapers -maxdepth 3 -type f \( -iname "*.pn
 CUSTOM_EXEC_CMD='xdg-open "$(cat)"' \
 CUSTOM_PLACEHOLDER="Wallpapers..." \
 CUSTOM_TOKENIZE=1 \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Cada línea: `<imgPath>` | `<imgPath>|||<display>` | `<imgPath>|||<display>|||<value>`
@@ -257,7 +257,7 @@ CUSTOM_AUTO_SELECT=1 \
 CUSTOM_ANCHOR=top \
 CUSTOM_MARGIN_TOP=120 \
 CUSTOM_WIDTH=480 \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - Si filtras hasta dejar 1 ítem, ejecuta solo
@@ -269,7 +269,7 @@ qs -p ~/.config/quickshell/launcher/custom-launcher.qml
 CUSTOM_LIST_CMD='find ~/Imágenes -type f -print0' \
 CUSTOM_EXEC_CMD='xdg-open "$(cat)"' \
 CUSTOM_SEP="\\0" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 ### 12. Markup (texto con formato)
@@ -279,7 +279,7 @@ CUSTOM_LIST_CMD="printf '<b>Importante</b>: Reiniciar\n<i>Opcional</i>: Cerrar s
 CUSTOM_EXEC_CMD='cat' \
 CUSTOM_MARKUP=1 \
 CUSTOM_MESG="<span color='#f00'>Cuidado:</span> acciones del sistema" \
-qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
 - HTML subset (no Pango): `<b>`, `<i>`, `<span color="...">`, etc.
@@ -335,4 +335,4 @@ No usa env vars `CUSTOM_*`. Es el launcher de aplicaciones del sistema (`.deskto
 - Cache regenerable (`Delete`)
 - Detección de emulador de terminal
 
-Bind sugerido: `bind = $mod, SPACE, exec, qs -p ~/.config/quickshell/launcher/app-launcher.qml`
+Bind sugerido: `bind = $mod, SPACE, exec, qs -p ~/.config/quickshell/modules/launcher/app-launcher.qml`
