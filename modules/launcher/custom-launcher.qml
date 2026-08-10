@@ -10,7 +10,7 @@
 //   CUSTOM_LIST_CMD="cliphist list" \
 //   CUSTOM_EXEC_CMD="cliphist decode | wl-copy" \
 //   CUSTOM_PLACEHOLDER="Selecciona una entrada del portapapeles..." \
-//   qs -p ~/.config/quickshell/launcher/custom-launcher.qml
+//   qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 //
 // VARIABLES DE ENTORNO (todas opcionales salvo CUSTOM_LIST_CMD/CUSTOM_EXEC_CMD):
 //
@@ -706,7 +706,7 @@ ShellRoot {
         running: false
     }
 
-    readonly property string _launcherPath: (Quickshell.env("HOME") || "") + "/.config/quickshell/launcher/custom-launcher.qml"
+    readonly property string _launcherPath: (Quickshell.env("HOME") || "") + "/.config/quickshell/modules/launcher/custom-launcher.qml"
 
     Process {
         id: ipcForwarder

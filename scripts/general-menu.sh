@@ -7,7 +7,7 @@ source "$SCRIPT_DIR/i18n.sh"
 
 XDG_DIR="${XDG_RUNTIME_DIR:-/dev/shm}"
 LOCKFILE="$XDG_DIR/qs-custom-launcher.lock"
-QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/launcher/custom-launcher.qml"
+QS_LAUNCHER="$(dirname "$SCRIPT_DIR")/modules/launcher/custom-launcher.qml"
 SCRIPT="$SCRIPT_DIR/general-menu.sh"
 FLATPAK_CACHE="/tmp/qs-flatpak-index.tsv"
 

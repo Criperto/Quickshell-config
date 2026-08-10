@@ -34,4 +34,4 @@ if [ "${1:-}" = "list" ]; then
 fi
 
 # De lo contrario, abrir el launcher
-exec qs -p /home/tomas/.config/quickshell/launcher/custom-launcher.qml
+exec qs -p /home/tomas/.config/quickshell/modules/launcher/custom-launcher.qml
