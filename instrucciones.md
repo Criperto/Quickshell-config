@@ -107,7 +107,7 @@ qs-reload --hard
 | `qmldir` | Registro del módulo QML `quickshell 1.0` / QML module registry |
 | `Singletons/` | Estado global / Global state |
 | `Applets/` | Popups de la barra / Bar popups |
-| `Osd/` | Indicadores transitorios / Transient indicators |
+| `modules/osd/` | Indicadores transitorios / Transient indicators |
 | `Services/` | Componentes reutilizables / Reusable components |
 | `scripts/` | Scripts binarios y auxiliares (`parse_xdg_desktop.py`, `qs-reload`) / Auxiliary scripts |
 | `Overview/` | Overview de workspaces / Workspace overview |
@@ -118,7 +118,7 @@ qs-reload --hard
 | `emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/` | Utilidades standalone / Standalone utilities |
 | `anime/` | Buscador de imágenes booru / Booru image searcher |
 | `game_overlay/` | Overlay para juegos / Gaming overlay |
-| `polkit/` | Agente Polkit y sudo askpass / Polkit agent and sudo askpass |
+| `modules/polkit/` | Agente Polkit y sudo askpass / Polkit agent and sudo askpass |
 | `scripts/` | Helpers de shell/Python / Shell/Python helpers |
 | `languages/` | Traducciones JSON / JSON translations |
 | `icons/`, `assets/`, `theme_presets/` | Recursos gráficos / Graphic resources |

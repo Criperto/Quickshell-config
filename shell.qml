@@ -314,7 +314,7 @@ ShellRoot {
     }
 
     // Subcarpetas internas (primera letra mayúscula): Singletons/, Applets/,
-    // Osd/, Services/, Overview/, modules/launcher/ (AppLauncher embebido).
+    // Services/, Overview/, modules/ (bar, launcher, osd, polkit, overview, sidepanel).
     // También MainPanel.qml y Theme.qml en raíz.
     // MediaColorSource se instancia dentro del PanelWindow primario de MainPanel
 
@@ -336,7 +336,7 @@ ShellRoot {
     PolkitDialog {
     }
 
-    // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/polkit/asksudo.
+    // Askpass GUI para sudo — disparado por SUDO_ASKPASS=~/.config/quickshell/modules/polkit/asksudo.
     SudoAskDialog {
     }
 
