@@ -1067,39 +1067,20 @@ done
                                 Image {
                                     id: appIco
 
-                                    // Cascada: 256 fuerza SVG si existe, luego raster más grande disponible
-                                    property int _try: 0
-                                    readonly property var _sizes: [Qt.size(256, 256), Qt.size(128, 128), Qt.size(64, 64), Qt.size(48, 48), Qt.size(32, 32), Qt.size(22, 22), Qt.size(16, 16)]
-
                                     anchors.fill: parent
                                     asynchronous: true
                                     cache: true
                                     smooth: true
                                     mipmap: false
                                     fillMode: Image.PreserveAspectFit
-                                    sourceSize: _sizes[_try]
+                                    sourceSize: Qt.size(64, 64)
                                     source: resolveAppIcon(modelData)
                                     visible: status === Image.Ready && paintedWidth > 0
-
-                                    onStatusChanged: {
-                                        if (source === "")
-                                            return ;
-
-                                        if (status === Image.Error)
-                                            // icono no existe en el tema → ir directo al fallback
-                                            _try = _sizes.length - 1;
-                                        else if (status === Image.Ready && paintedWidth === 0 && _try < _sizes.length - 1)
-                                            // existe pero no a este tamaño → probar tamaño menor
-                                            _try++;
-
-                                    }
-
-                                    onSourceChanged: _try = 0
                                 }
 
                                 Rectangle {
-                                    // fallback: sin source, nulo, o todos los tamaños fallaron
-                                    visible: appIco.source === "" || appIco.status === Image.Null || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0)) && appIco._try >= appIco._sizes.length - 1)
+                                    // fallback: sin source, nulo, o error
+                                    visible: appIco.source === "" || appIco.status === Image.Null || appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0)
                                     anchors.fill: parent
                                     radius: GeneralConfig.iconRadius * width / 200
                                     color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation * 0.55), Math.min(1, Theme.accent.hsvValue), 0.24)
@@ -1239,12 +1220,12 @@ done
                             }
 
                             Row {
-                                visible: !appData.isCalc
+                                visible: !!modelData && !modelData.isCalc && !modelData.isBang
                                 spacing: 8
                                 Layout.alignment: Qt.AlignVCenter
 
                                 Repeater {
-                                    model: AppService.getActions(appData.id)
+                                    model: (modelData && modelData.id) ? AppService.getActions(modelData.id) : []
                                     delegate: Rectangle {
                                         id: actionBtn
                                         readonly property bool isFocused: isSel && selectedActionIndex === (index + 1)

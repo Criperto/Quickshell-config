@@ -195,13 +195,24 @@ Item {
         function onValuesChanged() { Qt.callLater(impl._sync) }
     }
 
-    Component.onCompleted: impl._sync()
+    Component.onCompleted: {
+        ensureCacheProc.running = true
+        impl._sync()
+    }
+
+    Process {
+        id: ensureCacheProc
+        command: ["sh", "-c", "[ -f \"$1\" ] || echo '{}' > \"$1\"", "_", impl.cachePath]
+        running: false
+        onExited: cacheFile.path = impl.cachePath
+        Component.onDestruction: running = false
+    }
 
     // FileView pa cargar cache de letras al iniciar. Reemplaza XHR file://
     // que Qt bloquea por defecto (necesitaría QML_XHR_ALLOW_FILE_READ=1).
     FileView {
         id: cacheFile
-        path: impl.cachePath
+        path: ""
         preload: true
         blockLoading: true
         onLoaded: {
@@ -225,5 +236,6 @@ Item {
         id: cacheWriter
         running: false
         command: ["true"]
+        Component.onDestruction: running = false
     }
 }
