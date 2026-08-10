@@ -60,10 +60,10 @@ StorageManager        1.0 config/StorageManager.qml
 AppLauncherManager    1.0 config/AppLauncherManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
-AppLauncher      1.0 launcher/AppLauncher.qml
-Dock             1.0 launcher/Dock.qml
-DockItemMenu     1.0 launcher/DockItemMenu.qml
-DockItemPreview  1.0 launcher/DockItemPreview.qml
+AppLauncher      1.0 modules/launcher/AppLauncher.qml
+Dock             1.0 modules/launcher/Dock.qml
+DockItemMenu     1.0 modules/launcher/DockItemMenu.qml
+DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 PolkitDialog     1.0 polkit/PolkitDialog.qml
 SudoAskDialog    1.0 polkit/SudoAskDialog.qml
 
