@@ -484,12 +484,12 @@ Rectangle {
             SpringAnimation { target: morphingTrayCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingTrayCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingTrayCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingTrayCard; property: "height"; to: trayDetailView.requiresFullHeight ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "height"; to: panelRoot.topSectionHeight; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingTrayCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingTrayCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: topSectionGroup; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
-            NumberAnimation { target: mainContentLayer; property: "opacity"; to: trayDetailView.requiresFullHeight ? 0 : 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: mainContentLayer; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
 
             SequentialAnimation {
                 PauseAnimation { duration: 90 }
@@ -1267,7 +1267,7 @@ Rectangle {
         x: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.x : (panelRoot.trayMenuOpen ? 16 : (panelRoot.width - 40 + mainContentLayer.x))
         y: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.y : (panelRoot.trayMenuOpen ? 16 : 16)
         width: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.width : (panelRoot.trayMenuOpen ? (panelRoot.width - 32) : 24)
-        height: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.height : (panelRoot.trayMenuOpen ? (trayDetailView.requiresFullHeight ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight) : 24)
+        height: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.height : (panelRoot.trayMenuOpen ? panelRoot.topSectionHeight : 24)
         radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? 20 : 12)
         Behavior on height { enabled: Theme.animationsEnabled && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         color: panelRoot.wifiOffColor

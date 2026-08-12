@@ -52,7 +52,7 @@ Scope {
 
     function toggle() {
         if (_panelOpen || openTimer.running) {
-            if (sidePanelContent && sidePanelContent.activePage !== 0) {
+            if (sidePanelContent && (sidePanelContent.activePage !== 0 || sidePanelContent.anySubmenuOpen)) {
                 sidePanelContent.resetSubmenus();
                 sidePanelContent.activePage = 0;
                 open();
