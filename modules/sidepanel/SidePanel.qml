@@ -194,8 +194,9 @@ Scope {
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
 
-            readonly property real openX: isLeftPosition ? -1 : (parent ? parent.width - width + 1 : 0)
-            readonly property real closedX: isLeftPosition ? -width : (parent ? parent.width : 2000)
+            readonly property real targetWidth: (parent && parent.width > 0) ? parent.width : (Screen.width > 0 ? Screen.width : 1920)
+            readonly property real openX: isLeftPosition ? -1 : (targetWidth - width + 1)
+            readonly property real closedX: isLeftPosition ? -width : targetWidth
 
             x: root._panelOpen ? openX : closedX
 
