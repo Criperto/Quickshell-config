@@ -325,8 +325,8 @@ Item {
                         delegate: Item {
                             required property var modelData
 
-                            // Solo mostrar flecha '>' si la opción efectivamente contiene sub-elementos
-                            readonly property bool hasRealSubmenu: modelData.hasChildren && (modelData.children !== undefined && modelData.children !== null && modelData.children.length > 0)
+                            // Submenú DBus activo si tiene sub-elementos (hasChildren)
+                            readonly property bool isSubmenu: modelData.hasChildren
 
                             width: menuColumn.width
                             height: modelData.isSeparator ? 9 : 36
@@ -371,12 +371,12 @@ Item {
                                         font {
                                             family: Theme.fontFamily
                                             pixelSize: Theme.fontSizeBody
-                                            bold: hasRealSubmenu
+                                            bold: isSubmenu
                                         }
                                     }
 
                                     Image {
-                                        visible: hasRealSubmenu
+                                        visible: isSubmenu
                                         width: 14
                                         height: 14
                                         source: Theme.iconsPath + "chevron-right.svg"
@@ -396,7 +396,7 @@ Item {
                                     hoverEnabled: true
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        if (hasRealSubmenu) {
+                                        if (isSubmenu) {
                                             root.pushSubmenu(modelData)
                                         } else {
                                             modelData.sendTriggered()
