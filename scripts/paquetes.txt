@@ -64,7 +64,7 @@
 # bottom               → `btm` (monitor de sistema abierto por wlogout)
 # jq                   → procesador JSON en línea de comandos (usado por hyprctl)
 #
-# ── Gamepad overlay (opcional, game_overlay/gamepad/) ───────────────────────
+# ── Gamepad overlay (opcional, modules/game_overlay/gamepad/) ───────────────────────
 # python               → intérprete para gamepad_overlay.py y pw-dump pipeline
 # python-evdev         → lib evdev (lectura gamepad + UInput)
 #
