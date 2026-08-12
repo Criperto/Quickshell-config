@@ -183,22 +183,26 @@ Scope {
 
         }
 
-        // Tarjeta lateral derecha animada.
+        // Tarjeta lateral animada (Izquierda o Derecha según SidePanelConfig)
         Item {
             id: panelCard
 
+            readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
             readonly property real minWidth: 320
             readonly property real maxWidth: 520
             readonly property real desiredWidth: Math.round(panelWin.width * 0.25)
 
             width: Math.min(maxWidth, Math.max(minWidth, desiredWidth))
-            anchors.right: parent.right
+            anchors.left: isLeftPosition ? parent.left : undefined
+            anchors.right: !isLeftPosition ? parent.right : undefined
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
-            // Offset de entrada/salida deslizante
-            anchors.rightMargin: root._panelOpen ? -1 : -width
+            
+            // Offset de entrada/salida deslizante (Izquierda vs Derecha)
+            anchors.leftMargin: isLeftPosition ? (root._panelOpen ? -1 : -width) : 0
+            anchors.rightMargin: !isLeftPosition ? (root._panelOpen ? -1 : -width) : 0
 
             // Clics dentro no se propagan al backdrop
             MouseArea {
@@ -235,11 +239,21 @@ Scope {
 
             }
 
-            Behavior on anchors.rightMargin {
-                enabled: Theme.animationsEnabled
+            Behavior on anchors.leftMargin {
+                enabled: Theme.animationsEnabled && panelCard.isLeftPosition
 
                 NumberAnimation {
-                    duration: 320
+                    duration: 300
+                    easing.type: Easing.OutCubic
+                }
+
+            }
+
+            Behavior on anchors.rightMargin {
+                enabled: Theme.animationsEnabled && !panelCard.isLeftPosition
+
+                NumberAnimation {
+                    duration: 300
                     easing.type: Easing.OutCubic
                 }
 
