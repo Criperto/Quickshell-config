@@ -68,6 +68,11 @@ Singleton {
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     readonly property real effectiveAppletOpacity: GeneralConfig.effectiveAppletOpacity
 
+    readonly property bool barAtBottom: barPosition === "bottom"
+    readonly property int barOffset: autoHide ? barHeight : 0
+    readonly property int barTopOffset: barAtBottom ? 0 : barOffset
+    readonly property int barBottomOffset: barAtBottom ? barOffset : 0
+
     readonly property color appletBgColor: Qt.hsva(Theme.surface.hsvHue,
                                                    Math.min(1, Theme.surface.hsvSaturation),
                                                    Math.min(1, Theme.surface.hsvValue + 0.1),

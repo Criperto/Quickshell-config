@@ -31,8 +31,11 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        Component.onCompleted: AppletManager.registerAnchor("mediaplayer", mediaPill, modelData)
-        Component.onDestruction: AppletManager.unregisterAnchor("mediaplayer", mediaPill)
+        opacity: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating) ? 0.0 : 1.0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 150 }
+        }
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent
@@ -168,10 +171,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape:  Qt.PointingHandCursor
-            onClicked: {
-                var p = mediaPill.mapToItem(null, mediaPill.width/2, 0)
-                AppletManager.toggle("mediaplayer", p.x, modelData)
-            }
+            onClicked:    MediaPlayerState.toggle(mediaPill, modelData)
         }
     }
 }

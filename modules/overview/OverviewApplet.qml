@@ -150,17 +150,17 @@ Scope {
                 }
 
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: AppletManager.barAtBottom
+                y: BarStyleConfig.barAtBottom
                     ? (animOpen
-                        ? (parent.height - targetHeight - overviewWindow.margins.bottom - AppletManager.barBottomOffset - 23)
-                        : (parent.height - targetHeight - overviewWindow.margins.bottom - AppletManager.barBottomOffset - 13))
+                        ? (parent.height - targetHeight - overviewWindow.margins.bottom - BarStyleConfig.barBottomOffset - 23)
+                        : (parent.height - targetHeight - overviewWindow.margins.bottom - BarStyleConfig.barBottomOffset - 13))
                     : (animOpen
-                        ? (overviewWindow.margins.top + AppletManager.barTopOffset + 23)
-                        : (overviewWindow.margins.top + AppletManager.barTopOffset + 13))
+                        ? (overviewWindow.margins.top + BarStyleConfig.barTopOffset + 23)
+                        : (overviewWindow.margins.top + BarStyleConfig.barTopOffset + 13))
 
                 opacity: animOpen ? 1.0 : 0.0
                 scale:   animOpen ? 1.0 : 0.0
-                transformOrigin: AppletManager.barAtBottom ? Item.Bottom : Item.Top
+                transformOrigin: BarStyleConfig.barAtBottom ? Item.Bottom : Item.Top
 
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled

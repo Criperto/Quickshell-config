@@ -7,7 +7,7 @@ module quickshell
 singleton Theme              1.0 Theme.qml
 singleton I18n               1.0 Singletons/I18n.qml
 singleton WifiState          1.0 Singletons/WifiState.qml
-singleton AppletManager      1.0 Singletons/AppletManager.qml
+singleton MediaPlayerState 1.0 Singletons/MediaPlayerState.qml
 singleton NotificationStore  1.0 Singletons/NotificationStore.qml
 singleton BatteryState       1.0 Singletons/BatteryState.qml
 singleton OsdManager         1.0 Singletons/OsdManager.qml
@@ -68,13 +68,7 @@ DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 
-# Applets (popups)
-BatteryApplet      1.0 Applets/BatteryApplet.qml
-CalendarApplet     1.0 Applets/CalendarApplet.qml
-SystemTrayApplet   1.0 Applets/SystemTrayApplet.qml
-MediaPlayerApplet  1.0 Applets/MediaPlayerApplet.qml
-RecordingApplet    1.0 Applets/RecordingApplet.qml
-MixerEntry         1.0 Applets/MixerEntry.qml
+MediaPlayerApplet  1.0 modules/bar/MediaPlayerApplet.qml
 
 # OSD + indicadores de estado
 VolumeOsd        1.0 modules/osd/VolumeOsd.qml
@@ -90,7 +84,7 @@ LocalSendMonitor     1.0 Services/LocalSendMonitor.qml
 MediaColorSource     1.0 Services/MediaColorSource.qml
 AppIcon              1.0 Services/AppIcon.qml
 WaveProgressBar      1.0 Services/WaveProgressBar.qml
-AppletPopup          1.0 Services/AppletPopup.qml
+
 ContextMenu          1.0 Services/ContextMenu.qml
 BarOverlapController 1.0 modules/bar/BarOverlapController.qml
 PrivacyDotWindow     1.0 modules/bar/PrivacyDotWindow.qml

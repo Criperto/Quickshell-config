@@ -137,9 +137,9 @@ Scope {
                 spacing:     NotifOsdConfig.pillSpacing
                 model:       NotificationStore.osdModel
                 anchors.horizontalCenter: parent.horizontalCenter
-                y: AppletManager.barAtBottom
-                   ? (parent.height - contentHeight - AppletManager.barBottomOffset - 8)
-                   : (AppletManager.barTopOffset + 8)
+                y: BarStyleConfig.barAtBottom
+                   ? (parent.height - contentHeight - BarStyleConfig.barBottomOffset - 8)
+                   : (BarStyleConfig.barTopOffset + 8)
                 interactive: false
 
                 // add: Transition removido — ídem que remove, el Transition global
@@ -186,7 +186,7 @@ Scope {
                     // Offset Y de entrada: sale detrás del panel (arriba o abajo según config).
                     // barAtBottom=false → las pills crecen hacia abajo, el panel está arriba → entran desde arriba (-40)
                     // barAtBottom=true  → las pills crecen hacia arriba, el panel está abajo → entran desde abajo (+40)
-                    property real   entryOffsetY:      AppletManager.barAtBottom ? 40 : -40
+                    property real   entryOffsetY:      BarStyleConfig.barAtBottom ? 40 : -40
                     // Offset Y de salida: la pill se desliza hacia el panel al desaparecer.
                     property real   exitOffsetY:       0
 
@@ -203,7 +203,7 @@ Scope {
                         id: addAnim
                         ParallelAnimation {
                             NumberAnimation { target: del; property: "opacity";      from: 0;   to: 1; duration: 280; easing.type: Easing.OutCubic }
-                            NumberAnimation { target: del; property: "entryOffsetY"; from: AppletManager.barAtBottom ? 40 : -40; to: 0; duration: 380; easing.type: Easing.OutCubic }
+                            NumberAnimation { target: del; property: "entryOffsetY"; from: BarStyleConfig.barAtBottom ? 40 : -40; to: 0; duration: 380; easing.type: Easing.OutCubic }
                         }
                     }
 
@@ -218,7 +218,7 @@ Scope {
                             NumberAnimation { target: del; property: "opacity";        from: 1; to: 0; duration: 320; easing.type: Easing.InCubic }
                             NumberAnimation { target: del; property: "collapseFactor"; from: 1; to: 0; duration: 320; easing.type: Easing.InCubic }
                             // Deslizar hacia el panel: positivo (abajo) si barAtBottom, negativo (arriba) si barAtTop
-                            NumberAnimation { target: del; property: "exitOffsetY"; from: 0; to: AppletManager.barAtBottom ? 24 : -24; duration: 300; easing.type: Easing.InCubic }
+                            NumberAnimation { target: del; property: "exitOffsetY"; from: 0; to: BarStyleConfig.barAtBottom ? 24 : -24; duration: 300; easing.type: Easing.InCubic }
                         }
                     }
 
@@ -425,10 +425,10 @@ Scope {
                             // Cuando barAtBottom la pill crece hacia arriba (anchor bottom),
                             // cuando barAtTop crece hacia abajo (anchor top).
                             anchors {
-                                top:          AppletManager.barAtBottom ? undefined : parent.top
-                                bottom:       AppletManager.barAtBottom ? parent.bottom : undefined
-                                topMargin:    AppletManager.barAtBottom ? 0 : 12
-                                bottomMargin: AppletManager.barAtBottom ? 12 : 0
+                                top:          BarStyleConfig.barAtBottom ? undefined : parent.top
+                                bottom:       BarStyleConfig.barAtBottom ? parent.bottom : undefined
+                                topMargin:    BarStyleConfig.barAtBottom ? 0 : 12
+                                bottomMargin: BarStyleConfig.barAtBottom ? 12 : 0
                             }
 
                             // Cabecera: [ícono] [appName] [badge] [×]
