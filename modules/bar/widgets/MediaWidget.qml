@@ -31,11 +31,9 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        opacity: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating) ? 0.0 : 1.0
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 150 }
-        }
+        // Ocultar instantáneamente cuando el overlay toma el control visual.
+        // Sin Behavior — la transición es del morphBg en la capa overlay.
+        visible: !(MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent
@@ -171,7 +169,7 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape:  Qt.PointingHandCursor
-            onClicked:    MediaPlayerState.toggle(mediaPill, modelData)
+            onClicked:    MediaPlayerState.toggle(mediaPill, modelData, QsWindow.window)
         }
     }
 }
