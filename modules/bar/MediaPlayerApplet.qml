@@ -37,7 +37,7 @@ PanelWindow {
 
     Timer {
         id: animFinishTimer
-        interval: 320
+        interval: 400
         repeat: false
         onTriggered: {
             if (!MediaPlayerState.isExpanded) {
@@ -244,7 +244,12 @@ PanelWindow {
         height: MediaPlayerState.isExpanded ? win.targetH : MediaPlayerState.pillH
         radius: MediaPlayerState.isExpanded ? 16 : MediaPlayerState.pillRadius
 
-        color: win.hasCover ? "transparent" : BarStyleConfig.appletBgColor
+        // Usar el mismo color que la píldora de la barra para continuidad visual perfecta
+        color: win.hasCover ? "transparent" : Qt.hsva(
+            Theme.surface.hsvHue,
+            Math.min(1.0, Theme.surface.hsvSaturation),
+            Math.min(1.0, Theme.surface.hsvValue + 0.2),
+            BarStyleConfig.effectiveAppletOpacity)
 
         Behavior on x {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -337,6 +342,42 @@ PanelWindow {
                     orientation: Gradient.Horizontal
                     GradientStop { position: 0.0; color: "transparent" }
                     GradientStop { position: 1.0; color: Qt.rgba(MediaColors.accentColor.r * 0.60, MediaColors.accentColor.g * 0.60, MediaColors.accentColor.b * 0.60, 0.72) }
+                }
+            }
+        }
+
+        // ── TEXTO DE PÍLDORA (visible cuando está contraído) ──────────────────
+        // Replica el texto de MediaWidget para continuidad visual durante el morph.
+        Item {
+            id: pillTextOverlay
+            anchors {
+                left:           parent.left
+                right:          parent.right
+                verticalCenter: parent.verticalCenter
+                leftMargin:     9
+                rightMargin:    9
+            }
+            height: pillOverlayTextA.implicitHeight
+            clip:   true
+
+            opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 100 }
+            }
+
+            Text {
+                id: pillOverlayTextA
+                text: {
+                    var t = win.hasPlayer ? (win.player.trackTitle  || "") : ""
+                    var a = win.hasPlayer ? (win.player.trackArtist || "") : ""
+                    if (t && a) return t + ": " + a
+                    return t || a
+                }
+                color: Theme.text
+                font {
+                    pixelSize: Math.max(9, Math.round(Theme.fontSizeBodySecondary * (BarStyleConfig.barHeight / 30.0)))
+                    family: Theme.fontFamilyRounded
                 }
             }
         }
