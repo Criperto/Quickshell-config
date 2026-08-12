@@ -157,9 +157,7 @@ ShellRoot {
     // Uso: qs ipc call panel <funcion>
     //   volume | bluetooth | wifi | tray | notifications | battery
     //   calendar | privacy | mediaplayer | recording | wlogout
-    // Cada función reusa la lógica del onClicked: mapToItem del ícono
-    // visible y AppletManager.toggle. Si el ícono no está visible (e.g.
-    // bluetooth no disponible, batería ausente) la llamada no hace nada.
+    // Handlers IPC para controlar la barra y el sidepanel desde scripts/teclas.
     IpcHandler {
         function volume() {
             sidePanel.openWithSubmenu("volume");
@@ -167,31 +165,30 @@ ShellRoot {
         }
 
         function bluetooth() {
-            AppletManager.triggerByName("bluetooth");
+            sidePanel.openWithSubmenu("bluetooth");
         }
 
         function wifi() {
-            AppletManager.triggerByName("wifi");
+            sidePanel.openWithSubmenu("wifi");
         }
 
         function tray() {
-            AppletManager.triggerByName("tray");
         }
 
         function battery() {
-            AppletManager.triggerByName("battery");
+            sidePanel.openWithSubmenu("battery");
         }
 
         function calendar() {
-            AppletManager.triggerByName("calendar");
+            sidePanel.openWithSubmenu("calendar");
         }
 
         function privacy() {
-            AppletManager.triggerByName("privacy");
+            sidePanel.openWithSubmenu("privacy");
         }
 
         function mediaplayer() {
-            AppletManager.triggerByName("mediaplayer");
+            MediaPlayerState.toggle();
         }
 
         function recording() {
@@ -200,10 +197,8 @@ ShellRoot {
         }
 
         function notifications() {
-            AppletManager.triggerByName("notifications");
-            if (AppletManager.isOpen("notifications"))
-                NotificationStore.markAllRead();
-
+            sidePanel.openWithSubmenu("notifications");
+            NotificationStore.markAllRead();
         }
 
         function wlogout() {
@@ -281,7 +276,7 @@ ShellRoot {
 
     // MediaPlayerApplet — carga diferida (_openedOnce).
     Loader {
-        active: AppletManager.isOpen("mediaplayer") || shellRoot._openedApplets["mediaplayer"] === true
+        active: MediaPlayerState.isExpanded || shellRoot._openedApplets["mediaplayer"] === true
         sourceComponent: MediaPlayerApplet {}
         onLoaded: {
             var o = shellRoot._openedApplets

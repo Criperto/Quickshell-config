@@ -887,7 +887,7 @@ Singleton {
     // Esto garantiza que la pill nueva siempre aparezca adyacente al panel,
     // y que la animación de entrada salga desde detrás del panel en ambos casos.
     function addToOsd(notif, adData) {
-        var bottom = AppletManager.barAtBottom
+        var bottom = BarStyleConfig.barAtBottom
         // Actualización en-lugar (replace-id): no destruye el delegate.
         for (var i = 0; i < _osdModel.count; i++) {
             if (_osdModel.get(i).notifId === notif.id) {
