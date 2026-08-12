@@ -18,6 +18,7 @@ Scope {
     property bool _panelOpen: false
     property bool hasFullscreenWindow: false
     property string _fsStdout: ""
+    readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
     readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top") ? (BarStyleConfig.barHeight - 1) : 0
     readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom") ? (BarStyleConfig.barHeight - 1) : 0

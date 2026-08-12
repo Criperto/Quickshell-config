@@ -334,6 +334,12 @@ PanelWindow {
         running: false
     }
 
+    Process {
+        id: openSidepanelTrayProc
+        command: ["qs", "ipc", "call", "panel", "sidepanelTray"]
+        running: false
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
     // ─────────────────────────────────────────────────────────────────────────
@@ -638,14 +644,10 @@ PanelWindow {
             color:  "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
-            Component.onDestruction: AppletManager.unregisterAnchor("tray", trayBtn)
-
             property real arrowAngle: 0
-
-            property bool trayOpen: AppletManager.isOpen("tray")
+            property bool trayOpen: sidePanel.trayMenuOpen
             property bool _ready:   false
             Component.onCompleted: {
-                AppletManager.registerAnchor("tray", trayBtn, modelData)
                 _ready = true
             }
 
@@ -702,8 +704,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    var p = trayBtn.mapToItem(null, trayBtn.width/2, 0)
-                    AppletManager.toggle("tray", p.x, modelData)
+                    openSidepanelTrayProc.running = true
                 }
             }
         }

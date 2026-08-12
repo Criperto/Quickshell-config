@@ -229,6 +229,7 @@ ShellRoot {
         function sidepanelPrivacy() { sidePanel.openWithSubmenu("privacy"); NotificationStore.markAllRead() }
         function sidepanelCalendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
         function sidepanelRecording() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
+        function sidepanelTray() { sidePanel.openWithSubmenu("tray"); NotificationStore.markAllRead() }
 
         target: "panel"
     }
