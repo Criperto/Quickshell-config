@@ -58,7 +58,9 @@ Item {
             top: parent.top
             left: parent.left
             right: parent.right
+            bottom: parent.bottom
             topMargin: 12
+            bottomMargin: 12
             leftMargin: 14
             rightMargin: 14
         }
@@ -143,63 +145,66 @@ Item {
             opacity: 0.15
         }
 
-        // ── VISTA 1: CUADRÍCULA DE ÍCONOS (CUADRADOS) ──────────────────────────
+        // ── VISTA 1: CUADRÍCULA DE ÍCONOS CENTRADA Y ALINEADA X/Y ─────────────
         Item {
             visible: root.currentApp === null
             Layout.fillWidth: true
-            implicitHeight: Math.max(140, iconGrid.implicitHeight)
+            implicitHeight: Math.max(140, iconFlow.implicitHeight + 16)
 
-            GridView {
-                id: iconGrid
-                anchors.fill: parent
-                implicitHeight: cellHeight * Math.ceil(count / 4)
-                cellWidth: Math.floor(width / 4)
-                cellHeight: 52
-                interactive: false
-                model: SystemTray.items.values
+            Flow {
+                id: iconFlow
+                anchors.top: parent.top
+                anchors.topMargin: 8
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: Math.min(parent.width, Math.max(1, Math.min(SystemTray.items.values.length, 4)) * 64)
+                spacing: 12
 
-                delegate: Item {
-                    width: iconGrid.cellWidth
-                    height: iconGrid.cellHeight
+                Repeater {
+                    model: SystemTray.items.values
 
-                    // Tile Cuadrado
-                    Rectangle {
-                        id: tileBg
-                        width: 44
-                        height: 44
-                        anchors.centerIn: parent
-                        radius: 10
-                        color: tileMa.containsPress
-                            ? Qt.rgba(1, 1, 1, 0.18)
-                            : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
+                    delegate: Item {
+                        width: 52
+                        height: 52
 
-                        Image {
+                        // Tile Cuadrado Centrado
+                        Rectangle {
+                            id: tileBg
+                            width: 44
+                            height: 44
                             anchors.centerIn: parent
-                            width: 22
-                            height: 22
-                            source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
-                            sourceSize: Qt.size(22, 22)
-                        }
+                            radius: 12
+                            color: tileMa.containsPress
+                                ? Qt.rgba(1, 1, 1, 0.18)
+                                : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
 
-                        MouseArea {
-                            id: tileMa
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            acceptedButtons: Qt.LeftButton | Qt.RightButton
-                            onClicked: (mouse) => {
-                                if (mouse.button === Qt.RightButton || (modelData.menu && !modelData.hasAction)) {
-                                    root.currentApp = modelData
-                                    root.navStack = []
-                                } else {
-                                    modelData.sendTriggered()
+                            Image {
+                                anchors.centerIn: parent
+                                width: 22
+                                height: 22
+                                source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
+                                sourceSize: Qt.size(22, 22)
+                            }
+
+                            MouseArea {
+                                id: tileMa
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton || (modelData.menu && !modelData.hasAction)) {
+                                        root.currentApp = modelData
+                                        root.navStack = []
+                                    } else {
+                                        modelData.sendTriggered()
+                                    }
                                 }
                             }
-                        }
 
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-                            ColorAnimation { duration: 120 }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 120 }
+                            }
                         }
                     }
                 }
@@ -218,12 +223,13 @@ Item {
             }
         }
 
-        // ── VISTA 2: LISTA CON SCROLLBAR ADAPTATIVO ────────────────────────────
+        // ── VISTA 2: LISTA EXPANDIBLE CON SCROLLBAR ADAPTATIVO ─────────────────
         ScrollView {
             id: menuScrollView
             visible: root.currentApp !== null
             Layout.fillWidth: true
-            implicitHeight: 146
+            Layout.fillHeight: true
+            implicitHeight: root.currentApp !== null ? 320 : 146
             clip: true
 
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
@@ -241,7 +247,7 @@ Item {
             Column {
                 id: menuColumn
                 width: menuScrollView.width - (root.isScrollbarActive ? 8 : 0)
-                spacing: 2
+                spacing: 4
 
                 Repeater {
                     model: root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
@@ -250,7 +256,7 @@ Item {
                         required property var modelData
 
                         width: menuColumn.width
-                        height: modelData.isSeparator ? 9 : 34
+                        height: modelData.isSeparator ? 9 : 36
 
                         // Separador
                         Rectangle {
@@ -271,7 +277,7 @@ Item {
                             id: itemBg
                             visible: !modelData.isSeparator
                             anchors.fill: parent
-                            radius: 6
+                            radius: 8
                             color: itemMa.containsPress
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
                                 : (itemMa.containsMouse && modelData.enabled
@@ -280,8 +286,8 @@ Item {
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 8
-                                anchors.rightMargin: 8
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
                                 spacing: 8
 
                                 Text {
