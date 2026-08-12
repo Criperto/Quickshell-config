@@ -9,6 +9,7 @@ Singleton {
 
     readonly property var schema: [
         {
+            header: I18n.t("config.sidepanel.header_position", "Posición"),
             key: "position",
             type: "enum",
             default: "derecha",
@@ -22,6 +23,26 @@ Singleton {
         },
         {
             header: I18n.t("config.sidepanel.header_appearance", "Apariencia"),
+            key: "panelWidth",
+            type: "int",
+            min: 300,
+            max: 600,
+            default: 420,
+            suffix: " px",
+            label: I18n.t("config.sidepanel.panel_width", "Ancho del panel"),
+            comment: I18n.t("config.sidepanel.panel_width_comment", "Ajusta el ancho del panel lateral en píxeles (300px a 600px).")
+        },
+        {
+            key: "cornerRadius",
+            type: "int",
+            min: 8,
+            max: 36,
+            default: 24,
+            suffix: " px",
+            label: I18n.t("config.sidepanel.corner_radius", "Radio de esquinas"),
+            comment: I18n.t("config.sidepanel.corner_radius_comment", "Ajusta el redondeo de las esquinas flotantes del panel lateral (8px a 36px).")
+        },
+        {
             key: "bgOpacity",
             type: "int",
             min: 0,
@@ -30,13 +51,78 @@ Singleton {
             suffix: " %",
             label: I18n.t("config.sidepanel.bg_opacity", "Opacidad del fondo"),
             comment: I18n.t("config.sidepanel.bg_opacity_comment", "Ajusta la transparencia del fondo del panel lateral (0% a 100%).")
+        },
+        {
+            header: I18n.t("config.sidepanel.header_behavior", "Comportamiento y Animación"),
+            key: "animationSpeed",
+            type: "enum",
+            default: "normal",
+            values: ["fast", "normal", "smooth"],
+            labels: [
+                I18n.t("config.sidepanel.anim_speed.fast", "Rápida (180ms)"),
+                I18n.t("config.sidepanel.anim_speed.normal", "Normal (300ms)"),
+                I18n.t("config.sidepanel.anim_speed.smooth", "Suave (450ms)")
+            ],
+            label: I18n.t("config.sidepanel.anim_speed.title", "Velocidad de animación"),
+            comment: I18n.t("config.sidepanel.anim_speed.comment", "Controla la velocidad de las animaciones de despliegue y morphing del panel.")
+        },
+        {
+            header: I18n.t("config.sidepanel.header_tray", "Bandeja de Sistema"),
+            key: "trayColumns",
+            type: "enum",
+            default: "4",
+            values: ["3", "4", "5"],
+            labels: ["3 Columnas", "4 Columnas", "5 Columnas"],
+            label: I18n.t("config.sidepanel.tray_columns.title", "Columnas del System Tray"),
+            comment: I18n.t("config.sidepanel.tray_columns.comment", "Cantidad de columnas en la cuadrícula de aplicaciones en segundo plano.")
+        },
+        {
+            key: "trayTileSize",
+            type: "int",
+            min: 36,
+            max: 56,
+            default: 44,
+            suffix: " px",
+            label: I18n.t("config.sidepanel.tray_tile_size.title", "Tamaño de casilla del Tray"),
+            comment: I18n.t("config.sidepanel.tray_tile_size.comment", "Tamaño cuadrado de los íconos de la bandeja de sistema (36px a 56px).")
+        },
+        {
+            header: I18n.t("config.sidepanel.header_calendar", "Calendario"),
+            key: "firstDayOfWeek",
+            type: "enum",
+            default: "monday",
+            values: ["monday", "sunday"],
+            labels: [
+                I18n.t("config.sidepanel.first_day.monday", "Lunes"),
+                I18n.t("config.sidepanel.first_day.sunday", "Domingo")
+            ],
+            label: I18n.t("config.sidepanel.first_day.title", "Primer día de la semana"),
+            comment: I18n.t("config.sidepanel.first_day.comment", "Elige si la semana comienza en Lunes o Domingo en el calendario.")
         }
     ]
 
     property string position: "derecha"
+    property int panelWidth: 420
+    property int cornerRadius: 24
     property int bgOpacity: 85
+    property string animationSpeed: "normal"
+    property string trayColumns: "4"
+    property int trayTileSize: 44
+    property string firstDayOfWeek: "monday"
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : (bgOpacity / 100.0)
+
+    readonly property int animDuration: {
+        if (animationSpeed === "fast") return 180
+        if (animationSpeed === "smooth") return 450
+        return 300
+    }
+
+    readonly property real springDamping: {
+        if (animationSpeed === "fast") return 0.55
+        if (animationSpeed === "smooth") return 0.35
+        return 0.42
+    }
 
     ConfigBinder { target: root; configName: "sidepanel" }
 }

@@ -38,14 +38,18 @@ Item {
         var arr = I18n.tArr("common.calendar.months_title");
         return arr.length > 0 ? arr : ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
     }
+    readonly property bool isSundayFirst: SidePanelConfig.firstDayOfWeek === "sunday"
     property var dayNames: {
+        if (root.isSundayFirst) {
+            return ["DO", "LU", "MA", "MI", "JU", "VI", "SA"];
+        }
         var arr = I18n.tArr("common.calendar.days_short_mon_first");
         return arr.length > 0 ? arr : ["LU", "MA", "MI", "JU", "VI", "SA", "DO"];
     }
 
     function firstWeekday(year, month) {
         var d = new Date(year, month, 1).getDay();
-        return (d + 6) % 7;
+        return root.isSundayFirst ? d : ((d + 6) % 7);
     }
 
     function daysInMonth(year, month) {
