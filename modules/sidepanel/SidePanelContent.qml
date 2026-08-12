@@ -389,7 +389,7 @@ Rectangle {
 
         ScriptAction {
             script: {
-                mainContentLayer.enabled = false
+                mainContentLayer.enabled = true
                 morphingPrivacyCard.visible = true
                 privacyDetailView.visible = true
                 privacyDetailView.enabled = true
@@ -471,7 +471,7 @@ Rectangle {
 
         ScriptAction {
             script: {
-                mainContentLayer.enabled = false
+                mainContentLayer.enabled = (trayDetailView.currentApp === null)
                 morphingTrayCard.visible = true
                 trayDetailView.visible = true
                 trayDetailView.enabled = true
@@ -961,9 +961,9 @@ Rectangle {
         y: 16
         width: parent.width
         height: parent.height - 44
-        opacity: panelRoot.activePage === 0 ? 1 : 0
+        opacity: (panelRoot.trayMenuOpen && trayDetailView.currentApp !== null) ? 0 : (panelRoot.activePage === 0 ? 1 : 0)
         visible: opacity > 0
-        enabled: panelRoot.activePage === 0
+        enabled: panelRoot.activePage === 0 && !wifiMenuOpen && !btMenuOpen && !volMenuOpen && !recordingMenuOpen && !(trayMenuOpen && trayDetailView.currentApp !== null)
 
         Behavior on x {
             enabled: Theme.animationsEnabled
