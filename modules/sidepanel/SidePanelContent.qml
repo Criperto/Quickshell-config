@@ -1273,7 +1273,7 @@ Rectangle {
                 ? (trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight)
                 : 24)
         radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? 20 : 12)
-        Behavior on height { enabled: Theme.animationsEnabled && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: Theme.animationsEnabled && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
         color: panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true

@@ -15,19 +15,31 @@ Item {
 
     property var currentApp: null
     property var navStack: []
+    property bool slideForward: true
 
     readonly property bool isScrollbarActive: !Theme.hideScrollbars && menuColumn.implicitHeight > menuScrollView.height
 
+    function pushApp(app) {
+        slideForward = true
+        currentApp = app
+        navStack = []
+        menuSlideAnim.restart()
+    }
+
     function pushSubmenu(entry) {
+        slideForward = true
         var s = navStack.slice()
         s.push(entry)
         navStack = s
+        menuSlideAnim.restart()
     }
 
     function popSubmenu() {
+        slideForward = false
         if (navStack.length > 0) {
             var s = navStack.slice(0, navStack.length - 1)
             navStack = s
+            menuSlideAnim.restart()
         } else {
             currentApp = null
         }
@@ -36,6 +48,7 @@ Item {
     function resetView() {
         currentApp = null
         navStack = []
+        slideForward = true
     }
 
     implicitHeight: mainLayout.implicitHeight + 28
@@ -145,195 +158,256 @@ Item {
             opacity: 0.15
         }
 
-        // ── VISTA 1: CUADRÍCULA DE ÍCONOS CENTRADA Y ALINEADA X/Y ─────────────
+        // ── CONTENEDOR DE VISTAS CON DESPLAZAMIENTO LATERAL (SLIDE) ─────────────
         Item {
-            visible: root.currentApp === null
-            Layout.fillWidth: true
-            implicitHeight: Math.max(140, iconFlow.implicitHeight + 16)
-
-            Flow {
-                id: iconFlow
-                anchors.top: parent.top
-                anchors.topMargin: 8
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.min(parent.width, Math.max(1, Math.min(SystemTray.items.values.length, 4)) * 64)
-                spacing: 12
-
-                Repeater {
-                    model: SystemTray.items.values
-
-                    delegate: Item {
-                        width: 52
-                        height: 52
-
-                        // Tile Cuadrado Centrado
-                        Rectangle {
-                            id: tileBg
-                            width: 44
-                            height: 44
-                            anchors.centerIn: parent
-                            radius: 12
-                            color: tileMa.containsPress
-                                ? Qt.rgba(1, 1, 1, 0.18)
-                                : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
-
-                            Image {
-                                anchors.centerIn: parent
-                                width: 22
-                                height: 22
-                                source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
-                                sourceSize: Qt.size(22, 22)
-                            }
-
-                            MouseArea {
-                                id: tileMa
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                onClicked: (mouse) => {
-                                    if (mouse.button === Qt.RightButton || (modelData.menu && !modelData.hasAction)) {
-                                        root.currentApp = modelData
-                                        root.navStack = []
-                                    } else {
-                                        modelData.sendTriggered()
-                                    }
-                                }
-                            }
-
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                ColorAnimation { duration: 120 }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Estado Vacío
-            Text {
-                visible: SystemTray.items.values.length === 0
-                anchors.centerIn: parent
-                text: I18n.t("applets.tray.empty", "No hay aplicaciones en segundo plano")
-                color: Theme.muted
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeBody
-                }
-            }
-        }
-
-        // ── VISTA 2: LISTA EXPANDIBLE CON SCROLLBAR ADAPTATIVO ─────────────────
-        ScrollView {
-            id: menuScrollView
-            visible: root.currentApp !== null
+            id: contentContainer
             Layout.fillWidth: true
             Layout.fillHeight: true
             implicitHeight: root.currentApp !== null ? 320 : 146
             clip: true
 
-            ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
-            ScrollBar.vertical: ScrollBar {
-                id: customSb
-                policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
-                visible: !Theme.hideScrollbars && (size < 1.0)
-                contentItem: Rectangle {
-                    implicitWidth: 4
-                    radius: 2
-                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.30)
+            // ── VISTA 1: CUADRÍCULA DE ÍCONOS (IZQ A DER, ARRIBA A ABAJO) ───────
+            Item {
+                id: iconGridView
+                anchors.fill: parent
+                x: root.currentApp === null ? 0 : -35
+                opacity: root.currentApp === null ? 1 : 0
+                visible: opacity > 0
+
+                Behavior on x {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
+
+                Flow {
+                    id: iconFlow
+                    anchors {
+                        top: parent.top
+                        left: parent.left
+                        right: parent.right
+                        topMargin: 4
+                        leftMargin: 2
+                        rightMargin: 2
+                    }
+                    spacing: 8
+
+                    Repeater {
+                        model: SystemTray.items.values
+
+                        delegate: Item {
+                            width: 54
+                            height: 54
+
+                            // Tile Cuadrado
+                            Rectangle {
+                                id: tileBg
+                                width: 44
+                                height: 44
+                                anchors.centerIn: parent
+                                radius: 12
+                                color: tileMa.containsPress
+                                    ? Qt.rgba(1, 1, 1, 0.18)
+                                    : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
+
+                                Image {
+                                    anchors.centerIn: parent
+                                    width: 22
+                                    height: 22
+                                    source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
+                                    sourceSize: Qt.size(22, 22)
+                                }
+
+                                MouseArea {
+                                    id: tileMa
+                                    anchors.fill: parent
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    acceptedButtons: Qt.LeftButton | Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton || (modelData.menu && !modelData.hasAction)) {
+                                            root.pushApp(modelData)
+                                        } else {
+                                            modelData.sendTriggered()
+                                        }
+                                    }
+                                }
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                    ColorAnimation { duration: 120 }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Estado Vacío
+                Text {
+                    visible: SystemTray.items.values.length === 0
+                    anchors.centerIn: parent
+                    text: I18n.t("applets.tray.empty", "No hay aplicaciones en segundo plano")
+                    color: Theme.muted
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Theme.fontSizeBody
+                    }
                 }
             }
 
-            Column {
-                id: menuColumn
-                width: menuScrollView.width - (root.isScrollbarActive ? 8 : 0)
-                spacing: 4
+            // ── VISTA 2: LISTA DE MENÚ CON TRANSICIÓN HORIZONTAL ──────────────
+            ScrollView {
+                id: menuScrollView
+                anchors.fill: parent
+                x: root.currentApp !== null ? 0 : 35
+                opacity: root.currentApp !== null ? 1 : 0
+                visible: opacity > 0
 
-                Repeater {
-                    model: root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
+                Behavior on x {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+                }
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
+                }
 
-                    delegate: Item {
-                        required property var modelData
+                ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+                ScrollBar.vertical: ScrollBar {
+                    id: customSb
+                    policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+                    visible: !Theme.hideScrollbars && (size < 1.0)
+                    contentItem: Rectangle {
+                        implicitWidth: 4
+                        radius: 2
+                        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.30)
+                    }
+                }
 
-                        width: menuColumn.width
-                        height: modelData.isSeparator ? 9 : 36
+                Column {
+                    id: menuColumn
+                    width: menuScrollView.width - (root.isScrollbarActive ? 8 : 0)
+                    spacing: 4
 
-                        // Separador
-                        Rectangle {
-                            visible: modelData.isSeparator
-                            height: 1
-                            color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
-                            anchors {
-                                left: parent.left
-                                right: parent.right
-                                leftMargin: 8
-                                rightMargin: 8
-                                verticalCenter: parent.verticalCenter
-                            }
+                    // Animación de entrada/salida lateral de contenido al navegar submenús
+                    property real animX: 0
+                    property real animOpacity: 1
+                    transform: Translate { x: menuColumn.animX }
+                    opacity: menuColumn.animOpacity
+
+                    ParallelAnimation {
+                        id: menuSlideAnim
+
+                        NumberAnimation {
+                            target: menuColumn
+                            property: "animX"
+                            from: root.slideForward ? 30 : -30
+                            to: 0
+                            duration: 200
+                            easing.type: Easing.OutCubic
                         }
+                        NumberAnimation {
+                            target: menuColumn
+                            property: "animOpacity"
+                            from: 0
+                            to: 1
+                            duration: 180
+                            easing.type: Easing.OutCubic
+                        }
+                    }
 
-                        // Opción de menú
-                        Rectangle {
-                            id: itemBg
-                            visible: !modelData.isSeparator
-                            anchors.fill: parent
-                            radius: 8
-                            color: itemMa.containsPress
-                                ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
-                                : (itemMa.containsMouse && modelData.enabled
-                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
-                                    : "transparent")
+                    Repeater {
+                        model: root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
 
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
-                                spacing: 8
+                        delegate: Item {
+                            required property var modelData
 
-                                Text {
-                                    text: modelData.text || modelData.label || ""
-                                    color: modelData.enabled ? Theme.text : Theme.muted
-                                    Layout.fillWidth: true
-                                    elide: Text.ElideRight
-                                    font {
-                                        family: Theme.fontFamily
-                                        pixelSize: Theme.fontSizeBody
-                                        bold: modelData.hasChildren
-                                    }
-                                }
+                            // Solo mostrar flecha '>' si la opción efectivamente contiene sub-elementos
+                            readonly property bool hasRealSubmenu: modelData.hasChildren && (modelData.children !== undefined && modelData.children !== null && modelData.children.length > 0)
 
-                                Image {
-                                    visible: modelData.hasChildren || (modelData.children && modelData.children.length > 0)
-                                    width: 14
-                                    height: 14
-                                    source: Theme.iconsPath + "chevron-right.svg"
-                                    sourceSize: Qt.size(14, 14)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1
-                                        colorizationColor: Theme.muted
-                                    }
+                            width: menuColumn.width
+                            height: modelData.isSeparator ? 9 : 36
+
+                            // Separador
+                            Rectangle {
+                                visible: modelData.isSeparator
+                                height: 1
+                                color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+                                anchors {
+                                    left: parent.left
+                                    right: parent.right
+                                    leftMargin: 8
+                                    rightMargin: 8
+                                    verticalCenter: parent.verticalCenter
                                 }
                             }
 
-                            MouseArea {
-                                id: itemMa
+                            // Opción de menú
+                            Rectangle {
+                                id: itemBg
+                                visible: !modelData.isSeparator
                                 anchors.fill: parent
-                                enabled: modelData.enabled && !modelData.isSeparator
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    if (modelData.hasChildren || (modelData.children && modelData.children.length > 0)) {
-                                        root.pushSubmenu(modelData)
-                                    } else {
-                                        modelData.sendTriggered()
+                                radius: 8
+                                color: itemMa.containsPress
+                                    ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
+                                    : (itemMa.containsMouse && modelData.enabled
+                                        ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.15)
+                                        : "transparent")
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10
+                                    anchors.rightMargin: 10
+                                    spacing: 8
+
+                                    Text {
+                                        text: modelData.text || modelData.label || ""
+                                        color: modelData.enabled ? Theme.text : Theme.muted
+                                        Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                        font {
+                                            family: Theme.fontFamily
+                                            pixelSize: Theme.fontSizeBody
+                                            bold: hasRealSubmenu
+                                        }
+                                    }
+
+                                    Image {
+                                        visible: hasRealSubmenu
+                                        width: 14
+                                        height: 14
+                                        source: Theme.iconsPath + "chevron-right.svg"
+                                        sourceSize: Qt.size(14, 14)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1
+                                            colorizationColor: Theme.muted
+                                        }
                                     }
                                 }
-                            }
 
-                            Behavior on color {
-                                enabled: Theme.animationsEnabled
-                                ColorAnimation { duration: 120 }
+                                MouseArea {
+                                    id: itemMa
+                                    anchors.fill: parent
+                                    enabled: modelData.enabled && !modelData.isSeparator
+                                    hoverEnabled: true
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        if (hasRealSubmenu) {
+                                            root.pushSubmenu(modelData)
+                                        } else {
+                                            modelData.sendTriggered()
+                                        }
+                                    }
+                                }
+
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled
+                                    ColorAnimation { duration: 120 }
+                                }
                             }
                         }
                     }
