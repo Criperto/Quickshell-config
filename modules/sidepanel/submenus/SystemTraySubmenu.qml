@@ -183,6 +183,8 @@ Item {
                     NumberAnimation { duration: 220; easing.type: Easing.OutCubic }
                 }
 
+                readonly property int tileSize: SidePanelConfig.trayTileSize
+
                 Flow {
                     id: iconFlow
                     anchors {
@@ -199,26 +201,26 @@ Item {
                         model: SystemTray.items.values
 
                         delegate: Item {
-                            width: 54
-                            height: 54
+                            width: iconGridView.tileSize + 10
+                            height: iconGridView.tileSize + 10
 
-                            // Tile Cuadrado
+                            // Tile Cuadrado Dinámico
                             Rectangle {
                                 id: tileBg
-                                width: 44
-                                height: 44
+                                width: iconGridView.tileSize
+                                height: iconGridView.tileSize
                                 anchors.centerIn: parent
-                                radius: 12
+                                radius: Math.round(iconGridView.tileSize * 0.27)
                                 color: tileMa.containsPress
                                     ? Qt.rgba(1, 1, 1, 0.18)
                                     : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.05))
 
                                 Image {
                                     anchors.centerIn: parent
-                                    width: 22
-                                    height: 22
+                                    width: Math.round(iconGridView.tileSize * 0.5)
+                                    height: width
                                     source: modelData.icon || (modelData.iconName ? "image://icon/" + modelData.iconName : "")
-                                    sourceSize: Qt.size(22, 22)
+                                    sourceSize: Qt.size(width, height)
                                 }
 
                                 MouseArea {
