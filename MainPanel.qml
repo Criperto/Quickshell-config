@@ -26,7 +26,7 @@ Scope {
     required property ShellScreen modelData
 
     property bool _hovered: false
-    readonly property bool _barShown: !BarStyleConfig.autoHide || _hovered || AppletManager.current !== "" || !_anyOverlap
+    readonly property bool _barShown: !BarStyleConfig.autoHide || _hovered || MediaPlayerState.isExpanded || !_anyOverlap
 
     // Dos slots alternos: durante cambio de posición ambos coexisten — viejo sale
     // hacia su borde, nuevo entra desde el suyo, simultáneamente. Evita
@@ -478,8 +478,7 @@ PanelWindow {
             color:  "transparent"
             anchors.verticalCenter: parent.verticalCenter
 
-            Component.onCompleted: AppletManager.registerAnchor("wlogout", wlogoutBtn, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("wlogout", wlogoutBtn)
+
 
             Image {
                 width:      Math.max(10, Math.round(BarStyleConfig.barHeight * (15.0 / 30.0)))
@@ -1004,8 +1003,7 @@ PanelWindow {
             height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
             radius:                 height / 2
 
-            Component.onCompleted: AppletManager.registerAnchor("privacy", privacyPill, modelData)
-            Component.onDestruction: AppletManager.unregisterAnchor("privacy", privacyPill)
+
 
             readonly property int iconSize: Math.max(9, Math.round(height * 0.65))
             readonly property int iconItemWidth: Math.round(height * 1.2)
