@@ -16,15 +16,7 @@ Item {
     property var currentApp: null
     property var navStack: []
 
-    readonly property int currentItemCount: {
-        if (!currentApp) return SystemTray.items.values.length
-        if (navStack.length > 0) {
-            return subMenuOpener.children ? subMenuOpener.children.length : 0
-        }
-        return menuOpener.children ? menuOpener.children.length : 0
-    }
-
-    readonly property bool requiresFullHeight: currentApp !== null && currentItemCount > 4
+    readonly property bool isScrollbarActive: !Theme.hideScrollbars && menuColumn.implicitHeight > menuScrollView.height
 
     function pushSubmenu(entry) {
         var s = navStack.slice()
@@ -48,7 +40,7 @@ Item {
 
     implicitHeight: mainLayout.implicitHeight + 28
 
-    // Controllers DBus
+    // Controladores DBus Menu Opener
     QsMenuOpener {
         id: menuOpener
         menu: root.currentApp ? root.currentApp.menu : null
@@ -61,7 +53,7 @@ Item {
 
     ColumnLayout {
         id: mainLayout
-        spacing: 12
+        spacing: 10
         anchors {
             top: parent.top
             left: parent.left
@@ -76,7 +68,7 @@ Item {
             Layout.fillWidth: true
             spacing: 10
 
-            // Botón Volver
+            // Botón Volver (Chevron Left)
             Rectangle {
                 width: 32
                 height: 32
@@ -120,11 +112,11 @@ Item {
                 }
             }
 
-            // Título dinámico (Icono de la App o Título general)
+            // Título dinámico
             Text {
                 text: {
                     if (root.currentApp === null) {
-                        return I18n.t("applets.tray.title", "Bandeja del sistema")
+                        return I18n.t("applets.tray.title", "Bandeja de sistema")
                     } else if (root.navStack.length > 0) {
                         var lastNav = root.navStack[root.navStack.length - 1]
                         return lastNav.text || lastNav.label || root.currentApp.title
@@ -151,11 +143,11 @@ Item {
             opacity: 0.15
         }
 
-        // ── VISTA 1: CUADRÍCULA DE ÍCONOS DEL SYSTEM TRAY ──────────────────────
+        // ── VISTA 1: CUADRÍCULA DE ÍCONOS (CUADRADOS) ──────────────────────────
         Item {
             visible: root.currentApp === null
             Layout.fillWidth: true
-            implicitHeight: iconGrid.implicitHeight
+            implicitHeight: Math.max(140, iconGrid.implicitHeight)
 
             GridView {
                 id: iconGrid
@@ -170,11 +162,13 @@ Item {
                     width: iconGrid.cellWidth
                     height: iconGrid.cellHeight
 
+                    // Tile Cuadrado
                     Rectangle {
                         id: tileBg
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        radius: 12
+                        width: 44
+                        height: 44
+                        anchors.centerIn: parent
+                        radius: 10
                         color: tileMa.containsPress
                             ? Qt.rgba(1, 1, 1, 0.18)
                             : (tileMa.containsMouse ? Qt.rgba(1, 1, 1, 0.10) : Qt.rgba(1, 1, 1, 0.04))
@@ -224,20 +218,30 @@ Item {
             }
         }
 
-        // ── VISTA 2: LISTA DE OPCIONES / SUBMENÚ DBUS INLINE ───────────────────
+        // ── VISTA 2: LISTA CON SCROLLBAR ADAPTATIVO ────────────────────────────
         ScrollView {
             id: menuScrollView
             visible: root.currentApp !== null
             Layout.fillWidth: true
-            Layout.fillHeight: root.requiresFullHeight
-            implicitHeight: Math.min(360, menuColumn.implicitHeight)
+            implicitHeight: 146
             clip: true
+
             ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
+            ScrollBar.vertical: ScrollBar {
+                id: customSb
+                policy: GeneralConfig.hideScrollbars ? ScrollBar.AlwaysOff : ScrollBar.AsNeeded
+                visible: !Theme.hideScrollbars && (size < 1.0)
+                contentItem: Rectangle {
+                    implicitWidth: 4
+                    radius: 2
+                    color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.30)
+                }
+            }
 
             Column {
                 id: menuColumn
-                width: menuScrollView.width
-                spacing: 4
+                width: menuScrollView.width - (root.isScrollbarActive ? 8 : 0)
+                spacing: 2
 
                 Repeater {
                     model: root.navStack.length > 0 ? subMenuOpener.children : menuOpener.children
@@ -246,7 +250,7 @@ Item {
                         required property var modelData
 
                         width: menuColumn.width
-                        height: modelData.isSeparator ? 9 : 36
+                        height: modelData.isSeparator ? 9 : 34
 
                         // Separador
                         Rectangle {
@@ -267,9 +271,7 @@ Item {
                             id: itemBg
                             visible: !modelData.isSeparator
                             anchors.fill: parent
-                            anchors.leftMargin: 2
-                            anchors.rightMargin: 2
-                            radius: 8
+                            radius: 6
                             color: itemMa.containsPress
                                 ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.30)
                                 : (itemMa.containsMouse && modelData.enabled
@@ -278,8 +280,8 @@ Item {
 
                             RowLayout {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10
-                                anchors.rightMargin: 10
+                                anchors.leftMargin: 8
+                                anchors.rightMargin: 8
                                 spacing: 8
 
                                 Text {

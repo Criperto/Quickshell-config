@@ -300,9 +300,6 @@ ShellRoot {
     GameOverlayApplet {
     }
 
-    SystemTrayApplet {
-    }
-
     // ── OSDs ─────────────────────────────────────────────────────────────────
     NotificationOsd {
     }
