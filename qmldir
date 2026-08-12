@@ -26,6 +26,7 @@ singleton GeneralConfig           1.0 Singletons/GeneralConfig.qml
 singleton AnimeConfig             1.0 Singletons/AnimeConfig.qml
 singleton LyricsService          1.0 Singletons/LyricsService.qml
 singleton TabCycle               1.0 Singletons/TabCycle.qml
+singleton SidePanelConfig          1.0 Singletons/SidePanelConfig.qml
 singleton OverviewState          1.0 Singletons/OverviewState.qml
 singleton ConfigAppState         1.0 config/Singletons/ConfigAppState.qml
 singleton ConfigIO               1.0 config/Singletons/ConfigIO.qml
