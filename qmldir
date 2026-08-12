@@ -99,4 +99,7 @@ MediaWidget          1.0 modules/bar/widgets/MediaWidget.qml
 ClockWidget          1.0 modules/bar/widgets/ClockWidget.qml
 SidePanel        1.0 modules/sidepanel/SidePanel.qml
 SidePanelContent 1.0 modules/sidepanel/SidePanelContent.qml
+GameOverlayApplet 1.0 modules/game_overlay/GameOverlayApplet.qml
+GameOverlay      1.0 modules/game_overlay/GameOverlay.qml
+
 

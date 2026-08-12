@@ -413,7 +413,7 @@ readonly property var schema: [
 | `BatteryState.qml`      | Proveedor de datos puro (UPower/sysfs/sim). Configuración va en el nuevo `BatteryConfig`.               |
 | `PrivacyState.qml`      | Proveedor de datos puro (polling). Configuración va en el nuevo `PrivacyConfig`.                        |
 | `RecordingState.qml`    | Proveedor de estado de la grabación activa. Preferencias van en el nuevo `RecordingConfig`.             |
-| `game_overlay/`         | Panel independiente con su propio módulo. Integración separada al ser un overlay de juego aislado.      |
+| `modules/game_overlay/` | Panel independiente con su propio módulo. Integración separada al ser un overlay de juego aislado.      |
 
 ---
 

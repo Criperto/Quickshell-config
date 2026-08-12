@@ -5,18 +5,15 @@ Overlay para juegos invocado con `qs -p`. No modifica la config principal de Qui
 ## Instalación
 
 ```bash
-# Copiar la carpeta
-cp -r gameoverlay ~/.config/quickshell/
-
-# Symlink obligatorio para el Theme
-ln -sf ~/.config/quickshell/Theme.qml ~/.config/quickshell/game_overlay/Theme.qml
+# Ejecutar overlay standalone
+qs -p ~/.config/quickshell/modules/game_overlay
 ```
 
 ## Uso
 
 ```bash
 # Abrir el overlay
-qs -p ~/.config/quickshell/game_overlay
+qs -p ~/.config/quickshell/modules/game_overlay
 
 # Cerrar
 ESC  →  cierra menú abierto (si hay), o cierra el overlay
