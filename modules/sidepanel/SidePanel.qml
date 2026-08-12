@@ -194,12 +194,13 @@ Scope {
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
 
-            x: isLeftPosition
-                ? (root._panelOpen ? -1 : -width)
-                : (root._panelOpen ? (parent.width - width + 1) : parent.width)
+            readonly property real openX: isLeftPosition ? -1 : (parent ? parent.width - width + 1 : 0)
+            readonly property real closedX: isLeftPosition ? -width : (parent ? parent.width : 2000)
+
+            x: root._panelOpen ? openX : closedX
 
             Behavior on x {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && root._windowVisible
 
                 NumberAnimation {
                     duration: SidePanelConfig.animDuration
