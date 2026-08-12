@@ -122,12 +122,18 @@ Rectangle {
 
     // ── FONDO GENERAL DEL PANEL ──────────────────────────────────────────────
     // Utiliza el color y opacidad de los applets definidos en BarStyleConfig
-    topLeftRadius: 24
-    bottomLeftRadius: 24
-    topRightRadius: 0
-    bottomRightRadius: 0
+    readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
+    readonly property real topCornerOriginX: isLeftPosition ? 16 : (panelRoot.width - 40)
 
-    color: BarStyleConfig.appletBgColor
+    topLeftRadius: isLeftPosition ? 0 : 24
+    bottomLeftRadius: isLeftPosition ? 0 : 24
+    topRightRadius: isLeftPosition ? 24 : 0
+    bottomRightRadius: isLeftPosition ? 24 : 0
+
+    color: Qt.hsva(Theme.surface.hsvHue,
+                   Math.min(1, Theme.surface.hsvSaturation),
+                   Math.min(1, Theme.surface.hsvValue + 0.1),
+                   SidePanelConfig.effectiveBgOpacity)
     border.width: 1
     border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
 
@@ -226,7 +232,7 @@ Rectangle {
             updatePrivacyGeom();
             privacyMenuOpen = true; morphingPrivacyCardElevated = true;
             closePrivacyMenuAnim.stop();
-            morphingPrivacyCard.x = panelRoot.width - 40; morphingPrivacyCard.y = 16;
+            morphingPrivacyCard.x = panelRoot.topCornerOriginX; morphingPrivacyCard.y = 16;
             morphingPrivacyCard.width = 24; morphingPrivacyCard.height = 24;
             morphingPrivacyCard.radius = 12; morphingPrivacyCard.opacity = 0;
             morphingPrivacyCard.visible = true;
@@ -234,7 +240,7 @@ Rectangle {
         } else if (name === "tray" || name === "systemtray") {
             trayMenuOpen = true; morphingTrayCardElevated = true;
             closeTrayMenuAnim.stop();
-            morphingTrayCard.x = panelRoot.width - 40; morphingTrayCard.y = 16;
+            morphingTrayCard.x = panelRoot.topCornerOriginX; morphingTrayCard.y = 16;
             morphingTrayCard.width = 24; morphingTrayCard.height = 24;
             morphingTrayCard.radius = 12; morphingTrayCard.opacity = 0;
             morphingTrayCard.visible = true;
@@ -445,7 +451,7 @@ Rectangle {
                 }
             }
 
-            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.width - 40; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingPrivacyCard; property: "x"; to: panelRoot.topCornerOriginX; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingPrivacyCard; property: "y"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingPrivacyCard; property: "width"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingPrivacyCard; property: "height"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
@@ -532,7 +538,7 @@ Rectangle {
                 }
             }
 
-            SpringAnimation { target: morphingTrayCard; property: "x"; to: panelRoot.width - 40; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingTrayCard; property: "x"; to: panelRoot.topCornerOriginX; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingTrayCard; property: "y"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingTrayCard; property: "width"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
             SpringAnimation { target: morphingTrayCard; property: "height"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }

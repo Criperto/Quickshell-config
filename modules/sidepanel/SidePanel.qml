@@ -193,16 +193,23 @@ Scope {
             readonly property real desiredWidth: Math.round(panelWin.width * 0.25)
 
             width: Math.min(maxWidth, Math.max(minWidth, desiredWidth))
-            anchors.left: isLeftPosition ? parent.left : undefined
-            anchors.right: !isLeftPosition ? parent.right : undefined
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
-            
-            // Offset de entrada/salida deslizante (Izquierda vs Derecha)
-            anchors.leftMargin: isLeftPosition ? (root._panelOpen ? -1 : -width) : 0
-            anchors.rightMargin: !isLeftPosition ? (root._panelOpen ? -1 : -width) : 0
+
+            x: isLeftPosition
+                ? (root._panelOpen ? -1 : -width)
+                : (root._panelOpen ? (parent.width - width + 1) : parent.width)
+
+            Behavior on x {
+                enabled: Theme.animationsEnabled
+
+                NumberAnimation {
+                    duration: 300
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             // Clics dentro no se propagan al backdrop
             MouseArea {
@@ -234,26 +241,6 @@ Scope {
 
                 NumberAnimation {
                     duration: 250
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
-            Behavior on anchors.leftMargin {
-                enabled: Theme.animationsEnabled && panelCard.isLeftPosition
-
-                NumberAnimation {
-                    duration: 300
-                    easing.type: Easing.OutCubic
-                }
-
-            }
-
-            Behavior on anchors.rightMargin {
-                enabled: Theme.animationsEnabled && !panelCard.isLeftPosition
-
-                NumberAnimation {
-                    duration: 300
                     easing.type: Easing.OutCubic
                 }
 
