@@ -188,11 +188,7 @@ Scope {
             id: panelCard
 
             readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
-            readonly property real minWidth: 320
-            readonly property real maxWidth: 520
-            readonly property real desiredWidth: Math.round(panelWin.width * 0.25)
-
-            width: Math.min(maxWidth, Math.max(minWidth, desiredWidth))
+            width: SidePanelConfig.panelWidth
             anchors.top: parent.top
             anchors.bottom: parent.bottom
             anchors.topMargin: root.topMarginVal
@@ -206,7 +202,7 @@ Scope {
                 enabled: Theme.animationsEnabled
 
                 NumberAnimation {
-                    duration: 300
+                    duration: SidePanelConfig.animDuration
                     easing.type: Easing.OutCubic
                 }
             }

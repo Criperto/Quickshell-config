@@ -125,10 +125,10 @@ Rectangle {
     readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
     readonly property real topCornerOriginX: isLeftPosition ? 16 : (panelRoot.width - 40)
 
-    topLeftRadius: isLeftPosition ? 0 : 24
-    bottomLeftRadius: isLeftPosition ? 0 : 24
-    topRightRadius: isLeftPosition ? 24 : 0
-    bottomRightRadius: isLeftPosition ? 24 : 0
+    topLeftRadius: isLeftPosition ? 0 : SidePanelConfig.cornerRadius
+    bottomLeftRadius: isLeftPosition ? 0 : SidePanelConfig.cornerRadius
+    topRightRadius: isLeftPosition ? SidePanelConfig.cornerRadius : 0
+    bottomRightRadius: isLeftPosition ? SidePanelConfig.cornerRadius : 0
 
     color: Qt.hsva(Theme.surface.hsvHue,
                    Math.min(1, Theme.surface.hsvSaturation),
