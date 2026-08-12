@@ -140,7 +140,7 @@ Scope {
 
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.active ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: root.active ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
         WlrLayershell.namespace: BarStyleConfig.effectiveAppletOpacity < 0.5 ? "qsf-sidepanel" : "qs-sidepanel"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
