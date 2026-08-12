@@ -49,7 +49,9 @@ Rectangle {
     readonly property color activeVolColor: wifiOffColor
 
     property bool privacyMenuOpen: false
-    readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen
+    property bool trayMenuOpen: false
+    property bool morphingTrayCardElevated: false
+    readonly property bool anySubmenuOpen: wifiMenuOpen || btMenuOpen || volMenuOpen || privacyMenuOpen || recordingMenuOpen || trayMenuOpen
 
     property real topSectionHeight: 220
     property var  privacyGeom: ({ x: 16, y: 16, width: panelRoot.width - 32, height: 220 })
@@ -229,6 +231,14 @@ Rectangle {
             morphingPrivacyCard.radius = 12; morphingPrivacyCard.opacity = 0;
             morphingPrivacyCard.visible = true;
             openPrivacyMenuAnim.restart();
+        } else if (name === "tray" || name === "systemtray") {
+            trayMenuOpen = true; morphingTrayCardElevated = true;
+            closeTrayMenuAnim.stop();
+            morphingTrayCard.x = panelRoot.width - 40; morphingTrayCard.y = 16;
+            morphingTrayCard.width = 24; morphingTrayCard.height = 24;
+            morphingTrayCard.radius = 12; morphingTrayCard.opacity = 0;
+            morphingTrayCard.visible = true;
+            openTrayMenuAnim.restart();
         }
     }
 
@@ -236,6 +246,8 @@ Rectangle {
     function closeBtMenu() { if (btMenuOpen) { btMenuOpen = false; openBtMenuAnim.stop(); closeBtMenuAnim.restart(); } }
     function closeVolMenu() { if (volMenuOpen) { volMenuOpen = false; openVolMenuAnim.stop(); closeVolMenuAnim.restart(); } }
     function closeRecordingMenu() { if (recordingMenuOpen) { recordingMenuOpen = false; openRecordingMenuAnim.stop(); closeRecordingMenuAnim.restart(); } }
+    function closePrivacyMenu() { if (privacyMenuOpen) { privacyMenuOpen = false; openPrivacyMenuAnim.stop(); closePrivacyMenuAnim.restart(); } }
+    function closeTrayMenu() { if (trayMenuOpen) { trayMenuOpen = false; openTrayMenuAnim.stop(); closeTrayMenuAnim.restart(); } }
 
     function snapFinishAllCloseAnims() {
         var configs = [
@@ -243,7 +255,8 @@ Rectangle {
             { closeAnim: closeBtMenuAnim, detailView: btDetailView, btnContent: btCardBtnContent, menuOpenProp: 'btMenuOpen', elevatedProp: 'morphingBtCardElevated', morphingCard: null },
             { closeAnim: closeVolMenuAnim, detailView: volDetailView, btnContent: volCardBtnContent, menuOpenProp: 'volMenuOpen', elevatedProp: 'morphingVolCardElevated', morphingCard: null },
             { closeAnim: closePrivacyMenuAnim, detailView: privacyDetailView, btnContent: null, menuOpenProp: 'privacyMenuOpen', elevatedProp: 'morphingPrivacyCardElevated', morphingCard: morphingPrivacyCard },
-            { closeAnim: closeRecordingMenuAnim, detailView: recordingDetailView, btnContent: recordingCardBtnContent, menuOpenProp: 'recordingMenuOpen', elevatedProp: 'morphingRecordCardElevated', morphingCard: morphingRecordCard }
+            { closeAnim: closeRecordingMenuAnim, detailView: recordingDetailView, btnContent: recordingCardBtnContent, menuOpenProp: 'recordingMenuOpen', elevatedProp: 'morphingRecordCardElevated', morphingCard: morphingRecordCard },
+            { closeAnim: closeTrayMenuAnim, detailView: trayDetailView, btnContent: null, menuOpenProp: 'trayMenuOpen', elevatedProp: 'morphingTrayCardElevated', morphingCard: morphingTrayCard }
         ];
 
         for (var i = 0; i < configs.length; i++) {
@@ -271,7 +284,8 @@ Rectangle {
             { openAnim: openBtMenuAnim, closeAnim: closeBtMenuAnim, menuOpenProp: 'btMenuOpen', elevatedProp: 'morphingBtCardElevated', detailView: btDetailView, btnContent: btCardBtnContent, morphingCard: morphingBtCard, geomProp: 'btButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
             { openAnim: openVolMenuAnim, closeAnim: closeVolMenuAnim, menuOpenProp: 'volMenuOpen', elevatedProp: 'morphingVolCardElevated', detailView: volDetailView, btnContent: volCardBtnContent, morphingCard: morphingVolCard, geomProp: 'volButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
             { openAnim: openPrivacyMenuAnim, closeAnim: closePrivacyMenuAnim, menuOpenProp: 'privacyMenuOpen', elevatedProp: 'morphingPrivacyCardElevated', detailView: privacyDetailView, btnContent: null, morphingCard: morphingPrivacyCard, geomProp: null, radius: 12, defaultX: panelRoot.width - 40, defaultY: 16, defaultW: 24, defaultH: 24, usesOpacity: true },
-            { openAnim: openRecordingMenuAnim, closeAnim: closeRecordingMenuAnim, menuOpenProp: 'recordingMenuOpen', elevatedProp: 'morphingRecordCardElevated', detailView: recordingDetailView, btnContent: recordingCardBtnContent, morphingCard: morphingRecordCard, geomProp: 'recordingButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: true }
+            { openAnim: openRecordingMenuAnim, closeAnim: closeRecordingMenuAnim, menuOpenProp: 'recordingMenuOpen', elevatedProp: 'morphingRecordCardElevated', detailView: recordingDetailView, btnContent: recordingCardBtnContent, morphingCard: morphingRecordCard, geomProp: 'recordingButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: true },
+            { openAnim: openTrayMenuAnim, closeAnim: closeTrayMenuAnim, menuOpenProp: 'trayMenuOpen', elevatedProp: 'morphingTrayCardElevated', detailView: trayDetailView, btnContent: null, morphingCard: morphingTrayCard, geomProp: null, radius: 12, defaultX: panelRoot.width - 40, defaultY: 16, defaultW: 24, defaultH: 24, usesOpacity: true }
         ];
 
         for (var i = 0; i < configs.length; i++) {
@@ -330,6 +344,8 @@ Rectangle {
                 openMorphMenu("privacy")
             } else if (clean === "recording" || clean === "grabacion" || clean === "rec") {
                 openMorphMenu("recording")
+            } else if (clean === "tray" || clean === "systemtray" || clean === "bandeja") {
+                openMorphMenu("tray")
             }
         }
     }
@@ -359,6 +375,8 @@ Rectangle {
             openMorphMenu("privacy")
         } else if (clean === "recording" || clean === "grabacion" || clean === "rec") {
             openMorphMenu("recording")
+        } else if (clean === "tray" || clean === "systemtray" || clean === "bandeja") {
+            openMorphMenu("tray")
         }
     }
 
@@ -444,6 +462,94 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.privacyMenuOpen = false
                 panelRoot.morphingPrivacyCardElevated = false
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: openTrayMenuAnim
+
+        ScriptAction {
+            script: {
+                mainContentLayer.enabled = false
+                morphingTrayCard.visible = true
+                trayDetailView.visible = true
+                trayDetailView.enabled = true
+                trayDetailView.opacity = 0
+                if (trayDetailView.resetView) trayDetailView.resetView()
+            }
+        }
+
+        ParallelAnimation {
+            SpringAnimation { target: morphingTrayCard; property: "x"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "height"; to: trayDetailView.requiresFullHeight ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+
+            NumberAnimation { target: morphingTrayCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: topSectionGroup; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
+            NumberAnimation { target: mainContentLayer; property: "opacity"; to: trayDetailView.requiresFullHeight ? 0 : 1; duration: 140; easing.type: Easing.OutCubic }
+
+            SequentialAnimation {
+                PauseAnimation { duration: 90 }
+                NumberAnimation {
+                    target: trayDetailView
+                    property: "opacity"
+                    to: 1
+                    duration: 140
+                    easing.type: Easing.OutCubic
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: closeTrayMenuAnim
+
+        ScriptAction {
+            script: {
+                trayDetailView.enabled = false
+                topSectionGroup.opacity = 1
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
+            }
+        }
+
+        ParallelAnimation {
+            SequentialAnimation {
+                NumberAnimation {
+                    target: trayDetailView
+                    property: "opacity"
+                    to: 0
+                    duration: 80
+                    easing.type: Easing.OutCubic
+                }
+                ScriptAction {
+                    script: {
+                        trayDetailView.visible = false
+                    }
+                }
+            }
+
+            SpringAnimation { target: morphingTrayCard; property: "x"; to: panelRoot.width - 40; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingTrayCard; property: "y"; to: 16; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingTrayCard; property: "width"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingTrayCard; property: "height"; to: 24; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+            SpringAnimation { target: morphingTrayCard; property: "radius"; to: 12; spring: 6.0; damping: 0.45; epsilon: 0.08 }
+
+            NumberAnimation { target: morphingTrayCard; property: "opacity"; to: 0; duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        ScriptAction {
+            script: {
+                trayDetailView.visible = false
+                trayDetailView.enabled = false
+                morphingTrayCard.visible = false
+                mainContentLayer.opacity = 1
+                mainContentLayer.enabled = true
+                panelRoot.trayMenuOpen = false
+                panelRoot.morphingTrayCardElevated = false
             }
         }
     }
@@ -1152,6 +1258,35 @@ Rectangle {
             visible: false
             panelRoot: panelRoot
             morphingCard: morphingPrivacyCard
+        }
+    }
+
+    Rectangle {
+        id: morphingTrayCard
+        z: panelRoot.morphingTrayCardElevated ? 15 : 5
+        x: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.x : (panelRoot.trayMenuOpen ? 16 : (panelRoot.width - 40 + mainContentLayer.x))
+        y: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.y : (panelRoot.trayMenuOpen ? 16 : 16)
+        width: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.width : (panelRoot.trayMenuOpen ? (panelRoot.width - 32) : 24)
+        height: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.height : (panelRoot.trayMenuOpen ? (trayDetailView.requiresFullHeight ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight) : 24)
+        radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? 20 : 12)
+        Behavior on height { enabled: Theme.animationsEnabled && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        color: panelRoot.wifiOffColor
+        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
+        clip: true
+        opacity: panelRoot.morphingTrayCardElevated ? 1 : 0
+        Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
+        visible: (panelRoot.morphingTrayCardElevated || openTrayMenuAnim.running || closeTrayMenuAnim.running) && panelRoot.activePage === 0
+
+        MouseArea { anchors.fill: parent; onClicked: (mouse) => { mouse.accepted = true } }
+
+        SystemTraySubmenu {
+            id: trayDetailView
+            z: 20
+            anchors.fill: parent
+            opacity: 0
+            visible: false
+            panelRoot: panelRoot
+            morphingCard: morphingTrayCard
         }
     }
 
