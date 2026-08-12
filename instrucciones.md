@@ -43,7 +43,7 @@
 - **Scripts** (`scripts/`) contiene utilidades ejecutables aisladas (ej. `parse_xdg_desktop.py`, `qs-reload`).
 - **Launcher** (`modules/launcher/`) agrupa el lanzador embebido, el dock y `custom-launcher.qml`.
 - **Config App** (`config/`) es el panel de control con vistas dedicadas y formularios auto-generados.
-- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) son sub-aplicaciones independientes lanzadas bajo demanda con `qs -p`.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `modules/game_overlay/`) son sub-aplicaciones independientes lanzadas bajo demanda con `qs -p`.
 
 **EN**: The project follows a modular, reactive architecture:
 
@@ -55,7 +55,7 @@
 - **Scripts** (`scripts/`) contains isolated executable scripts (e.g., `parse_xdg_desktop.py`, `qs-reload`).
 - **Launcher** (`modules/launcher/`) contains the embedded launcher, dock, and `custom-launcher.qml`.
 - **Config App** (`config/`) is the settings panel with dedicated views and auto-generated forms.
-- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `game_overlay/`) are independent sub-applications started on-demand with `qs -p`.
+- **Standalone** (`emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/`, `wlogout/`, `lockscreen/`, `anime/`, `modules/game_overlay/`) are independent sub-applications started on-demand with `qs -p`.
 
 ---
 
@@ -117,7 +117,7 @@ qs-reload --hard
 | `wlogout/` | Menú de cierre/sesión / Logout/session menu |
 | `emoji_picker/`, `wallpaper_selector/`, `shortcuts_viewer/` | Utilidades standalone / Standalone utilities |
 | `anime/` | Buscador de imágenes booru / Booru image searcher |
-| `game_overlay/` | Overlay para juegos / Gaming overlay |
+| `modules/game_overlay/` | Overlay para juegos / Gaming overlay |
 | `modules/polkit/` | Agente Polkit y sudo askpass / Polkit agent and sudo askpass |
 | `scripts/` | Helpers de shell/Python / Shell/Python helpers |
 | `languages/` | Traducciones JSON / JSON translations |
@@ -149,7 +149,7 @@ Text {
 **Reglas clave**:
 - Usar `import quickshell 1.0` para acceder a singletons registrados (`Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.).
 - No usar `import ".."` ni symlinks para `Theme.qml` o `I18n.qml`.
-- Las subcarpetas con `qmldir` propio (`Overview/`, `anime/`, `game_overlay/`, `lockscreen/`, `wlogout/`) registran solo componentes locales; nunca duplican singletons del raíz.
+- Las subcarpetas con `qmldir` propio (`Overview/`, `anime/`, `modules/game_overlay/`, `lockscreen/`, `wlogout/`) registran solo componentes locales; nunca duplican singletons del raíz.
 
 **EN**: To avoid symlinks and `import ".."`, the project uses a **named QML module** called `quickshell`:
 
@@ -173,7 +173,7 @@ Text {
 **Key rules**:
 - Use `import quickshell 1.0` to access registered singletons (`Theme`, `I18n`, `HyprlandConfig`, `GamemodeService`, etc.).
 - Do not use `import ".."` or symlinks for `Theme.qml` or `I18n.qml`.
-- Subfolders with their own `qmldir` (`Overview/`, `anime/`, `game_overlay/`, `lockscreen/`, `wlogout/`) only register local components; never duplicate root singletons.
+- Subfolders with their own `qmldir` (`Overview/`, `anime/`, `modules/game_overlay/`, `lockscreen/`, `wlogout/`) only register local components; never duplicate root singletons.
 
 ---
 
@@ -317,7 +317,7 @@ Text {
 
 ## Widgets standalone / Standalone widgets
 
-**ES**: Algunos componentes se ejecutan como procesos independientes con `qs -p <ruta>.qml`. Ejemplos: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `game_overlay/shell.qml`.
+**ES**: Algunos componentes se ejecutan como procesos independientes con `qs -p <ruta>.qml`. Ejemplos: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `modules/game_overlay/shell.qml`.
 
 **Patrón recomendado**:
 
@@ -329,7 +329,7 @@ Text {
   QML_IMPORT_PATH=~/.config qs -vv -p ~/.config/quickshell/mi_modulo/mi-widget.qml
   ```
 
-**EN**: Some components run as independent processes with `qs -p <path>.qml`. Examples: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `game_overlay/shell.qml`.
+**EN**: Some components run as independent processes with `qs -p <path>.qml`. Examples: `emoji-picker.qml`, `wallpaper-picker.qml`, `custom-launcher.qml`, `wlogout/shell.qml`, `lockscreen/shell.qml`, `anime/shell.qml`, `modules/game_overlay/shell.qml`.
 
 **Recommended pattern**:
 
@@ -471,6 +471,6 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
 
 ---
 
-> **ES**: Esta guía reemplaza a `DEVELOPER_GUIDE.md` y `STANDALONE_QML_GUIDE.md`. Para detalles específicos de subsistemas, consultá los otros `.md` del repositorio (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
+> **ES**: Esta guía reemplaza a `DEVELOPER_GUIDE.md` y `STANDALONE_QML_GUIDE.md`. Para detalles específicos de subsistemas, consultá los otros `.md` del repositorio (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `modules/game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
 >
-> **EN**: This guide replaces `DEVELOPER_GUIDE.md` and `STANDALONE_QML_GUIDE.md`. For subsystem-specific details, see the other `.md` files in the repo (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
+> **EN**: This guide replaces `DEVELOPER_GUIDE.md` and `STANDALONE_QML_GUIDE.md`. For subsystem-specific details, see the other `.md` files in the repo (`languages/TRANSLATORS_GUIDE.md`, `modules/launcher/custom-launcher.md`, `modules/game_overlay/README.md`, `Designs/I18N_HOWTO.md`, `config/CONFIG_APPS.md`, `config/CONFIG_ARCHITECTURE.md`).
