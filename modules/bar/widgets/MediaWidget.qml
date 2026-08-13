@@ -31,9 +31,13 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        // Usar opacidad en lugar de visible para mantener las texturas renderizadas en la GPU
-        // y evitar el parpadeo al finalizar la animación de cierre.
+        // Mantiene opacidad 1.0 durante los 30ms de pre-mapeo, luego se desvanece suavemente.
+        // Al cerrar, recupera opacidad 1.0 en el fondo eliminando todo parpadeo.
         opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100 }
+        }
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent
