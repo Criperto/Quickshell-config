@@ -274,15 +274,10 @@ ShellRoot {
 
     // ── Applets ──────────────────────────────────────────────────────────────
 
-    // MediaPlayerApplet — carga diferida (_openedOnce).
+    // MediaPlayerApplet — precargado al arranque para expansiones instantáneas desde la barra.
     Loader {
-        active: MediaPlayerState.isExpanded || shellRoot._openedApplets["mediaplayer"] === true
+        active: true
         sourceComponent: MediaPlayerApplet {}
-        onLoaded: {
-            var o = shellRoot._openedApplets
-            o["mediaplayer"] = true
-            shellRoot._openedApplets = o
-        }
     }
 
     OverviewApplet {

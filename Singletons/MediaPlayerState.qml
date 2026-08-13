@@ -8,6 +8,7 @@ Singleton {
 
     property bool isExpanded: false
     property bool isAnimating: false
+    property bool isOpening: false
 
     // Coordenadas de la píldora EN PANTALLA (ya convertidas).
     // El overlay las usa directamente.
@@ -24,13 +25,14 @@ Singleton {
         repeat: false
         onTriggered: {
             if (isAnimating) {
+                isOpening = false
                 isExpanded = true
             }
         }
     }
 
     function toggle(pillItem, screen, barWindow) {
-        if (isExpanded || isAnimating) {
+        if (isExpanded) {
             close()
         } else {
             open(pillItem, screen, barWindow)
@@ -42,36 +44,43 @@ Singleton {
         if (pillItem) {
             // mapToItem(null) da coordenadas dentro del PanelWindow de la barra.
             var pos = pillItem.mapToItem(null, 0, 0)
-
-            // Para top bar: la ventana empieza en y≈0 de pantalla (margins.top suele ser 0
-            // cuando la barra está visible). Las coords del pill en la ventana = coords de pantalla.
-            //
-            // Para bottom bar: la ventana se ancla abajo. Su y=0 interno está en:
-            //   screenH - barWindowH  (aprox)
-            // Necesitamos sumar ese offset para obtener coords de pantalla.
+            var screenX = pos.x
             var screenY = pos.y
-            if (BarStyleConfig.barAtBottom && barWindow) {
-                var scr = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-                var scrH = scr ? scr.height : 1080
-                screenY = scrH - barWindow.height + pos.y
+
+            if (barWindow) {
+                var topMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
+                    ? (barWindow.WlrLayershell.margins.top || 0) : 0
+                var botMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
+                    ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
+
+                if (BarStyleConfig.barAtBottom) {
+                    var scr = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+                    var scrH = scr ? scr.height : 1080
+                    screenY = scrH - barWindow.height - botMargin + pos.y
+                } else {
+                    screenY = pos.y + topMargin
+                }
             }
 
-            pillX = pos.x
+            pillX = screenX
             pillY = screenY
             pillW = pillItem.width
             pillH = pillItem.height
             pillRadius = pillItem.radius !== undefined ? pillItem.radius : (pillH / 2)
-        } else {
+        } else if (pillW <= 0) {
             pillX = 100; pillY = 0; pillW = 150; pillH = 30; pillRadius = 15
         }
         targetScreen = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+        isOpening = true
         isAnimating = true
         isExpanded = false
         openTimer.restart()
     }
 
     function close() {
-        if (!isExpanded) return
+        openTimer.stop()
+        if (!isExpanded && !isAnimating) return
+        isOpening = false
         isAnimating = true
         isExpanded = false
     }
