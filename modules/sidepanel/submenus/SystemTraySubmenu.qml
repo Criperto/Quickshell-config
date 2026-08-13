@@ -64,6 +64,24 @@ Item {
         menu: root.navStack.length > 0 ? root.navStack[root.navStack.length - 1] : null
     }
 
+    // Refresco periódico de información dinámica DBusMenu mientras la app esté abierta
+    Timer {
+        id: dbusRefreshTimer
+        interval: 5000
+        repeat: true
+        running: root.currentApp !== null && root.visible
+        onTriggered: {
+            var targetMenu = root.navStack.length > 0
+                ? root.navStack[root.navStack.length - 1]
+                : (root.currentApp ? root.currentApp.menu : null);
+            if (targetMenu && typeof targetMenu.updateLayout === "function") {
+                targetMenu.updateLayout();
+            } else if (targetMenu && typeof targetMenu.sendOpened === "function") {
+                targetMenu.sendOpened();
+            }
+        }
+    }
+
     ColumnLayout {
         id: mainLayout
         spacing: 10
