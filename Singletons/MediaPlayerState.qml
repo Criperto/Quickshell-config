@@ -18,8 +18,19 @@ Singleton {
     property real pillRadius: 0
     property var targetScreen: null
 
+    Timer {
+        id: openTimer
+        interval: 30
+        repeat: false
+        onTriggered: {
+            if (isAnimating) {
+                isExpanded = true
+            }
+        }
+    }
+
     function toggle(pillItem, screen, barWindow) {
-        if (isExpanded) {
+        if (isExpanded || isAnimating) {
             close()
         } else {
             open(pillItem, screen, barWindow)
@@ -27,6 +38,7 @@ Singleton {
     }
 
     function open(pillItem, screen, barWindow) {
+        openTimer.stop()
         if (pillItem) {
             // mapToItem(null) da coordenadas dentro del PanelWindow de la barra.
             var pos = pillItem.mapToItem(null, 0, 0)
@@ -55,9 +67,7 @@ Singleton {
         targetScreen = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
         isAnimating = true
         isExpanded = false
-        Qt.callLater(function() {
-            isExpanded = true
-        })
+        openTimer.restart()
     }
 
     function close() {
