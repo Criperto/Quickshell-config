@@ -2,9 +2,13 @@
   "style": {
     "title": "",
     "comment": "",
-    "label_pills": "",
     "label_bar": "",
-    "label_curved": ""
+    "label_curved": "",
+    "label_floating": ""
+  },
+  "floating_radius": {
+    "title": "",
+    "comment": ""
   },
   "workspace_hide": {
     "title": "",
