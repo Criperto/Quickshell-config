@@ -1,10 +1,14 @@
 {
   "style": {
     "title": "Estilo de barra",
-    "comment": "Estilo visual de la barra de estado (pills | bar | bar-curved)",
-    "label_pills": "Píldoras",
+    "comment": "Estilo visual de la barra de estado (bar | bar-curved | floating)",
     "label_bar": "Barra",
-    "label_curved": "Barra con curvas"
+    "label_curved": "Barra con curvas",
+    "label_floating": "Barra flotante"
+  },
+  "floating_radius": {
+    "title": "Radio de esquinas flotantes",
+    "comment": "Radio de redondeado de las esquinas en modo barra flotante (0-30 px)"
   },
   "workspace_hide": {
     "title": "Ocultar workspaces",

@@ -198,10 +198,19 @@ Item {
                         for (var i = 0; i < conds.length; i++) {
                             var condKey = conds[i]
                             var expectedVal = true
+                            var targetVal = undefined
+
+                            if (condKey.indexOf(":") !== -1) {
+                                var parts = condKey.split(":")
+                                condKey = parts[0]
+                                targetVal = parts[1]
+                            }
+
                             if (condKey.startsWith("!")) {
                                 condKey = condKey.substring(1)
                                 expectedVal = false
                             }
+
                             var curVal = ConfigRegistry.getValue(root.moduleId, condKey)
                             if (curVal === undefined) {
                                 for (var j = 0; j < root.schema.length; j++) {
@@ -212,7 +221,13 @@ Item {
                                 }
                             }
                             if (curVal === undefined) curVal = false
-                            if (curVal !== expectedVal) return false
+
+                            if (targetVal !== undefined) {
+                                var matches = (String(curVal) === String(targetVal))
+                                if (expectedVal ? !matches : matches) return false
+                            } else {
+                                if (curVal !== expectedVal) return false
+                            }
                         }
                         return true
                     }

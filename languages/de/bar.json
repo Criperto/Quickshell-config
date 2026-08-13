@@ -1,10 +1,14 @@
 {
   "style": {
     "title": "Leistenstil",
-    "comment": "Visueller Stil der Statusleiste (Pillen | Leiste | abgerundete Leiste)",
-    "label_pills": "Pillen",
+    "comment": "Visueller Stil der Statusleiste (Leiste | abgerundete Leiste | Schwebende Leiste)",
     "label_bar": "Leiste",
-    "label_curved": "Abgerundete Leiste"
+    "label_curved": "Abgerundete Leiste",
+    "label_floating": "Schwebende Leiste"
+  },
+  "floating_radius": {
+    "title": "Eckenradius der schwebenden Leiste",
+    "comment": "Eckenradius im schwebenden Leistenmodus (0-30 px)"
   },
   "workspace_hide": {
     "title": "Workspaces ausblenden",

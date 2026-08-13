@@ -1,10 +1,14 @@
 {
   "style": {
-    "title": "Style de la barre",
-    "comment": "Style visuel de la barre d'état (pills | bar | bar-curved)",
-    "label_pills": "Pilules",
+    "title": "Style de barre",
+    "comment": "Style visuel de la barre d'état (Barre | Barre courbée | Barre flottante)",
     "label_bar": "Barre",
-    "label_curved": "Barre courbée"
+    "label_curved": "Barre courbée",
+    "label_floating": "Barre flottante"
+  },
+  "floating_radius": {
+    "title": "Rayon des coins flottants",
+    "comment": "Rayon d'arrondi des coins en mode barre flottante (0-30 px)"
   },
   "workspace_hide": {
     "title": "Masquer les espaces de travail",

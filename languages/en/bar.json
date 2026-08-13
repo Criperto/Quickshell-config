@@ -1,10 +1,14 @@
 {
   "style": {
     "title": "Bar style",
-    "comment": "Visual style of the status bar (pills | bar | bar-curved)",
-    "label_pills": "Pills",
+    "comment": "Visual style of the status bar (bar | bar-curved | floating)",
     "label_bar": "Bar",
-    "label_curved": "Curved bar"
+    "label_curved": "Curved bar",
+    "label_floating": "Floating bar"
+  },
+  "floating_radius": {
+    "title": "Floating corner radius",
+    "comment": "Corner radius of the floating bar mode (0-30 px)"
   },
   "workspace_hide": {
     "title": "Hide workspaces",

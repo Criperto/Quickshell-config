@@ -1,10 +1,14 @@
 {
   "style": {
     "title": "状态栏样式",
-    "comment": "状态栏的视觉样式 (pills | bar | bar-curved)",
-    "label_pills": "药丸型",
+    "comment": "状态栏的视觉样式（条型 | 弧形条 | 悬浮条）",
     "label_bar": "条型",
-    "label_curved": "弧形条"
+    "label_curved": "弧形条",
+    "label_floating": "悬浮条"
+  },
+  "floating_radius": {
+    "title": "悬浮条圆角半径",
+    "comment": "悬浮条模式下的圆角半径（0-30 像素）"
   },
   "workspace_hide": {
     "title": "隐藏工作区",
