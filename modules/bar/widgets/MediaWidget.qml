@@ -31,9 +31,9 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        // Ocultar instantáneamente cuando el overlay toma el control visual.
-        // Sin Behavior — la transición es del morphBg en la capa overlay.
-        visible: !(MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
+        // Usar opacidad en lugar de visible para mantener las texturas renderizadas en la GPU
+        // y evitar el parpadeo al finalizar la animación de cierre.
+        opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent

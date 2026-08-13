@@ -54,7 +54,10 @@ Singleton {
         }
         targetScreen = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
         isAnimating = true
-        isExpanded = true
+        isExpanded = false
+        Qt.callLater(function() {
+            isExpanded = true
+        })
     }
 
     function close() {
