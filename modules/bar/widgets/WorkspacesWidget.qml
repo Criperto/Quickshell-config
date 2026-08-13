@@ -29,7 +29,7 @@ Item {
             anchors.topMargin:    BarStyleConfig.barPosition === "bottom" ? 0 : -(BarStyleConfig.barHeight / 2)
             anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
             radius: BarStyleConfig.barHeight / 2
-            color: mainBarRef.singleBar ? mainBarRef.transparentBgColor : mainBarRef.computedBgColor
+            color: mainBarRef.transparentBgColor
             Behavior on color {
                 enabled: Theme.animationsEnabled
                 ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }

@@ -161,7 +161,9 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
-    implicitHeight: BarStyleConfig.barStyle === "bar-curved" ? BarStyleConfig.barHeight + barCurveR : BarStyleConfig.barHeight
+    implicitHeight: BarStyleConfig.barStyle === "bar-curved"
+        ? BarStyleConfig.barHeight + barCurveR
+        : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + 12 : BarStyleConfig.barHeight)
     WlrLayershell.namespace: "status_bar"
     WlrLayershell.exclusiveZone: BarStyleConfig.barHeight  // valor inicial; gestionado imperativamente en onCompleted + Connections
     WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
@@ -200,7 +202,9 @@ PanelWindow {
 
     // Actualiza exclusiveZone de forma imperativa (evita race-condition al recargar).
     function _applyExclusiveZone() {
-        WlrLayershell.exclusiveZone = (BarStyleConfig.autoHide || _exiting) ? 0 : BarStyleConfig.barHeight
+        WlrLayershell.exclusiveZone = (BarStyleConfig.autoHide || _exiting)
+            ? 0
+            : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + 12 : BarStyleConfig.barHeight)
     }
 
     on_ExitingChanged: _applyExclusiveZone()
@@ -222,7 +226,7 @@ PanelWindow {
     }
 
     readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
-    property bool singleBar: BarStyleConfig.barStyle !== "pills"
+    property bool singleBar: true
 
     property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
                                             Math.min(1, Theme.surface.hsvSaturation),
@@ -235,9 +239,9 @@ PanelWindow {
         0.0
     )
 
-    color: BarStyleConfig.barStyle === "bar-curved"
+    color: (BarStyleConfig.barStyle === "bar-curved" || BarStyleConfig.barStyle === "floating")
         ? "transparent"
-        : (singleBar ? computedBgColor : transparentBgColor)
+        : computedBgColor
 
     Behavior on color {
         enabled: Theme.animationsEnabled
@@ -445,6 +449,27 @@ PanelWindow {
         }
     }
 
+    // ── FONDO FLOTANTE (solo en modo floating) ────────────────────────────
+    Rectangle {
+        id: floatingBgRect
+        visible: BarStyleConfig.barStyle === "floating"
+        anchors.fill: parent
+        anchors.leftMargin: 12
+        anchors.rightMargin: 12
+        anchors.topMargin: BarStyleConfig.barPosition === "bottom" ? 0 : 6
+        anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? 6 : 0
+        radius: BarStyleConfig.floatingRadius
+        color: mainBar.computedBgColor
+        border.width: 1
+        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+        z: -1
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 200; easing.type: Easing.InOutQuad }
+        }
+    }
+
     // ── ZONA IZQUIERDA — PÍLDORA DE MEDIOS ───────────────────────────────────
     Item {
         anchors.left: parent.left
@@ -461,7 +486,7 @@ PanelWindow {
             anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
             anchors.leftMargin: -15
             radius: BarStyleConfig.barHeight / 2
-            color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
+            color: mainBar.transparentBgColor
             Behavior on color {
                 enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
@@ -474,8 +499,8 @@ PanelWindow {
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : 0
-        anchors.leftMargin:           10
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
+        anchors.leftMargin:           BarStyleConfig.barStyle === "floating" ? 18 : 10
         spacing:                      3
 
         // BOTON DE WLOGOUT
@@ -532,7 +557,7 @@ PanelWindow {
             anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.barHeight / 2) : 0
             anchors.rightMargin: -15
             radius: BarStyleConfig.barHeight / 2
-            color: mainBar.singleBar ? mainBar.transparentBgColor : mainBar.computedBgColor
+            color: mainBar.transparentBgColor
             Behavior on color {
                 enabled: Theme.animationsEnabled
                  ColorAnimation { duration: 200; easing.type: Easing.InOutQuad } }
@@ -545,8 +570,8 @@ PanelWindow {
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : 0
-        anchors.rightMargin:          10
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
+        anchors.rightMargin:          BarStyleConfig.barStyle === "floating" ? 18 : 10
         spacing:                      3
 
 
@@ -1121,6 +1146,9 @@ PanelWindow {
     WorkspacesWidget {
         screenScopeData: screenScope.modelData
         mainBarRef: mainBar
+        anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
+            ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
     }
 }
 }

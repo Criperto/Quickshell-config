@@ -1,10 +1,14 @@
 {
   "style": {
     "title": "バースタイル",
-    "comment": "ステータスバーの視覚スタイル (pills | bar | bar-curved)",
-    "label_pills": "ピル型",
+    "comment": "ステータスバーの表示スタイル（フルバー | カーブバー | フローティングバー）",
     "label_bar": "フルバー",
-    "label_curved": "カーブバー"
+    "label_curved": "カーブバー",
+    "label_floating": "フローティングバー"
+  },
+  "floating_radius": {
+    "title": "フローティング角丸半径",
+    "comment": "フローティングバーモードの角丸半径（0-30 px）"
   },
   "workspace_hide": {
     "title": "ワークスペースを非表示",
