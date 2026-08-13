@@ -13,16 +13,27 @@ Singleton {
           labels: [I18n.t("bar.style.label_pills"), I18n.t("bar.style.label_bar"), I18n.t("bar.style.label_curved")],
           label: I18n.t("bar.style.title"),
           comment: I18n.t("bar.style.comment") },
+        { key: "hideWorkspaces", type: "bool",
+          default: false,
+          label: I18n.t("bar.workspace_hide.title"),
+          comment: I18n.t("bar.workspace_hide.comment") },
         { key: "workspaceLabelStyle", type: "enum",
           default: "numbers",
+          showIf: ["!hideWorkspaces", "!hideWorkspaceLabels"],
           values: ["numbers", "roman", "japanese"],
           labels: [I18n.t("bar.workspace_label.label_numbers"), I18n.t("bar.workspace_label.label_roman"), I18n.t("bar.workspace_label.label_japanese")],
           label: I18n.t("bar.workspace_label.title"),
           comment: I18n.t("bar.workspace_label.comment") },
         { key: "hideWorkspaceLabels", type: "bool",
           default: false,
+          showIf: "!hideWorkspaces",
           label: I18n.t("bar.workspace_hide_labels.title"),
           comment: I18n.t("bar.workspace_hide_labels.comment") },
+        { key: "showWorkspaceLabelsOnSuper", type: "bool",
+          default: false,
+          showIf: ["!hideWorkspaces", "hideWorkspaceLabels"],
+          label: I18n.t("bar.workspace_show_labels_on_super.title"),
+          comment: I18n.t("bar.workspace_show_labels_on_super.comment") },
         { key: "autoHide", type: "bool",
           default: false,
           label: I18n.t("bar.autohide.title"),
@@ -54,8 +65,36 @@ Singleton {
     ]
 
     property string barStyle: "bar"
+    property bool hideWorkspaces: false
     property string workspaceLabelStyle: "numbers"
     property bool hideWorkspaceLabels: false
+    property bool showWorkspaceLabelsOnSuper: false
+    property bool superPressed: false
+
+    Timer {
+        id: comboReleaseTimer
+        interval: 550
+        repeat: false
+        onTriggered: root.superPressed = false
+    }
+
+    function setSuperPressed(pressed) {
+        var isPressed = (pressed === true || pressed === "true" || pressed === 1 || pressed === "1")
+        if (!isPressed) {
+            comboReleaseTimer.stop()
+        }
+        root.superPressed = isPressed
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onWorkspaceChanged() {
+            if (root.superPressed) {
+                comboReleaseTimer.restart()
+            }
+        }
+    }
+
     property bool autoHide: false
     property string barPosition: "top"
     property real bgOpacity: 0.75
@@ -77,6 +116,28 @@ Singleton {
                                                    Math.min(1, Theme.surface.hsvSaturation),
                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
                                                    effectiveAppletOpacity)
+
+    Process {
+        id: registerSuperBindsProc
+        running: false
+        command: [
+            "bash", "-c",
+            "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
+            "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+            "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+            "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
+            "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+            "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\""
+        ]
+    }
+
+    Component.onCompleted: {
+        registerSuperBindsProc.running = true
+    }
+
+    Component.onDestruction: {
+        registerSuperBindsProc.running = false
+    }
 
     ConfigBinder { target: root; configName: "bar" }
 }
