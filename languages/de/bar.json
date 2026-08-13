@@ -6,6 +6,10 @@
     "label_bar": "Leiste",
     "label_curved": "Abgerundete Leiste"
   },
+  "workspace_hide": {
+    "title": "Workspaces ausblenden",
+    "comment": "Workspaces in der Leiste vollständig ausblenden und deaktivieren"
+  },
   "workspace_label": {
     "title": "Arbeitsbereichs-Stil",
     "comment": "Zahlendarstellung in Arbeitsbereichs-Pills (Arabisch | Römisch | Japanisch)",
@@ -16,6 +20,10 @@
   "workspace_hide_labels": {
     "title": "Arbeitsbereichsnummern ausblenden",
     "comment": "Blendet die Nummern in den Arbeitsbereichs-Indikatoren aus, um sie als Punkte/Kreise anzuzeigen"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Zahlen beim Halten von SUPER anzeigen",
+    "comment": "Workspace-Nummern beim Gedrückthalten der Super-Taste anzeigen"
   },
   "autohide": {
     "title": "Automatisch ausblenden",

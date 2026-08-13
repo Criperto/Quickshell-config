@@ -6,6 +6,10 @@
     "label_bar": "Barre",
     "label_curved": "Barre courbée"
   },
+  "workspace_hide": {
+    "title": "Masquer les espaces de travail",
+    "comment": "Masquer et désactiver complètement les espaces de travail dans la barre"
+  },
   "workspace_label": {
     "title": "Style des espaces",
     "comment": "Représentation des nombres dans les pilules d'espaces de travail (arabes | romains | japonais)",
@@ -16,6 +20,10 @@
   "workspace_hide_labels": {
     "title": "Masquer les numéros d'espaces de travail",
     "comment": "Masque les numéros dans les indicateurs d'espaces de travail pour les afficher sous forme de points/cercles"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Afficher les numéros en maintenant SUPER",
+    "comment": "Afficher les numéros des espaces de travail tout en maintenant la touche Super enfoncée"
   },
   "autohide": {
     "title": "Masquage automatique",

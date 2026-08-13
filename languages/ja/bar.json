@@ -6,16 +6,24 @@
     "label_bar": "フルバー",
     "label_curved": "カーブバー"
   },
+  "workspace_hide": {
+    "title": "ワークスペースを非表示",
+    "comment": "バー内のワークスペースを完全に非表示にして無効化します"
+  },
   "workspace_label": {
-    "title": "ワークスペースの表示スタイル",
-    "comment": "ワークスペースのピルでの数字の表現方式 (算用数字 | ローマ数字 | 漢数字)",
+    "title": "ワークスペースのスタイル",
+    "comment": "ワークスペースピル内の数字表現（アラビア数字 | ローマ数字 | 漢数字）",
     "label_numbers": "数字",
     "label_roman": "ローマ数字",
     "label_japanese": "漢数字"
   },
   "workspace_hide_labels": {
-    "title": "ワークスペース番号を非表示にする",
-    "comment": "ワークスペース表示の数字を非表示にし、ドット/サークルとして表示します"
+    "title": "ワークスペース番号を非表示",
+    "comment": "ワークスペースインジケーターの番号を非表示にしてドット/円として表示します"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "SUPER長押しで番号を表示",
+    "comment": "Superキーを押している間、ワークスペース番号を表示します"
   },
   "autohide": {
     "title": "自動非表示",
