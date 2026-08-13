@@ -12,12 +12,22 @@ PanelWindow {
     id: win
 
     screen: MediaPlayerState.targetScreen ?? Quickshell.screens[0]
-    visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
+    visible: true
 
     WlrLayershell.namespace:     "mediaplayer_applet"
     WlrLayershell.layer:         WlrLayer.Overlay
     WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+
+    // Evita que Hyprland aplique su animación de mapa/desmapa de ventana (fade 0->1 de capa).
+    // La ventana permanece mapeada siempre y conmuta su región de entrada (mask) para pasar clics cuando está inactiva.
+    mask: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)
+        ? null
+        : emptyRegion
+
+    Region {
+        id: emptyRegion
+    }
 
     anchors.top:    true
     anchors.bottom: true
@@ -38,7 +48,7 @@ PanelWindow {
 
     Timer {
         id: animFinishTimer
-        interval: 400
+        interval: 420
         repeat: false
         onTriggered: {
             if (!MediaPlayerState.isExpanded) {
@@ -231,13 +241,26 @@ PanelWindow {
         }
 
         onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-        onClicked: MediaPlayerState.close()
+        onClicked: (mouse) => {
+            var px = MediaPlayerState.pillX
+            var py = MediaPlayerState.pillY
+            var pw = MediaPlayerState.pillW
+            var ph = MediaPlayerState.pillH
+
+            var inPill = (mouse.x >= px - 6 && mouse.x <= px + pw + 6 && mouse.y >= py - 6 && mouse.y <= py + ph + 6)
+            if (inPill) {
+                MediaPlayerState.toggle(null, win.screen, null)
+            } else {
+                MediaPlayerState.close()
+            }
+        }
     }
 
     // ── CONTENEDOR FONDO MORFABLE ─────────────────────────────────────────────
     ClippingRectangle {
         id: morphBg
         z: 1
+        visible: MediaPlayerState.isExpanded || MediaPlayerState.isAnimating
 
         x:      MediaPlayerState.isExpanded ? win.targetX : MediaPlayerState.pillX
         y:      MediaPlayerState.isExpanded ? win.targetY : MediaPlayerState.pillY
@@ -245,8 +268,8 @@ PanelWindow {
         height: MediaPlayerState.isExpanded ? win.targetH : MediaPlayerState.pillH
         radius: MediaPlayerState.isExpanded ? 16 : MediaPlayerState.pillRadius
 
-        // Usar el mismo color que la píldora de la barra para continuidad visual perfecta
-        color: win.hasCover ? "transparent" : Qt.hsva(
+        // Siempre mantiene un fondo sólido (Theme.surface) para evitar vacíos de opacidad 0 al abrir o expandir
+        color: Qt.hsva(
             Theme.surface.hsvHue,
             Math.min(1.0, Theme.surface.hsvSaturation),
             Math.min(1.0, Theme.surface.hsvValue + 0.2),
@@ -254,23 +277,23 @@ PanelWindow {
 
         Behavior on x {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
         }
         Behavior on y {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
         }
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
         }
         Behavior on height {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
         }
         Behavior on radius {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 }
+            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
         }
 
         // Absorbe clicks sobre el card para no cerrar por click-outside
@@ -279,14 +302,14 @@ PanelWindow {
             onClicked: {}
         }
 
-        // Portada como fondo
+        // Portada como fondo (sincrónico para renderizado instantáneo en frame 0)
         Image {
             id: bgCoverImg
             anchors.fill: parent
             visible:      win.hasCover
             source:       win.stableArtUrl
             fillMode:     Image.PreserveAspectCrop
-            asynchronous: true
+            asynchronous: false
             cache:        true
         }
 
@@ -298,10 +321,6 @@ PanelWindow {
             opacity: (MediaColors.adaptiveOnAccent.r
                     + MediaColors.adaptiveOnAccent.g
                     + MediaColors.adaptiveOnAccent.b) < 1.5 ? 0.35 : 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 200 }
-            }
         }
 
         // Viñeta
@@ -364,7 +383,7 @@ PanelWindow {
             opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: MediaPlayerState.isExpanded ? 40 : 150 }
+                NumberAnimation { duration: MediaPlayerState.isExpanded ? 100 : 150 }
             }
 
             Text {
@@ -393,7 +412,7 @@ PanelWindow {
             opacity: MediaPlayerState.isExpanded ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 40 }
+                NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 100 }
             }
 
             readonly property color adaptiveText: win.hasCover
@@ -928,10 +947,6 @@ PanelWindow {
         id: chipOverlay
         z: 10
         opacity: MediaPlayerState.isExpanded ? 1.0 : 0.0
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 120 }
-        }
 
         readonly property bool showChevron: Mpris.players.values.length > 1
         readonly property color chipColor: win.hasCover

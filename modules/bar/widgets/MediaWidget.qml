@@ -31,13 +31,7 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        // Mantiene opacidad 1.0 durante los 30ms de pre-mapeo, luego se desvanece suavemente.
-        // Al cerrar, recupera opacidad 1.0 en el fondo eliminando todo parpadeo.
-        opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 100 }
-        }
+        opacity: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating) ? 0.0 : 1.0
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent
@@ -176,4 +170,39 @@ Item {
             onClicked:    MediaPlayerState.toggle(mediaPill, modelData, QsWindow.window)
         }
     }
+
+    function updatePillCoords() {
+        if (mediaPill && root.width > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+            var pos = mediaPill.mapToItem(null, 0, 0)
+            var screenX = pos.x
+            var screenY = pos.y
+            var barWindow = QsWindow.window
+
+            if (barWindow) {
+                var topMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
+                    ? (barWindow.WlrLayershell.margins.top || 0) : 0
+                var botMargin = (barWindow.WlrLayershell && barWindow.WlrLayershell.margins)
+                    ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
+
+                if (BarStyleConfig.barAtBottom) {
+                    var scr = screenScopeData || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+                    var scrH = scr ? scr.height : 1080
+                    screenY = scrH - barWindow.height - botMargin + pos.y
+                } else {
+                    screenY = pos.y + topMargin
+                }
+            }
+
+            if (screenX > 0 || screenY > 0) {
+                MediaPlayerState.pillX = screenX
+                MediaPlayerState.pillY = screenY
+                MediaPlayerState.pillW = mediaPill.width
+                MediaPlayerState.pillH = mediaPill.height
+                MediaPlayerState.pillRadius = mediaPill.radius !== undefined ? mediaPill.radius : (mediaPill.height / 2)
+            }
+        }
+    }
+
+    Component.onCompleted: Qt.callLater(updatePillCoords)
+    onWidthChanged: Qt.callLater(updatePillCoords)
 }
