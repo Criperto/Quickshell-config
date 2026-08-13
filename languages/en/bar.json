@@ -6,6 +6,10 @@
     "label_bar": "Bar",
     "label_curved": "Curved bar"
   },
+  "workspace_hide": {
+    "title": "Hide workspaces",
+    "comment": "Completely hide and disable workspaces in the bar"
+  },
   "workspace_label": {
     "title": "Workspace style",
     "comment": "Representation of numbers in workspace pills (Arabic | Roman | Japanese)",
@@ -16,6 +20,10 @@
   "workspace_hide_labels": {
     "title": "Hide workspace numbers",
     "comment": "Hide numbers in workspace indicators to show them as dots/circles"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Show numbers when holding SUPER",
+    "comment": "Show workspace numbers while holding the Super key"
   },
   "autohide": {
     "title": "Auto-hide",

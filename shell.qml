@@ -225,6 +225,7 @@ ShellRoot {
         function sidepanelCalendar() { sidePanel.openWithSubmenu("calendar"); NotificationStore.markAllRead() }
         function sidepanelRecording() { sidePanel.openWithSubmenu("recording"); NotificationStore.markAllRead() }
         function sidepanelTray() { sidePanel.openWithSubmenu("tray"); NotificationStore.markAllRead() }
+        function setSuperPressed(pressed: bool) { BarStyleConfig.setSuperPressed(pressed); }
 
         target: "panel"
     }

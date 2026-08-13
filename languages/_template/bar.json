@@ -6,6 +6,10 @@
     "label_bar": "",
     "label_curved": ""
   },
+  "workspace_hide": {
+    "title": "",
+    "comment": ""
+  },
   "workspace_label": {
     "title": "",
     "comment": "",
@@ -14,6 +18,10 @@
     "label_japanese": ""
   },
   "workspace_hide_labels": {
+    "title": "",
+    "comment": ""
+  },
+  "workspace_show_labels_on_super": {
     "title": "",
     "comment": ""
   },

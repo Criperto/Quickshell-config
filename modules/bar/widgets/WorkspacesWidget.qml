@@ -10,6 +10,8 @@ Item {
     required property ShellScreen screenScopeData
     required property var mainBarRef
 
+    visible: !BarStyleConfig.hideWorkspaces
+
     anchors.centerIn: parent
     anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
         ? (BarStyleConfig.barPosition === "bottom" ? (mainBarRef.barCurveR / 2) : -(mainBarRef.barCurveR / 2))
@@ -46,9 +48,11 @@ Item {
         readonly property int count: wsList.length
         readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled
 
+        readonly property bool showWorkspaceNumbers: !BarStyleConfig.hideWorkspaceLabels || (BarStyleConfig.showWorkspaceLabelsOnSuper && BarStyleConfig.superPressed)
+
         readonly property int pillH:   Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
         readonly property int pillGap: Math.max(3, Math.round(pillH * 0.25))
-        readonly property int targetPillW: BarStyleConfig.hideWorkspaceLabels ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
+        readonly property int targetPillW: !showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
         property real pillW: targetPillW
         Behavior on pillW {
             enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
@@ -99,19 +103,19 @@ Item {
             return num.toString();
         }
 
-        readonly property real targetX: activeIndex >= 0
-            ? activeIndex * (pillW + pillGap) + (activeIndex >= 5 ? BarStyleConfig.notchSpace : 0)
-            : 0
-
-        // Propiedad animada con resortes para el efecto elástico
-        property real animX: targetX
-        Behavior on animX {
+        readonly property real targetIndex: activeIndex >= 0 ? activeIndex : 0
+        property real animIndex: targetIndex
+        Behavior on animIndex {
             enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
             NumberAnimation {
                 duration: 180
                 easing.type: Easing.OutQuint
             }
         }
+
+        readonly property real minIndex: Math.min(animIndex, targetIndex)
+        readonly property real maxIndex: Math.max(animIndex, targetIndex)
+        readonly property real extraStretch: (maxIndex - minIndex) * (pillW + pillGap)
 
         // ── CAPA 1: Fondos de los Workspaces ─────────────────────────────────
         Repeater {
@@ -149,14 +153,13 @@ Item {
         ClippingRectangle {
             id:      activePill
             visible: workspacesRoot.activeIndex >= 0
-            width:   workspacesRoot.pillW + Math.abs(workspacesRoot.animX - workspacesRoot.targetX)
+            x:       workspacesRoot.minIndex * (workspacesRoot.pillW + workspacesRoot.pillGap) + (workspacesRoot.minIndex >= 5 ? BarStyleConfig.notchSpace : 0)
+            width:   workspacesRoot.pillW + workspacesRoot.extraStretch
             height:  workspacesRoot.pillH
             radius:  workspacesRoot.pillH / 2
             y:       0
             color:   Theme.color9
             z:       1
-
-            x: Math.min(workspacesRoot.animX, workspacesRoot.targetX)
         }
 
         // ── CAPA 4: Números ─────────────────────────────────────────────────
@@ -167,7 +170,7 @@ Item {
                 readonly property bool isActive: Hyprland.focusedWorkspace?.id === wsId
                 property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
                 z: 3
-                opacity: BarStyleConfig.hideWorkspaceLabels ? 0.0 : 1.0
+                opacity: workspacesRoot.showWorkspaceNumbers ? 1.0 : 0.0
                 visible: opacity > 0.0
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled && (workspacesRoot.animationsEnabled)
