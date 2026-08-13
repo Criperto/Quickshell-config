@@ -6,16 +6,24 @@
     "label_bar": "Barra",
     "label_curved": "Barra curva"
   },
+  "workspace_hide": {
+    "title": "Ocultar espaços de trabalho",
+    "comment": "Ocultar e desativar completamente os espaços de trabalho na barra"
+  },
   "workspace_label": {
-    "title": "Estilo dos workspaces",
-    "comment": "Representação de números nos marcadores de workspaces (arábicos | romanos | japoneses)",
+    "title": "Estilo de espaços de trabalho",
+    "comment": "Representação dos números nos indicadores de espaço de trabalho (arábicos | romanos | japoneses)",
     "label_numbers": "Números",
     "label_roman": "Romanos",
-    "label_japanese": "Japoneses"
+    "label_japanese": "Japonês"
   },
   "workspace_hide_labels": {
-    "title": "Ocultar números dos workspaces",
-    "comment": "Oculta os números nos marcadores de workspaces para mostrá-los como círculos"
+    "title": "Ocultar números dos espaços de trabalho",
+    "comment": "Oculta os números nos indicadores de espaço de trabalho para exibi-los como pontos/círculos"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Mostrar números ao pressionar SUPER",
+    "comment": "Mostrar os números dos espaços de trabalho enquanto a tecla Super estiver pressionada"
   },
   "autohide": {
     "title": "Auto-ocultar",

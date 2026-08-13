@@ -6,16 +6,24 @@
     "label_bar": "条型",
     "label_curved": "弧形条"
   },
+  "workspace_hide": {
+    "title": "隐藏工作区",
+    "comment": "在状态栏中完全隐藏并禁用工作区"
+  },
   "workspace_label": {
     "title": "工作区样式",
-    "comment": "工作区指示器中的数字表示方式 (阿拉伯数字 | 罗马数字 | 汉字数字)",
-    "label_numbers": "数字",
+    "comment": "工作区指示器中的数字样式（阿拉伯数字 | 罗马数字 | 汉字数字）",
+    "label_numbers": "阿拉伯数字",
     "label_roman": "罗马数字",
     "label_japanese": "汉字数字"
   },
   "workspace_hide_labels": {
-    "title": "隐藏工作区数字",
-    "comment": "隐藏工作区指示器中的数字，以圆点/圆形显示"
+    "title": "隐藏工作区编号",
+    "comment": "隐藏工作区指示器中的数字，仅显示为圆点/圆圈"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "按住 SUPER 时显示数字",
+    "comment": "按住 Super 键时显示工作区编号"
   },
   "autohide": {
     "title": "自动隐藏",
