@@ -230,10 +230,14 @@ Item {
                                     cursorShape: Qt.PointingHandCursor
                                     acceptedButtons: Qt.LeftButton | Qt.RightButton
                                     onClicked: (mouse) => {
-                                        if (mouse.button === Qt.RightButton || (modelData.menu && !modelData.hasAction)) {
+                                        if (mouse.button === Qt.RightButton || modelData.onlyMenu || (modelData.hasMenu && typeof modelData.activate !== "function")) {
                                             root.pushApp(modelData)
                                         } else {
-                                            modelData.sendTriggered()
+                                            if (typeof modelData.activate === "function") {
+                                                modelData.activate(0, 0)
+                                            } else if (modelData.hasMenu) {
+                                                root.pushApp(modelData)
+                                            }
                                         }
                                     }
                                 }
@@ -401,7 +405,9 @@ Item {
                                         if (isSubmenu) {
                                             root.pushSubmenu(modelData)
                                         } else {
-                                            modelData.sendTriggered()
+                                            if (typeof modelData.triggered === "function") {
+                                                modelData.triggered()
+                                            }
                                         }
                                     }
                                 }
