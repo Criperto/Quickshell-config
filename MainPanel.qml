@@ -221,7 +221,7 @@ PanelWindow {
         // Log de debug BT removido (ruido por monitor en cada reload).
     }
 
-    readonly property int barCurveR: Math.round(BarStyleConfig.barHeight * (22.0 / 30.0))
+    readonly property int barCurveR: Math.min(60, Math.max(0, HyprlandConfig.rounding + Math.max(0, HyprlandConfig.gapsOut)))
     property bool singleBar: BarStyleConfig.barStyle !== "pills"
 
     property color computedBgColor: Qt.hsva(Theme.surface.hsvHue,
@@ -374,10 +374,13 @@ PanelWindow {
         z: -1
 
         readonly property color bgColor: mainBar.computedBgColor
+        readonly property int curveR: mainBar.barCurveR
 
         onBgColorChanged: requestPaint()
+        onCurveRChanged:  requestPaint()
         onVisibleChanged: if (visible) requestPaint()
         onWidthChanged:   requestPaint()
+        onHeightChanged:  requestPaint()
 
         onPaint: {
             var ctx = getContext("2d")
@@ -387,6 +390,11 @@ PanelWindow {
 
             ctx.clearRect(0, 0, width, height)
             ctx.fillStyle = Qt.rgba(bgColor.r, bgColor.g, bgColor.b, bgColor.a)
+
+            if (r <= 0) {
+                ctx.fillRect(0, atBottom ? (height - bH) : 0, width, bH)
+                return
+            }
 
             if (!atBottom) {
                 // Barra en TOP: barra principal en los primeros 30px,
