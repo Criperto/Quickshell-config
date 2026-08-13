@@ -53,7 +53,7 @@ Item {
                                 Theme.surface.hsvHue,
                                 Math.min(1.0, Theme.surface.hsvSaturation),
                                 Math.min(1.0, Theme.surface.hsvValue + 0.2),
-                                BarStyleConfig.effectiveAppletOpacity
+                                1.0
                             )
             visible:      !mediaRef.hasCover
         }
@@ -131,13 +131,16 @@ Item {
             property real offset: 0
 
             SequentialAnimation on offset {
-                running: pillTextClip.overflows
+                running: pillTextClip.overflows && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating
                 loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                PauseAnimation { duration: 1500 }
+                PauseAnimation { duration: 2500 }
                 NumberAnimation {
                     from: 0; to: -pillTextClip.stride
                     duration: pillTextClip.stride * 12
                     easing.type: Easing.Linear
+                }
+                onRunningChanged: {
+                    if (!running) pillTextClip.offset = 0
                 }
             }
 

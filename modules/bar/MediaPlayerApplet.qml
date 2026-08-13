@@ -268,12 +268,20 @@ PanelWindow {
         height: MediaPlayerState.isExpanded ? win.targetH : MediaPlayerState.pillH
         radius: MediaPlayerState.isExpanded ? 16 : MediaPlayerState.pillRadius
 
-        // Siempre mantiene un fondo sólido (Theme.surface) para evitar vacíos de opacidad 0 al abrir o expandir
+        readonly property real currentBgOpacity: (!win.hasCover && !MediaPlayerState.isExpanded)
+            ? 1.0
+            : BarStyleConfig.effectiveAppletOpacity
+
         color: Qt.hsva(
             Theme.surface.hsvHue,
             Math.min(1.0, Theme.surface.hsvSaturation),
             Math.min(1.0, Theme.surface.hsvValue + 0.2),
-            BarStyleConfig.effectiveAppletOpacity)
+            currentBgOpacity)
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 180; easing.type: Easing.InOutQuad }
+        }
 
         Behavior on x {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
