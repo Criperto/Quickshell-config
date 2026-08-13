@@ -16,13 +16,14 @@ PanelWindow {
 
     WlrLayershell.namespace:     "mediaplayer_applet"
     WlrLayershell.layer:         WlrLayer.Overlay
+    WlrLayershell.exclusiveZone: -1
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
     anchors.top:    true
     anchors.bottom: true
     anchors.left:   true
     anchors.right:  true
-    exclusiveZone:  0
+    exclusiveZone:  -1
     color:          "transparent"
 
     readonly property real targetW: 360
@@ -363,7 +364,7 @@ PanelWindow {
             opacity: MediaPlayerState.isExpanded ? 0.0 : 1.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 100 }
+                NumberAnimation { duration: MediaPlayerState.isExpanded ? 40 : 150 }
             }
 
             Text {
@@ -392,7 +393,7 @@ PanelWindow {
             opacity: MediaPlayerState.isExpanded ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 120 }
+                NumberAnimation { duration: MediaPlayerState.isExpanded ? 180 : 40 }
             }
 
             readonly property color adaptiveText: win.hasCover
