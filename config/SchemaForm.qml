@@ -192,14 +192,39 @@ Item {
 
                     required property var modelData
                     readonly property bool hasHeader: !!modelData.header
+                    readonly property bool isVisible: {
+                        if (!modelData.showIf) return true
+                        var conds = Array.isArray(modelData.showIf) ? modelData.showIf : [modelData.showIf]
+                        for (var i = 0; i < conds.length; i++) {
+                            var condKey = conds[i]
+                            var expectedVal = true
+                            if (condKey.startsWith("!")) {
+                                condKey = condKey.substring(1)
+                                expectedVal = false
+                            }
+                            var curVal = ConfigRegistry.getValue(root.moduleId, condKey)
+                            if (curVal === undefined) {
+                                for (var j = 0; j < root.schema.length; j++) {
+                                    if (root.schema[j].key === condKey) {
+                                        curVal = root.schema[j].default
+                                        break
+                                    }
+                                }
+                            }
+                            if (curVal === undefined) curVal = false
+                            if (curVal !== expectedVal) return false
+                        }
+                        return true
+                    }
 
+                    visible: isVisible
                     Layout.fillWidth: true
                     spacing: 0
 
                     Loader {
                         id: headerLoader
 
-                        visible: fieldDelegateWrapper.hasHeader
+                        visible: fieldDelegateWrapper.hasHeader && fieldDelegateWrapper.isVisible
                         Layout.fillWidth: true
                         sourceComponent: headerField
                         onLoaded: {
