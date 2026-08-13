@@ -1,13 +1,13 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// PrivacyState.qml  —  Singleton de estado de privacidad (REACTIVO)
+// PrivacyState.qml  —  Singleton de estado de privacidad (REACTIVO Y ANTI-FLICKER)
 //
-// Arquitectura de eventos en tiempo real — sin timers, sin polling:
-//   • Cámara:     inotifywait sobre /dev/ (OPEN/CLOSE instantáneo)
-//   • Mic + Cast: pactl subscribe + pw-dump bajo demanda
-//   • SSH:        gdbus monitor sobre login1 + query bajo demanda
+// Arquitectura de eventos en tiempo real con histéresis anti-parpadeo:
+//   • Cámara:     inotifywait sobre /dev/ + grace period (400ms) en CLOSE
+//   • Mic + Cast: pactl subscribe + pw-dump seguro + histéresis (400ms) en removal
+//   • SSH:        gdbus monitor sobre login1 + loginctl seguro + histéresis
 //
 // Procesos de suscripción bloquean en llamadas del kernel — CPU 0% en reposo.
-// Queries se disparan solo ante eventos, con latencia < 100 ms.
+// Queries se ejecutan de forma segura sin abortar procesos en vuelo.
 // ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
@@ -29,7 +29,7 @@ Singleton {
     ListModel { id: sshSessionsModel }
     ListModel { id: castAppsModel }
 
-    // ── Flags derivados (consumidos por MainPanel) ───────────────────────────
+    // ── Flags derivados (consumidos por MainPanel y PrivacyDotWindow) ────────
     readonly property bool cameraActive:   cameraAppsModel.count > 0
     readonly property bool micActive:      micAppsModel.count > 0
     readonly property bool sshActive:      sshSessionsModel.count > 0
@@ -41,20 +41,102 @@ Singleton {
                                    + (sshActive ? 1 : 0)
                                    + (castActive ? 1 : 0)
 
-    // ── Helpers para actualizar modelos sin parpadeo (anti-flicker) ──────────
-    function _diffModel(model, buf, key) {
-        for (var i = model.count - 1; i >= 0; i--) {
-            if (buf.indexOf(model.get(i)[key]) === -1) model.remove(i)
-        }
-        for (var j = 0; j < buf.length; j++) {
-            var found = false
-            for (var k = 0; k < model.count; k++) {
-                if (model.get(k)[key] === buf[j]) { found = true; break }
+    // ── Grace Period / Histéresis Anti-Flicker (400ms) ────────────────────────
+    // Evita que reconexiones transitorias de nodos V4L2 / PipeWire (<400ms)
+    // causen parpadeos de 1 cuadro o microsegundos en la píldora.
+    property var _pendingCamClose:      ({})
+    property var _pendingMicRemovals:   ({})
+    property var _pendingCastRemovals:  ({})
+    property var _pendingSshRemovals:   ({})
+
+    Timer {
+        id: hysteresisTimer
+        interval: 200
+        repeat: true
+        running: false
+        onTriggered: root._flushPendingRemovals()
+    }
+
+    function _scheduleHysteresisCheck() {
+        if (!hysteresisTimer.running) hysteresisTimer.start()
+    }
+
+    function _flushPendingRemovals() {
+        var now = Date.now()
+        var hasPending = false
+
+        // 1. Cámara
+        var camKeys = Object.keys(_pendingCamClose)
+        for (var c = 0; c < camKeys.length; c++) {
+            var camDev = camKeys[c]
+            if (now - _pendingCamClose[camDev] >= 400) {
+                _removeIfExists(cameraAppsModel, camDev, "appName")
+                delete _pendingCamClose[camDev]
+            } else {
+                hasPending = true
             }
-            if (!found) {
-                var entry = {}
-                entry[key] = buf[j]
-                model.append(entry)
+        }
+
+        // 2. Micrófono
+        var micKeys = Object.keys(_pendingMicRemovals)
+        for (var m = 0; m < micKeys.length; m++) {
+            var micApp = micKeys[m]
+            if (now - _pendingMicRemovals[micApp] >= 400) {
+                _removeIfExists(micAppsModel, micApp, "appName")
+                delete _pendingMicRemovals[micApp]
+            } else {
+                hasPending = true
+            }
+        }
+
+        // 3. Cast
+        var castKeys = Object.keys(_pendingCastRemovals)
+        for (var k = 0; k < castKeys.length; k++) {
+            var castApp = castKeys[k]
+            if (now - _pendingCastRemovals[castApp] >= 400) {
+                _removeIfExists(castAppsModel, castApp, "appName")
+                delete _pendingCastRemovals[castApp]
+            } else {
+                hasPending = true
+            }
+        }
+
+        // 4. SSH
+        var sshKeys = Object.keys(_pendingSshRemovals)
+        for (var s = 0; s < sshKeys.length; s++) {
+            var sshSess = sshKeys[s]
+            if (now - _pendingSshRemovals[sshSess] >= 400) {
+                _removeIfExists(sshSessionsModel, sshSess, "sessionInfo")
+                delete _pendingSshRemovals[sshSess]
+            } else {
+                hasPending = true
+            }
+        }
+
+        if (!hasPending) hysteresisTimer.stop()
+    }
+
+    // ── Helpers para actualizar modelos con histéresis ───────────────────────
+    function _syncModelWithHysteresis(model, newBuf, key, pendingMap) {
+        var now = Date.now()
+
+        // Añadir/conservar elementos presentes en newBuf
+        for (var i = 0; i < newBuf.length; i++) {
+            var val = newBuf[i]
+            if (pendingMap[val] !== undefined) {
+                delete pendingMap[val]
+            }
+            _addIfMissing(model, val, key)
+        }
+
+        // Marcar para eliminación pendiente los elementos que no están en newBuf
+        for (var j = model.count - 1; j >= 0; j--) {
+            var itemVal = model.get(j)[key]
+            if (newBuf.indexOf(itemVal) === -1) {
+                if (pendingMap[itemVal] === undefined) {
+                    pendingMap[itemVal] = now
+                    _scheduleHysteresisCheck()
+                }
             }
         }
     }
@@ -77,14 +159,18 @@ Singleton {
     // ── Debounce + trigger seguro para pw-dump ───────────────────────────────
     property bool _pwDirty: false
     property bool _pwInitialized: false
+
     Timer {
         id: pwDebounceTimer
         interval: 150
         repeat: false
         onTriggered: {
-            if (root._pwDirty) {
+            if (pwQueryProc.running) {
+                // Si el proceso ya está corriendo, dejamos la marca _pwDirty para que
+                // se vuelva a ejecutar automáticamente al finalizar, sin abortarlo.
+                root._pwDirty = true
+            } else {
                 root._pwDirty = false
-                pwQueryProc.running = false
                 pwQueryProc.running = true
             }
         }
@@ -97,14 +183,16 @@ Singleton {
 
     // ── Debounce + trigger seguro para SSH ───────────────────────────────────
     property bool _sshDirty: false
+
     Timer {
         id: sshDebounceTimer
         interval: 500
         repeat: false
         onTriggered: {
-            if (root._sshDirty) {
+            if (sshQueryProc.running) {
+                root._sshDirty = true
+            } else {
                 root._sshDirty = false
-                sshQueryProc.running = false
                 sshQueryProc.running = true
             }
         }
@@ -131,9 +219,13 @@ Singleton {
                 var device = parts[1]
 
                 if (event.indexOf("OPEN") !== -1) {
+                    if (root._pendingCamClose[device] !== undefined) {
+                        delete root._pendingCamClose[device]
+                    }
                     root._addIfMissing(cameraAppsModel, device, "appName")
                 } else if (event.indexOf("CLOSE") !== -1) {
-                    root._removeIfExists(cameraAppsModel, device, "appName")
+                    root._pendingCamClose[device] = Date.now()
+                    root._scheduleHysteresisCheck()
                 }
             }
         }
@@ -158,18 +250,18 @@ Singleton {
 
     Process {
         id: pwQueryProc
-        property var micBuf:  []
-        property var castBuf: []
+        property var tempMicBuf:  []
+        property var tempCastBuf: []
         command: ["sh", "-c",
             "pw-dump 2>/dev/null | jq -r '" +
             ". as $data | " +
-            "($data | map(select((.type | contains(\"Node\")) and (.info.props[\"media.class\"] == \"Audio/Source\") and (.info.props[\"node.name\"] // \"\" | (startswith(\"alsa_input.\") or startswith(\"bluez_input.\"))))) | map(.id)) as $physical_mic_ids | " +
-            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $physical_mic_ids | index($out)))) | map(.info[\"input-node-id\"])) as $active_mic_stream_ids | " +
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and ((.info.props[\"media.class\"] // \"\") as $mc | $mc == \"Stream/Input/Audio\" or ($mc | startswith(\"Stream/Input\"))) and (.id as $id | $active_mic_stream_ids | index($id)))) | map(.info.props[\"application.name\"] // .info.props[\"node.name\"]) | unique) as $mics | " +
-            "($data | map(select((.type | contains(\"Node\")) and .info.state == \"running\" and (.info.props[\"media.class\"] as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"] // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"] // \"\" | ascii_downcase | (. | contains(\"xdpw\") or contains(\"screencast\")))))) | map(.id)) as $portal_ids | " +
-            "($data | map(select((.type | contains(\"Link\")) and (.info[\"output-node-id\"] as $out | $portal_ids | index($out)))) | map(.info[\"input-node-id\"])) as $consumer_ids | " +
-            "($data | map(select((.type | contains(\"Node\")) and (.id as $id | $consumer_ids | index($id))) | (.info.props[\"application.name\"] // .info.props[\"node.name\"])) | unique) as $casts | " +
-            "($mics[] | \"MIC:\" + .), ($casts[] | \"CAST:\" + .)" +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.props[\"media.class\"]? == \"Audio/Source\") and (.info.props[\"node.name\"]? // \"\" | (startswith(\"alsa_input.\") or startswith(\"bluez_input.\")))) | .id)) as $physical_mic_ids | " +
+            "($data | map(select((.type // \"\" | contains(\"Link\")) and (.info[\"output-node-id\"]? as $out | $physical_mic_ids | contains([$out]))) | .info[\"input-node-id\"]?)) as $active_mic_stream_ids | " +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.state? == \"running\" or .info.state? == \"idle\") and ((.info.props[\"media.class\"]? // \"\") as $mc | $mc == \"Stream/Input/Audio\" or ($mc | startswith(\"Stream/Input\"))) and (.id as $id | $active_mic_stream_ids | contains([$id]))) | (.info.props[\"application.name\"]? // .info.props[\"node.name\"]?)) | unique) as $mics | " +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.info.state? == \"running\" or .info.state? == \"idle\") and (.info.props[\"media.class\"]? as $mc | $mc == \"Stream/Output/Video\" or $mc == \"Video/Source\") and ((.info.props[\"application.name\"]? // \"\" | ascii_downcase | contains(\"portal\")) or (.info.props[\"node.name\"]? // \"\" | ascii_downcase | (contains(\"xdpw\") or contains(\"screencast\"))))) | .id)) as $portal_ids | " +
+            "($data | map(select((.type // \"\" | contains(\"Link\")) and (.info[\"output-node-id\"]? as $out | $portal_ids | contains([$out]))) | .info[\"input-node-id\"]?)) as $consumer_ids | " +
+            "($data | map(select((.type // \"\" | contains(\"Node\")) and (.id as $id | $consumer_ids | contains([$id]))) | (.info.props[\"application.name\"]? // .info.props[\"node.name\"]?)) | unique) as $casts | " +
+            "(($mics[]? | \"MIC:\" + .), ($casts[]? | \"CAST:\" + .))" +
             "'"]
         running: false
         stdout: SplitParser {
@@ -179,27 +271,38 @@ Singleton {
                 if (name.indexOf("MIC:") === 0) {
                     var micName = name.substring(4)
                     if (micName && micName !== "null")
-                        pwQueryProc.micBuf.push(micName)
+                        pwQueryProc.tempMicBuf.push(micName)
                 } else if (name.indexOf("CAST:") === 0) {
                     if (!RecordingState.recording)
-                        pwQueryProc.castBuf.push(name.substring(5))
+                        pwQueryProc.tempCastBuf.push(name.substring(5))
                 }
             }
         }
         onRunningChanged: {
             if (running) {
-                micBuf = []
-                castBuf = []
+                tempMicBuf = []
+                tempCastBuf = []
                 return
             }
-            root._diffModel(micAppsModel,  micBuf,  "appName")
-            root._diffModel(castAppsModel, castBuf, "appName")
+
+            // Sincronizar modelos con histéresis anti-parpadeo
+            root._syncModelWithHysteresis(micAppsModel,  tempMicBuf,  "appName", root._pendingMicRemovals)
+            root._syncModelWithHysteresis(castAppsModel, tempCastBuf, "appName", root._pendingCastRemovals)
+            root._flushPendingRemovals()
+
             if (!root._pwInitialized) {
                 root._pwInitialized = true
                 console.log("✓ pw-dump inicializado (mic + cast)")
             }
-            micBuf = []
-            castBuf = []
+
+            tempMicBuf = []
+            tempCastBuf = []
+
+            // Re-ejecutar si llegaron más eventos mientras pw-dump corría
+            if (root._pwDirty) {
+                root._pwDirty = false
+                pwDebounceTimer.restart()
+            }
         }
     }
 
@@ -222,7 +325,7 @@ Singleton {
 
     Process {
         id: sshQueryProc
-        property var buf: []
+        property var tempSshBuf: []
         command: ["sh", "-c",
             "loginctl list-sessions --no-legend 2>/dev/null | awk '{print $1}' | while read id; do " +
             "  eval \"$(loginctl show-session \"$id\" -p Remote -p Name -p RemoteHost 2>/dev/null)\"; " +
@@ -233,40 +336,28 @@ Singleton {
         stdout: SplitParser {
             onRead: line => {
                 var name = line.trim()
-                if (name) sshQueryProc.buf.push(name)
+                if (name) sshQueryProc.tempSshBuf.push(name)
             }
         }
         onRunningChanged: {
-            if (running) { buf = []; return }
-            root._diffModel(sshSessionsModel, buf, "sessionInfo")
-            buf = []
+            if (running) { tempSshBuf = []; return }
+            root._syncModelWithHysteresis(sshSessionsModel, tempSshBuf, "sessionInfo", root._pendingSshRemovals)
+            root._flushPendingRemovals()
+            tempSshBuf = []
+
+            if (root._sshDirty) {
+                root._sshDirty = false
+                sshDebounceTimer.restart()
+            }
         }
     }
 
     // =========================================================================
-    // 4. INICIALIZACION + TIMER DE SEGURIDAD (fallback polling cada 30s)
-    //    Las suscripciones solo detectan cambios; el estado inicial requiere
-    //    una consulta al inicio. El timer de seguridad cubre edge cases donde
-    //    la deteccion reactiva podria fallar (ej: camara ya abierta al arrancar).
+    // 4. INICIALIZACION Y LIMPIEZA DE PROCESOS
     // =========================================================================
     Component.onCompleted: {
         pwQueryProc.running = true
         sshQueryProc.running = true
-        // Query inicial inmediata de mic/ssh para detectar estado anterior
-        var retries = 0
-        var initialCheckTimer = Qt.createQmlObject("import QtQuick; Timer { interval: 100; repeat: true; triggeredOnStart: true }", root)
-        initialCheckTimer.onTriggered.connect(function() {
-            retries++
-            if (retries > 30) {
-                initialCheckTimer.stop()
-                initialCheckTimer.destroy()
-                return
-            }
-            if (root._pwInitialized) {
-                initialCheckTimer.stop()
-                initialCheckTimer.destroy()
-            }
-        })
     }
 
     Component.onDestruction: {
@@ -283,10 +374,9 @@ Singleton {
         running: true
         triggeredOnStart: false
         onTriggered: {
-            pwQueryProc.running = false
-            pwQueryProc.running = true
-            sshQueryProc.running = false
-            sshQueryProc.running = true
+            root._schedulePwQuery()
+            root._scheduleSshQuery()
         }
     }
 }
+
