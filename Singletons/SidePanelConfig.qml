@@ -38,6 +38,7 @@ Singleton {
             min: -1,
             max: 36,
             default: -1,
+            syncFrom: "Hyprland",
             suffix: " px",
             label: I18n.t("config.sidepanel.corner_radius", "Radio de esquinas"),
             comment: I18n.t("config.sidepanel.corner_radius_comment", "Ajusta el redondeo del panel. Usa -1 para sincronizar dinámicamente con los bordes de ventana de Hyprland (o 0px a 36px).")
@@ -60,6 +61,7 @@ Singleton {
             min: -1,
             max: 40,
             default: -1,
+            syncFrom: "MainPanel",
             showIf: "styleMode:floating",
             suffix: " px",
             label: I18n.t("config.sidepanel.custom_margin.title", "Margen del panel"),

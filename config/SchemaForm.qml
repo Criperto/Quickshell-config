@@ -904,7 +904,23 @@ Item {
                 }
 
                 Text {
-                    text: nf.isInt ? Math.round(nf.val).toString() : nf.val.toFixed(2)
+                    text: {
+                        if (!nf.entry) return ""
+                        var currentVal = nf.isInt ? Math.round(nf.val) : nf.val
+                        if (currentVal === -1 && nf.entry.syncFrom) {
+                            var sourceName = nf.entry.syncFrom
+                            var resolvedVal = ""
+                            if (sourceName === "MainPanel") {
+                                var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+                                resolvedVal = mainMargin + " px"
+                            } else if (sourceName === "Hyprland") {
+                                resolvedVal = HyprlandConfig.rounding + " px"
+                            }
+                            return "sincronizando valor desde " + sourceName + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
+                        }
+                        var formatted = nf.isInt ? currentVal.toString() : nf.val.toFixed(2)
+                        return formatted + (nf.entry.suffix || "")
+                    }
                     color: Theme.accent
 
                     font {
