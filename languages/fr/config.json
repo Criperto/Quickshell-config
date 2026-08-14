@@ -523,7 +523,8 @@
     "preferences_of": "Préférences de",
     "restore_defaults": "Restaurer les valeurs par défaut",
     "separator": "Séparateur",
-    "search_placeholder": "Rechercher une option ou section..."
+    "search_placeholder": "Rechercher une option ou section...",
+    "syncing_from": "syncing value from %1"
   },
   "about": {
     "pc_title": "Ce PC",
@@ -830,5 +831,41 @@
     "applet_opacity_comment": "Opacité de fond pour les cartes et fenêtres d'applet (%)",
     "icon_radius": "Rognage des icônes",
     "icon_radius_comment": "0 = pas de rognage (carré), 100 = icône circulaire"
+  },
+  "sidepanel": {
+    "header_position": "Position",
+    "position_title": "Panel position",
+    "position_comment": "Selects whether the sidepanel slides out from the left or right edge of the screen.",
+    "position_left": "Left",
+    "position_right": "Right",
+    "header_appearance": "Appearance",
+    "panel_width": "Panel width",
+    "panel_width_comment": "Adjusts the sidepanel width in pixels (300px to 600px).",
+    "corner_radius": "Corner radius",
+    "corner_radius_comment": "Adjusts the panel corner radius. Use -1 to dynamically sync with Hyprland window rounding (or 0px to 36px).",
+    "style_mode_title": "Panel style",
+    "style_mode_comment": "Choose whether the sidepanel is docked to the screen edge or floating with margins.",
+    "style_mode_normal": "Docked (Normal)",
+    "style_mode_floating": "With margins (Floating)",
+    "custom_margin_title": "Panel margin",
+    "custom_margin_comment": "Adjusts the margin around the panel. Use -1 to dynamically sync with the floating bar (or 0px to 40px).",
+    "bg_opacity": "Background opacity",
+    "bg_opacity_comment": "Adjusts the transparency of the sidepanel background (0% to 100%).",
+    "header_behavior": "Behavior & Animation",
+    "anim_speed_title": "Animation speed",
+    "anim_speed_comment": "Controls the speed of slide-out and morphing animations for the panel.",
+    "anim_speed_fast": "Fast (180ms)",
+    "anim_speed_normal": "Normal (300ms)",
+    "anim_speed_smooth": "Smooth (450ms)",
+    "header_tray": "System Tray",
+    "tray_columns_title": "System Tray columns",
+    "tray_columns_comment": "Number of columns in the background applications grid.",
+    "tray_tile_size_title": "Tray tile size",
+    "tray_tile_size_comment": "Square size of the system tray icons (36px to 56px).",
+    "header_calendar": "Calendar",
+    "first_day_title": "First day of the week",
+    "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
+    "first_day_monday": "Monday",
+    "first_day_sunday": "Sunday"
   }
 }

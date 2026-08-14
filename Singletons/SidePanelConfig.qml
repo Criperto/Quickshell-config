@@ -15,11 +15,11 @@ Singleton {
             default: "derecha",
             values: ["izquierda", "derecha"],
             labels: [
-                I18n.t("config.sidepanel.position.left", "Izquierda"),
-                I18n.t("config.sidepanel.position.right", "Derecha")
+                I18n.t("config.sidepanel.position_left", "Izquierda"),
+                I18n.t("config.sidepanel.position_right", "Derecha")
             ],
-            label: I18n.t("config.sidepanel.position.title", "Posición del panel"),
-            comment: I18n.t("config.sidepanel.position.comment", "Selecciona si el panel lateral se despliega desde el borde izquierdo o derecho de la pantalla.")
+            label: I18n.t("config.sidepanel.position_title", "Posición del panel"),
+            comment: I18n.t("config.sidepanel.position_comment", "Selecciona si el panel lateral se despliega desde el borde izquierdo o derecho de la pantalla.")
         },
         {
             header: I18n.t("config.sidepanel.header_appearance", "Apariencia"),
@@ -49,11 +49,11 @@ Singleton {
             default: "floating",
             values: ["normal", "floating"],
             labels: [
-                I18n.t("config.sidepanel.style_mode.normal", "Pegado (Normal)"),
-                I18n.t("config.sidepanel.style_mode.floating", "Con márgenes (Flotante)")
+                I18n.t("config.sidepanel.style_mode_normal", "Pegado (Normal)"),
+                I18n.t("config.sidepanel.style_mode_floating", "Con márgenes (Flotante)")
             ],
-            label: I18n.t("config.sidepanel.style_mode.title", "Estilo del panel"),
-            comment: I18n.t("config.sidepanel.style_mode.comment", "Elige si el panel lateral se muestra pegado al borde de pantalla o flotante con márgenes.")
+            label: I18n.t("config.sidepanel.style_mode_title", "Estilo del panel"),
+            comment: I18n.t("config.sidepanel.style_mode_comment", "Elige si el panel lateral se muestra pegado al borde de pantalla o flotante con márgenes.")
         },
         {
             key: "customMargin",
@@ -64,8 +64,8 @@ Singleton {
             syncFrom: "MainPanel",
             showIf: "styleMode:floating",
             suffix: " px",
-            label: I18n.t("config.sidepanel.custom_margin.title", "Margen del panel"),
-            comment: I18n.t("config.sidepanel.custom_margin.comment", "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con la barra flotante (o 0px a 40px).")
+            label: I18n.t("config.sidepanel.custom_margin_title", "Margen del panel"),
+            comment: I18n.t("config.sidepanel.custom_margin_comment", "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con la barra flotante (o 0px a 40px).")
         },
         {
             key: "bgOpacity",
@@ -84,12 +84,12 @@ Singleton {
             default: "normal",
             values: ["fast", "normal", "smooth"],
             labels: [
-                I18n.t("config.sidepanel.anim_speed.fast", "Rápida (180ms)"),
-                I18n.t("config.sidepanel.anim_speed.normal", "Normal (300ms)"),
-                I18n.t("config.sidepanel.anim_speed.smooth", "Suave (450ms)")
+                I18n.t("config.sidepanel.anim_speed_fast", "Rápida (180ms)"),
+                I18n.t("config.sidepanel.anim_speed_normal", "Normal (300ms)"),
+                I18n.t("config.sidepanel.anim_speed_smooth", "Suave (450ms)")
             ],
-            label: I18n.t("config.sidepanel.anim_speed.title", "Velocidad de animación"),
-            comment: I18n.t("config.sidepanel.anim_speed.comment", "Controla la velocidad de las animaciones de despliegue y morphing del panel.")
+            label: I18n.t("config.sidepanel.anim_speed_title", "Velocidad de animación"),
+            comment: I18n.t("config.sidepanel.anim_speed_comment", "Controla la velocidad de las animaciones de despliegue y morphing del panel.")
         },
         {
             header: I18n.t("config.sidepanel.header_tray", "Bandeja de Sistema"),
@@ -98,8 +98,8 @@ Singleton {
             default: "4",
             values: ["3", "4", "5"],
             labels: ["3 Columnas", "4 Columnas", "5 Columnas"],
-            label: I18n.t("config.sidepanel.tray_columns.title", "Columnas del System Tray"),
-            comment: I18n.t("config.sidepanel.tray_columns.comment", "Cantidad de columnas en la cuadrícula de aplicaciones en segundo plano.")
+            label: I18n.t("config.sidepanel.tray_columns_title", "Columnas del System Tray"),
+            comment: I18n.t("config.sidepanel.tray_columns_comment", "Cantidad de columnas en la cuadrícula de aplicaciones en segundo plano.")
         },
         {
             key: "trayTileSize",
@@ -108,8 +108,8 @@ Singleton {
             max: 56,
             default: 44,
             suffix: " px",
-            label: I18n.t("config.sidepanel.tray_tile_size.title", "Tamaño de casilla del Tray"),
-            comment: I18n.t("config.sidepanel.tray_tile_size.comment", "Tamaño cuadrado de los íconos de la bandeja de sistema (36px a 56px).")
+            label: I18n.t("config.sidepanel.tray_tile_size_title", "Tamaño de casilla del Tray"),
+            comment: I18n.t("config.sidepanel.tray_tile_size_comment", "Tamaño cuadrado de los íconos de la bandeja de sistema (36px a 56px).")
         },
         {
             header: I18n.t("config.sidepanel.header_calendar", "Calendario"),
@@ -118,11 +118,11 @@ Singleton {
             default: "monday",
             values: ["monday", "sunday"],
             labels: [
-                I18n.t("config.sidepanel.first_day.monday", "Lunes"),
-                I18n.t("config.sidepanel.first_day.sunday", "Domingo")
+                I18n.t("config.sidepanel.first_day_monday", "Lunes"),
+                I18n.t("config.sidepanel.first_day_sunday", "Domingo")
             ],
-            label: I18n.t("config.sidepanel.first_day.title", "Primer día de la semana"),
-            comment: I18n.t("config.sidepanel.first_day.comment", "Elige si la semana comienza en Lunes o Domingo en el calendario.")
+            label: I18n.t("config.sidepanel.first_day_title", "Primer día de la semana"),
+            comment: I18n.t("config.sidepanel.first_day_comment", "Elige si la semana comienza en Lunes o Domingo en el calendario.")
         }
     ]
 
