@@ -162,7 +162,7 @@ Singleton {
 
     Timer {
         id: pwDebounceTimer
-        interval: 150
+        interval: 400
         repeat: false
         onTriggered: {
             if (pwQueryProc.running) {
@@ -240,8 +240,10 @@ Singleton {
         running: true
         stdout: SplitParser {
             onRead: line => {
-                if (line.indexOf("source-output") !== -1 || line.indexOf("sink-input") !== -1 ||
-                    line.indexOf("client") !== -1 || line.indexOf("source") !== -1) {
+                // Filtrar eventos 'change' (volumen, picos de audio, buffers) para evitar spam de pw-dump
+                var isChange = line.indexOf("change") !== -1 || line.indexOf("cambio") !== -1
+                if (!isChange && (line.indexOf("source-output") !== -1 || line.indexOf("sink-input") !== -1 ||
+                    line.indexOf("client") !== -1 || line.indexOf("source") !== -1)) {
                     root._schedulePwQuery()
                 }
             }

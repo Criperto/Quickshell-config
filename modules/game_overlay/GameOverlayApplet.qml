@@ -20,8 +20,8 @@ Scope {
 
     Timer {
         id: preloadTimer
-        interval: 1500 // 1.5s delay to preload in the background after startup
-        running: true
+        interval: 1500
+        running: false
         repeat: false
         onTriggered: root.preloadActive = true
     }
