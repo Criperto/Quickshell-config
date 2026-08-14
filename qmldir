@@ -68,7 +68,7 @@ DockItemPreview  1.0 modules/launcher/DockItemPreview.qml
 PolkitDialog     1.0 modules/polkit/PolkitDialog.qml
 SudoAskDialog    1.0 modules/polkit/SudoAskDialog.qml
 
-MediaPlayerApplet  1.0 modules/bar/MediaPlayerApplet.qml
+MediaPlayer        1.0 modules/bar/MediaPlayer.qml
 
 # OSD + indicadores de estado
 VolumeOsd        1.0 modules/osd/VolumeOsd.qml
