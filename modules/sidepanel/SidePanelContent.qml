@@ -123,12 +123,13 @@ Rectangle {
     // ── FONDO GENERAL DEL PANEL ──────────────────────────────────────────────
     // Utiliza el color y opacidad de los applets definidos en BarStyleConfig
     readonly property bool isLeftPosition: SidePanelConfig.position === "izquierda"
+    readonly property bool isFloatingMode: SidePanelConfig.styleMode === "floating" && SidePanelConfig.effectiveMargin > 0
     readonly property real topCornerOriginX: isLeftPosition ? 16 : (panelRoot.width - 40)
 
-    topLeftRadius: isLeftPosition ? 0 : SidePanelConfig.cornerRadius
-    bottomLeftRadius: isLeftPosition ? 0 : SidePanelConfig.cornerRadius
-    topRightRadius: isLeftPosition ? SidePanelConfig.cornerRadius : 0
-    bottomRightRadius: isLeftPosition ? SidePanelConfig.cornerRadius : 0
+    topLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
+    bottomLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
+    topRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
+    bottomRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
 
     color: Qt.hsva(Theme.surface.hsvHue,
                    Math.min(1, Theme.surface.hsvSaturation),

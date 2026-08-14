@@ -43,6 +43,29 @@ Singleton {
             comment: I18n.t("config.sidepanel.corner_radius_comment", "Ajusta el redondeo de las esquinas flotantes del panel lateral (8px a 36px).")
         },
         {
+            key: "styleMode",
+            type: "enum",
+            default: "floating",
+            values: ["normal", "floating"],
+            labels: [
+                I18n.t("config.sidepanel.style_mode.normal", "Pegado (Normal)"),
+                I18n.t("config.sidepanel.style_mode.floating", "Con márgenes (Flotante)")
+            ],
+            label: I18n.t("config.sidepanel.style_mode.title", "Estilo del panel"),
+            comment: I18n.t("config.sidepanel.style_mode.comment", "Elige si el panel lateral se muestra pegado al borde de pantalla o flotante con márgenes.")
+        },
+        {
+            key: "customMargin",
+            type: "int",
+            min: -1,
+            max: 40,
+            default: -1,
+            showIf: "styleMode:floating",
+            suffix: " px",
+            label: I18n.t("config.sidepanel.custom_margin.title", "Margen del panel"),
+            comment: I18n.t("config.sidepanel.custom_margin.comment", "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con la barra flotante (o 0px a 40px).")
+        },
+        {
             key: "bgOpacity",
             type: "int",
             min: 0,
@@ -104,11 +127,21 @@ Singleton {
     property string position: "derecha"
     property int panelWidth: 420
     property int cornerRadius: 24
+    property string styleMode: "floating"
+    property int customMargin: -1
     property int bgOpacity: 85
     property string animationSpeed: "normal"
     property string trayColumns: "4"
     property int trayTileSize: 44
     property string firstDayOfWeek: "monday"
+
+    readonly property int effectiveMargin: {
+        if (styleMode !== "floating") return 0
+        if (customMargin === -1) {
+            return BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+        }
+        return Math.max(0, customMargin)
+    }
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : (bgOpacity / 100.0)
 
