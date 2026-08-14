@@ -187,12 +187,36 @@ Rectangle {
         }
     }
 
+    function closeAllMorphMenus(exceptName) {
+        var clean = (exceptName || "").toString().toLowerCase().trim();
+        if (clean === "systemtray") clean = "tray";
+        if (clean === "bluetooth") clean = "bt";
+        if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "mixer") clean = "vol";
+        if (clean === "grabacion" || clean === "rec") clean = "recording";
+        if (clean === "privacidad") clean = "privacy";
+
+        if (clean !== "wifi" && wifiMenuOpen) closeWifiMenu();
+        if (clean !== "bt" && btMenuOpen) closeBtMenu();
+        if (clean !== "vol" && volMenuOpen) closeVolMenu();
+        if (clean !== "recording" && recordingMenuOpen) closeRecordingMenu();
+        if (clean !== "privacy" && privacyMenuOpen) closePrivacyMenu();
+        if (clean !== "tray" && trayMenuOpen) closeTrayMenu();
+    }
+
     function openMorphMenu(name) {
-        var menuOpenProp = name + "MenuOpen";
+        var clean = (name || "").toString().toLowerCase().trim();
+        if (clean === "systemtray") clean = "tray";
+        if (clean === "bluetooth") clean = "bt";
+        if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "mixer") clean = "vol";
+        if (clean === "grabacion" || clean === "rec") clean = "recording";
+        if (clean === "privacidad") clean = "privacy";
+
+        var menuOpenProp = clean + "MenuOpen";
         if (panelRoot[menuOpenProp]) return;
-        snapFinishAllCloseAnims();
+
+        resetSubmenus();
         
-        if (name === "wifi") {
+        if (clean === "wifi") {
             updateButtonGeom(qs.wifiButton, "wifiButtonGeom");
             wifiMenuOpen = true; morphingCardElevated = true;
             closeWifiMenuAnim.stop();
@@ -201,7 +225,7 @@ Rectangle {
             morphingWifiCard.radius = 16;
             mainContentLayer.enabled = false; morphingWifiCard.visible = true;
             openWifiMenuAnim.restart();
-        } else if (name === "bt") {
+        } else if (clean === "bt") {
             updateButtonGeom(qs.btButton, "btButtonGeom");
             btMenuOpen = true; morphingBtCardElevated = true;
             closeBtMenuAnim.stop();
@@ -210,7 +234,7 @@ Rectangle {
             morphingBtCard.radius = 16;
             mainContentLayer.enabled = false; morphingBtCard.visible = true;
             openBtMenuAnim.restart();
-        } else if (name === "vol") {
+        } else if (clean === "vol") {
             updateButtonGeom(qs.volChevronBtn, "volButtonGeom");
             volMenuOpen = true; morphingVolCardElevated = true;
             closeVolMenuAnim.stop();
@@ -219,7 +243,7 @@ Rectangle {
             morphingVolCard.radius = 14;
             mainContentLayer.enabled = false; morphingVolCard.visible = true;
             openVolMenuAnim.restart();
-        } else if (name === "recording") {
+        } else if (clean === "recording") {
             updateButtonGeom(qs.recordingButton, "recordingButtonGeom");
             recordingMenuOpen = true; morphingRecordCardElevated = true;
             closeRecordingMenuAnim.stop();
@@ -228,7 +252,7 @@ Rectangle {
             morphingRecordCard.radius = 16; morphingRecordCard.opacity = 1;
             morphingRecordCard.visible = true;
             openRecordingMenuAnim.restart();
-        } else if (name === "privacy") {
+        } else if (clean === "privacy") {
             updatePrivacyGeom();
             privacyMenuOpen = true; morphingPrivacyCardElevated = true;
             closePrivacyMenuAnim.stop();
@@ -237,7 +261,7 @@ Rectangle {
             morphingPrivacyCard.radius = 12; morphingPrivacyCard.opacity = 0;
             morphingPrivacyCard.visible = true;
             openPrivacyMenuAnim.restart();
-        } else if (name === "tray" || name === "systemtray") {
+        } else if (clean === "tray") {
             trayMenuOpen = true; morphingTrayCardElevated = true;
             closeTrayMenuAnim.stop();
             morphingTrayCard.x = panelRoot.topCornerOriginX; morphingTrayCard.y = 16;
