@@ -1,0 +1,148 @@
+/* Pywal16 color overrides para Graphite-Dark-nord
+ * Template: ~/.config/wal/templates/gtk-wal-colors.css
+ * Output:   ~/.cache/wal/gtk-wal-colors.css
+ *
+ * Este archivo sobreescribe las variables de color de Graphite con los
+ * colores generados por pywal. Se importa al final del gtk.css del tema.
+ *
+ * Mapa de colores:
+ *   background → color0  (fondo oscuro principal)
+ *   color7     → foreground (texto claro)
+ *   color4     → accent / selección
+ *   color1     → error/rojo
+ *   color3     → warning/amarillo
+ *   color2     → success/verde
+ */
+
+@define-color theme_bg_color             {color0};
+@define-color theme_base_color           {color0.lighten(8%)};
+@define-color theme_unfocused_bg_color   {color0};
+@define-color theme_unfocused_base_color {color0.lighten(8%)};
+@define-color insensitive_bg_color       {color8};
+@define-color insensitive_base_color     {color0};
+
+@define-color theme_fg_color             {color7};
+@define-color theme_text_color           {color7};
+@define-color theme_unfocused_fg_color   {color7};
+@define-color theme_unfocused_text_color {color7};
+
+@define-color theme_selected_bg_color    {color1};
+@define-color theme_selected_fg_color    {color7};
+@define-color theme_unfocused_selected_bg_color {color1};
+@define-color theme_unfocused_selected_fg_color {color7};
+
+@define-color borders                    alpha({color7}, 0.12);
+@define-color unfocused_borders          alpha({color7}, 0.08);
+
+@define-color insensitive_fg_color       alpha({color7}, 0.5);
+@define-color unfocused_insensitive_color alpha({color7}, 0.5);
+
+@define-color warning_color  {color3};
+@define-color error_color    {color1};
+@define-color success_color  {color2};
+
+/* Accent general (botones, checkboxes, switches) */
+@define-color accent_color        {color1};
+@define-color accent_bg_color     {color1};
+@define-color accent_fg_color     {color7};
+@define-color accent_label_color  {color1};
+
+/* Hover de botones → color2 */
+button:hover {
+    background-color: alpha({color2}, 1.0);
+    box-shadow: inset 0 0 0 9999px alpha({color2}, 0.12);
+    color: {color15};
+}
+
+button:hover:not(.suggested-action):not(.destructive-action) {
+    box-shadow: inset 0 0 0 9999px alpha({color2}, 0.12);
+    color: {color15};
+}
+
+button:active,
+button:checked {
+    background-color: alpha({color1}, 1.0);
+    box-shadow: inset 0 0 0 9999px alpha({color2}, 0.2);
+    color: {color15};
+}
+
+/* ── Variables de menú/popover ───────────────────────────────────────────────
+ * Graphite y la mayoría de temas GTK3/4 leen estas variables para pintar
+ * el fondo de menús desplegables, context menus y popovers.
+ * Definiéndolas aquí se evita tener que ganar la batalla de especificidad CSS.
+ */
+@define-color menu_color                {color7};
+@define-color menu_bg_color             {color0};
+@define-color popover_bg_color          {color0};
+@define-color popover_fg_color          {color7};
+@define-color card_bg_color             {color0};
+@define-color dialog_bg_color           {color0};
+@define-color dialog_fg_color           {color7};
+
+/* ── Variables de Libadwaita (GTK4) ─────────────────────────────────────────── */
+@define-color window_bg_color             {color0};
+@define-color window_fg_color             {color7};
+@define-color view_bg_color               {color0.lighten(4%)};
+@define-color view_fg_color               {color7};
+@define-color headerbar_bg_color          {color0};
+@define-color headerbar_fg_color          {color7};
+@define-color headerbar_border_color      alpha({color7}, 0.12);
+@define-color headerbar_backdrop_color    {color0};
+@define-color sidebar_bg_color            {color0};
+@define-color sidebar_fg_color            {color7};
+@define-color sidebar_backdrop_color      {color0};
+
+/* ── Menús desplegables: fondo color0 ────────────────────────────────────────
+ * Selectores de nodo GTK (sin clase) para máxima especificidad.
+ * Cubren GTK3 (menu/menuitem) y GTK4 (popover/modelbutton).
+ */
+menu {
+    background-color: {color0};
+    color: {color7};
+    border: none;
+}
+
+menu menuitem {
+    background-color: transparent;
+    color: {color7};
+}
+
+menu menuitem:hover,
+menu menuitem:selected {
+    background-color: alpha({color1}, 0.18);
+    color: {color7};
+}
+
+menu separator {
+    background-color: alpha({color7}, 0.1);
+}
+
+popover,
+popover > contents {
+    background-color: {color0};
+    color: {color7};
+    border: none;
+}
+
+popover modelbutton {
+    background-color: transparent;
+    color: {color7};
+}
+
+popover modelbutton:hover {
+    background-color: alpha({color1}, 0.18);
+    color: {color7};
+}
+
+/* ── Transparencia Unificada 0.90 para Ventanas GTK ── */
+window,
+window.background,
+.background,
+window.csd > box.vertical,
+window.background.csd > box.vertical,
+window.background > box.vertical,
+window.csd > box.vertical,
+window.background.csd > grid,
+window.background > grid {
+    background-color: alpha({color0}, 0.90);
+}
