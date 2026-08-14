@@ -10,6 +10,10 @@
     "title": "Raio dos cantos flutuantes",
     "comment": "Raio de arredondamento dos cantos no modo barra flutuante (0-30 px)"
   },
+  "floating_margin": {
+    "title": "Margem de separação flutuante",
+    "comment": "Margem de separação entre a barra flutuante e as bordas da tela/janelas (0-40 px)"
+  },
   "workspace_hide": {
     "title": "Ocultar espaços de trabalho",
     "comment": "Ocultar e desativar completamente os espaços de trabalho na barra"

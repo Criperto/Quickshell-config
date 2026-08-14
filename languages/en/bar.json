@@ -10,6 +10,10 @@
     "title": "Floating corner radius",
     "comment": "Corner radius of the floating bar mode (0-30 px)"
   },
+  "floating_margin": {
+    "title": "Floating screen margin",
+    "comment": "Separation margin between the floating bar and screen/window edges (0-40 px)"
+  },
   "workspace_hide": {
     "title": "Hide workspaces",
     "comment": "Completely hide and disable workspaces in the bar"
