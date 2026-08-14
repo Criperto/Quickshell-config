@@ -119,6 +119,18 @@ Singleton {
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     readonly property real effectiveAppletOpacity: GeneralConfig.effectiveAppletOpacity
 
+    readonly property int effectiveExclusionZone: {
+        if (autoHide) return 0;
+        if (barStyle === "floating") {
+            var h = barHeight;
+            var m = floatingMargin;
+            var g = HyprlandConfig.gapsOut;
+            var extraBottom = Math.round(m * 0.5) + 4;
+            return Math.max(0, h + (m * 2) + extraBottom - g);
+        }
+        return barHeight;
+    }
+
     readonly property bool barAtBottom: barPosition === "bottom"
     readonly property int barOffset: autoHide ? barHeight : 0
     readonly property int barTopOffset: barAtBottom ? 0 : barOffset

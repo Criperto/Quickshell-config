@@ -161,17 +161,7 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
-    readonly property int calculatedExclusiveZone: {
-        if (BarStyleConfig.autoHide || _exiting) return 0;
-        if (BarStyleConfig.barStyle === "floating") {
-            var h = BarStyleConfig.barHeight;
-            var m = BarStyleConfig.floatingMargin;
-            var g = HyprlandConfig.gapsOut;
-            var extraBottom = Math.round(m * 0.5) + 4;
-            return Math.max(0, h + (m * 2) + extraBottom - g);
-        }
-        return BarStyleConfig.barHeight;
-    }
+    readonly property int calculatedExclusiveZone: _exiting ? 0 : BarStyleConfig.effectiveExclusionZone
 
     implicitHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR

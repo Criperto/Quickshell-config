@@ -20,8 +20,8 @@ Scope {
     property string _fsStdout: ""
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
-    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top") ? (BarStyleConfig.barHeight - 1) : 0
-    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom") ? (BarStyleConfig.barHeight - 1) : 0
+    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top") ? Math.max(0, BarStyleConfig.effectiveExclusionZone - 1) : 0
+    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom") ? Math.max(0, BarStyleConfig.effectiveExclusionZone - 1) : 0
 
     function open() {
         closeTimer.stop();
