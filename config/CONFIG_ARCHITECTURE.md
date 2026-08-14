@@ -732,10 +732,9 @@ readonly property var schema: [
 
 ---
 
-#### 4. `MediaPlayerApplet` → ampliar `MediaPrefs`
+#### 4. `MediaPlayer` → ampliar `MediaPrefs`
 
-**Problema:** `MediaPrefs` solo persiste la prioridad de reproductores (`app`).
-El `MediaPlayerApplet.qml` tiene varias opciones visuales hardcodeadas:
+El `MediaPlayer.qml` tiene varias opciones visuales hardcodeadas:
 si se muestra el blur de portada como fondo, si se muestran los controles
 de shuffle/repeat, y el comportamiento de scroll en la barra de progreso.
 
