@@ -14,10 +14,15 @@ Singleton {
           label: I18n.t("bar.style.title"),
           comment: I18n.t("bar.style.comment") },
         { key: "floatingRadius", type: "int", min: 0, max: 30, default: 12,
-          widget: "spinbox", suffix: " px",
+          suffix: " px",
           showIf: "barStyle:floating",
           label: I18n.t("bar.floating_radius.title"),
           comment: I18n.t("bar.floating_radius.comment") },
+        { key: "floatingMargin", type: "int", min: 0, max: 40, default: 8,
+          suffix: " px",
+          showIf: "barStyle:floating",
+          label: I18n.t("bar.floating_margin.title"),
+          comment: I18n.t("bar.floating_margin.comment") },
         { key: "hideWorkspaces", type: "bool",
           default: false,
           label: I18n.t("bar.workspace_hide.title"),
@@ -71,6 +76,7 @@ Singleton {
 
     property string barStyle: "bar"
     property int floatingRadius: 12
+    property int floatingMargin: 8
     property bool hideWorkspaces: false
     property string workspaceLabelStyle: "numbers"
     property bool hideWorkspaceLabels: false

@@ -161,11 +161,23 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
+    readonly property int calculatedExclusiveZone: {
+        if (BarStyleConfig.autoHide || _exiting) return 0;
+        if (BarStyleConfig.barStyle === "floating") {
+            var h = BarStyleConfig.barHeight;
+            var m = BarStyleConfig.floatingMargin;
+            var g = HyprlandConfig.gapsOut;
+            var extraBottom = Math.round(m * 0.5) + 4;
+            return Math.max(0, h + (m * 2) + extraBottom - g);
+        }
+        return BarStyleConfig.barHeight;
+    }
+
     implicitHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
-        : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + 12 : BarStyleConfig.barHeight)
+        : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + (BarStyleConfig.floatingMargin * 2) : BarStyleConfig.barHeight)
     WlrLayershell.namespace: "status_bar"
-    WlrLayershell.exclusiveZone: BarStyleConfig.barHeight  // valor inicial; gestionado imperativamente en onCompleted + Connections
+    WlrLayershell.exclusiveZone: calculatedExclusiveZone
     WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
     WlrLayershell.margins.bottom: _myPosition === "bottom" ? (_slideMargin + _posOffset) : 0
 
@@ -202,17 +214,30 @@ PanelWindow {
 
     // Actualiza exclusiveZone de forma imperativa (evita race-condition al recargar).
     function _applyExclusiveZone() {
-        WlrLayershell.exclusiveZone = (BarStyleConfig.autoHide || _exiting)
-            ? 0
-            : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + 12 : BarStyleConfig.barHeight)
+        WlrLayershell.exclusiveZone = calculatedExclusiveZone
     }
 
     on_ExitingChanged: _applyExclusiveZone()
+    onCalculatedExclusiveZoneChanged: _applyExclusiveZone()
+
+    Timer {
+        interval: 100
+        repeat: false
+        running: true
+        onTriggered: mainBar._applyExclusiveZone()
+    }
 
     Connections {
         target: BarStyleConfig
-        function onAutoHideChanged()  { mainBar._applyExclusiveZone() }
-        function onBarHeightChanged() { mainBar._applyExclusiveZone() }
+        function onAutoHideChanged()       { mainBar._applyExclusiveZone() }
+        function onBarHeightChanged()      { mainBar._applyExclusiveZone() }
+        function onFloatingMarginChanged() { mainBar._applyExclusiveZone() }
+        function onBarStyleChanged()       { mainBar._applyExclusiveZone() }
+    }
+
+    Connections {
+        target: HyprlandConfig
+        function onGapsOutChanged()        { mainBar._applyExclusiveZone() }
     }
 
     Component.onCompleted: {
@@ -454,10 +479,10 @@ PanelWindow {
         id: floatingBgRect
         visible: BarStyleConfig.barStyle === "floating"
         anchors.fill: parent
-        anchors.leftMargin: 12
-        anchors.rightMargin: 12
-        anchors.topMargin: BarStyleConfig.barPosition === "bottom" ? 0 : 6
-        anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? 6 : 0
+        anchors.leftMargin: BarStyleConfig.floatingMargin * 1.5
+        anchors.rightMargin: BarStyleConfig.floatingMargin * 1.5
+        anchors.topMargin: BarStyleConfig.barPosition === "bottom" ? 0 : BarStyleConfig.floatingMargin
+        anchors.bottomMargin: BarStyleConfig.barPosition === "bottom" ? BarStyleConfig.floatingMargin : 0
         radius: BarStyleConfig.floatingRadius
         color: mainBar.computedBgColor
         border.width: 1
@@ -499,8 +524,8 @@ PanelWindow {
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
-        anchors.leftMargin:           BarStyleConfig.barStyle === "floating" ? 18 : 10
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
+        anchors.leftMargin:           BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.floatingMargin * 1.5 + 6) : 10
         spacing:                      3
 
         // BOTON DE WLOGOUT
@@ -570,8 +595,8 @@ PanelWindow {
         anchors.verticalCenter:       parent.verticalCenter
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
-        anchors.rightMargin:          BarStyleConfig.barStyle === "floating" ? 18 : 10
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
+        anchors.rightMargin:          BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.floatingMargin * 1.5 + 6) : 10
         spacing:                      3
 
 
@@ -1148,7 +1173,7 @@ PanelWindow {
         mainBarRef: mainBar
         anchors.verticalCenterOffset: BarStyleConfig.barStyle === "bar-curved"
             ? (BarStyleConfig.barPosition === "bottom" ? (mainBar.barCurveR / 2) : -(mainBar.barCurveR / 2))
-            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -3 : 3) : 0)
+            : (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.barPosition === "bottom" ? -(BarStyleConfig.floatingMargin / 2) : (BarStyleConfig.floatingMargin / 2)) : 0)
     }
 }
 }
