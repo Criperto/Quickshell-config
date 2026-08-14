@@ -10,6 +10,10 @@
     "title": "悬浮条圆角半径",
     "comment": "悬浮条模式下的圆角半径（0-30 像素）"
   },
+  "floating_margin": {
+    "title": "悬浮条边距",
+    "comment": "悬浮条与屏幕/窗口边缘的间距（0-40 像素）"
+  },
   "workspace_hide": {
     "title": "隐藏工作区",
     "comment": "在状态栏中完全隐藏并禁用工作区"

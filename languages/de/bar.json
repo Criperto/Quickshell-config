@@ -10,6 +10,10 @@
     "title": "Eckenradius der schwebenden Leiste",
     "comment": "Eckenradius im schwebenden Leistenmodus (0-30 px)"
   },
+  "floating_margin": {
+    "title": "Schwebender Bildschirrabstand",
+    "comment": "Trennungsabstand zwischen der schwebenden Leiste und Bildschirm-/Fensterrändern (0-40 px)"
+  },
   "workspace_hide": {
     "title": "Workspaces ausblenden",
     "comment": "Workspaces in der Leiste vollständig ausblenden und deaktivieren"
