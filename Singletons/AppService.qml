@@ -735,6 +735,10 @@ done
             return root._windowClassCache[clsLower]
         }
 
+        if (Object.keys(root._windowClassCache).length > 100) {
+            root._windowClassCache = ({})
+        }
+
         var result = _resolveAppByWindowClass(clsLower, cls)
         root._windowClassCache[clsLower] = result
         return result
@@ -801,6 +805,9 @@ done
         var key = classOrId.toLowerCase()
         if (key in root._iconCandidatesCache) {
             return root._iconCandidatesCache[key]
+        }
+        if (Object.keys(root._iconCandidatesCache).length > 100) {
+            root._iconCandidatesCache = ({})
         }
         var res = _resolveIconCandidates(classOrId)
         if (typeof IconResolver !== "undefined" && IconResolver.ready) {
