@@ -1,8 +1,8 @@
 # Ignorar archivos de configuración autogenerados por la interfaz de usuario
 config/*.conf
 
-TEST/
-
+test/
+clima_iconos_guia.txt
 anime/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
