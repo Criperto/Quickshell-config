@@ -228,6 +228,8 @@ Variants {
         property bool isSlide: false
 
         fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(Math.ceil((bgScope.modelData ? bgScope.modelData.width : 1920) * 1.15),
+                            Math.ceil((bgScope.modelData ? bgScope.modelData.height : 1080) * 1.15))
         asynchronous: true
         smooth: true
         cache: true

@@ -510,8 +510,8 @@ Singleton {
                 "timestamp":         timestamp
             })
 
-            // Limitar tamaño máximo del historial en memoria a 50 notificaciones (Bounded Buffer)
-            while (storedModel.count >= 50) {
+            // Limitar tamaño máximo del historial en memoria a 30 notificaciones (Bounded Buffer)
+            while (storedModel.count >= 30) {
                 var lastIdx = storedModel.count - 1
                 var evictedNid = storedModel.get(lastIdx).notifId
                 storedModel.remove(lastIdx)
