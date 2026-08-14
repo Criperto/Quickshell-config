@@ -38,11 +38,13 @@ PanelWindow {
 
     readonly property real targetW: 360
     readonly property real targetH: 170
-    readonly property real barHeight: BarStyleConfig.barHeight
     readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
+    readonly property real barVisualOffset: BarStyleConfig.barStyle === "floating"
+        ? (BarStyleConfig.barHeight + BarStyleConfig.floatingMargin)
+        : BarStyleConfig.barHeight
     readonly property real targetY: barAtBottom
-        ? (win.height - barHeight - targetH - 8)
-        : (barHeight + 8)
+        ? (win.height - barVisualOffset - targetH - 8)
+        : (barVisualOffset + 8)
     readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
     readonly property real targetX: Math.max(8, Math.min(win.width - targetW - 8, rawTargetX))
 
