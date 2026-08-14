@@ -39,14 +39,22 @@ PanelWindow {
     readonly property real targetW: 360
     readonly property real targetH: 170
     readonly property bool barAtBottom: BarStyleConfig.barPosition === "bottom"
-    readonly property real barVisualOffset: BarStyleConfig.barStyle === "floating"
-        ? (BarStyleConfig.barHeight + BarStyleConfig.floatingMargin)
-        : BarStyleConfig.barHeight
+    readonly property real barExclusion: {
+        if (BarStyleConfig.barStyle === "floating") {
+            var h = BarStyleConfig.barHeight;
+            var m = BarStyleConfig.floatingMargin;
+            var g = HyprlandConfig.gapsOut;
+            var extraBottom = Math.round(m * 0.5) + 4;
+            return Math.max(0, h + (m * 2) + extraBottom - g);
+        }
+        return BarStyleConfig.barHeight;
+    }
+    readonly property real sideMargin: HyprlandConfig.gapsOut
     readonly property real targetY: barAtBottom
-        ? (win.height - barVisualOffset - targetH - 8)
-        : (barVisualOffset + 8)
+        ? (win.height - (barExclusion + HyprlandConfig.gapsOut) - targetH)
+        : (barExclusion + HyprlandConfig.gapsOut)
     readonly property real rawTargetX: MediaPlayerState.pillX + (MediaPlayerState.pillW / 2) - (targetW / 2)
-    readonly property real targetX: Math.max(8, Math.min(win.width - targetW - 8, rawTargetX))
+    readonly property real targetX: Math.max(sideMargin, Math.min(win.width - targetW - sideMargin, rawTargetX))
 
     Timer {
         id: animFinishTimer
@@ -268,7 +276,7 @@ PanelWindow {
         y:      MediaPlayerState.isExpanded ? win.targetY : MediaPlayerState.pillY
         width:  MediaPlayerState.isExpanded ? win.targetW : MediaPlayerState.pillW
         height: MediaPlayerState.isExpanded ? win.targetH : MediaPlayerState.pillH
-        radius: MediaPlayerState.isExpanded ? 16 : MediaPlayerState.pillRadius
+        radius: MediaPlayerState.isExpanded ? HyprlandConfig.rounding : MediaPlayerState.pillRadius
 
         readonly property real currentBgOpacity: (!win.hasCover && !MediaPlayerState.isExpanded)
             ? 1.0
