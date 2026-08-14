@@ -35,12 +35,12 @@ Singleton {
         {
             key: "cornerRadius",
             type: "int",
-            min: 8,
+            min: -1,
             max: 36,
-            default: 24,
+            default: -1,
             suffix: " px",
             label: I18n.t("config.sidepanel.corner_radius", "Radio de esquinas"),
-            comment: I18n.t("config.sidepanel.corner_radius_comment", "Ajusta el redondeo de las esquinas flotantes del panel lateral (8px a 36px).")
+            comment: I18n.t("config.sidepanel.corner_radius_comment", "Ajusta el redondeo del panel. Usa -1 para sincronizar dinámicamente con los bordes de ventana de Hyprland (o 0px a 36px).")
         },
         {
             key: "styleMode",
@@ -126,7 +126,7 @@ Singleton {
 
     property string position: "derecha"
     property int panelWidth: 420
-    property int cornerRadius: 24
+    property int cornerRadius: -1
     property string styleMode: "floating"
     property int customMargin: -1
     property int bgOpacity: 85
@@ -134,6 +134,13 @@ Singleton {
     property string trayColumns: "4"
     property int trayTileSize: 44
     property string firstDayOfWeek: "monday"
+
+    readonly property int effectiveCornerRadius: {
+        if (cornerRadius === -1) {
+            return HyprlandConfig.rounding
+        }
+        return Math.max(0, cornerRadius)
+    }
 
     readonly property int effectiveMargin: {
         if (styleMode !== "floating") return 0

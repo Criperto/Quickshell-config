@@ -126,10 +126,10 @@ Rectangle {
     readonly property bool isFloatingMode: SidePanelConfig.styleMode === "floating" && SidePanelConfig.effectiveMargin > 0
     readonly property real topCornerOriginX: isLeftPosition ? 16 : (panelRoot.width - 40)
 
-    topLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
-    bottomLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
-    topRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
-    bottomRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.cornerRadius
+    topLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
+    bottomLeftRadius: (isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
+    topRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
+    bottomRightRadius: (!isLeftPosition && !isFloatingMode) ? 0 : SidePanelConfig.effectiveCornerRadius
 
     color: Qt.hsva(Theme.surface.hsvHue,
                    Math.min(1, Theme.surface.hsvSaturation),
