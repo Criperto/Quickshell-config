@@ -20,8 +20,35 @@ Scope {
     property string _fsStdout: ""
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
-    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top") ? Math.max(0, BarStyleConfig.effectiveExclusionZone - 1) : 0
-    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom") ? Math.max(0, BarStyleConfig.effectiveExclusionZone - 1) : 0
+    readonly property int sideMarginGap: SidePanelConfig.effectiveMargin
+
+    readonly property int barTopGap: {
+        if (!barVisible) return 0
+        if (BarStyleConfig.barPosition !== "top") return 0
+        if (BarStyleConfig.barStyle === "floating") {
+            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
+        } else {
+            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
+        }
+    }
+
+    readonly property int barBottomGap: {
+        if (!barVisible) return 0
+        if (BarStyleConfig.barPosition !== "bottom") return 0
+        if (BarStyleConfig.barStyle === "floating") {
+            return BarStyleConfig.effectiveExclusionZone + (BarStyleConfig.autoHide ? 0 : HyprlandConfig.gapsOut)
+        } else {
+            return Math.max(0, BarStyleConfig.effectiveExclusionZone - 1)
+        }
+    }
+
+    readonly property int topMarginVal: (barVisible && BarStyleConfig.barPosition === "top")
+        ? barTopGap
+        : sideMarginGap
+
+    readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom")
+        ? barBottomGap
+        : sideMarginGap
 
     function open() {
         closeTimer.stop();
@@ -195,8 +222,10 @@ Scope {
             anchors.bottomMargin: root.bottomMarginVal
 
             readonly property real targetWidth: (parent && parent.width > 0) ? parent.width : (Screen.width > 0 ? Screen.width : 1920)
-            readonly property real openX: isLeftPosition ? -1 : (targetWidth - width + 1)
-            readonly property real closedX: isLeftPosition ? -width : targetWidth
+            readonly property real openX: isLeftPosition 
+                ? (root.sideMarginGap > 0 ? root.sideMarginGap : -1) 
+                : (targetWidth - width - (root.sideMarginGap > 0 ? root.sideMarginGap : -1))
+            readonly property real closedX: isLeftPosition ? -(width + root.sideMarginGap) : (targetWidth + root.sideMarginGap)
 
             x: root._panelOpen ? openX : closedX
 
