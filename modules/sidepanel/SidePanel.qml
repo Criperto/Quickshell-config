@@ -8,10 +8,19 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import quickshell 1.0
 
 Scope {
     id: root
+
+    readonly property ShellScreen targetScreen: {
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+    }
 
     property bool active: false
     property bool _windowVisible: false
@@ -165,6 +174,7 @@ Scope {
     PanelWindow {
         id: panelWin
 
+        screen: root.targetScreen
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.active ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
@@ -221,7 +231,9 @@ Scope {
             anchors.topMargin: root.topMarginVal
             anchors.bottomMargin: root.bottomMarginVal
 
-            readonly property real targetWidth: (panelWin.width > 0) ? panelWin.width : (panelWin.screen ? panelWin.screen.geometry.width : 1920)
+            readonly property real targetWidth: (root.targetScreen && root.targetScreen.width > 0)
+                ? root.targetScreen.width
+                : (panelWin.width > 0 ? panelWin.width : (panelWin.screen && panelWin.screen.width > 0 ? panelWin.screen.width : 1920))
             readonly property real openX: isLeftPosition 
                 ? (root.sideMarginGap > 0 ? root.sideMarginGap : -1) 
                 : (targetWidth - width - (root.sideMarginGap > 0 ? root.sideMarginGap : -1))
