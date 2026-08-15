@@ -14,13 +14,7 @@ import quickshell 1.0
 Scope {
     id: root
 
-    readonly property ShellScreen targetScreen: {
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
-            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
-            if (found) return found;
-        }
-        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
-    }
+    readonly property ShellScreen targetScreen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
 
     property bool active: false
     property bool _windowVisible: false
