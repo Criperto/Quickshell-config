@@ -546,9 +546,13 @@ done
         color: "transparent"
         // Focus al input cada vez que se muestra
         onVisibleChanged: {
-            if (visible)
+            if (visible) {
                 searchInput.forceActiveFocus();
-
+            } else {
+                if (win.activeFocusItem) {
+                    win.activeFocusItem.focus = false;
+                }
+            }
         }
 
         // Pantalla completa transparente → permite detectar clic fuera
