@@ -121,7 +121,7 @@ Item {
 
     Timer {
         interval: 1000
-        running: root.visible
+        running: root.visible && (root.Window.window ? root.Window.window.visible : false)
         repeat: true
         onTriggered: root.today = new Date()
     }

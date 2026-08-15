@@ -227,7 +227,7 @@ Item {
 
         interval: 30000
         repeat: true
-        running: WifiState.wifiEnabled
+        running: WifiState.wifiEnabled && root.visible && (root.Window.window ? root.Window.window.visible : false)
         onTriggered: root.refreshList()
     }
 
