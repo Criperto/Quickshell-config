@@ -335,10 +335,7 @@ Scope {
                 if (visible) {
                     workspaceFixTimer._tries = 0
                     workspaceFixTimer.running = true
-                    preloadTimer.running = true
                 } else {
-                    preloadTimer.running = false
-                    contentPanel.preloadCount = 0
                     if (win.activeFocusItem) {
                         win.activeFocusItem.focus = false
                     }
@@ -352,20 +349,6 @@ Scope {
                 focus: true
 
                 Keys.onEscapePressed: ConfigAppState.close()
-
-                Timer {
-                    id: preloadTimer
-                    interval: 30
-                    repeat: true
-                    running: false
-                    onTriggered: {
-                        if (contentPanel.preloadCount < contentPanel.flatModules.length) {
-                            contentPanel.preloadCount++
-                        } else {
-                            running = false
-                        }
-                    }
-                }
 
                 // ── Card background (kitchen-sink L209-222) ──────────────
                 Rectangle {
@@ -970,8 +953,8 @@ Scope {
 
                                         anchors.fill: parent
 
-                                        active: index < contentPanel.preloadCount || isActive
-                                        visible: opacity > 0
+                                        active: isActive
+                                        visible: active
                                         opacity: isActive ? 1.0 : 0.0
 
                                         sourceComponent: active ? (modelData.view ? contentPanel.getModuleComponent(modelData.view) : formComp) : undefined
