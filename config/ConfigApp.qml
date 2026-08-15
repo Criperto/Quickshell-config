@@ -339,6 +339,9 @@ Scope {
                 } else {
                     preloadTimer.running = false
                     contentPanel.preloadCount = 0
+                    if (win.activeFocusItem) {
+                        win.activeFocusItem.focus = false
+                    }
                 }
             }
 

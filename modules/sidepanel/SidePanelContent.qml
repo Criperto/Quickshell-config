@@ -61,7 +61,7 @@ Rectangle {
     property var currentTime: new Date()
     Timer {
         interval: 5000
-        running: panelRoot.visible
+        running: panelRoot.visible && (panelRoot.Window.window ? panelRoot.Window.window.visible : false)
         repeat: true
         onTriggered: panelRoot.currentTime = new Date()
     }
