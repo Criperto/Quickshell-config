@@ -313,7 +313,7 @@ Rectangle {
         var configs = [
             { openAnim: openWifiMenuAnim, closeAnim: closeWifiMenuAnim, menuOpenProp: 'wifiMenuOpen', elevatedProp: 'morphingCardElevated', detailView: wifiDetailView, btnContent: wifiCardBtnContent, morphingCard: morphingWifiCard, geomProp: 'wifiButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
             { openAnim: openBtMenuAnim, closeAnim: closeBtMenuAnim, menuOpenProp: 'btMenuOpen', elevatedProp: 'morphingBtCardElevated', detailView: btDetailView, btnContent: btCardBtnContent, morphingCard: morphingBtCard, geomProp: 'btButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
-            { openAnim: openVolMenuAnim, closeAnim: closeVolMenuAnim, menuOpenProp: 'volMenuOpen', elevatedProp: 'morphingVolCardElevated', detailView: volDetailView, btnContent: volCardBtnContent, morphingCard: morphingVolCard, geomProp: 'volButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
+            { openAnim: openVolMenuAnim, closeAnim: closeVolMenuAnim, menuOpenProp: 'volMenuOpen', elevatedProp: 'morphingVolCardElevated', detailView: volDetailView, btnContent: volCardBtnContent, morphingCard: morphingVolCard, geomProp: 'volButtonGeom', radius: 14, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: false },
             { openAnim: openPrivacyMenuAnim, closeAnim: closePrivacyMenuAnim, menuOpenProp: 'privacyMenuOpen', elevatedProp: 'morphingPrivacyCardElevated', detailView: privacyDetailView, btnContent: null, morphingCard: morphingPrivacyCard, geomProp: null, radius: 12, defaultX: panelRoot.width - 40, defaultY: 16, defaultW: 24, defaultH: 24, usesOpacity: true },
             { openAnim: openRecordingMenuAnim, closeAnim: closeRecordingMenuAnim, menuOpenProp: 'recordingMenuOpen', elevatedProp: 'morphingRecordCardElevated', detailView: recordingDetailView, btnContent: recordingCardBtnContent, morphingCard: morphingRecordCard, geomProp: 'recordingButtonGeom', radius: 16, defaultX: null, defaultY: null, defaultW: null, defaultH: null, usesOpacity: true },
             { openAnim: openTrayMenuAnim, closeAnim: closeTrayMenuAnim, menuOpenProp: 'trayMenuOpen', elevatedProp: 'morphingTrayCardElevated', detailView: trayDetailView, btnContent: null, morphingCard: morphingTrayCard, geomProp: null, radius: 12, defaultX: panelRoot.width - 40, defaultY: 16, defaultW: 24, defaultH: 24, usesOpacity: true }
@@ -719,6 +719,16 @@ Rectangle {
                 }
             }
         }
+
+        ScriptAction {
+            script: {
+                morphingVolCard.x = Qt.binding(function() { return 16; });
+                morphingVolCard.y = Qt.binding(function() { return 16; });
+                morphingVolCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
+                morphingVolCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
+                morphingVolCard.radius = 22;
+            }
+        }
     }
 
     SequentialAnimation {
@@ -780,6 +790,11 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.volMenuOpen = false
                 panelRoot.morphingVolCardElevated = false
+                morphingVolCard.x = Qt.binding(function() { return panelRoot.volButtonGeom.x + mainContentLayer.x; });
+                morphingVolCard.y = Qt.binding(function() { return panelRoot.volButtonGeom.y; });
+                morphingVolCard.width = Qt.binding(function() { return panelRoot.volButtonGeom.width; });
+                morphingVolCard.height = Qt.binding(function() { return panelRoot.volButtonGeom.height; });
+                morphingVolCard.radius = 14;
             }
         }
     }
@@ -816,6 +831,16 @@ Rectangle {
                     duration: 140
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                morphingBtCard.x = Qt.binding(function() { return 16; });
+                morphingBtCard.y = Qt.binding(function() { return 16; });
+                morphingBtCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
+                morphingBtCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
+                morphingBtCard.radius = 22;
             }
         }
     }
@@ -879,6 +904,11 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.btMenuOpen = false
                 panelRoot.morphingBtCardElevated = false
+                morphingBtCard.x = Qt.binding(function() { return panelRoot.btButtonGeom.x + mainContentLayer.x; });
+                morphingBtCard.y = Qt.binding(function() { return panelRoot.btButtonGeom.y; });
+                morphingBtCard.width = Qt.binding(function() { return panelRoot.btButtonGeom.width; });
+                morphingBtCard.height = Qt.binding(function() { return panelRoot.btButtonGeom.height; });
+                morphingBtCard.radius = 16;
             }
         }
     }
@@ -915,6 +945,16 @@ Rectangle {
                     duration: 140
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                morphingWifiCard.x = Qt.binding(function() { return 16; });
+                morphingWifiCard.y = Qt.binding(function() { return 16; });
+                morphingWifiCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
+                morphingWifiCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
+                morphingWifiCard.radius = 22;
             }
         }
     }
@@ -978,6 +1018,11 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.wifiMenuOpen = false
                 panelRoot.morphingCardElevated = false
+                morphingWifiCard.x = Qt.binding(function() { return panelRoot.wifiButtonGeom.x + mainContentLayer.x; });
+                morphingWifiCard.y = Qt.binding(function() { return panelRoot.wifiButtonGeom.y; });
+                morphingWifiCard.width = Qt.binding(function() { return panelRoot.wifiButtonGeom.width; });
+                morphingWifiCard.height = Qt.binding(function() { return panelRoot.wifiButtonGeom.height; });
+                morphingWifiCard.radius = 16;
             }
         }
     }
@@ -1271,7 +1316,7 @@ Rectangle {
         width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? (panelRoot.width - 32) : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
         radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? 20 : 12)
-        Behavior on height { enabled: Theme.animationsEnabled && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running; NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true
@@ -1304,7 +1349,7 @@ Rectangle {
                 ? (trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight)
                 : 24)
         radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? 20 : 12)
-        Behavior on height { enabled: Theme.animationsEnabled && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 5.5; damping: 0.42; epsilon: 0.25 } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true
@@ -1342,6 +1387,7 @@ Rectangle {
         width: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.width : (panelRoot.recordingMenuOpen ? (panelRoot.width - 32) : panelRoot.recordingButtonGeom.width)
         height: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.height : (panelRoot.recordingMenuOpen ? panelRoot.topSectionHeight : panelRoot.recordingButtonGeom.height)
         radius: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.radius : (panelRoot.recordingMenuOpen ? 20 : 16)
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.recordingMenuOpen && !openRecordingMenuAnim.running && !closeRecordingMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: RecordingState.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true
