@@ -55,15 +55,13 @@ Scope {
 
     function open() {
         closeTimer.stop();
-        fsQueryProcess.running = false;
-        fsQueryProcess.running = true;
+        queryFullscreen();
         if (_panelOpen && active)
             return ;
 
         if (!_panelOpen) {
             if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
                 sidePanelContent.resetSubmenus();
-
         }
         active = true;
         _windowVisible = true;
@@ -82,10 +80,12 @@ Scope {
 
     function toggle() {
         if (_panelOpen || openTimer.running) {
-            if (sidePanelContent && (sidePanelContent.activePage !== 0 || sidePanelContent.anySubmenuOpen)) {
-                sidePanelContent.resetSubmenus();
+            if (sidePanelContent && sidePanelContent.anySubmenuOpen) {
+                sidePanelContent.closeAllMorphMenus();
+                return ;
+            }
+            if (sidePanelContent && sidePanelContent.activePage !== 0) {
                 sidePanelContent.activePage = 0;
-                open();
                 return ;
             }
             close();
@@ -105,6 +105,23 @@ Scope {
             close();
             return ;
         }
+
+        // Si el mismo submenú ya está abierto, actuar como toggle cerrando el panel
+        if ((_panelOpen || openTimer.running) && sidePanelContent) {
+            var menuOpenProp = "";
+            if (clean === "wifi" || clean === "network" || clean === "red") menuOpenProp = "wifiMenuOpen";
+            else if (clean === "bluetooth" || clean === "bt") menuOpenProp = "btMenuOpen";
+            else if (clean === "volume" || clean === "audio" || clean === "sound" || clean === "vol" || clean === "mixer") menuOpenProp = "volMenuOpen";
+            else if (clean === "privacy" || clean === "privacidad") menuOpenProp = "privacyMenuOpen";
+            else if (clean === "recording" || clean === "grabacion" || clean === "rec") menuOpenProp = "recordingMenuOpen";
+            else if (clean === "tray" || clean === "systemtray" || clean === "bandeja") menuOpenProp = "trayMenuOpen";
+
+            if (menuOpenProp && sidePanelContent[menuOpenProp]) {
+                close();
+                return ;
+            }
+        }
+
         open();
         Qt.callLater(function() {
             if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
@@ -134,6 +151,31 @@ Scope {
             }
         }
 
+    }
+
+    Timer {
+        id: fsDebounceTimer
+        interval: 20
+        repeat: false
+        onTriggered: root.queryFullscreen()
+    }
+
+    function queryFullscreen() {
+        if (fsQueryProcess.running) return;
+        _fsStdout = "";
+        fsQueryProcess.running = true;
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onFullscreenChanged() { fsDebounceTimer.restart(); }
+        function onWorkspaceChanged()   { fsDebounceTimer.restart(); }
+        function onFocusedMonChanged()  { fsDebounceTimer.restart(); }
+    }
+
+    Connections {
+        target: Hyprland.toplevels
+        function onValuesChanged() { fsDebounceTimer.restart(); }
     }
 
     Timer {
@@ -193,21 +235,23 @@ Scope {
             onClicked: root.close()
 
             Behavior on anchors.topMargin {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: 3.8
+                    damping: 0.35
+                    epsilon: 0.25
                 }
 
             }
 
             Behavior on anchors.bottomMargin {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: 3.8
+                    damping: 0.35
+                    epsilon: 0.25
                 }
 
             }
@@ -260,21 +304,23 @@ Scope {
             }
 
             Behavior on anchors.topMargin {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: 3.8
+                    damping: 0.35
+                    epsilon: 0.25
                 }
 
             }
 
             Behavior on anchors.bottomMargin {
-                enabled: Theme.animationsEnabled
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
-                NumberAnimation {
-                    duration: 250
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: 3.8
+                    damping: 0.35
+                    epsilon: 0.25
                 }
 
             }
