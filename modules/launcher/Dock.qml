@@ -185,8 +185,10 @@ Scope {
             // ── Workspace activo de este monitor ──────────────────────────
             readonly property var _monitor: {
                 var mons = Hyprland.monitors?.values ?? []
+                var sName = modelData?.name ?? ""
+                if (!sName) return null
                 for (var i = 0; i < mons.length; i++)
-                    if (mons[i].name === modelData.name) return mons[i]
+                    if (mons[i].name === sName) return mons[i]
                 return null
             }
             readonly property int _activeWsId: _monitor?.activeWorkspace?.id ?? -1
@@ -201,7 +203,7 @@ Scope {
                 var out = []
                 var tls = Hyprland.toplevels?.values ?? []
                 var allWs = DockConfig.scope === "all_workspaces"
-                var monName = modelData.name
+                var monName = modelData?.name ?? ""
                 for (var i = 0; i < tls.length; i++) {
                     var ws = tls[i].workspace
                     if (allWs) {
@@ -732,8 +734,8 @@ Scope {
                 return base
             }
             readonly property int _dynLen: DockConfig.widthMode === "fixed"
-                ? Math.min(DockConfig.fixedSize, isHorizontal ? modelData.width - 40 : modelData.height - 40)
-                : Math.min(_contentLen, isHorizontal ? modelData.width - 40 : modelData.height - 40)
+                ? Math.min(DockConfig.fixedSize, isHorizontal ? (modelData?.width ?? 1920) - 40 : (modelData?.height ?? 1080) - 40)
+                : Math.min(_contentLen, isHorizontal ? (modelData?.width ?? 1920) - 40 : (modelData?.height ?? 1080) - 40)
 
             // ── Longitud animada con timing diferenciado por dirección ──────
             // Grow (apertura): _animLen sube de inmediato → el fondo se expande
@@ -793,8 +795,8 @@ Scope {
             readonly property rect _dockRect: {
                 var monX = _monitor?.x ?? 0
                 var monY = _monitor?.y ?? 0
-                var sw = modelData.width
-                var sh = modelData.height
+                var sw = modelData?.width ?? 1920
+                var sh = modelData?.height ?? 1080
                 var thick = _itemH + 8
                 var len = _animLen
                 var gap = DockConfig.edgeGap
@@ -989,8 +991,8 @@ Scope {
 
                 // Tamaño total del PanelWindow: extendido para slide-out
                 readonly property int _thick: screenScope._itemH + 6
-                implicitWidth:  screenScope.isHorizontal ? screenScope.modelData.width  : _thick
-                implicitHeight: screenScope.isHorizontal ? _thick : screenScope.modelData.height
+                implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData?.width ?? 1920)  : _thick
+                implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData?.height ?? 1080)
 
                 // Slide-out interruptible: usar real (no int) para que los valores
                 // intermedios de la animacion no se trunquen. El Behavior en QML

@@ -76,8 +76,10 @@ Variants {
     // ── Monitor y workspace del scope (este monitor) ───────────────────────
     readonly property var _monitor: {
         var mons = Hyprland.monitors?.values ?? []
+        var sName = modelData?.name ?? ""
+        if (!sName) return null
         for (var i = 0; i < mons.length; i++)
-            if (mons[i].name === modelData.name) return mons[i]
+            if (mons[i].name === sName) return mons[i]
         return null
     }
     readonly property int _currentWs: {
