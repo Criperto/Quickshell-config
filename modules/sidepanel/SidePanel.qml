@@ -14,7 +14,11 @@ import quickshell 1.0
 Scope {
     id: root
 
-    property ShellScreen targetScreen: resolveFocusedScreen()
+    property ShellScreen targetScreen: null
+
+    Component.onCompleted: {
+        targetScreen = resolveFocusedScreen();
+    }
 
     function resolveFocusedScreen(): ShellScreen {
         if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
@@ -275,7 +279,15 @@ Scope {
         target: HyprlandEvents
         function onFullscreenChanged() { fsDebounceTimer.restart(); }
         function onWorkspaceChanged()   { fsDebounceTimer.restart(); }
-        function onFocusedMonChanged()  { fsDebounceTimer.restart(); }
+        function onFocusedMonChanged()  {
+            fsDebounceTimer.restart();
+            if (root._panelOpen && !migrateTimer.running) {
+                var focused = root.resolveFocusedScreen();
+                if (root.isDifferentMonitor(focused)) {
+                    root.migrateToMonitor(focused, "");
+                }
+            }
+        }
     }
 
     Connections {
@@ -314,7 +326,7 @@ Scope {
     PanelWindow {
         id: panelWin
 
-        screen: root.targetScreen
+        screen: root.targetScreen ?? root.resolveFocusedScreen()
         visible: root._windowVisible
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: root.active ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
