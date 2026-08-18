@@ -166,5 +166,17 @@ Singleton {
         return 0.42
     }
 
+    readonly property real springStiffness: {
+        if (animationSpeed === "fast") return 5.2
+        if (animationSpeed === "smooth") return 3.6
+        return 4.4
+    }
+
+    readonly property real lateralSpringDamping: {
+        if (animationSpeed === "fast") return 0.95
+        if (animationSpeed === "smooth") return 0.85
+        return 0.90
+    }
+
     ConfigBinder { target: root; configName: "sidepanel" }
 }
