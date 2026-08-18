@@ -399,9 +399,10 @@ Scope {
                 enabled: Theme.animationsEnabled && root._windowVisible && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: SidePanelConfig.springStiffness
-                    damping: SidePanelConfig.lateralSpringDamping
-                    epsilon: 0.25
+                    spring: SidePanelConfig.lateralSpring
+                    damping: SidePanelConfig.lateralDamping
+                    mass: SidePanelConfig.lateralMass
+                    epsilon: 0.5
                 }
             }
 
