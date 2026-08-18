@@ -54,7 +54,7 @@ Singleton {
                     ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
 
                 if (BarStyleConfig.barAtBottom) {
-                    var scr = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+                    var scr = screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
                     var scrH = scr ? scr.height : 1080
                     screenY = scrH - barWindow.height - botMargin + pos.y
                 } else {
@@ -70,7 +70,7 @@ Singleton {
         } else if (pillW <= 0) {
             pillX = 100; pillY = 0; pillW = 150; pillH = 30; pillRadius = 15
         }
-        targetScreen = screen || (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+        targetScreen = screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
         isOpening = true
         isAnimating = true
         isExpanded = false

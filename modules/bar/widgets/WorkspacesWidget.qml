@@ -43,7 +43,7 @@ Item {
 
         readonly property var wsList: {
             var _trigger = OverviewState.workspaceMonitors // force reactivity
-            return OverviewState.getWorkspacesForMonitor(screenScopeData.name)
+            return screenScopeData?.name ? OverviewState.getWorkspacesForMonitor(screenScopeData.name) : []
         }
         readonly property int count: wsList.length
         readonly property bool animationsEnabled: Theme.animationsEnabled && HyprlandConfig.animationsEnabled
