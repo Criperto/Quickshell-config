@@ -15,6 +15,9 @@ Item {
     anchors.verticalCenter: parent.verticalCenter
 
     readonly property int pillTargetWidth: Math.max(100, Math.round(150 * (BarStyleConfig.barHeight / 30.0)))
+    readonly property bool isTargetMonitor: (MediaPlayerState.targetScreen !== null && screenScopeData !== null)
+        ? (MediaPlayerState.targetScreen.name === screenScopeData.name)
+        : false
 
     width:  mediaRef.player !== null ? pillTargetWidth : 0
     height: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
@@ -31,7 +34,7 @@ Item {
         radius:       height / 2
         color:        "transparent"
 
-        opacity: (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating) ? 0.0 : 1.0
+        opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
 
         readonly property color adaptiveText: mediaRef.hasCover
             ? MediaColors.adaptiveOnAccent
@@ -170,12 +173,15 @@ Item {
         MouseArea {
             anchors.fill: parent
             cursorShape:  Qt.PointingHandCursor
-            onClicked:    MediaPlayerState.toggle(mediaPill, modelData, QsWindow.window)
+            onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
         }
     }
 
     function updatePillCoords() {
         if (mediaPill && root.width > 0 && !MediaPlayerState.isExpanded && !MediaPlayerState.isAnimating) {
+            if (MediaPlayerState.targetScreen !== null && !root.isTargetMonitor) {
+                return
+            }
             var pos = mediaPill.mapToItem(null, 0, 0)
             var screenX = pos.x
             var screenY = pos.y
