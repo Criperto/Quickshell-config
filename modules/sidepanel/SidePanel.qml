@@ -66,10 +66,27 @@ Scope {
         return focused.name !== targetScreen.name;
     }
 
+    function migrateToMonitor(screen: ShellScreen) {
+        closeTimer.stop();
+        _panelOpen = false;
+        _windowVisible = false;
+        targetScreen = screen;
+        queryFullscreen();
+        if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
+            sidePanelContent.resetSubmenus();
+        active = true;
+        _windowVisible = true;
+        openTimer.restart();
+        NotificationStore.markAllRead();
+    }
+
     function open() {
         closeTimer.stop();
         queryFullscreen();
-        targetScreen = resolveFocusedScreen();
+        var focused = resolveFocusedScreen();
+        if (targetScreen !== focused) {
+            targetScreen = focused;
+        }
         if (_panelOpen && active)
             return ;
 
@@ -97,15 +114,7 @@ Scope {
         var focused = resolveFocusedScreen();
         if (_panelOpen || openTimer.running) {
             if (isDifferentMonitor(focused)) {
-                targetScreen = focused;
-                queryFullscreen();
-                if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
-                    sidePanelContent.resetSubmenus();
-                active = true;
-                _windowVisible = true;
-                _panelOpen = true;
-                openTimer.restart();
-                NotificationStore.markAllRead();
+                migrateToMonitor(focused);
                 return;
             }
             if (sidePanelContent && sidePanelContent.anySubmenuOpen) {
@@ -127,15 +136,7 @@ Scope {
         var focused = resolveFocusedScreen();
         if (_panelOpen || openTimer.running) {
             if (isDifferentMonitor(focused)) {
-                targetScreen = focused;
-                queryFullscreen();
-                if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
-                    sidePanelContent.resetSubmenus();
-                active = true;
-                _windowVisible = true;
-                _panelOpen = true;
-                openTimer.restart();
-                NotificationStore.markAllRead();
+                migrateToMonitor(focused);
                 return;
             }
             close();
@@ -151,13 +152,23 @@ Scope {
         }
         var clean = name.toString().toLowerCase().trim();
         var focused = resolveFocusedScreen();
-        if (isCalendar && (_panelOpen || openTimer.running) && sidePanelContent && sidePanelContent.activePage === 1 && !isDifferentMonitor(focused)) {
+        if (isDifferentMonitor(focused)) {
+            migrateToMonitor(focused);
+            Qt.callLater(function() {
+                if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
+                    sidePanelContent.openSubmenuByName(clean);
+            });
+            return;
+        }
+
+        var isCalendar = (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj");
+        if (isCalendar && (_panelOpen || openTimer.running) && sidePanelContent && sidePanelContent.activePage === 1) {
             close();
             return ;
         }
 
         // Si el mismo submenú ya está abierto en el mismo monitor, actuar como toggle cerrando el panel
-        if ((_panelOpen || openTimer.running) && sidePanelContent && !isDifferentMonitor(focused)) {
+        if ((_panelOpen || openTimer.running) && sidePanelContent) {
             var menuOpenProp = "";
             if (clean === "wifi" || clean === "network" || clean === "red") menuOpenProp = "wifiMenuOpen";
             else if (clean === "bluetooth" || clean === "bt") menuOpenProp = "btMenuOpen";
