@@ -11,7 +11,7 @@ import quickshell 1.0
 PanelWindow {
     id: win
 
-    screen: MediaPlayerState.targetScreen ?? Quickshell.screens[0]
+    screen: MediaPlayerState.targetScreen ?? (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
     visible: true
 
     WlrLayershell.namespace:     "mediaplayer_applet"
@@ -222,45 +222,13 @@ PanelWindow {
         }
     }
 
-    // ── MOUSE AREA PROXIMIDAD Y CERRAR ────────────────────────────────────────
+    // ── MOUSE AREA DISMISS POR CLICK OUTSIDE ───────────────────────────────────
     MouseArea {
         anchors.fill: parent
         z: 0
-        hoverEnabled: true
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-
-        readonly property real _marg: Math.max(80, Math.min(parent.width, parent.height) * 0.10)
-
-        function _checkProx(mx, my) {
-            if (!MediaPlayerState.isExpanded || animFinishTimer.running) return
-            if (morphBg.width <= 0 || morphBg.height <= 0) return
-
-            var minX = morphBg.x - _marg
-            var maxX = morphBg.x + morphBg.width  + _marg
-            var minY = morphBg.y - _marg
-            var maxY = morphBg.y + morphBg.height + _marg
-
-            if (win.barAtBottom) {
-                maxY = parent.height
-            } else {
-                minY = 0
-            }
-
-            var inZone = (mx >= minX && mx <= maxX && my >= minY && my <= maxY)
-            if (!inZone) MediaPlayerState.close()
-        }
-
-        onPositionChanged: (mouse) => _checkProx(mouse.x, mouse.y)
-        onClicked: (mouse) => {
-            var px = MediaPlayerState.pillX
-            var py = MediaPlayerState.pillY
-            var pw = MediaPlayerState.pillW
-            var ph = MediaPlayerState.pillH
-
-            var inPill = (mouse.x >= px - 6 && mouse.x <= px + pw + 6 && mouse.y >= py - 6 && mouse.y <= py + ph + 6)
-            if (inPill) {
-                MediaPlayerState.toggle(null, win.screen, null)
-            } else {
+        onClicked: {
+            if (MediaPlayerState.isExpanded) {
                 MediaPlayerState.close()
             }
         }

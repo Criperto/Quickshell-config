@@ -10,8 +10,10 @@ Item {
 
     readonly property var monitor: {
         var mons = Hyprland.monitors?.values ?? []
+        var sName = screen?.name ?? ""
+        if (!sName) return null
         for (var i = 0; i < mons.length; i++) {
-            if (mons[i].name === screen.name) return mons[i]
+            if (mons[i].name === sName) return mons[i]
         }
         return null
     }
@@ -22,9 +24,11 @@ Item {
         var monX = monitor?.x ?? 0
         var monY = monitor?.y ?? 0
         var barH = BarStyleConfig.barHeight
+        var sW = screen?.width ?? 1920
+        var sH = screen?.height ?? 1080
         if (BarStyleConfig.barPosition === "bottom")
-            return Qt.rect(monX, monY + screen.height - barH, screen.width, barH)
-        return Qt.rect(monX, monY, screen.width, barH)
+            return Qt.rect(monX, monY + sH - barH, sW, barH)
+        return Qt.rect(monX, monY, sW, barH)
     }
 
     property var currentWsToplevels: []
@@ -108,9 +112,11 @@ Item {
         var monX = monitor?.x ?? 0
         var monY = monitor?.y ?? 0
         var barH = BarStyleConfig.barHeight
+        var sW = screen?.width ?? 1920
+        var sH = screen?.height ?? 1080
         var bRect = (BarStyleConfig.barPosition === "bottom")
-            ? Qt.rect(monX, monY + screen.height - barH, screen.width, barH)
-            : Qt.rect(monX, monY, screen.width, barH)
+            ? Qt.rect(monX, monY + sH - barH, sW, barH)
+            : Qt.rect(monX, monY, sW, barH)
 
         for (var i = 0; i < tls.length; i++) {
             var t = tls[i]
@@ -141,5 +147,9 @@ Item {
     Component.onCompleted: {
         recalculate()
         queryFullscreen()
+    }
+
+    Component.onDestruction: {
+        fsQueryProcess.running = false
     }
 }
