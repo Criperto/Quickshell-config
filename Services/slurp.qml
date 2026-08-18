@@ -9,11 +9,16 @@ import quickshell 1.0
 ShellRoot {
     id: root
 
-    readonly property string screenshotPath: "file://" + (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")) + "/qs_screengrab.png"
+    readonly property string runtimeDir: Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/" + Quickshell.env("UID")
+
+    function getScreenshotPath(monName) {
+        return "file://" + root.runtimeDir + "/qs_screengrab_" + monName + ".png";
+    }
 
     // Proceso asíncrono para capturar la ventana activa de Hyprland si es un clic simple (Puntual)
     Process {
         id: activeWinProc
+        property string targetMon: ""
         command: ["hyprctl", "activewindow", "-j"]
         running: false
         stdout: StdioCollector {
@@ -25,7 +30,7 @@ ShellRoot {
                         var y = data.at[1];
                         var w = data.size[0];
                         var h = data.size[1];
-                        console.log("SELECTION:" + x + "," + y + " " + w + "x" + h);
+                        console.log("SELECTION:WIN:" + (activeWinProc.targetMon || "") + " " + x + "," + y + " " + w + "x" + h);
                     }
                 } catch(e) {
                     console.log("CANCEL");
@@ -36,13 +41,14 @@ ShellRoot {
     }
 
     // Método global para finalizar la selección
-    function handleSelectionFinished(absX, absY, w, h) {
+    function handleSelectionFinished(monName, relX, relY, w, h) {
         if (w < 5 && h < 5) {
             // Clic puntual: intentar capturar la ventana activa
+            activeWinProc.targetMon = monName;
             activeWinProc.running = true;
         } else {
-            // Arrastre completo: retornar las coordenadas calculadas
-            console.log("SELECTION:" + Math.round(absX) + "," + Math.round(absY) + " " + Math.round(w) + "x" + Math.round(h));
+            // Arrastre completo: retornar monitor y coordenadas relativas nativas a ese monitor
+            console.log("SELECTION:" + monName + " " + Math.round(relX) + "," + Math.round(relY) + " " + Math.round(w) + "x" + Math.round(h));
             Qt.callLater(Qt.quit);
         }
     }
@@ -81,7 +87,7 @@ ShellRoot {
                 // Captura estática del escritorio al inicializar
                 Image {
                     id: screenshotBuffer
-                    source: root.screenshotPath
+                    source: root.getScreenshotPath(modelData.name)
                     cache: false
                     fillMode: Image.Stretch
                     anchors.fill: parent
@@ -146,7 +152,7 @@ ShellRoot {
 
                     Image {
                         id: brightScreenshot
-                        source: root.screenshotPath
+                        source: root.getScreenshotPath(modelData.name)
                         cache: false
                         fillMode: Image.Stretch
                         x: -selectionCutout.x
@@ -187,8 +193,9 @@ ShellRoot {
                         if (win.drawing) {
                             win.drawing = false;
                             root.handleSelectionFinished(
-                                modelData.x + win.rectX,
-                                modelData.y + win.rectY,
+                                modelData.name,
+                                win.rectX,
+                                win.rectY,
                                 win.rectW,
                                 win.rectH
                             );
@@ -429,7 +436,7 @@ ShellRoot {
                     height: 120
                     radius: 12 // Cuadrado con bordes redondeados
                     clip: true // Recorte redondeado perfecto
-                    visible: Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false"
+                    visible: (Quickshell.env("SLURP_SHOW_MAGNIFIER") !== "false") && mouseArea.containsMouse
 
                     color: "transparent"
                     border.width: 2
