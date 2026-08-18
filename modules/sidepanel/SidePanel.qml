@@ -61,27 +61,70 @@ Scope {
         ? barBottomGap
         : sideMarginGap
 
+    property ShellScreen pendingTargetScreen: null
+    property string pendingSubmenu: ""
+
     function isDifferentMonitor(focused: ShellScreen): bool {
         if (!focused || !targetScreen) return false;
         return focused.name !== targetScreen.name;
     }
 
-    function migrateToMonitor(screen: ShellScreen) {
+    Timer {
+        id: migrateTimer
+        interval: SidePanelConfig.animDuration + 30
+        repeat: false
+        onTriggered: {
+            root._windowVisible = false;
+            root.targetScreen = root.pendingTargetScreen;
+            root.pendingTargetScreen = null;
+            root.queryFullscreen();
+            if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
+                sidePanelContent.resetSubmenus();
+            root.active = true;
+            root._windowVisible = true;
+            openTimer.restart();
+
+            if (root.pendingSubmenu && root.pendingSubmenu !== "") {
+                var sub = root.pendingSubmenu;
+                root.pendingSubmenu = "";
+                Qt.callLater(function() {
+                    if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
+                        sidePanelContent.openSubmenuByName(sub);
+                });
+            }
+            NotificationStore.markAllRead();
+        }
+    }
+
+    function migrateToMonitor(screen: ShellScreen, submenu) {
+        if (!screen) return;
+        pendingTargetScreen = screen;
+        pendingSubmenu = (submenu !== undefined) ? submenu : "";
         closeTimer.stop();
-        _panelOpen = false;
-        _windowVisible = false;
-        targetScreen = screen;
-        queryFullscreen();
-        if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
-            sidePanelContent.resetSubmenus();
-        active = true;
-        _windowVisible = true;
-        openTimer.restart();
-        NotificationStore.markAllRead();
+        openTimer.stop();
+
+        if (_panelOpen) {
+            _panelOpen = false;
+            migrateTimer.restart();
+        } else {
+            targetScreen = screen;
+            pendingTargetScreen = null;
+            open();
+            if (pendingSubmenu && pendingSubmenu !== "") {
+                var sub = pendingSubmenu;
+                pendingSubmenu = "";
+                Qt.callLater(function() {
+                    if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
+                        sidePanelContent.openSubmenuByName(sub);
+                });
+            }
+        }
     }
 
     function open() {
         closeTimer.stop();
+        migrateTimer.stop();
+        pendingTargetScreen = null;
         queryFullscreen();
         var focused = resolveFocusedScreen();
         if (targetScreen !== focused) {
@@ -102,6 +145,9 @@ Scope {
 
     function close() {
         openTimer.stop();
+        migrateTimer.stop();
+        pendingTargetScreen = null;
+        pendingSubmenu = "";
         if (!_panelOpen && !active)
             return ;
 
@@ -112,9 +158,9 @@ Scope {
     // Toggle para MainPanel.qml: si hay submenú abierto, vuelve primero al menú original; si está en otro monitor, migra.
     function toggle() {
         var focused = resolveFocusedScreen();
-        if (_panelOpen || openTimer.running) {
+        if (_panelOpen || openTimer.running || migrateTimer.running) {
             if (isDifferentMonitor(focused)) {
-                migrateToMonitor(focused);
+                migrateToMonitor(focused, "");
                 return;
             }
             if (sidePanelContent && sidePanelContent.anySubmenuOpen) {
@@ -134,9 +180,9 @@ Scope {
     // Toggle directo para atajos de teclado (Win+Q): abre/cierra directamente sin importar qué submenú esté abierto; si está en otro monitor, migra.
     function toggleDirect() {
         var focused = resolveFocusedScreen();
-        if (_panelOpen || openTimer.running) {
+        if (_panelOpen || openTimer.running || migrateTimer.running) {
             if (isDifferentMonitor(focused)) {
-                migrateToMonitor(focused);
+                migrateToMonitor(focused, "");
                 return;
             }
             close();
@@ -153,12 +199,11 @@ Scope {
         var clean = name.toString().toLowerCase().trim();
         var focused = resolveFocusedScreen();
         if (isDifferentMonitor(focused)) {
-            migrateToMonitor(focused);
-            Qt.callLater(function() {
-                if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
-                    sidePanelContent.openSubmenuByName(clean);
-            });
-            return;
+            if (_panelOpen || migrateTimer.running) {
+                migrateToMonitor(focused, clean);
+                return;
+            }
+            targetScreen = focused;
         }
 
         var isCalendar = (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj");
@@ -187,7 +232,6 @@ Scope {
         Qt.callLater(function() {
             if (sidePanelContent && typeof sidePanelContent.openSubmenuByName === "function")
                 sidePanelContent.openSubmenuByName(clean);
-
         });
     }
 
@@ -254,15 +298,14 @@ Scope {
     Timer {
         id: closeTimer
 
-        interval: 350
+        interval: SidePanelConfig.animDuration + 50
         repeat: false
         onTriggered: {
-            if (!root._panelOpen) {
+            if (!root._panelOpen && !migrateTimer.running) {
                 root.active = false;
                 root._windowVisible = false;
                 if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
                     sidePanelContent.resetSubmenus();
-
             }
         }
     }
