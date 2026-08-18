@@ -396,11 +396,12 @@ Scope {
             x: root._panelOpen ? openX : closedX
 
             Behavior on x {
-                enabled: Theme.animationsEnabled && root._windowVisible
+                enabled: Theme.animationsEnabled && root._windowVisible && !GamemodeService.gamemodeActive
 
-                NumberAnimation {
-                    duration: SidePanelConfig.animDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: SidePanelConfig.springStiffness
+                    damping: SidePanelConfig.lateralSpringDamping
+                    epsilon: 0.25
                 }
             }
 
