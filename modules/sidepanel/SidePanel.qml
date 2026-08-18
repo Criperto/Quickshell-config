@@ -61,6 +61,11 @@ Scope {
         ? barBottomGap
         : sideMarginGap
 
+    function isDifferentMonitor(focused: ShellScreen): bool {
+        if (!focused || !targetScreen) return false;
+        return focused.name !== targetScreen.name;
+    }
+
     function open() {
         closeTimer.stop();
         queryFullscreen();
@@ -87,8 +92,22 @@ Scope {
         closeTimer.restart();
     }
 
+    // Toggle para MainPanel.qml: si hay submenú abierto, vuelve primero al menú original; si está en otro monitor, migra.
     function toggle() {
+        var focused = resolveFocusedScreen();
         if (_panelOpen || openTimer.running) {
+            if (isDifferentMonitor(focused)) {
+                targetScreen = focused;
+                queryFullscreen();
+                if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
+                    sidePanelContent.resetSubmenus();
+                active = true;
+                _windowVisible = true;
+                _panelOpen = true;
+                openTimer.restart();
+                NotificationStore.markAllRead();
+                return;
+            }
             if (sidePanelContent && sidePanelContent.anySubmenuOpen) {
                 sidePanelContent.closeAllMorphMenus();
                 return ;
@@ -103,20 +122,42 @@ Scope {
         }
     }
 
+    // Toggle directo para atajos de teclado (Win+Q): abre/cierra directamente sin importar qué submenú esté abierto; si está en otro monitor, migra.
+    function toggleDirect() {
+        var focused = resolveFocusedScreen();
+        if (_panelOpen || openTimer.running) {
+            if (isDifferentMonitor(focused)) {
+                targetScreen = focused;
+                queryFullscreen();
+                if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
+                    sidePanelContent.resetSubmenus();
+                active = true;
+                _windowVisible = true;
+                _panelOpen = true;
+                openTimer.restart();
+                NotificationStore.markAllRead();
+                return;
+            }
+            close();
+        } else {
+            open();
+        }
+    }
+
     function openWithSubmenu(name) {
         if (!name || name === "") {
             toggle();
             return ;
         }
         var clean = name.toString().toLowerCase().trim();
-        var isCalendar = (clean === "calendar" || clean === "calendario" || clean === "clock" || clean === "reloj");
-        if (isCalendar && (_panelOpen || openTimer.running) && sidePanelContent && sidePanelContent.activePage === 1) {
+        var focused = resolveFocusedScreen();
+        if (isCalendar && (_panelOpen || openTimer.running) && sidePanelContent && sidePanelContent.activePage === 1 && !isDifferentMonitor(focused)) {
             close();
             return ;
         }
 
-        // Si el mismo submenú ya está abierto, actuar como toggle cerrando el panel
-        if ((_panelOpen || openTimer.running) && sidePanelContent) {
+        // Si el mismo submenú ya está abierto en el mismo monitor, actuar como toggle cerrando el panel
+        if ((_panelOpen || openTimer.running) && sidePanelContent && !isDifferentMonitor(focused)) {
             var menuOpenProp = "";
             if (clean === "wifi" || clean === "network" || clean === "red") menuOpenProp = "wifiMenuOpen";
             else if (clean === "bluetooth" || clean === "bt") menuOpenProp = "btMenuOpen";
