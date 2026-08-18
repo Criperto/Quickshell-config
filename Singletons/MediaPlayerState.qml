@@ -1,5 +1,6 @@
 pragma Singleton
 import Quickshell
+import Quickshell.Hyprland
 import QtQuick
 import quickshell 1.0
 
@@ -19,6 +20,14 @@ Singleton {
     property real pillRadius: 0
     property var targetScreen: null
 
+    function resolveFocusedScreen(): ShellScreen {
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+    }
+
     Timer {
         id: openTimer
         interval: 30
@@ -32,15 +41,21 @@ Singleton {
     }
 
     function toggle(pillItem, screen, barWindow) {
-        if (isExpanded) {
+        var resolvedScreen = screen || resolveFocusedScreen()
+        if (isExpanded || isAnimating) {
+            if (targetScreen && resolvedScreen && targetScreen.name !== resolvedScreen.name) {
+                open(pillItem, resolvedScreen, barWindow)
+                return
+            }
             close()
         } else {
-            open(pillItem, screen, barWindow)
+            open(pillItem, resolvedScreen, barWindow)
         }
     }
 
     function open(pillItem, screen, barWindow) {
         openTimer.stop()
+        var resolvedScreen = screen || resolveFocusedScreen()
         if (pillItem) {
             // mapToItem(null) da coordenadas dentro del PanelWindow de la barra.
             var pos = pillItem.mapToItem(null, 0, 0)
@@ -54,8 +69,7 @@ Singleton {
                     ? (barWindow.WlrLayershell.margins.bottom || 0) : 0
 
                 if (BarStyleConfig.barAtBottom) {
-                    var scr = screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-                    var scrH = scr ? scr.height : 1080
+                    var scrH = resolvedScreen ? resolvedScreen.height : 1080
                     screenY = scrH - barWindow.height - botMargin + pos.y
                 } else {
                     screenY = pos.y + topMargin
@@ -70,7 +84,7 @@ Singleton {
         } else if (pillW <= 0) {
             pillX = 100; pillY = 0; pillW = 150; pillH = 30; pillRadius = 15
         }
-        targetScreen = screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+        targetScreen = resolvedScreen
         isOpening = true
         isAnimating = true
         isExpanded = false
