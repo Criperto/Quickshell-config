@@ -27,14 +27,10 @@ import time
 # TTL del caché en segundos. 24h es suficiente para que cubra una sesión
 # larga de Quickshell; cambios de theme o instalación de apps fuerzan
 # invalidación explícita (--no-cache) por IconResolver.qml.
-CACHE_TTL = 86400
-
-# Categorías que nos interesan para .desktop y D-Bus notifs.
-# Se escanean SI el theme las declara en Directories=.
+# Categorías que nos interesan para .desktop, system tray y notificaciones.
+# Excluye mimes (20k+ files), actions (30k+ files) y emotes para ahorrar ~100MB de RAM en el motor JS.
 RELEVANT_CATEGORIES = (
-    "apps", "actions", "mimes", "places", "devices",
-    "categories", "status", "emblems", "preferences",
-    "animations", "emotes",
+    "apps", "categories", "preferences", "devices", "places", "status", "emblems",
 )
 
 ICON_EXTS = (".png", ".svg", ".xpm", ".svgz")
@@ -207,6 +203,8 @@ def scan_theme(theme_name, bases):
             if len(parts) < 2:
                 continue
             a, b = parts[0], parts[1]
+            if not (a in RELEVANT_CATEGORIES or b in RELEVANT_CATEGORIES):
+                continue
             for path in (
                 os.path.join(theme_dir, a, b),  # literal (hicolor: scalable/apps)
                 os.path.join(theme_dir, b, a),  # invertido (KDE: apps/scalable)
