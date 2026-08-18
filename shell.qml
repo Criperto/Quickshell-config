@@ -139,6 +139,8 @@ ShellRoot {
                 "│    mediaplayer           Reproductor de medios             │",
                 "│    recording             Applet de grabación               │",
                 "│    notifications         Notificaciones (marca como leídas)│",
+                "│    sidepanel             Alterna SidePanel (vuelve a menú) │",
+                "│    sidepanelToggle       Alterna SidePanel (directo)       │",
                 "│    wlogout               Menú de sesión                    │",
                 "│    launcher              Lanzador de aplicaciones          │",
                 "│    clipboard             Historial del portapapeles        │",
@@ -215,6 +217,11 @@ ShellRoot {
 
         function sidepanel() {
             sidePanel.toggle()
+            NotificationStore.markAllRead()
+        }
+
+        function sidepanelToggle() {
+            sidePanel.toggleDirect()
             NotificationStore.markAllRead()
         }
 
