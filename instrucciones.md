@@ -200,6 +200,20 @@ Text {
     - **Añadir `Component.onDestruction`**: todo `Process` persistente (`running: true`) o daemon/watcher en tiempo real (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`, bucles `while`) DEBE detener explícitamente el proceso (`proc.running = false`) al destruirse el objeto para evitar que quede huérfano en reloads (`qs-reload`).
     - **NUNCA usar tuberías Shell (`| grep`)**: las tuberías dentro de `command: ["sh", "-c", "cmd1 | grep"]` dejan subprocesos colgados en el PID 1 cuando `sh` recibe `SIGTERM`. Lanzar el comando base directamente (ej. `["pactl", "subscribe"]`) y filtrar los eventos en JavaScript dentro de `SplitParser`.
     - **Usar `exec` en subshells**: al invocar `sh -c` o `bash -c`, incluir `exec` (e.g. `exec inotifywait ...`) para que el ejecutable objetivo reemplace el PID de la shell.
+13. **Soporte Multi-Monitor Nativo**:
+    - **Ventanas por monitor (`Variants`)**: todo componente que deba existir de forma independiente en cada pantalla (como `MainPanel`, `Background`, `Dock`, `WLogout`, overlays completos) DEBE usar `Variants` con `model: Quickshell.screens` (o iterar sobre las pantallas disponibles) y asignar `screen: modelData`.
+    - **Ventanas dinámicas / flotantes únicas (`resolveFocusedScreen`)**: si el componente es una única ventana/popup que acompaña al usuario (como `SidePanel`, popups flotantes, launchers o menús contextuales), DEBE resolver la pantalla con foco activo dinámicamente mediante `Hyprland.focusedMonitor` (con fallback seguro a `Quickshell.screens[0]`):
+      ```qml
+      function resolveFocusedScreen(): ShellScreen {
+          if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+              var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+              if (found) return found;
+          }
+          return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+      }
+      ```
+    - **Acceso defensivo a pantallas**: nunca asumir que `Quickshell.screens[0]` existe sin verificar (`Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null`) para evitar crashes durante desconexiones o cambios de modo de pantalla en Wayland.
+    - **Geometría y dimensiones relativas**: dimensionar y posicionar elementos siempre respecto a la geometría del `screen` asociado (`screen.width`, `screen.height`), nunca asumiendo una resolución fija o monitor único.
 
 **EN**:
 
@@ -222,6 +236,20 @@ Text {
     - **Add `Component.onDestruction`**: every persistent `Process` (`running: true`) or real-time daemon/watcher (`inotifywait`, `pactl subscribe`, `gdbus monitor`, `nmcli monitor`, `while` loops) MUST explicitly stop the process (`proc.running = false`) in `Component.onDestruction` to prevent orphan processes on shell reloads (`qs-reload`).
     - **NEVER use Shell Pipes (`| grep`)**: pipelines inside `command: ["sh", "-c", "cmd1 | grep"]` leave sub-processes attached to PID 1 when `sh` gets `SIGTERM`. Launch the base command directly (e.g. `["pactl", "subscribe"]`) and filter events in JS inside `SplitParser`.
     - **Use `exec` in subshells**: when using `sh -c` or `bash -c`, include `exec` (e.g. `exec inotifywait ...`) so the target executable replaces the shell's PID.
+13. **Native Multi-Monitor Support**:
+    - **Per-monitor windows (`Variants`)**: any component that should exist independently on each display (such as `MainPanel`, `Background`, `Dock`, `WLogout`, full overlays) MUST use `Variants` with `model: Quickshell.screens` (or iterate over available screens) and assign `screen: modelData`.
+    - **Dynamic / floating single windows (`resolveFocusedScreen`)**: if the component is a single window/popup that tracks the user (such as `SidePanel`, floating popups, launchers, or context menus), it MUST resolve the actively focused screen dynamically via `Hyprland.focusedMonitor` (with a safe fallback to `Quickshell.screens[0]`):
+      ```qml
+      function resolveFocusedScreen(): ShellScreen {
+          if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+              var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+              if (found) return found;
+          }
+          return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+      }
+      ```
+    - **Defensive screen access**: never assume `Quickshell.screens[0]` exists without checking (`Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null`) to avoid crashes during hotplugs or display mode changes in Wayland.
+    - **Geometry & relative sizing**: always size and position elements relative to the associated `screen` geometry (`screen.width`, `screen.height`), never assuming a fixed resolution or single-monitor setup.
 
 ---
 
@@ -452,6 +480,11 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
 - **Compatibilidad con gamemode desde el nacimiento**: todo `Behavior`, animación, blur, sombra u otro efecto visual debe gatearse con `!GamemodeService.gamemodeActive` para que el modo juego desactive automáticamente el trabajo extra de GPU/CPU.
 - **Preferí procesos nativos o `.sh` sobre Python**: los scripts shell/propios son más livianos; Python se reserva solo cuando es realmente necesario (por ejemplo, procesamiento de imágenes o lógica compleja que no tenga sentido en bash).
 - **Usá tokens de tamaño de fuente**: al crear o editar componentes QML, asigná `font.pixelSize: Theme.fontSizeBody` / `Theme.fontSize*` para respetar el escalado dinámico de texto configurado en `FontConfig`.
+- **Protocolo al solicitar "Planificar"**: Cuando el usuario pida "Planificar" (o cualquier solicitud de planificación previa):
+  - Elaborar un plan técnico detallado de los cambios propuestos **sin modificar ningún archivo de producción** hasta contar con la aprobación explícita del usuario.
+  - La IA tiene **total libertad para ejecutar comandos de terminal y pruebas con archivos temporales** (en `/tmp` o scratch) para validar sintaxis, comportamiento o reproducir condiciones antes de tocar el código real.
+  - **Búsqueda activa en la web y documentación**: Es **obligatorio** buscar información en internet y consultar la documentación oficial relevante (especialmente la documentación de Quickshell, Hyprland, Qt/QML y Wayland) para verificar APIs, propiedades, sintaxis y mejores prácticas antes de formular el plan.
+- **Mentalidad Multi-Monitor en nuevos componentes**: Al diseñar, crear o refactorizar cualquier archivo `.qml`, contemplar siempre el comportamiento multi-monitor desde el inicio. Decidir explícitamente si el componente se instanciará por pantalla (`Variants` / `model: Quickshell.screens`), si resolverá el monitor con foco activo (`Hyprland.focusedMonitor`), o si pertenecerá solo a la pantalla primaria (`Quickshell.screens[0]`), evitando tener que readaptar código a posteriori.
 
 **EN**: If you are going to modify this project, keep in mind:
 
@@ -468,6 +501,11 @@ If you see `ReferenceError: Theme is not defined` or `I18n is not defined`, chec
 - **Gamemode compatibility from birth**: every `Behavior`, animation, blur, shadow, or visual effect must be gated with `!GamemodeService.gamemodeActive` so game mode automatically disables extra GPU/CPU work.
 - **Prefer native processes or `.sh` over Python**: shell/custom processes are lighter; reserve Python only when truly necessary (e.g., image processing or complex logic that does not make sense in bash).
 - **Use font size tokens**: when creating or editing QML components, use `font.pixelSize: Theme.fontSizeBody` / `Theme.fontSize*` to respect the dynamic text scaling configured in `FontConfig`.
+- **Protocol when asked to "Plan" ("Planificar")**: When the user asks to "Plan" (or requests prior planning):
+  - Produce a detailed technical plan of the proposed changes **without modifying any production files** until explicit user approval is received.
+  - The AI has **full freedom to run terminal commands and tests using temporary files** (in `/tmp` or scratch) to validate syntax, behavior, or reproduce conditions before touching actual project code.
+  - **Active web search & documentation lookup**: It is **mandatory** to search the web and consult relevant official documentation (especially Quickshell docs, Hyprland docs, Qt/QML, and Wayland) to verify APIs, properties, syntax, and best practices before formulating the plan.
+- **Multi-Monitor Mindset in new components**: When designing, creating, or refactoring any `.qml` file, always account for multi-monitor behavior from the ground up. Explicitly decide whether the component should be instantiated per display (`Variants` / `model: Quickshell.screens`), dynamically track the focused monitor (`Hyprland.focusedMonitor`), or reside only on the primary screen (`Quickshell.screens[0]`), preventing costly retroactive refactoring.
 
 ---
 
