@@ -3837,18 +3837,18 @@ Item {
         id: confirmOverlayWindow
 
         visible: root.confirmVisible
-        screen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.confirmVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+        WlrLayershell.namespace: "qs-confirm-displays"
+        exclusionMode: ExclusionMode.Ignore
+        color: "#60000000"
+
         anchors {
             top: true
             bottom: true
             left: true
             right: true
         }
-
-        WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root.confirmVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
-
-        color: "#60000000"
 
         // Atajos de teclado para accesibilidad
         Item {
@@ -3867,49 +3867,73 @@ Item {
             onClicked: {}
         }
 
-        // Card Flotante Elevada (Estilo SudoAskDialog / Bento Card)
-        Rectangle {
+        // Card Flotante Elevada (Estilo SudoAskDialog)
+        Item {
             id: confirmCard
 
-            anchors.centerIn: parent
-            width: Math.min(440, parent.width - 32)
-            implicitHeight: confirmCardCol.implicitHeight + 36
-            radius: 16
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 0.98)
-            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-            border.width: 1
+            width: Math.min(480, parent.width * 0.9)
+            height: confirmCardCol.implicitHeight + 32
+            x: (parent.width - width) / 2
+            y: (parent.height - height) / 2
 
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                shadowEnabled: true
-                shadowColor: "#D0000000"
-                shadowBlur: 0.8
-                shadowVerticalOffset: 10
+            MouseArea {
+                anchors.fill: parent
+                z: -1
             }
 
-            // Glow interactivo que sigue al mouse
-            Item {
-                id: cardGlowContainer
+            Rectangle {
                 anchors.fill: parent
-                clip: true
-                Rectangle {
-                    id: cardGlow
-                    width: 240
-                    height: 240
-                    radius: 120
-                    x: cardHover.mouseX - width / 2
-                    y: cardHover.mouseY - height / 2
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.07)
-                    visible: cardHover.hovered
+                radius: 16
+                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), GamemodeService.gamemodeActive ? 1.0 : 0.90)
+                layer.enabled: true
+
+                layer.effect: MultiEffect {
+                    shadowEnabled: true
+                    shadowColor: "#D0000000"
+                    shadowBlur: 0.8
+                    shadowVerticalOffset: 12
+                    shadowHorizontalOffset: 0
                 }
-                HoverHandler { id: cardHover }
+
+                // Rastreador de Mouse para el brillo de fondo dinámico (Mouse Tracker Glow)
+                MouseArea {
+                    id: globalMouseTracker
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    propagateComposedEvents: true
+                    acceptedButtons: Qt.NoButton
+                }
+
+                // Círculo de glow suave que sigue al cursor
+                Rectangle {
+                    z: -1
+                    width: 320; height: 320; radius: 160
+                    x: globalMouseTracker.mouseX - 160
+                    y: globalMouseTracker.mouseY - 160
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.04)
+                    opacity: globalMouseTracker.containsMouse ? 1 : 0
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 300 }
+                    }
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        blurEnabled: true
+                        blur: 0.9
+                    }
+                }
             }
 
             ColumnLayout {
                 id: confirmCardCol
-                anchors.centerIn: parent
-                width: parent.width - 40
-                spacing: 14
+
+                spacing: 16
+                anchors {
+                    top: parent.top
+                    left: parent.left
+                    right: parent.right
+                    margins: 16
+                }
 
                 // Header con Ícono, Título y Countdown Badge
                 RowLayout {
@@ -4005,10 +4029,9 @@ Item {
                 // Botones de Acción Estilo SudoAskDialog (Spring Buttons)
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.topMargin: 4
-                    spacing: 10
+                    spacing: 8
 
-                    // Cancelar / Revertir (Secundario)
+                    // Revertir (Secondary Spring Button idéntico a SudoAskDialog)
                     Rectangle {
                         id: btnRevert
                         Layout.fillWidth: true
@@ -4038,9 +4061,13 @@ Item {
                             text: I18n.t("config.displays.revert", "Revertir") + " (Esc)"
                             color: revertHov.containsMouse ? Theme.text : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation * 0.3, Theme.text.hsvValue, 0.85)
                             font {
-                                pixelSize: 12
+                                pixelSize: 13
                                 bold: true
                                 family: Theme.fontFamily
+                            }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled
+                                ColorAnimation { duration: 100 }
                             }
                         }
 
@@ -4052,7 +4079,7 @@ Item {
                         }
                     }
 
-                    // Aceptar / Mantener (Primario con Destello Reactivo)
+                    // Mantener (Primary Spring Button idéntico a SudoAskDialog)
                     Rectangle {
                         id: btnKeep
                         Layout.fillWidth: true
@@ -4077,26 +4104,12 @@ Item {
 
                         HoverHandler { id: keepHov }
 
-                        Rectangle {
-                            id: flashKeep
-                            anchors.fill: parent
-                            radius: 10
-                            color: Theme.accent
-                            opacity: 0
-                        }
-
-                        SequentialAnimation {
-                            id: animFlashKeep
-                            NumberAnimation { target: flashKeep; property: "opacity"; to: 0.35; duration: 60 }
-                            NumberAnimation { target: flashKeep; property: "opacity"; to: 0; duration: 200 }
-                        }
-
                         Text {
                             anchors.centerIn: parent
                             text: I18n.t("config.displays.keep", "Mantener") + " (Enter)"
                             color: Theme.accent
                             font {
-                                pixelSize: 12
+                                pixelSize: 13
                                 bold: true
                                 family: Theme.fontFamily
                             }
@@ -4106,10 +4119,7 @@ Item {
                             id: keepMa
                             anchors.fill: parent
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: {
-                                animFlashKeep.restart();
-                                root.confirmKeep();
-                            }
+                            onClicked: root.confirmKeep()
                         }
                     }
                 }
