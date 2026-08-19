@@ -924,12 +924,24 @@ ShellRoot {
 
                 Behavior on height {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                    SpringAnimation {
+                        spring: 3.8
+                        damping: 0.32
+                        mass: 0.75
+                        epsilon: 0.5
+                    }
+                }
 
                 radius: root.resultsHeight > 0 ? 20 : pillH / 2
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
-                     NumberAnimation { duration: 190; easing.type: Easing.OutCubic } }
+                    SpringAnimation {
+                        spring: 3.8
+                        damping: 0.32
+                        mass: 0.75
+                        epsilon: 0.5
+                    }
+                }
 
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
@@ -1461,21 +1473,8 @@ ShellRoot {
                         currentIndex: selectedIndex
                         interactive:  false
 
-                        property real _lastSelectTime: 0
-                        property int _dynamicDuration: 160
-
                         onCurrentIndexChanged: {
                             positionViewAtIndex(currentIndex, ListView.Contain)
-                            var now = Date.now()
-                            var delta = _lastSelectTime > 0 ? (now - _lastSelectTime) : 200
-                            _lastSelectTime = now
-                            if (delta < 25) {
-                                _dynamicDuration = 0
-                            } else if (delta < 70) {
-                                _dynamicDuration = Math.max(30, Math.round(delta * 1.1))
-                            } else {
-                                _dynamicDuration = 160
-                            }
                         }
                         onModelChanged: {
                             _modelResetting = true
@@ -1499,15 +1498,30 @@ ShellRoot {
 
                                 Behavior on y {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                    SpringAnimation {
+                                        spring: 4.5
+                                        damping: 0.35
+                                        mass: 0.65
+                                        epsilon: 0.25
+                                    }
                                 }
                                 Behavior on height {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                    SpringAnimation {
+                                        spring: 4.5
+                                        damping: 0.35
+                                        mass: 0.65
+                                        epsilon: 0.25
+                                    }
                                 }
                                 Behavior on width {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                    SpringAnimation {
+                                        spring: 4.5
+                                        damping: 0.35
+                                        mass: 0.65
+                                        epsilon: 0.25
+                                    }
                                 }
 
                                 Rectangle {
@@ -1620,7 +1634,13 @@ ShellRoot {
 
                                 Behavior on width {
                                     enabled: Theme.animationsEnabled
-                                     NumberAnimation { duration: 120; easing.type: Easing.OutCubic } }
+                                    SpringAnimation {
+                                        spring: 4.0
+                                        damping: 0.34
+                                        mass: 0.7
+                                        epsilon: 0.25
+                                    }
+                                }
 
                                 Image {
                                     id: thumbImg
