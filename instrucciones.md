@@ -13,13 +13,14 @@
 4. [Estructura de carpetas / Folder structure](#estructura-de-carpetas--folder-structure)
 5. [Sistema de módulos e imports / Module & import system](#sistema-de-módulos-e-imports--module--import-system)
 6. [Reglas de oro para desarrolladores / Golden rules for developers](#reglas-de-oro-para-desarrolladores--golden-rules-for-developers)
-7. [Temas, fuentes y blur / Theme, fonts and blur](#temas-fuentes-y-blur--theme-fonts-and-blur)
-8. [Internacionalización (i18n) / Internationalization](#internacionalización-i18n--internationalization)
-9. [Config App / Config App](#config-app--config-app)
-10. [Widgets standalone / Standalone widgets](#widgets-standalone--standalone-widgets)
-11. [IPC y scripts útiles / IPC & useful scripts](#ipc-y-scripts-útiles--ipc--useful-scripts)
-12. [Testing y debugging / Testing & debugging](#testing-y-debugging--testing--debugging)
-13. [Notas para IA / Notes for AI](#notas-para-ia--notes-for-ai)
+7. [Guía de Animaciones (Spring vs Number) / Animation Guide](#guía-de-animaciones-spring-vs-number--animation-guide)
+8. [Temas, fuentes y blur / Theme, fonts and blur](#temas-fuentes-y-blur--theme-fonts-and-blur)
+9. [Internacionalización (i18n) / Internationalization](#internacionalización-i18n--internationalization)
+10. [Config App / Config App](#config-app--config-app)
+11. [Widgets standalone / Standalone widgets](#widgets-standalone--standalone-widgets)
+12. [IPC y scripts útiles / IPC & useful scripts](#ipc-y-scripts-útiles--ipc--useful-scripts)
+13. [Testing y debugging / Testing & debugging](#testing-y-debugging--testing--debugging)
+14. [Notas para IA / Notes for AI](#notas-para-ia--notes-for-ai)
 
 ---
 
@@ -191,7 +192,10 @@ Text {
    blurMax: HyprlandConfig.quickshellBlurMax
    ```
 6. **Rutas portables**: no hardcodear `/home/tomas/`. Usar `Quickshell.shellDir` o rutas relativas.
-7. **Animaciones seguras**: no usar `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` en bucle; usar `NumberAnimation`/`ColorAnimation` sobre propiedades normales. Gatear con `!GamemodeService.gamemodeActive`.
+7. **Animaciones seguras y fluidas**:
+   - **Spring vs Number**: Usar `SpringAnimation` para geometrías dinámicas e interactivas (`x`, `y`, `width`, `height`, `radius` en listas, launchers y popups). Usar `NumberAnimation` para opacidades (`opacity`), temporizaciones determinísticas fijas y desplazamientos continuos (Marquee). **NUNCA** usar `SpringAnimation` sobre `opacity` (evita overshoot fuera de [0, 1]).
+   - **Animators prohibidos**: No usar `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` en bucle; causan 100% CPU en Wayland/layer-shell.
+   - **Gatear con Gamemode**: Todo `Behavior` o animación debe estar condicionado a `Theme.animationsEnabled && !GamemodeService.gamemodeActive`.
 8. **Canvas sobre Repeater**: para patrones repetitivos cambiantes, usar un solo `Canvas` con `setLineDash()` en lugar de cientos de `Rectangle`.
 9. **Campos de texto consistentes**: cursor y selección con acento; menú contextual custom con undo/redo/cut/copy/paste/delete/select-all.
 10. **Models con strings**: usar `labelKey`/`titleKey`/`subKey` en vez de strings directos, y resolver con `I18n.t()` en el delegate.
@@ -227,7 +231,10 @@ Text {
    blurMax: HyprlandConfig.quickshellBlurMax
    ```
 6. **Portable paths**: do not hardcode `/home/tomas/`. Use `Quickshell.shellDir` or relative paths.
-7. **Safe animations**: do not use `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` in loops; use `NumberAnimation`/`ColorAnimation` on normal properties. Gate with `!GamemodeService.gamemodeActive`.
+7. **Safe & Fluid animations**:
+   - **Spring vs Number**: Use `SpringAnimation` for dynamic and interactive geometries (`x`, `y`, `width`, `height`, `radius` in lists, launchers, and popups). Use `NumberAnimation` for opacity (`opacity`), fixed deterministic timings, and continuous scrolling loops (Marquee). **NEVER** use `SpringAnimation` on `opacity` (prevents overshoot outside [0, 1]).
+   - **Prohibited Animators**: Do not use `RotationAnimator`/`OpacityAnimator`/`ScaleAnimator` in loops; they cause 100% CPU on Wayland/layer-shell.
+   - **Gate with Gamemode**: Every `Behavior` or animation must be gated with `Theme.animationsEnabled && !GamemodeService.gamemodeActive`.
 8. **Canvas over Repeater**: for changing repeated patterns, use a single `Canvas` with `setLineDash()` instead of hundreds of `Rectangle`s.
 9. **Consistent text fields**: cursor and selection with accent color; custom context menu with undo/redo/cut/copy/paste/delete/select-all.
 10. **Models with strings**: use `labelKey`/`titleKey`/`subKey` instead of raw strings, and resolve with `I18n.t()` in the delegate.
@@ -250,6 +257,116 @@ Text {
       ```
     - **Defensive screen access**: never assume `Quickshell.screens[0]` exists without checking (`Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null`) to avoid crashes during hotplugs or display mode changes in Wayland.
     - **Geometry & relative sizing**: always size and position elements relative to the associated `screen` geometry (`screen.width`, `screen.height`), never assuming a fixed resolution or single-monitor setup.
+
+---
+
+## Guía de Animaciones (Spring vs Number) / Animation Guide
+
+**ES**:
+
+### 1. Cuándo usar `SpringAnimation` vs `NumberAnimation` vs `ColorAnimation`
+
+| Tipo de Animación | Propiedades Objetivo | Casos de Uso Recomendados | Motivo Técnico |
+| :--- | :--- | :--- | :--- |
+| **`SpringAnimation`** | `x`, `y`, `width`, `height`, `radius` | **Geometrías dinámicas e interactivas**: cursor/highlight en `ListView` (`hlRect`), expansión elástica de tarjetas/launchers (`card.height`), sub-botones desplegables (`actionBtn.width`), popups flotantes que acompañan al cursor o ventana. | **Física continua**: No depende de una duración fija en ms. Mantiene velocidad e inercia; si el valor objetivo cambia a mitad de camino (ej. escribir rápido en un buscador o scrollear), el objeto se redirige suavemente sin tirones ni reseteos. |
+| **`NumberAnimation`** | `opacity`, `scale` (one-shot), `offset` lineal | **Opacidades y tiempos determinísticos**: fade in / fade out de ventanas o popups, transiciones fijas (100–160ms), desplazamiento cíclico continuo (Marquees con `SequentialAnimation`). | **Precisión de rango**: Evita que valores de `opacity` superen `1.0` o caigan bajo `0.0` por rebote (overshoot), previniendo glitches visuales y warnings de QML. |
+| **`ColorAnimation`** | `color`, `border.color` | Transiciones de color en hover, selección o cambio de tema. | Interpola canales de color (RGBA/HSVA) suavemente. |
+
+### 2. Parámetros recomendados para `SpringAnimation` en Quickshell
+
+Para mantener la interfaz rápida y responsiva sin efecto "gelatina" excesivo:
+
+- **Cursores de navegación y listas rápidas (`hlRect.y`, `hlRect.height`, `hlRect.width`)**:
+  ```qml
+  Behavior on y {
+      enabled: Theme.animationsEnabled && !resultsList._modelResetting
+      SpringAnimation {
+          spring: 4.5       // Rigidez alta para respuesta inmediata
+          damping: 0.35     // Amortiguación óptima para frenar con overshoot sutil
+          mass: 0.65        // Masa liviana
+          epsilon: 0.25     // Umbral de resolución subpixel
+      }
+  }
+  ```
+- **Expansión de tarjetas y contenedores (`card.height`, `card.radius`)**:
+  ```qml
+  Behavior on height {
+      enabled: Theme.animationsEnabled
+      SpringAnimation {
+          spring: 3.8
+          damping: 0.32
+          mass: 0.75
+          epsilon: 0.5
+      }
+  }
+  ```
+- **Botones desplegables e interactivos (`actionBtn.width`, `thumbBox.width`)**:
+  ```qml
+  Behavior on width {
+      enabled: Theme.animationsEnabled
+      SpringAnimation {
+          spring: 4.0
+          damping: 0.34
+          mass: 0.7
+          epsilon: 0.25
+      }
+  }
+  ```
+
+### 3. Reglas estrictas de animación
+
+1. **NUNCA usar `SpringAnimation` sobre `opacity`**: El rebote elástico (overshoot) genera valores transitorios mayores a `1.0` o menores a `0.0`, provocando parpadeos y advertencias en el motor QML. Usar siempre `NumberAnimation` con `Easing.OutCubic` o `Easing.Linear`.
+2. **NUNCA usar animadores del render-thread para bucles**: `RotationAnimator`, `OpacityAnimator`, `ScaleAnimator` bypassan el throttling/VSync en Wayland/layer-shell y causan 100% de uso de CPU y coil whine. Usar `NumberAnimation` en main thread.
+3. **Gatear siempre con Gamemode y Configuración**:
+   `enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive`
+
+---
+
+**EN**:
+
+### 1. When to use `SpringAnimation` vs `NumberAnimation` vs `ColorAnimation`
+
+| Animation Type | Target Properties | Recommended Use Cases | Technical Rationale |
+| :--- | :--- | :--- | :--- |
+| **`SpringAnimation`** | `x`, `y`, `width`, `height`, `radius` | **Dynamic and interactive geometries**: `ListView` highlight cursor (`hlRect`), elastic expansion of cards/launchers (`card.height`), expandable action buttons (`actionBtn.width`), floating popups tracking window position. | **Continuous Physics**: Does not rely on a fixed millisecond duration. Preserves velocity and momentum; if the target changes mid-flight (e.g. typing quickly in a search bar or scrolling), the object redirects smoothly without abrupt jumps. |
+| **`NumberAnimation`** | `opacity`, `scale` (one-shot), linear `offset` | **Opacity and deterministic timings**: fade in / fade out of windows or popups, fixed duration transitions (100–160ms), continuous cyclic scrolling (Marquee with `SequentialAnimation`). | **Range Precision**: Prevents `opacity` values from exceeding `1.0` or dropping below `0.0` due to physical overshoot, avoiding visual glitches and QML warnings. |
+| **`ColorAnimation`** | `color`, `border.color` | Smooth color transitions on hover, selection, or theme changes. | Smoothly interpolates RGBA/HSVA color channels. |
+
+### 2. Recommended `SpringAnimation` parameters for Quickshell
+
+To keep the UI snappy and responsive without unwanted jelly wobble:
+
+- **Navigation highlights and fast lists (`hlRect.y`, `hlRect.height`, `hlRect.width`)**:
+  ```qml
+  Behavior on y {
+      enabled: Theme.animationsEnabled && !resultsList._modelResetting
+      SpringAnimation {
+          spring: 4.5       // High stiffness for instant response
+          damping: 0.35     // Optimal damping for subtle overshoot settling
+          mass: 0.65        // Lightweight mass
+          epsilon: 0.25     // Subpixel finish threshold
+      }
+  }
+  ```
+- **Card and container morphing (`card.height`, `card.radius`)**:
+  ```qml
+  Behavior on height {
+      enabled: Theme.animationsEnabled
+      SpringAnimation {
+          spring: 3.8
+          damping: 0.32
+          mass: 0.75
+          epsilon: 0.5
+      }
+  }
+  ```
+
+### 3. Strict Animation Rules
+
+1. **NEVER use `SpringAnimation` on `opacity`**: Physical overshoot creates transient values `> 1.0` or `< 0.0`, causing visual flashes and QML runtime warnings. Always use `NumberAnimation` with `Easing.OutCubic` or `Easing.Linear`.
+2. **NEVER use render-thread animators for loops**: `RotationAnimator`, `OpacityAnimator`, `ScaleAnimator` bypass VSync throttling in Wayland/layer-shell, driving CPU to 100% and causing coil whine. Use standard `NumberAnimation` in the main thread.
+3. **Always gate with Gamemode and Theme Settings**:
+   `enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive`
 
 ---
 
