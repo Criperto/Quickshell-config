@@ -19,39 +19,225 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
+import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Widgets
 import quickshell 1.0
 
 Item {
-    // ── Componentes auxiliares ───────────────────────────────────────────
-    // ── Form de monitor seleccionado ─────────────────────────────────────
-
     id: root
 
     // ── Estado UI ────────────────────────────────────────────────────────
     property string selectedName: ""
-    property real canvasViewScale: 0.1
+    property real canvasViewScale: 0.085
+    property real panOffsetX: 0
+    property real panOffsetY: 0
+    property bool _isPanning: false
+    property point _panStart: Qt.point(0, 0)
+    property real _panStartOffsetX: 0
+    property real _panStartOffsetY: 0
+    property bool _hasAutoCentered: false
+
     property bool workspacesExpanded: false
     property bool _isDraggingMonitor: false
+
     // Backup de los .lua antes de aplicar (para revert).
     property string _backupMonitorsLua: ""
     property string _backupWorkspacesLua: ""
-    // Confirm modal
+
+    // Confirm modal (Wayland Overlay independiente)
     property bool confirmVisible: false
     property int confirmSeconds: 15
 
+    // Guías magnéticas de alineación activas
+    property var activeGuides: []
+
     // ── Helpers de modelo ────────────────────────────────────────────────
     function _findSelected() {
-        for (var i = 0; i < DisplaysState.monitors.length; i++) if (DisplaysState.monitors[i].name === root.selectedName) {
-            return DisplaysState.monitors[i];
+        for (var i = 0; i < DisplaysState.monitors.length; i++) {
+            if (DisplaysState.monitors[i].name === root.selectedName) {
+                return DisplaysState.monitors[i];
+            }
         }
         return null;
     }
 
     function _selectFirstIfNeeded() {
-        if (!root.selectedName && DisplaysState.monitors.length > 0)
-            root.selectedName = DisplaysState.monitors[0].name;
+        var mons = DisplaysState.monitors;
+        if (mons.length === 0) {
+            root.selectedName = "";
+            return;
+        }
+        var found = false;
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i].name === root.selectedName) {
+                found = true;
+                break;
+            }
+        }
+        if (!found) {
+            root.selectedName = mons[0].name;
+        }
+        if (!root._hasAutoCentered && mons.length > 0) {
+            root.autoCenterCanvas();
+        }
+    }
 
+    function autoCenterCanvas(force) {
+        var mons = DisplaysState.monitors;
+        if (!mons || mons.length === 0) return;
+        var minX = 999999, minY = 999999, maxX = -999999, maxY = -999999;
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i];
+            var w = (m.width || 1920) / Math.max(m.scale || 1, 0.1);
+            var h = (m.height || 1080) / Math.max(m.scale || 1, 0.1);
+            minX = Math.min(minX, m.x || 0);
+            minY = Math.min(minY, m.y || 0);
+            maxX = Math.max(maxX, (m.x || 0) + w);
+            maxY = Math.max(maxY, (m.y || 0) + h);
+        }
+        var totalW = (maxX - minX) * root.canvasViewScale;
+        var totalH = (maxY - minY) * root.canvasViewScale;
+        var fW = (canvasFieldContainer && canvasFieldContainer.width > 0) ? canvasFieldContainer.width : 500;
+        var fH = (canvasFieldContainer && canvasFieldContainer.height > 0) ? canvasFieldContainer.height : 220;
+        panOffsetX = Math.round((fW - totalW) / 2 - minX * root.canvasViewScale);
+        panOffsetY = Math.round((fH - totalH) / 2 - minY * root.canvasViewScale);
+        _hasAutoCentered = true;
+    }
+
+    function alignSelected(type) {
+        var sel = _findSelected();
+        if (!sel) return;
+        var mons = DisplaysState.monitors;
+        if (mons.length <= 1) return;
+
+        var other = null;
+        var minDist = 9999999;
+        var selW = sel.width / Math.max(sel.scale, 0.1);
+        var selH = sel.height / Math.max(sel.scale, 0.1);
+
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i];
+            if (m.name === sel.name) continue;
+            var dist = Math.hypot(m.x - sel.x, m.y - sel.y);
+            if (dist < minDist) {
+                minDist = dist;
+                other = m;
+            }
+        }
+        if (!other) return;
+
+        var otherW = other.width / Math.max(other.scale, 0.1);
+        var otherH = other.height / Math.max(other.scale, 0.1);
+        var newX = sel.x;
+        var newY = sel.y;
+
+        if (type === "left") {
+            newX = other.x;
+        } else if (type === "centerH") {
+            newX = Math.round(other.x + (otherW - selW) / 2);
+        } else if (type === "right") {
+            newX = Math.round(other.x + otherW - selW);
+        } else if (type === "top") {
+            newY = other.y;
+        } else if (type === "centerV") {
+            newY = Math.round(other.y + (otherH - selH) / 2);
+        } else if (type === "bottom") {
+            newY = Math.round(other.y + otherH - selH);
+        }
+
+        DisplaysState.setFields(sel.name, { "x": newX, "y": newY });
+    }
+
+    function computeSnappedPos(dragName, startX, startY, transX, transY, isShift, isCtrl) {
+        var rawX = startX + transX / root.canvasViewScale;
+        var rawY = startY + transY / root.canvasViewScale;
+        var sel = null;
+        var mons = DisplaysState.monitors;
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i].name === dragName) { sel = mons[i]; break; }
+        }
+        if (!sel) return { x: Math.round(rawX), y: Math.round(rawY), guides: [] };
+
+        var selW = sel.width / Math.max(sel.scale, 0.1);
+        var selH = sel.height / Math.max(sel.scale, 0.1);
+        var resX = rawX;
+        var resY = rawY;
+        var guides = [];
+
+        var threshold = 40; // tolerancia magnética en píxeles virtuales
+
+        for (var j = 0; j < mons.length; j++) {
+            var o = mons[j];
+            if (o.name === dragName) continue;
+            var oW = o.width / Math.max(o.scale, 0.1);
+            var oH = o.height / Math.max(o.scale, 0.1);
+
+            // 1. Shift: Snap borde con borde (Edge-to-Edge)
+            if (isShift) {
+                // Pegar borde izquierdo a borde derecho de O
+                if (Math.abs(resX - (o.x + oW)) < threshold) {
+                    resX = o.x + oW;
+                    guides.push({ isVertical: true, coord: resX });
+                }
+                // Pegar borde derecho a borde izquierdo de O
+                else if (Math.abs(resX + selW - o.x) < threshold) {
+                    resX = o.x - selW;
+                    guides.push({ isVertical: true, coord: o.x });
+                }
+                // Pegar borde superior a borde inferior de O
+                if (Math.abs(resY - (o.y + oH)) < threshold) {
+                    resY = o.y + oH;
+                    guides.push({ isVertical: false, coord: resY });
+                }
+                // Pegar borde inferior a borde superior de O
+                else if (Math.abs(resY + selH - o.y) < threshold) {
+                    resY = o.y - selH;
+                    guides.push({ isVertical: false, coord: o.y });
+                }
+            }
+
+            // 2. Ctrl: Figma Smart Alignment (Centros y Bordes Axiales)
+            if (isCtrl) {
+                // Alineación Izquierda
+                if (Math.abs(resX - o.x) < threshold) {
+                    resX = o.x;
+                    guides.push({ isVertical: true, coord: o.x });
+                }
+                // Alineación Centro Horizontal
+                else if (Math.abs((resX + selW / 2) - (o.x + oW / 2)) < threshold) {
+                    resX = o.x + (oW - selW) / 2;
+                    guides.push({ isVertical: true, coord: o.x + oW / 2 });
+                }
+                // Alineación Derecha
+                else if (Math.abs((resX + selW) - (o.x + oW)) < threshold) {
+                    resX = o.x + oW - selW;
+                    guides.push({ isVertical: true, coord: o.x + oW });
+                }
+
+                // Alineación Superior
+                if (Math.abs(resY - o.y) < threshold) {
+                    resY = o.y;
+                    guides.push({ isVertical: false, coord: o.y });
+                }
+                // Alineación Centro Vertical
+                else if (Math.abs((resY + selH / 2) - (o.y + oH / 2)) < threshold) {
+                    resY = o.y + (oH - selH) / 2;
+                    guides.push({ isVertical: false, coord: o.y + oH / 2 });
+                }
+                // Alineación Inferior
+                else if (Math.abs((resY + selH) - (o.y + oH)) < threshold) {
+                    resY = o.y + oH - selH;
+                    guides.push({ isVertical: false, coord: o.y + oH });
+                }
+            }
+        }
+
+        return {
+            x: Math.round(resX),
+            y: Math.round(resY),
+            guides: guides
+        };
     }
 
     // ── Aplicar / Guardar / Revertir ────────────────────────────────────
@@ -120,7 +306,6 @@ Item {
             root.confirmSeconds -= 1;
             if (root.confirmSeconds <= 0)
                 root.confirmRevert();
-
         }
     }
 
@@ -134,8 +319,7 @@ Item {
         contentHeight: mainCol.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds
-        interactive: !root._isDraggingMonitor
-        layer.enabled: root.confirmVisible
+        interactive: !root._isDraggingMonitor && !root._isPanning
 
         ColumnLayout {
             id: mainCol
@@ -169,24 +353,321 @@ Item {
             }
 
             // ── Mini-canvas ───────────────────────────────────────────────
-            SectionLabel {
-                label: I18n.t("config.displays.layout", "DISPOSICIÓN")
+            RowLayout {
+                Layout.fillWidth: true
+                SectionLabel {
+                    label: I18n.t("config.displays.layout", "DISPOSICIÓN")
+                    Layout.fillWidth: true
+                }
             }
 
-            Rectangle {
+            // ── Toolbar de Alineación Rápida (Figma Style) ─────────────────
+            RowLayout {
                 Layout.fillWidth: true
-                Layout.preferredHeight: 220
+                spacing: 6
+
+                Text {
+                    text: I18n.t("config.displays.align", "Alineación:")
+                    color: Theme.muted
+                    font.pixelSize: 10
+                    font.family: Theme.fontFamily
+                }
+
+                RowLayout {
+                    spacing: 4
+                    enabled: DisplaysState.monitors.length > 1 && root.selectedName !== ""
+                    opacity: enabled ? 1.0 : 0.4
+
+                    // Izquierda
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlLeftMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlLeftHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlLeftHov }
+                        MouseArea { id: btnAlLeftMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("left") }
+                        Text { anchors.centerIn: parent; text: "⇤"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+
+                    // Centro H
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlCHMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlCHHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlCHHov }
+                        MouseArea { id: btnAlCHMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerH") }
+                        Text { anchors.centerIn: parent; text: "⇹"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+
+                    // Derecha
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlRightMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlRightHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlRightHov }
+                        MouseArea { id: btnAlRightMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("right") }
+                        Text { anchors.centerIn: parent; text: "⇥"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+
+                    // Arriba
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlTopMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlTopHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlTopHov }
+                        MouseArea { id: btnAlTopMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("top") }
+                        Text { anchors.centerIn: parent; text: "⤓"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+
+                    // Centro V
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlCVMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlCVHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlCVHov }
+                        MouseArea { id: btnAlCVMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerV") }
+                        Text { anchors.centerIn: parent; text: "⇪"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+
+                    // Abajo
+                    Rectangle {
+                        width: 28; height: 24; radius: 6
+                        color: btnAlBottomMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlBottomHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                        border.width: 1
+                        HoverHandler { id: btnAlBottomHov }
+                        MouseArea { id: btnAlBottomMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("bottom") }
+                        Text { anchors.centerIn: parent; text: "⤒"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                    }
+                }
+
+                Item { Layout.fillWidth: true }
+
+                // Botón Centrar Vista
+                Rectangle {
+                    implicitWidth: txtCenterView.implicitWidth + 16
+                    implicitHeight: 24
+                    radius: 6
+                    color: btnCenterViewMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnCenterViewHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                    border.width: 1
+
+                    HoverHandler { id: btnCenterViewHov }
+                    MouseArea {
+                        id: btnCenterViewMa
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.autoCenterCanvas(true)
+                    }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Text {
+                            text: "⛶"
+                            color: Theme.accent
+                            font.pixelSize: 11
+                        }
+                        Text {
+                            id: txtCenterView
+                            text: I18n.t("config.displays.recenter", "Centrar Vista")
+                            color: Theme.text
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+                    }
+                }
+            }
+
+            // ── Contenedor Canvas 2D ──────────────────────────────────────
+            Rectangle {
+                id: canvasFieldContainer
+                Layout.fillWidth: true
+                Layout.preferredHeight: 240
                 radius: 12
                 color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
                 border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                 border.width: 1
                 clip: true
 
+                // ── Fondo Grilla Cartesiana 2D ─────────────────────────────
+                Canvas {
+                    id: gridCanvas
+                    anchors.fill: parent
+
+                    property real pX: root.panOffsetX
+                    property real pY: root.panOffsetY
+                    property real zScale: root.canvasViewScale
+
+                    onPXChanged: requestPaint()
+                    onPYChanged: requestPaint()
+                    onZScaleChanged: requestPaint()
+
+                    onPaint: {
+                        var ctx = getContext("2d");
+                        ctx.clearRect(0, 0, width, height);
+
+                        var spacing = 500 * zScale; // 500px virtuales
+                        if (spacing < 15) spacing = 1000 * zScale;
+                        if (spacing < 15) spacing = 2000 * zScale;
+
+                        // Líneas menores de cuadrícula
+                        ctx.lineWidth = 1;
+                        ctx.strokeStyle = Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05);
+
+                        var startGridX = pX % spacing;
+                        if (startGridX > 0) startGridX -= spacing;
+                        for (var gx = startGridX; gx < width; gx += spacing) {
+                            ctx.beginPath();
+                            ctx.moveTo(gx, 0);
+                            ctx.lineTo(gx, height);
+                            ctx.stroke();
+                        }
+
+                        var startGridY = pY % spacing;
+                        if (startGridY > 0) startGridY -= spacing;
+                        for (var gy = startGridY; gy < height; gy += spacing) {
+                            ctx.beginPath();
+                            ctx.moveTo(0, gy);
+                            ctx.lineTo(width, gy);
+                            ctx.stroke();
+                        }
+
+                        // Eje X = 0 (Línea Vertical Principal)
+                        if (pX >= -10 && pX <= width + 10) {
+                            ctx.beginPath();
+                            ctx.lineWidth = 1.5;
+                            ctx.strokeStyle = Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35);
+                            ctx.moveTo(pX, 0);
+                            ctx.lineTo(pX, height);
+                            ctx.stroke();
+                        }
+
+                        // Eje Y = 0 (Línea Horizontal Principal)
+                        if (pY >= -10 && pY <= height + 10) {
+                            ctx.beginPath();
+                            ctx.lineWidth = 1.5;
+                            ctx.strokeStyle = Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35);
+                            ctx.moveTo(0, pY);
+                            ctx.lineTo(width, pY);
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                // ── Marcadores de Cuadrantes y Origen (0,0) ────────────────
+                Item {
+                    id: originMarker
+                    x: root.panOffsetX
+                    y: root.panOffsetY
+                    visible: x >= -30 && x <= parent.width + 30 && y >= -30 && y <= parent.height + 30
+
+                    Rectangle {
+                        width: 8; height: 8; radius: 4
+                        anchors.centerIn: parent
+                        color: Theme.accent
+                    }
+
+                    Text {
+                        x: 6; y: 6
+                        text: "(0, 0)"
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                        font.pixelSize: 9
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
+                }
+
+                // Indicadores de Cuadrantes (+X, -X, +Y, -Y)
+                Text {
+                    anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
+                    text: "+X / +Y"
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                    font.pixelSize: 9; font.family: Theme.fontFamily
+                }
+                Text {
+                    anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 8
+                    text: "-X / +Y"
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                    font.pixelSize: 9; font.family: Theme.fontFamily
+                }
+                Text {
+                    anchors.bottom: parent.bottom; anchors.right: parent.right; anchors.margins: 8
+                    text: "+X / -Y"
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                    font.pixelSize: 9; font.family: Theme.fontFamily
+                }
+                Text {
+                    anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.margins: 8
+                    text: "-X / -Y"
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                    font.pixelSize: 9; font.family: Theme.fontFamily
+                }
+
+                // ── Panning MouseArea (Middle Click / Wheel / Drag) ────────
+                MouseArea {
+                    anchors.fill: parent
+                    acceptedButtons: Qt.MiddleButton | Qt.LeftButton
+                    cursorShape: root._isPanning ? Qt.ClosedHandCursor : Qt.ArrowCursor
+
+                    onPressed: (mouse) => {
+                        if (mouse.button === Qt.MiddleButton || (mouse.modifiers & Qt.SpaceModifier)) {
+                            root._isPanning = true;
+                            root._panStart = Qt.point(mouse.x, mouse.y);
+                            root._panStartOffsetX = root.panOffsetX;
+                            root._panStartOffsetY = root.panOffsetY;
+                        }
+                    }
+
+                    onPositionChanged: (mouse) => {
+                        if (root._isPanning) {
+                            root.panOffsetX = Math.round(root._panStartOffsetX + (mouse.x - root._panStart.x));
+                            root.panOffsetY = Math.round(root._panStartOffsetY + (mouse.y - root._panStart.y));
+                        }
+                    }
+
+                    onReleased: (mouse) => {
+                        root._isPanning = false;
+                    }
+
+                    onWheel: (wheel) => {
+                        var delta = wheel.angleDelta.y;
+                        var zoomStep = delta > 0 ? 0.01 : -0.01;
+                        var newScale = Math.max(0.04, Math.min(0.3, root.canvasViewScale + zoomStep));
+                        var mouseWorldX = (wheel.x - root.panOffsetX) / root.canvasViewScale;
+                        var mouseWorldY = (wheel.y - root.panOffsetY) / root.canvasViewScale;
+                        root.canvasViewScale = Math.round(newScale * 1000) / 1000;
+                        root.panOffsetX = Math.round(wheel.x - mouseWorldX * root.canvasViewScale);
+                        root.panOffsetY = Math.round(wheel.y - mouseWorldY * root.canvasViewScale);
+                    }
+                }
+
+                // ── Capa de Guías Magnéticas Activas ───────────────────────
+                Repeater {
+                    model: root.activeGuides
+
+                    delegate: Rectangle {
+                        required property var modelData
+                        readonly property bool isVert: modelData.isVertical
+                        x: isVert ? Math.round(root.panOffsetX + modelData.coord * root.canvasViewScale) : 0
+                        y: !isVert ? Math.round(root.panOffsetY + modelData.coord * root.canvasViewScale) : 0
+                        width: isVert ? 1.5 : parent.width
+                        height: isVert ? parent.height : 1.5
+                        color: Theme.accent
+                        opacity: 0.8
+                        z: 5
+                    }
+                }
+
+                // ── Capa de Monitores ──────────────────────────────────────
                 Item {
                     id: canvasField
-
                     anchors.fill: parent
-                    anchors.margins: 12
 
                     Repeater {
                         model: DisplaysState.monitors
@@ -197,23 +678,26 @@ Item {
                             required property var modelData
                             required property int index
                             readonly property bool isSelected: modelData.name === root.selectedName
-                            // Visual position via QML-tracked properties (no JS modelData binding)
                             property int _logicalX: modelData.x
                             property int _logicalY: modelData.y
                             property int monVer: DisplaysState.monitorsVersion
 
                             onMonVerChanged: {
-                                _logicalX = modelData.x;
-                                _logicalY = modelData.y;
+                                if (!dh.active) {
+                                    _logicalX = modelData.x;
+                                    _logicalY = modelData.y;
+                                }
                             }
-                            x: Math.round(_logicalX * root.canvasViewScale)
-                            y: Math.round(_logicalY * root.canvasViewScale)
+
+                            x: Math.round(root.panOffsetX + _logicalX * root.canvasViewScale)
+                            y: Math.round(root.panOffsetY + _logicalY * root.canvasViewScale)
                             width: Math.max(60, Math.round((modelData.width / Math.max(modelData.scale, 0.1)) * root.canvasViewScale))
                             height: Math.max(40, Math.round((modelData.height / Math.max(modelData.scale, 0.1)) * root.canvasViewScale))
-                            radius: 6
+                            radius: 8
                             color: modelData.disabled ? Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.18) : isSelected ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                             border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
                             border.width: isSelected ? 2 : 1
+                            z: isSelected ? 10 : 2
 
                             Column {
                                 anchors.centerIn: parent
@@ -235,10 +719,34 @@ Item {
                                     font.family: Theme.fontFamily
                                     anchors.horizontalCenter: parent.horizontalCenter
                                 }
-
                             }
 
-                            // Drag handler — actualiza _logicalX en vivo, escribe modelo solo al soltar
+                            // Badge Flotante de Coordenadas
+                            Rectangle {
+                                anchors.top: parent.bottom
+                                anchors.topMargin: 4
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                visible: monRect.isSelected || dh.active
+                                implicitWidth: posCoordTxt.implicitWidth + 10
+                                implicitHeight: 18
+                                radius: 9
+                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
+                                border.color: Theme.accent
+                                border.width: 1
+                                z: 20
+
+                                Text {
+                                    id: posCoordTxt
+                                    anchors.centerIn: parent
+                                    text: monRect._logicalX + ", " + monRect._logicalY
+                                    color: Theme.accent
+                                    font.pixelSize: 9
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                }
+                            }
+
+                            // Drag handler con soporte para Shift (Edge Snap) y Ctrl (Figma Smart Alignment)
                             DragHandler {
                                 id: dh
 
@@ -253,23 +761,38 @@ Item {
                                         startLogicalY = monRect.modelData.y;
                                         root.selectedName = monRect.modelData.name;
                                     } else {
+                                        root.activeGuides = [];
                                         DisplaysState.setFields(monRect.modelData.name, {
                                             "x": monRect._logicalX,
                                             "y": monRect._logicalY
                                         });
                                     }
                                 }
-                                onTranslationChanged: {
-                                    if (!active)
-                                        return ;
 
-                                    monRect._logicalX = Math.round(startLogicalX + translation.x / root.canvasViewScale);
-                                    monRect._logicalY = Math.round(startLogicalY + translation.y / root.canvasViewScale);
+                                onTranslationChanged: {
+                                    if (!active) return;
+
+                                    var isShift = (dh.activeModifiers & Qt.ShiftModifier) !== 0;
+                                    var isCtrl = (dh.activeModifiers & Qt.ControlModifier) !== 0;
+
+                                    var snapped = root.computeSnappedPos(monRect.modelData.name, startLogicalX, startLogicalY, translation.x, translation.y, isShift, isCtrl);
+
+                                    monRect._logicalX = snapped.x;
+                                    monRect._logicalY = snapped.y;
+                                    root.activeGuides = snapped.guides;
+
+                                    // Sincronización en tiempo real con DisplaysState (actualiza inputs X/Y live)
+                                    DisplaysState.setFields(monRect.modelData.name, {
+                                        "x": snapped.x,
+                                        "y": snapped.y
+                                    });
                                 }
+
                                 onCanceled: {
                                     monRect._logicalX = startLogicalX;
                                     monRect._logicalY = startLogicalY;
                                     root._isDraggingMonitor = false;
+                                    root.activeGuides = [];
                                 }
                             }
 
@@ -279,17 +802,10 @@ Item {
 
                             Behavior on color {
                                 enabled: Theme.animationsEnabled
-
-                                ColorAnimation {
-                                    duration: 150
-                                }
-
+                                ColorAnimation { duration: 150 }
                             }
-
                         }
-
                     }
-
                 }
 
                 // Hint cuando no hay monitores
@@ -301,10 +817,9 @@ Item {
                     font.pixelSize: 12
                     font.family: Theme.fontFamily
                 }
-
             }
 
-            // Controles del canvas — zoom slider kitchen-sink style
+            // ── Controles de Zoom y Atajos de Ayuda ────────────────────────
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -365,7 +880,7 @@ Item {
 
                                 var nx = Math.max(0, Math.min(zoomTrack.width, centroid.position.x + zoomThumb.x + 3));
                                 var raw = zoomTrack.zMin + (nx / zoomTrack.width) * (zoomTrack.zMax - zoomTrack.zMin);
-                                root.canvasViewScale = Math.round(raw * 100) / 100;
+                                root.canvasViewScale = Math.round(raw * 1000) / 1000;
                             }
                         }
 
@@ -377,13 +892,8 @@ Item {
 
                         Behavior on scale {
                             enabled: Theme.animationsEnabled
-
-                            NumberAnimation {
-                                duration: 100
-                            }
-
+                            NumberAnimation { duration: 100 }
                         }
-
                     }
 
                     MouseArea {
@@ -391,10 +901,9 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: (mouse) => {
                             var raw = zoomTrack.zMin + (mouse.x / zoomTrack.width) * (zoomTrack.zMax - zoomTrack.zMin);
-                            root.canvasViewScale = Math.round(raw * 100) / 100;
+                            root.canvasViewScale = Math.round(raw * 1000) / 1000;
                         }
                     }
-
                 }
 
                 Text {
@@ -404,6 +913,10 @@ Item {
                     font.family: Theme.fontFamily
                 }
 
+                Text {
+                    text: "• " + I18n.t("config.displays.snap_hint", "Shift: Snap | Ctrl: Alinear | Click Medio: Mover")
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
+                    font.pixelSize: 9
             }
 
             // ── Lista de monitores ───────────────────────────────────────
@@ -2596,6 +3109,8 @@ Item {
                     border.width: 1
 
                     TextField {
+                        id: xInput
+
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.RightButton
@@ -2605,7 +3120,6 @@ Item {
                                 }
                             }
                         }
-                        id: xInput
 
                         anchors.fill: parent
                         anchors.margins: 2
@@ -2614,33 +3128,21 @@ Item {
                         color: Theme.text
                         font.pixelSize: 12
                         font.family: Theme.fontFamily
-                        text: sel ? sel.x : "0"
+                        text: sel ? String(sel.x) : "0"
                         onEditingFinished: {
                             if (sel)
                                 _set("x", parseInt(text, 10) || 0);
-
                         }
                         selectByMouse: true
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
 
-                        background: Item {
-                        }
+                        background: Item {}
 
                         validator: IntValidator {
                             bottom: -10000
                             top: 10000
                         }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
-
-                        }
-
                     }
 
                     Behavior on border.color {
@@ -2649,9 +3151,7 @@ Item {
                         ColorAnimation {
                             duration: 120
                         }
-
                     }
-
                 }
 
                 Text {
@@ -2670,6 +3170,8 @@ Item {
                     border.width: 1
 
                     TextField {
+                        id: yInput
+
                         MouseArea {
                             anchors.fill: parent
                             acceptedButtons: Qt.RightButton
@@ -2679,7 +3181,6 @@ Item {
                                 }
                             }
                         }
-                        id: yInput
 
                         anchors.fill: parent
                         anchors.margins: 2
@@ -2688,33 +3189,21 @@ Item {
                         color: Theme.text
                         font.pixelSize: 12
                         font.family: Theme.fontFamily
-                        text: sel ? sel.y : "0"
+                        text: sel ? String(sel.y) : "0"
                         onEditingFinished: {
                             if (sel)
                                 _set("y", parseInt(text, 10) || 0);
-
                         }
                         selectByMouse: true
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
 
-                        background: Item {
-                        }
+                        background: Item {}
 
                         validator: IntValidator {
                             bottom: -10000
                             top: 10000
                         }
-
-                        cursorDelegate: Component {
-                            Rectangle {
-                                width: 3
-                                radius: 1.5
-                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            }
-
-                        }
-
                     }
 
                     Behavior on border.color {
@@ -2723,7 +3212,6 @@ Item {
                         ColorAnimation {
                             duration: 120
                         }
-
                     }
 
                 }
@@ -3111,133 +3599,293 @@ Item {
 
     }
 
-    // ──────────────────────────────────────────────────────────────────────
-    // Confirm modal overlay (15s countdown)
-    // ──────────────────────────────────────────────────────────────────────
-    Rectangle {
-        anchors.fill: parent
-        visible: root.confirmVisible
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.55)
+    }
 
-        // bloquea clicks subyacentes
-        MouseArea {
-            anchors.fill: parent
+    // ──────────────────────────────────────────────────────────────────────
+    // Confirm Dialog — Capa Wayland Overlay Independiente (SudoAskDialog style)
+    // ──────────────────────────────────────────────────────────────────────
+    PanelWindow {
+        id: confirmOverlayWindow
+
+        visible: root.confirmVisible
+        screen: (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        anchors {
+            top: true
+            bottom: true
+            left: true
+            right: true
         }
 
+        WlrLayershell.layer: WlrLayer.Overlay
+        WlrLayershell.keyboardFocus: root.confirmVisible ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+
+        color: "#60000000"
+
+        // Atajos de teclado para accesibilidad
+        Item {
+            anchors.fill: parent
+            focus: root.confirmVisible
+            Keys.onEscapePressed: root.confirmRevert()
+            Keys.onReturnPressed: root.confirmKeep()
+            Keys.onEnterPressed: root.confirmKeep()
+            Keys.onSpacePressed: root.confirmKeep()
+        }
+
+        // Bloquea clicks subyacentes
+        MouseArea {
+            anchors.fill: parent
+            acceptedButtons: Qt.AllButtons
+            onClicked: {}
+        }
+
+        // Card Flotante Elevada (Estilo SudoAskDialog / Bento Card)
         Rectangle {
+            id: confirmCard
+
             anchors.centerIn: parent
-            implicitWidth: 360
-            implicitHeight: confirmCol.implicitHeight + 32
-            radius: 14
-            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+            width: Math.min(440, parent.width - 32)
+            implicitHeight: confirmCardCol.implicitHeight + 36
+            radius: 16
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.05), 0.98)
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
             border.width: 1
 
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#D0000000"
+                shadowBlur: 0.8
+                shadowVerticalOffset: 10
+            }
+
+            // Glow interactivo que sigue al mouse
+            Item {
+                id: cardGlowContainer
+                anchors.fill: parent
+                clip: true
+                Rectangle {
+                    id: cardGlow
+                    width: 240
+                    height: 240
+                    radius: 120
+                    x: cardHover.mouseX - width / 2
+                    y: cardHover.mouseY - height / 2
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.07)
+                    visible: cardHover.hovered
+                }
+                HoverHandler { id: cardHover }
+            }
+
             ColumnLayout {
-                id: confirmCol
-
+                id: confirmCardCol
                 anchors.centerIn: parent
-                width: parent.width - 32
-                spacing: 10
+                width: parent.width - 40
+                spacing: 14
 
-                Text {
-                    text: I18n.t("config.displays.keep_changes", "¿Mantener los cambios?")
-                    color: Theme.text
-                    font.pixelSize: 16
-                    font.bold: true
-                    font.family: Theme.fontFamilyDisplay
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
-                Text {
-                    text: I18n.t("config.displays.revert_countdown", "Se revertirán automáticamente en") + " " + root.confirmSeconds + " s"
-                    color: Theme.muted
-                    font.pixelSize: 12
-                    font.family: Theme.fontFamily
-                    Layout.alignment: Qt.AlignHCenter
-                }
-
+                // Header con Ícono, Título y Countdown Badge
                 RowLayout {
                     Layout.fillWidth: true
-                    Layout.topMargin: 6
-                    spacing: 8
+                    spacing: 12
 
                     Rectangle {
+                        width: 36; height: 36; radius: 10
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
+                        border.width: 1
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 20; height: 20
+                            source: Theme.iconsPath + "monitor.svg"
+                            sourceSize: Qt.size(20, 20)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: Theme.accent
+                            }
+                        }
+                    }
+
+                    ColumnLayout {
                         Layout.fillWidth: true
-                        implicitHeight: 34
-                        radius: 17
-                        color: revertMA.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.55) : revertMA.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.4) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                        spacing: 2
 
                         Text {
-                            anchors.centerIn: parent
-                            text: I18n.t("config.displays.revert", "Revertir")
+                            text: I18n.t("config.displays.keep_changes", "¿Mantener los cambios?")
                             color: Theme.text
-                            font.pixelSize: 12
+                            font.pixelSize: 15
+                            font.bold: true
+                            font.family: Theme.fontFamilyDisplay
+                        }
+
+                        Text {
+                            text: I18n.t("config.displays.revert_auto_desc", "Se revertirán automáticamente si no confirmas.")
+                            color: Theme.muted
+                            font.pixelSize: 11
+                            font.family: Theme.fontFamily
+                        }
+                    }
+
+                    // Bento Countdown Badge Pill
+                    Rectangle {
+                        implicitWidth: countdownBadgeTxt.implicitWidth + 14
+                        implicitHeight: 24
+                        radius: 8
+                        color: root.confirmSeconds <= 5
+                            ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.2)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                        border.color: root.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+                        border.width: 1
+
+                        Text {
+                            id: countdownBadgeTxt
+                            anchors.centerIn: parent
+                            text: root.confirmSeconds + " s"
+                            color: root.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+                            font.pixelSize: 11
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
+                    }
+                }
+
+                // Barra de Progreso de Tiempo (15s a 0s)
+                Rectangle {
+                    Layout.fillWidth: true
+                    height: 3
+                    radius: 1.5
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                    Rectangle {
+                        height: parent.height
+                        radius: 1.5
+                        width: Math.max(0, Math.min(parent.width, parent.width * (root.confirmSeconds / 15.0)))
+                        color: root.confirmSeconds <= 5 ? Theme.danger : Theme.accent
+
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 900 }
+                        }
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 250 }
+                        }
+                    }
+                }
+
+                // Botones de Acción Estilo SudoAskDialog (Spring Buttons)
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    spacing: 10
+
+                    // Cancelar / Revertir (Secundario)
+                    Rectangle {
+                        id: btnRevert
+                        Layout.fillWidth: true
+                        implicitHeight: 36
+                        radius: 10
+                        color: revertMa.pressed
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Math.min(1, Theme.accent.hsvValue + 0.10), 0.28)
+                            : revertHov.containsMouse
+                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.18)
+                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.10)
+
+                        scale: revertMa.pressed ? 0.94 : 1.0
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 100 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 200; easing.type: Easing.OutBack }
+                        }
+
+                        HoverHandler { id: revertHov }
+
+                        Text {
+                            anchors.centerIn: parent
+                            text: I18n.t("config.displays.revert", "Revertir") + " (Esc)"
+                            color: revertHov.containsMouse ? Theme.text : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation * 0.3, Theme.text.hsvValue, 0.85)
+                            font {
+                                pixelSize: 12
+                                bold: true
+                                family: Theme.fontFamily
+                            }
+                        }
 
                         MouseArea {
-                            id: revertMA
-
+                            id: revertMa
                             anchors.fill: parent
-                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.confirmRevert()
                         }
+                    }
+
+                    // Aceptar / Mantener (Primario con Destello Reactivo)
+                    Rectangle {
+                        id: btnKeep
+                        Layout.fillWidth: true
+                        implicitHeight: 36
+                        radius: 10
+                        color: keepMa.pressed
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.55)
+                            : keepHov.containsMouse
+                              ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                              : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.24)
+
+                        scale: keepMa.pressed ? 0.92 : 1.0
 
                         Behavior on color {
                             enabled: Theme.animationsEnabled
-
-                            ColorAnimation {
-                                duration: 120
-                            }
-
+                            ColorAnimation { duration: 100 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 250; easing.type: Easing.OutBack }
                         }
 
-                    }
+                        HoverHandler { id: keepHov }
 
-                    Rectangle {
-                        Layout.fillWidth: true
-                        implicitHeight: 34
-                        radius: 17
-                        color: keepMA.pressed ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75) : keepMA.containsMouse ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.6) : Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.45)
+                        Rectangle {
+                            id: flashKeep
+                            anchors.fill: parent
+                            radius: 10
+                            color: Theme.accent
+                            opacity: 0
+                        }
+
+                        SequentialAnimation {
+                            id: animFlashKeep
+                            NumberAnimation { target: flashKeep; property: "opacity"; to: 0.35; duration: 60 }
+                            NumberAnimation { target: flashKeep; property: "opacity"; to: 0; duration: 200 }
+                        }
 
                         Text {
                             anchors.centerIn: parent
-                            text: I18n.t("config.displays.keep", "Mantener")
-                            color: Theme.text
-                            font.pixelSize: 12
-                            font.bold: true
-                            font.family: Theme.fontFamily
+                            text: I18n.t("config.displays.keep", "Mantener") + " (Enter)"
+                            color: Theme.accent
+                            font {
+                                pixelSize: 12
+                                bold: true
+                                family: Theme.fontFamily
+                            }
                         }
 
                         MouseArea {
-                            id: keepMA
-
+                            id: keepMa
                             anchors.fill: parent
-                            hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
-                            onClicked: root.confirmKeep()
-                        }
-
-                        Behavior on color {
-                            enabled: Theme.animationsEnabled
-
-                            ColorAnimation {
-                                duration: 120
+                            onClicked: {
+                                animFlashKeep.restart();
+                                root.confirmKeep();
                             }
-
                         }
-
                     }
-
                 }
-
             }
-
         }
-
     }
 
     component SectionLabel: RowLayout {

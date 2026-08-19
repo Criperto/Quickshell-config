@@ -9,6 +9,7 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import quickshell 1.0
 pragma Singleton
 
 Singleton {
@@ -19,6 +20,28 @@ Singleton {
     // ── Setters por índice (la vista los usa para actualizar el modelo) ─
 
     id: root
+
+    // ── Auto-Refresh Reactivo ante Hotplug / Unplug de Monitores ────────────
+    Timer {
+        id: autoRefreshDebounce
+        interval: 300
+        repeat: false
+        onTriggered: root.refresh()
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onMonitorChanged() {
+            autoRefreshDebounce.restart()
+        }
+    }
+
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            autoRefreshDebounce.restart()
+        }
+    }
 
     // ── Paths ────────────────────────────────────────────────────────────
     readonly property string hyprDir: Quickshell.env("HOME") + "/.config/hypr"

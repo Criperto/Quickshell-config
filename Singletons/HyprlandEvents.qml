@@ -48,7 +48,7 @@ Singleton {
             if (name === "fullscreen")          root.fullscreenChanged()
             else if (name === "workspace" || name === "workspacev2") root.workspaceChanged()
             else if (name === "focusedmon")     root.focusedMonChanged()
-            else if (name === "monitor")        root.monitorChanged()
+            else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved" || name === "configreloaded") root.monitorChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""
