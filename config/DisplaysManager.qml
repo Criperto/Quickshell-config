@@ -169,6 +169,33 @@ Item {
 
         var threshold = 40; // tolerancia magnética en píxeles virtuales
 
+        // 0. Snap a los Ejes Cartesianos X=0, Y=0 y Origen (0, 0)
+        if (isShift || isCtrl || true) {
+            // Eje Vertical X = 0
+            if (Math.abs(resX) < threshold) {
+                resX = 0;
+                guides.push({ isVertical: true, coord: 0 });
+            } else if (isShift && Math.abs(resX + selW) < threshold) {
+                resX = -selW;
+                guides.push({ isVertical: true, coord: 0 });
+            } else if (isCtrl && Math.abs(resX + selW / 2) < threshold) {
+                resX = -selW / 2;
+                guides.push({ isVertical: true, coord: 0 });
+            }
+
+            // Eje Horizontal Y = 0
+            if (Math.abs(resY) < threshold) {
+                resY = 0;
+                guides.push({ isVertical: false, coord: 0 });
+            } else if (isShift && Math.abs(resY + selH) < threshold) {
+                resY = -selH;
+                guides.push({ isVertical: false, coord: 0 });
+            } else if (isCtrl && Math.abs(resY + selH / 2) < threshold) {
+                resY = -selH / 2;
+                guides.push({ isVertical: false, coord: 0 });
+            }
+        }
+
         for (var j = 0; j < mons.length; j++) {
             var o = mons[j];
             if (o.name === dragName) continue;
@@ -366,7 +393,7 @@ Item {
             // ── Toolbar de Alineación Rápida (Figma Style) ─────────────────
             RowLayout {
                 Layout.fillWidth: true
-                spacing: 6
+                spacing: 8
 
                 Text {
                     text: I18n.t("config.displays.align", "Alineación:")
@@ -382,81 +409,160 @@ Item {
 
                     // Izquierda
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlLeftMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlLeftHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlLeftMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlLeftHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlLeftMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlLeftHov }
                         MouseArea { id: btnAlLeftMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("left") }
-                        Text { anchors.centerIn: parent; text: "⇤"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-horizontal-left.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlLeftHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
 
                     // Centro H
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlCHMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlCHHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlCHMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlCHHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlCHMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlCHHov }
                         MouseArea { id: btnAlCHMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerH") }
-                        Text { anchors.centerIn: parent; text: "⇹"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-horizontal-center.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlCHHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
 
                     // Derecha
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlRightMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlRightHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlRightMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlRightHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlRightMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlRightHov }
                         MouseArea { id: btnAlRightMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("right") }
-                        Text { anchors.centerIn: parent; text: "⇥"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-horizontal-right.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlRightHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
 
                     // Arriba
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlTopMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlTopHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlTopMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlTopHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlTopMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlTopHov }
                         MouseArea { id: btnAlTopMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("top") }
-                        Text { anchors.centerIn: parent; text: "⤓"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-vertical-top.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlTopHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
 
                     // Centro V
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlCVMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlCVHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlCVMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlCVHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlCVMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlCVHov }
                         MouseArea { id: btnAlCVMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("centerV") }
-                        Text { anchors.centerIn: parent; text: "⇪"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-vertical-center.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlCVHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
 
                     // Abajo
                     Rectangle {
-                        width: 28; height: 24; radius: 6
-                        color: btnAlBottomMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnAlBottomHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        width: 28; height: 26; radius: 6
+                        color: btnAlBottomMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35) : btnAlBottomHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                         border.width: 1
+                        scale: btnAlBottomMa.pressed ? 0.92 : 1.0
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutBack } }
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
                         HoverHandler { id: btnAlBottomHov }
                         MouseArea { id: btnAlBottomMa; anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.alignSelected("bottom") }
-                        Text { anchors.centerIn: parent; text: "⤒"; color: Theme.text; font.pixelSize: 12; font.bold: true }
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "align-vertical-bottom.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: parent.parent.enabled ? (btnAlBottomHov.hovered ? Theme.accent : Theme.text) : Theme.muted }
+                        }
                     }
+                }
+
+                // Texto indicativo de Atajos (Shift, Ctrl, Clic Medio)
+                Text {
+                    text: "• " + I18n.t("config.displays.snap_hint", "Shift: Snap | Ctrl: Alinear | Clic Medio: Mover")
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
+                    font.pixelSize: 9
+                    font.family: Theme.fontFamily
+                    Layout.leftMargin: 6
                 }
 
                 Item { Layout.fillWidth: true }
 
-                // Botón Centrar Vista
+                // Botón Centrar Vista (Estilo Kitchen Sink V2 Spring-Action Secondary Button)
                 Rectangle {
-                    implicitWidth: txtCenterView.implicitWidth + 16
-                    implicitHeight: 24
-                    radius: 6
-                    color: btnCenterViewMa.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : btnCenterViewHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                    id: btnCenterView
+
+                    implicitWidth: rowCenterViewContent.implicitWidth + 24
+                    implicitHeight: 28
+                    radius: 8
+                    color: btnCenterViewMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.4, Theme.accent.hsvValue, 0.35)
+                        : btnCenterViewHov.hovered
+                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.3, Theme.accent.hsvValue, 0.20)
+                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation * 0.25, Theme.accent.hsvValue, 0.12)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
                     border.width: 1
+
+                    scale: btnCenterViewMa.pressed ? 0.94 : 1.0
+                    Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
+                    Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 200; easing.type: Easing.OutBack } }
 
                     HoverHandler { id: btnCenterViewHov }
                     MouseArea {
@@ -467,18 +573,25 @@ Item {
                     }
 
                     RowLayout {
+                        id: rowCenterViewContent
                         anchors.centerIn: parent
-                        spacing: 4
-                        Text {
-                            text: "⛶"
-                            color: Theme.accent
-                            font.pixelSize: 11
+                        spacing: 6
+
+                        Image {
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "center-focus.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.accent
+                            }
                         }
+
                         Text {
-                            id: txtCenterView
                             text: I18n.t("config.displays.recenter", "Centrar Vista")
                             color: Theme.text
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             font.bold: true
                             font.family: Theme.fontFamily
                         }
@@ -562,24 +675,96 @@ Item {
                     }
                 }
 
-                // ── Marcadores de Cuadrantes y Origen (0,0) ────────────────
+                // ── Marcador de Origen Cartesiano (0,0) ────────────────────
                 Item {
                     id: originMarker
                     x: root.panOffsetX
                     y: root.panOffsetY
-                    visible: x >= -30 && x <= parent.width + 30 && y >= -30 && y <= parent.height + 30
+                    visible: x >= -40 && x <= parent.width + 40 && y >= -40 && y <= parent.height + 40
+                    z: 16
 
                     Rectangle {
                         width: 8; height: 8; radius: 4
                         anchors.centerIn: parent
                         color: Theme.accent
+                        border.color: Theme.surface
+                        border.width: 1.5
                     }
 
-                    Text {
+                    Rectangle {
                         x: 6; y: 6
-                        text: "(0, 0)"
-                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                        font.pixelSize: 9
+                        implicitWidth: originTxt.implicitWidth + 8
+                        implicitHeight: 16
+                        radius: 4
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+                        border.width: 1
+
+                        Text {
+                            id: originTxt
+                            anchors.centerIn: parent
+                            text: "(0, 0)"
+                            color: Theme.accent
+                            font.pixelSize: 8
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // ── Indicador Dinámico X Pegado al Eje Horizontal ───────────
+                Rectangle {
+                    readonly property var selMon: root._findSelected()
+                    readonly property int currentX: (root._isDraggingMonitor && selMon && selMon.name === root.selectedName) ? root.liveDragX : (selMon ? selMon.x : 0)
+                    readonly property real axisCoordX: root.panOffsetX + currentX * root.canvasViewScale
+                    readonly property real clampedAxisY: Math.max(6, Math.min(parent.height - 22, root.panOffsetY >= 0 && root.panOffsetY <= parent.height ? root.panOffsetY - 18 : 6))
+
+                    visible: selMon !== null && axisCoordX >= -30 && axisCoordX <= parent.width + 30
+                    x: Math.round(axisCoordX - width / 2)
+                    y: Math.round(clampedAxisY)
+                    implicitWidth: lblDynamicX.implicitWidth + 10
+                    implicitHeight: 16
+                    radius: 4
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                    border.color: Theme.accent
+                    border.width: 1
+                    z: 17
+
+                    Text {
+                        id: lblDynamicX
+                        anchors.centerIn: parent
+                        text: "X: " + parent.currentX
+                        color: Theme.accent
+                        font.pixelSize: 8
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
+                }
+
+                // ── Indicador Dinámico Y Pegado al Eje Vertical ─────────────
+                Rectangle {
+                    readonly property var selMon: root._findSelected()
+                    readonly property int currentY: (root._isDraggingMonitor && selMon && selMon.name === root.selectedName) ? root.liveDragY : (selMon ? selMon.y : 0)
+                    readonly property real axisCoordY: root.panOffsetY + currentY * root.canvasViewScale
+                    readonly property real clampedAxisX: Math.max(6, Math.min(parent.width - 50, root.panOffsetX >= 0 && root.panOffsetX <= parent.width ? root.panOffsetX + 8 : 6))
+
+                    visible: selMon !== null && axisCoordY >= -30 && axisCoordY <= parent.height + 30
+                    x: Math.round(clampedAxisX)
+                    y: Math.round(axisCoordY - height / 2)
+                    implicitWidth: lblDynamicY.implicitWidth + 10
+                    implicitHeight: 16
+                    radius: 4
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                    border.color: Theme.accent
+                    border.width: 1
+                    z: 17
+
+                    Text {
+                        id: lblDynamicY
+                        anchors.centerIn: parent
+                        text: "Y: " + parent.currentY
+                        color: Theme.accent
+                        font.pixelSize: 8
                         font.bold: true
                         font.family: Theme.fontFamily
                     }
@@ -701,6 +886,64 @@ Item {
                             border.width: isSelected ? 2 : 1
                             z: isSelected ? 10 : 2
 
+                            // ── Indicador de Anclaje de Coordenadas (Esquina Superior Izquierda) ──
+                            Item {
+                                id: cornerAnchor
+                                x: 0
+                                y: 0
+                                z: 25
+
+                                Rectangle {
+                                    width: 10
+                                    height: 10
+                                    radius: 5
+                                    x: -5
+                                    y: -5
+                                    color: monRect.isSelected ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                                    border.color: Theme.surface
+                                    border.width: 1.5
+
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 4
+                                        height: 4
+                                        radius: 2
+                                        color: Theme.surface
+                                    }
+                                }
+
+                                Rectangle {
+                                    x: 4
+                                    y: 4
+                                    implicitWidth: cornerTxt.implicitWidth + 10
+                                    implicitHeight: 16
+                                    radius: 4
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.92)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+                                    border.width: 1
+                                    visible: monRect.isSelected || dh.active
+
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 3
+                                        Text {
+                                            text: "⬉"
+                                            color: Theme.accent
+                                            font.pixelSize: 8
+                                            font.bold: true
+                                        }
+                                        Text {
+                                            id: cornerTxt
+                                            text: "(" + monRect._logicalX + ", " + monRect._logicalY + ")"
+                                            color: Theme.accent
+                                            font.pixelSize: 8
+                                            font.bold: true
+                                            font.family: Theme.fontFamily
+                                        }
+                                    }
+                                }
+                            }
+
                             Column {
                                 anchors.centerIn: parent
                                 spacing: 2
@@ -720,31 +963,6 @@ Item {
                                     font.pixelSize: 9
                                     font.family: Theme.fontFamily
                                     anchors.horizontalCenter: parent.horizontalCenter
-                                }
-                            }
-
-                            // Badge Flotante de Coordenadas
-                            Rectangle {
-                                anchors.top: parent.bottom
-                                anchors.topMargin: 4
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                visible: monRect.isSelected || dh.active
-                                implicitWidth: posCoordTxt.implicitWidth + 10
-                                implicitHeight: 18
-                                radius: 9
-                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
-                                border.color: Theme.accent
-                                border.width: 1
-                                z: 20
-
-                                Text {
-                                    id: posCoordTxt
-                                    anchors.centerIn: parent
-                                    text: monRect._logicalX + ", " + monRect._logicalY
-                                    color: Theme.accent
-                                    font.pixelSize: 9
-                                    font.bold: true
-                                    font.family: Theme.fontFamily
                                 }
                             }
 
@@ -819,7 +1037,7 @@ Item {
                 }
             }
 
-            // ── Controles de Zoom y Atajos de Ayuda ────────────────────────
+            // ── Controles de Zoom ──────────────────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -910,13 +1128,6 @@ Item {
                     text: (root.canvasViewScale * 100).toFixed(0) + "%"
                     color: Theme.text
                     font.pixelSize: 10
-                    font.family: Theme.fontFamily
-                }
-
-                Text {
-                    text: "• " + I18n.t("config.displays.snap_hint", "Shift: Snap | Ctrl: Alinear | Click Medio: Mover")
-                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
-                    font.pixelSize: 9
                     font.family: Theme.fontFamily
                 }
             }
@@ -3139,6 +3350,15 @@ Item {
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
 
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                                visible: parent.activeFocus
+                            }
+                        }
+
                         background: Item {}
 
                         validator: IntValidator {
@@ -3199,6 +3419,15 @@ Item {
                         selectByMouse: true
                         selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
                         selectedTextColor: Theme.text
+
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2.5
+                                radius: 1.25
+                                color: Theme.accent
+                                visible: parent.activeFocus
+                            }
+                        }
 
                         background: Item {}
 

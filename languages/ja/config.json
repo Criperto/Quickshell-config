@@ -83,7 +83,19 @@
     "sunset_temp_night": "色温度 (夜)",
     "sunset_gamma_night": "ガンマ (夜)",
     "gamma_section": "画面の明るさ (ガンマ)",
-    "sunset_gamma_day": "ガンマ (昼)"
+    "sunset_gamma_day": "ガンマ (昼)",
+    "align": "配置",
+    "align_left": "左揃え",
+    "align_center_h": "左右中央揃え",
+    "align_right": "右揃え",
+    "align_top": "上揃え",
+    "align_center_v": "上下中央揃え",
+    "align_bottom": "下揃え",
+    "recenter": "ビューを中央に戻す",
+    "snap_hint": "Shift: スナップ | Ctrl: 整列 | 中央クリック: 移動",
+    "anchor_origin": "アンカーポイント (0, 0)",
+    "anchor_top_left": "左上の座標原点",
+    "revert_auto_desc": "確認されない場合は自動的に元に戻ります。"
   },
   "wifi": {
     "title": "Wi-Fi",
