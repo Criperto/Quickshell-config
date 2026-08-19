@@ -936,21 +936,9 @@ done
                     model: clipMode ? clipFilteredItems : filteredApps
                     currentIndex: clipMode ? clipSelectedIndex : selectedIndex
                     interactive: false
-                    property real _lastSelectTime: 0
-                    property int _dynamicDuration: 160
 
                     onCurrentIndexChanged: {
                         positionViewAtIndex(currentIndex, ListView.Contain)
-                        var now = Date.now()
-                        var delta = _lastSelectTime > 0 ? (now - _lastSelectTime) : 200
-                        _lastSelectTime = now
-                        if (delta < 25) {
-                            _dynamicDuration = 0
-                        } else if (delta < 70) {
-                            _dynamicDuration = Math.max(30, Math.round(delta * 1.1))
-                        } else {
-                            _dynamicDuration = 160
-                        }
                     }
                     onModelChanged: {
                         _modelResetting = true
@@ -972,15 +960,30 @@ done
 
                             Behavior on y {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                SpringAnimation {
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
+                                    epsilon: 0.25
+                                }
                             }
                             Behavior on height {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                SpringAnimation {
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
+                                    epsilon: 0.25
+                                }
                             }
                             Behavior on width {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                NumberAnimation { duration: resultsList._dynamicDuration; easing.type: Easing.OutCubic }
+                                SpringAnimation {
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
+                                    epsilon: 0.25
+                                }
                             }
 
                             Rectangle {
@@ -1344,7 +1347,13 @@ done
                                         clip: true
                                         Behavior on width {
                                             enabled: Theme.animationsEnabled
-                                             NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
+                                            SpringAnimation {
+                                                spring: 4.0
+                                                damping: 0.34
+                                                mass: 0.7
+                                                epsilon: 0.25
+                                            }
+                                        }
                                         Behavior on color {
                                             enabled: Theme.animationsEnabled
                                              ColorAnimation { duration: 200 } }
@@ -1417,22 +1426,22 @@ done
 
                 Behavior on height {
                     enabled: Theme.animationsEnabled
-                    
-                    NumberAnimation {
-                        duration: 190
-                        easing.type: Easing.OutCubic
+                    SpringAnimation {
+                        spring: 3.8
+                        damping: 0.32
+                        mass: 0.75
+                        epsilon: 0.5
                     }
-
                 }
 
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
-                    
-                    NumberAnimation {
-                        duration: 190
-                        easing.type: Easing.OutCubic
+                    SpringAnimation {
+                        spring: 3.8
+                        damping: 0.32
+                        mass: 0.75
+                        epsilon: 0.5
                     }
-
                 }
 
                 layer.effect: MultiEffect {
@@ -1473,10 +1482,22 @@ done
             }
             Behavior on x {
                 enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
             Behavior on y {
                 enabled: Theme.animationsEnabled
-                 NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
             opacity: clipMode && clipPreviewImagePath !== "" ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
