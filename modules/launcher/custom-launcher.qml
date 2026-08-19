@@ -75,11 +75,74 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Hyprland
 import QtQuick.Controls
 import QtQuick.Effects
 
 ShellRoot {
     id: root
+
+    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    property ShellScreen targetScreen: null
+    property ShellScreen pendingTargetScreen: null
+    property real monitorOpacity: 1.0
+
+    function resolveFocusedScreen(): ShellScreen {
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+    }
+
+    function isDifferentMonitor(focused: ShellScreen): bool {
+        if (!focused || !targetScreen) return false;
+        return focused.name !== targetScreen.name;
+    }
+
+    function migrateToMonitor(screen: ShellScreen) {
+        if (!screen) return;
+        pendingTargetScreen = screen;
+        monitorOpacity = 0.0;
+        migrateTimer.restart();
+    }
+
+    Timer {
+        id: migrateTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            win.visible = false;
+            root.targetScreen = root.pendingTargetScreen;
+            root.pendingTargetScreen = null;
+            remapTimer.restart();
+        }
+    }
+
+    Timer {
+        id: remapTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            win.visible = true;
+            root.monitorOpacity = 1.0;
+            Qt.callLater(function() {
+                if (searchInput) searchInput.forceActiveFocus();
+            });
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onFocusedMonChanged() {
+            if (win.visible && !migrateTimer.running && !remapTimer.running) {
+                var focused = root.resolveFocusedScreen();
+                if (root.isDifferentMonitor(focused)) {
+                    root.migrateToMonitor(focused);
+                }
+            }
+        }
+    }
 
     // ── Instancia única ───────────────────────────────────────────────────────
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
@@ -741,6 +804,8 @@ ShellRoot {
                 if (t === "exists") {
                     ipcForwarder.running = true
                 } else if (t === "new") {
+                    root.targetScreen = root.resolveFocusedScreen()
+                    root.monitorOpacity = 1.0
                     win.visible = true
                     lockWatcher.running = true
                 }
@@ -766,10 +831,11 @@ ShellRoot {
     // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
         id: win
+        screen: root.targetScreen ?? root.resolveFocusedScreen()
         visible: false
 
         WlrLayershell.layer:         WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: win.visible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         WlrLayershell.namespace:     effectiveBgOpacity < 0.49 ? "qsf-custom-launcher" : "qs-custom-launcher"
         exclusionMode:               ExclusionMode.Ignore
 
@@ -807,6 +873,12 @@ ShellRoot {
             id: pill
             width:  customWidth
             height: card.height
+            opacity: root.monitorOpacity
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+            }
 
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.verticalCenter:   customAnchor === "center" ? parent.verticalCenter : undefined
@@ -1661,6 +1733,11 @@ ShellRoot {
         target: "custom-launcher"
         function refresh(jsonData: string) {
             var data = JSON.parse(jsonData);
+
+            var focused = root.resolveFocusedScreen();
+            if (root.isDifferentMonitor(focused)) {
+                root.migrateToMonitor(focused);
+            }
 
             // 1. Capturar el estado actual como "previo"
             prevItems = filteredItems

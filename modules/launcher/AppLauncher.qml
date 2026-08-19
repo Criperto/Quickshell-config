@@ -23,8 +23,75 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Hyprland
 
 Scope {
+    id: root
+
+    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    property ShellScreen targetScreen: null
+    property ShellScreen pendingTargetScreen: null
+    property real monitorOpacity: 1.0
+    property bool _windowVisible: false
+
+    function resolveFocusedScreen(): ShellScreen {
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+    }
+
+    function isDifferentMonitor(focused: ShellScreen): bool {
+        if (!focused || !targetScreen) return false;
+        return focused.name !== targetScreen.name;
+    }
+
+    function migrateToMonitor(screen: ShellScreen) {
+        if (!screen) return;
+        pendingTargetScreen = screen;
+        monitorOpacity = 0.0;
+        migrateTimer.restart();
+    }
+
+    Timer {
+        id: migrateTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            root._windowVisible = false;
+            root.targetScreen = root.pendingTargetScreen;
+            root.pendingTargetScreen = null;
+            remapTimer.restart();
+        }
+    }
+
+    Timer {
+        id: remapTimer
+        interval: 35
+        repeat: false
+        onTriggered: {
+            if (root.active) {
+                root._windowVisible = true;
+                root.monitorOpacity = 1.0;
+                Qt.callLater(function() {
+                    if (searchInput) searchInput.forceActiveFocus();
+                });
+            }
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onFocusedMonChanged() {
+            if (root.active && !migrateTimer.running && !remapTimer.running) {
+                var focused = root.resolveFocusedScreen();
+                if (root.isDifferentMonitor(focused)) {
+                    root.migrateToMonitor(focused);
+                }
+            }
+        }
+    }
 
     // Ícono de ítem de lista: usa la cadena COMPLETA de candidatos de
     // AppService.iconCandidates() (appId directo → window-class →
@@ -50,8 +117,6 @@ Scope {
 
 
     // Calculadora y búsqueda (estado local del launcher)
-
-    id: root
 
     // ── Visibilidad: toggle vía IPC ───────────────────────────────────────────
     property bool active: false
@@ -178,55 +243,82 @@ Scope {
     }
 
     function show(prefill) {
+        var focused = resolveFocusedScreen();
         if (active) {
-            // Ya abierto: si está en clipMode, quitar el ":" para ir a modo apps
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+                if (typeof prefill === "string" && prefill !== "")
+                    Qt.callLater(() => { searchInput.text = prefill });
+                return;
+            }
+            // Ya abierto en el mismo monitor: si está en clipMode, quitar el ":" para ir a modo apps
             if (clipMode) {
-                var current = searchInput.text
-                searchInput.text = current.startsWith(":") ? current.slice(1) : current
+                var current = searchInput.text;
+                searchInput.text = current.startsWith(":") ? current.slice(1) : current;
             }
             // Si ya está en modo apps, no hacer nada
-            return
+            return;
         }
-        active = true
-        lockCheck.running = false
-        lockCheck.running = true
+        targetScreen = focused;
+        monitorOpacity = 1.0;
+        active = true;
+        _windowVisible = true;
+        lockCheck.running = false;
+        lockCheck.running = true;
         if (typeof prefill === "string" && prefill !== "")
-            Qt.callLater(() => { searchInput.text = prefill })
+            Qt.callLater(() => { searchInput.text = prefill });
     }
 
     function hide() {
-        active = false
-        searchInput.text = ""
-        selectedIndex = 0
-        selectedActionIndex = 0
-        clipMode = false
-        bangMode = false
-        currentBangMatch = null
-        clipSelectedIndex = 0
-        clipHoveredIndex  = -1
-        clipAllItems      = []
-        clipFilteredItems = []
-        lockWatcher.running = false
-        lockRemove.running  = false
-        lockRemove.running  = true
+        active = false;
+        _windowVisible = false;
+        migrateTimer.stop();
+        remapTimer.stop();
+        pendingTargetScreen = null;
+        monitorOpacity = 1.0;
+        searchInput.text = "";
+        selectedIndex = 0;
+        selectedActionIndex = 0;
+        clipMode = false;
+        bangMode = false;
+        currentBangMatch = null;
+        clipSelectedIndex = 0;
+        clipHoveredIndex  = -1;
+        clipAllItems      = [];
+        clipFilteredItems = [];
+        lockWatcher.running = false;
+        lockRemove.running  = false;
+        lockRemove.running  = true;
     }
 
     function toggle() {
-        if (active) hide()
-        else        show("")
+        var focused = resolveFocusedScreen();
+        if (active) {
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+                return;
+            }
+            hide();
+        } else {
+            show("");
+        }
     }
 
     function showClipboard(prefill) {
+        var focused = resolveFocusedScreen();
         if (active) {
+            if (isDifferentMonitor(focused)) {
+                migrateToMonitor(focused);
+            }
             // Ya abierto: si está en modo apps, agregar ":" para ir a clipboard
             if (!clipMode) {
-                searchInput.text = ":" + searchInput.text
+                searchInput.text = ":" + searchInput.text;
             }
             // Si ya está en clipMode, no hacer nada
-            return
+            return;
         }
-        var text = (typeof prefill === "string" && prefill !== "") ? ":" + prefill : ":"
-        show(text)
+        var text = (typeof prefill === "string" && prefill !== "") ? ":" + prefill : ":";
+        show(text);
     }
 
     // ── Calculadora: reconstruir filteredApps = baseFiltered + [calcItem?] + [bangItem?] ────
@@ -537,10 +629,11 @@ done
     PanelWindow {
         id: win
 
-        visible: root.active
+        screen: root.targetScreen ?? root.resolveFocusedScreen()
+        visible: root._windowVisible
         // Overlay: siempre encima de todo, visible en todos los workspaces
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+        WlrLayershell.keyboardFocus: root._windowVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
         WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.49 ? "qsf-app-launcher" : "qs-app-launcher"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -582,6 +675,15 @@ done
             anchors.centerIn: parent
             width: 560
             height: card.height
+            opacity: root.monitorOpacity
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation {
+                    duration: 130
+                    easing.type: Easing.OutCubic
+                }
+            }
 
             MouseArea {
                 anchors.fill: parent
