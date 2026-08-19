@@ -83,7 +83,19 @@
     "sunset_temp_night": "Farbtemperatur (Nacht)",
     "sunset_gamma_night": "Gamma (Nacht)",
     "gamma_section": "Bildschirmhelligkeit (Gamma)",
-    "sunset_gamma_day": "Gamma (Tag)"
+    "sunset_gamma_day": "Gamma (Tag)",
+    "align": "Ausrichtung",
+    "align_left": "Links ausrichten",
+    "align_center_h": "Horizontal zentrieren",
+    "align_right": "Rechts ausrichten",
+    "align_top": "Oben ausrichten",
+    "align_center_v": "Vertikal zentrieren",
+    "align_bottom": "Unten ausrichten",
+    "recenter": "Ansicht zentrieren",
+    "snap_hint": "Shift: Einrasten | Strg: Ausrichten | Mittelklick: Verschieben",
+    "anchor_origin": "Ankerpunkt (0, 0)",
+    "anchor_top_left": "Koordinatenursprung oben links",
+    "revert_auto_desc": "Wird automatisch zurückgesetzt, wenn nicht bestätigt."
   },
   "wifi": {
     "title": "WLAN",

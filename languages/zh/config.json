@@ -83,7 +83,19 @@
     "sunset_temp_night": "色温 (夜间)",
     "sunset_gamma_night": "伽马 (夜间)",
     "gamma_section": "屏幕亮度 (伽马)",
-    "sunset_gamma_day": "伽马 (白天)"
+    "sunset_gamma_day": "伽马 (白天)",
+    "align": "对齐",
+    "align_left": "左对齐",
+    "align_center_h": "水平居中",
+    "align_right": "右对齐",
+    "align_top": "顶部对齐",
+    "align_center_v": "垂直居中",
+    "align_bottom": "底部对齐",
+    "recenter": "居中视图",
+    "snap_hint": "Shift: 吸附 | Ctrl: 对齐 | 中键: 平移",
+    "anchor_origin": "锚点 (0, 0)",
+    "anchor_top_left": "左上角坐标原点",
+    "revert_auto_desc": "如未确认将自动恢复。"
   },
   "wifi": {
     "title": "Wi-Fi",

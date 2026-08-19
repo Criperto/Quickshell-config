@@ -83,7 +83,19 @@
     "sunset_temp_night": "Temperatura de cor (Noite)",
     "sunset_gamma_night": "Gama (Noite)",
     "gamma_section": "Brilho do ecrã (Gama)",
-    "sunset_gamma_day": "Gama (Dia)"
+    "sunset_gamma_day": "Gama (Dia)",
+    "align": "Alinhamento",
+    "align_left": "Alinhar à esquerda",
+    "align_center_h": "Centralizar horizontalmente",
+    "align_right": "Alinhar à direita",
+    "align_top": "Alinhar ao topo",
+    "align_center_v": "Centralizar verticalmente",
+    "align_bottom": "Alinhar à base",
+    "recenter": "Centralizar Vista",
+    "snap_hint": "Shift: Snap | Ctrl: Alinhar | Clique do Meio: Mover",
+    "anchor_origin": "Ponto de ancoragem (0, 0)",
+    "anchor_top_left": "Origem das coordenadas superior esquerda",
+    "revert_auto_desc": "Reverterá automaticamente se não confirmar."
   },
   "wifi": {
     "title": "WiFi",
