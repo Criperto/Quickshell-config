@@ -40,6 +40,8 @@ Item {
 
     property bool workspacesExpanded: false
     property bool _isDraggingMonitor: false
+    property int liveDragX: 0
+    property int liveDragY: 0
 
     // Backup de los .lua antes de aplicar (para revert).
     property string _backupMonitorsLua: ""
@@ -760,6 +762,8 @@ Item {
                                         startLogicalX = monRect.modelData.x;
                                         startLogicalY = monRect.modelData.y;
                                         root.selectedName = monRect.modelData.name;
+                                        root.liveDragX = monRect._logicalX;
+                                        root.liveDragY = monRect._logicalY;
                                     } else {
                                         root.activeGuides = [];
                                         DisplaysState.setFields(monRect.modelData.name, {
@@ -779,13 +783,9 @@ Item {
 
                                     monRect._logicalX = snapped.x;
                                     monRect._logicalY = snapped.y;
+                                    root.liveDragX = snapped.x;
+                                    root.liveDragY = snapped.y;
                                     root.activeGuides = snapped.guides;
-
-                                    // Sincronización en tiempo real con DisplaysState (actualiza inputs X/Y live)
-                                    DisplaysState.setFields(monRect.modelData.name, {
-                                        "x": snapped.x,
-                                        "y": snapped.y
-                                    });
                                 }
 
                                 onCanceled: {
@@ -917,6 +917,8 @@ Item {
                     text: "• " + I18n.t("config.displays.snap_hint", "Shift: Snap | Ctrl: Alinear | Click Medio: Mover")
                     color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.7)
                     font.pixelSize: 9
+                    font.family: Theme.fontFamily
+                }
             }
 
             // ── Lista de monitores ───────────────────────────────────────
@@ -3128,7 +3130,7 @@ Item {
                         color: Theme.text
                         font.pixelSize: 12
                         font.family: Theme.fontFamily
-                        text: sel ? String(sel.x) : "0"
+                        text: (root._isDraggingMonitor && sel && sel.name === root.selectedName) ? String(root.liveDragX) : (sel ? String(sel.x) : "0")
                         onEditingFinished: {
                             if (sel)
                                 _set("x", parseInt(text, 10) || 0);
@@ -3189,7 +3191,7 @@ Item {
                         color: Theme.text
                         font.pixelSize: 12
                         font.family: Theme.fontFamily
-                        text: sel ? String(sel.y) : "0"
+                        text: (root._isDraggingMonitor && sel && sel.name === root.selectedName) ? String(root.liveDragY) : (sel ? String(sel.y) : "0")
                         onEditingFinished: {
                             if (sel)
                                 _set("y", parseInt(text, 10) || 0);
@@ -3596,8 +3598,6 @@ Item {
             }
 
         }
-
-    }
 
     }
 
