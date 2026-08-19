@@ -35,15 +35,19 @@ Scope {
     property bool _windowVisible: false
 
     function resolveFocusedScreen(): ShellScreen {
-        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
-            var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name);
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return null;
+        if (scrs.length === 1) return scrs[0];
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
             if (found) return found;
         }
-        return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
+        return scrs[0];
     }
 
     function isDifferentMonitor(focused: ShellScreen): bool {
         if (!focused || !targetScreen) return false;
+        if (Quickshell.screens && Quickshell.screens.length <= 1) return false;
         return focused.name !== targetScreen.name;
     }
 
@@ -83,6 +87,7 @@ Scope {
 
     Connections {
         target: HyprlandEvents
+        enabled: root.active
         function onFocusedMonChanged() {
             if (root.active && !migrateTimer.running && !remapTimer.running) {
                 var focused = root.resolveFocusedScreen();
