@@ -712,28 +712,23 @@ Item {
                     }
                 }
 
-                // ── Indicador Dinámico X Pegado al Eje Horizontal ───────────
+                // ── Indicadores en los Extremos de los Ejes Cartesianos ────────
+                // Extremo Izquierdo Eje Horizontal (-X)
                 Rectangle {
-                    readonly property var selMon: root._findSelected()
-                    readonly property int currentX: (root._isDraggingMonitor && selMon && selMon.name === root.selectedName) ? root.liveDragX : (selMon ? selMon.x : 0)
-                    readonly property real axisCoordX: root.panOffsetX + currentX * root.canvasViewScale
-                    readonly property real clampedAxisY: Math.max(6, Math.min(parent.height - 22, root.panOffsetY >= 0 && root.panOffsetY <= parent.height ? root.panOffsetY - 18 : 6))
-
-                    visible: selMon !== null && axisCoordX >= -30 && axisCoordX <= parent.width + 30
-                    x: Math.round(axisCoordX - width / 2)
-                    y: Math.round(clampedAxisY)
-                    implicitWidth: lblDynamicX.implicitWidth + 10
+                    visible: root.panOffsetY >= 0 && root.panOffsetY <= parent.height
+                    x: 6
+                    y: Math.round(root.panOffsetY - height / 2)
+                    implicitWidth: 24
                     implicitHeight: 16
                     radius: 4
                     color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-                    border.color: Theme.accent
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                     border.width: 1
-                    z: 17
+                    z: 16
 
                     Text {
-                        id: lblDynamicX
                         anchors.centerIn: parent
-                        text: "X: " + parent.currentX
+                        text: "-X"
                         color: Theme.accent
                         font.pixelSize: 8
                         font.bold: true
@@ -741,28 +736,22 @@ Item {
                     }
                 }
 
-                // ── Indicador Dinámico Y Pegado al Eje Vertical ─────────────
+                // Extremo Derecho Eje Horizontal (+X)
                 Rectangle {
-                    readonly property var selMon: root._findSelected()
-                    readonly property int currentY: (root._isDraggingMonitor && selMon && selMon.name === root.selectedName) ? root.liveDragY : (selMon ? selMon.y : 0)
-                    readonly property real axisCoordY: root.panOffsetY + currentY * root.canvasViewScale
-                    readonly property real clampedAxisX: Math.max(6, Math.min(parent.width - 50, root.panOffsetX >= 0 && root.panOffsetX <= parent.width ? root.panOffsetX + 8 : 6))
-
-                    visible: selMon !== null && axisCoordY >= -30 && axisCoordY <= parent.height + 30
-                    x: Math.round(clampedAxisX)
-                    y: Math.round(axisCoordY - height / 2)
-                    implicitWidth: lblDynamicY.implicitWidth + 10
+                    visible: root.panOffsetY >= 0 && root.panOffsetY <= parent.height
+                    x: parent.width - width - 6
+                    y: Math.round(root.panOffsetY - height / 2)
+                    implicitWidth: 24
                     implicitHeight: 16
                     radius: 4
                     color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-                    border.color: Theme.accent
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                     border.width: 1
-                    z: 17
+                    z: 16
 
                     Text {
-                        id: lblDynamicY
                         anchors.centerIn: parent
-                        text: "Y: " + parent.currentY
+                        text: "+X"
                         color: Theme.accent
                         font.pixelSize: 8
                         font.bold: true
@@ -770,30 +759,50 @@ Item {
                     }
                 }
 
-                // Indicadores de Cuadrantes (+X, -X, +Y, -Y)
-                Text {
-                    anchors.top: parent.top; anchors.right: parent.right; anchors.margins: 8
-                    text: "+X / +Y"
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                    font.pixelSize: 9; font.family: Theme.fontFamily
+                // Extremo Superior Eje Vertical (+Y)
+                Rectangle {
+                    visible: root.panOffsetX >= 0 && root.panOffsetX <= parent.width
+                    x: Math.round(root.panOffsetX - width / 2)
+                    y: 6
+                    implicitWidth: 24
+                    implicitHeight: 16
+                    radius: 4
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                    border.width: 1
+                    z: 16
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "+Y"
+                        color: Theme.accent
+                        font.pixelSize: 8
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
                 }
-                Text {
-                    anchors.top: parent.top; anchors.left: parent.left; anchors.margins: 8
-                    text: "-X / +Y"
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                    font.pixelSize: 9; font.family: Theme.fontFamily
-                }
-                Text {
-                    anchors.bottom: parent.bottom; anchors.right: parent.right; anchors.margins: 8
-                    text: "+X / -Y"
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                    font.pixelSize: 9; font.family: Theme.fontFamily
-                }
-                Text {
-                    anchors.bottom: parent.bottom; anchors.left: parent.left; anchors.margins: 8
-                    text: "-X / -Y"
-                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                    font.pixelSize: 9; font.family: Theme.fontFamily
+
+                // Extremo Inferior Eje Vertical (-Y)
+                Rectangle {
+                    visible: root.panOffsetX >= 0 && root.panOffsetX <= parent.width
+                    x: Math.round(root.panOffsetX - width / 2)
+                    y: parent.height - height - 6
+                    implicitWidth: 24
+                    implicitHeight: 16
+                    radius: 4
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                    border.width: 1
+                    z: 16
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: "-Y"
+                        color: Theme.accent
+                        font.pixelSize: 8
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
                 }
 
                 // ── Panning MouseArea (Middle Click / Wheel / Drag) ────────
