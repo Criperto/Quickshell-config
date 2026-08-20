@@ -79,17 +79,14 @@ Singleton {
         },
         {
             header: I18n.t("config.sidepanel.header_behavior", "Comportamiento y Animación"),
-            key: "animationSpeed",
-            type: "enum",
-            default: "normal",
-            values: ["fast", "normal", "smooth"],
-            labels: [
-                I18n.t("config.sidepanel.anim_speed_fast", "Rápida (180ms)"),
-                I18n.t("config.sidepanel.anim_speed_normal", "Normal (300ms)"),
-                I18n.t("config.sidepanel.anim_speed_smooth", "Suave (450ms)")
-            ],
-            label: I18n.t("config.sidepanel.anim_speed_title", "Velocidad de animación"),
-            comment: I18n.t("config.sidepanel.anim_speed_comment", "Controla la velocidad de las animaciones de despliegue y morphing del panel.")
+            key: "animDuration",
+            type: "int",
+            min: 50,
+            max: 1000,
+            default: 280,
+            suffix: " ms",
+            label: I18n.t("config.sidepanel.anim_duration_title", "Duración de animación"),
+            comment: I18n.t("config.sidepanel.anim_duration_comment", "Ajusta la duración y velocidad física de respuesta en milisegundos para el despliegue del panel.")
         },
         {
             header: I18n.t("config.sidepanel.header_tray", "Bandeja de Sistema"),
@@ -132,7 +129,7 @@ Singleton {
     property string styleMode: "floating"
     property int customMargin: -1
     property int bgOpacity: 85
-    property string animationSpeed: "normal"
+    property int animDuration: 280
     property string trayColumns: "4"
     property int trayTileSize: 44
     property string firstDayOfWeek: "monday"
@@ -154,34 +151,23 @@ Singleton {
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : (bgOpacity / 100.0)
 
-    readonly property int animDuration: {
-        if (animationSpeed === "fast") return 180
-        if (animationSpeed === "smooth") return 420
-        return 280
-    }
-
-    readonly property real springDamping: {
-        if (animationSpeed === "fast") return 0.55
-        if (animationSpeed === "smooth") return 0.35
-        return 0.42
-    }
+    readonly property real springDamping: 0.42
 
     readonly property real lateralSpring: {
-        if (animationSpeed === "fast") return 22.0
-        if (animationSpeed === "smooth") return 9.0
-        return 15.0
+        var d = Math.max(20, animDuration)
+        return 15.0 * Math.pow(280 / d, 2)
     }
 
-    readonly property real lateralDamping: {
-        if (animationSpeed === "fast") return 0.90
-        if (animationSpeed === "smooth") return 0.78
-        return 0.84
-    }
+    readonly property real lateralDamping: 0.84
 
-    readonly property real lateralMass: {
-        if (animationSpeed === "fast") return 0.65
-        if (animationSpeed === "smooth") return 0.85
-        return 0.75
+    readonly property real lateralMass: 0.75
+
+    function postApply(raw) {
+        if (raw && raw.animationSpeed && !("animDuration" in raw)) {
+            if (raw.animationSpeed === "fast") animDuration = 180
+            else if (raw.animationSpeed === "smooth") animDuration = 420
+            else animDuration = 280
+        }
     }
 
     ConfigBinder { target: root; configName: "sidepanel" }
