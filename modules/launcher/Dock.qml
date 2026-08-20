@@ -239,6 +239,23 @@ Scope {
             readonly property int _animSlideResizeDuration: DockConfig.animSlideResizeDuration
             readonly property int _animDragHoverDuration: DockConfig.animDragHoverDuration
 
+            // ── Parámetros de física derivados dinámicamente de la configuración ─
+            // Fórmula del oscilador armónico amortiguado: T_settle ∝ 1/sqrt(k) => k = k_base * (T_base / T)^2
+            // Permite que los controles deslizantes en ms de la Config App ajusten con exactitud matemática
+            // la velocidad de respuesta física de las SpringAnimations.
+            readonly property real _slideSpringK: {
+                var d = Math.max(20, _animSlideResizeDuration)
+                return 3.8 * Math.pow(280 / d, 2)
+            }
+            readonly property real _dragSpringK: {
+                var d = Math.max(20, _animDragHoverDuration)
+                return 4.5 * Math.pow(180 / d, 2)
+            }
+            readonly property real _sepSpringK: {
+                var d = Math.max(20, _animDragHoverDuration)
+                return 4.0 * Math.pow(180 / d, 2)
+            }
+
             // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
             // delegates en cada re-eval de dockItems → sin esto, todos los
             // items animarían cada vez que aparece uno nuevo. Se purgan
@@ -787,7 +804,7 @@ Scope {
             Behavior on _animLen {
                 enabled: Theme.animationsEnabled
                 SpringAnimation {
-                    spring: 3.8
+                    spring: screenScope._slideSpringK
                     damping: 0.32
                     mass: 0.75
                     epsilon: 0.5
@@ -871,11 +888,11 @@ Scope {
                 }
             }
 
-            // Bloquea el debounce durante la animación de slide-in (240ms + buffer).
+            // Bloquea el debounce durante la animación de slide-in (slide duration + buffer).
             // Solo bloquea - NO inicia debounce al terminar (eso lo hace el HoverHandler).
             Timer {
                 id: revealGuard
-                interval: 450
+                interval: Math.max(100, Math.round(screenScope._animSlideResizeDuration * 1.5))
                 repeat: false
             }
 
@@ -1006,7 +1023,7 @@ Scope {
                 Behavior on _slide {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 3.8
+                        spring: screenScope._slideSpringK
                         damping: 0.34
                         mass: 0.75
                         epsilon: 0.5
@@ -1125,7 +1142,7 @@ Scope {
                                 Behavior on _sepAnimW {
                                     enabled: Theme.animationsEnabled && isSeparator
                                     SpringAnimation {
-                                        spring: 4.0
+                                        spring: screenScope._sepSpringK
                                         damping: 0.34
                                         mass: 0.7
                                         epsilon: 0.25
@@ -1134,7 +1151,7 @@ Scope {
                                 Behavior on _sepAnimH {
                                     enabled: Theme.animationsEnabled && isSeparator
                                     SpringAnimation {
-                                        spring: 4.0
+                                        spring: screenScope._sepSpringK
                                         damping: 0.34
                                         mass: 0.7
                                         epsilon: 0.25
@@ -1188,7 +1205,7 @@ Scope {
                                 Behavior on _reflowOffX {
                                     enabled: Theme.animationsEnabled && !_isDragged
                                     SpringAnimation {
-                                        spring: 4.5
+                                        spring: screenScope._dragSpringK
                                         damping: 0.35
                                         mass: 0.65
                                         epsilon: 0.25
@@ -1197,7 +1214,7 @@ Scope {
                                 Behavior on _reflowOffY {
                                     enabled: Theme.animationsEnabled && !_isDragged
                                     SpringAnimation {
-                                        spring: 4.5
+                                        spring: screenScope._dragSpringK
                                         damping: 0.35
                                         mass: 0.65
                                         epsilon: 0.25
@@ -1210,7 +1227,7 @@ Scope {
                                 Behavior on _dragOffX {
                                     enabled: Theme.animationsEnabled && _snapping
                                     SpringAnimation {
-                                        spring: 4.5
+                                        spring: screenScope._dragSpringK
                                         damping: 0.35
                                         mass: 0.65
                                         epsilon: 0.25
@@ -1219,7 +1236,7 @@ Scope {
                                 Behavior on _dragOffY {
                                     enabled: Theme.animationsEnabled && _snapping
                                     SpringAnimation {
-                                        spring: 4.5
+                                        spring: screenScope._dragSpringK
                                         damping: 0.35
                                         mass: 0.65
                                         epsilon: 0.25

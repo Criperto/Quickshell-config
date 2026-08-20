@@ -42,6 +42,12 @@ Scope {
     // Reducida para respuesta más rápida al cambiar entre iconos.
     readonly property int _transitionDuration: 25
 
+    // Rigidez dinámica para SpringAnimation derivada de animSlideResizeDuration
+    readonly property real _previewSpringK: {
+        var d = Math.max(20, DockConfig.animSlideResizeDuration)
+        return 4.0 * Math.pow(280 / d, 2)
+    }
+
     readonly property var windows: {
         var _trigger = Hyprland.toplevels?.count ?? 0
         if (!currentItem || !currentItem.toplevels) return []
@@ -165,7 +171,7 @@ Scope {
             Behavior on x {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: 4.0
+                    spring: root._previewSpringK
                     damping: 0.35
                     mass: 0.7
                     epsilon: 0.5
@@ -174,7 +180,7 @@ Scope {
             Behavior on y {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: 4.0
+                    spring: root._previewSpringK
                     damping: 0.35
                     mass: 0.7
                     epsilon: 0.5
@@ -183,7 +189,7 @@ Scope {
             Behavior on width {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: 4.0
+                    spring: root._previewSpringK
                     damping: 0.35
                     mass: 0.7
                     epsilon: 0.5
@@ -192,7 +198,7 @@ Scope {
             Behavior on height {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: 4.0
+                    spring: root._previewSpringK
                     damping: 0.35
                     mass: 0.7
                     epsilon: 0.5
