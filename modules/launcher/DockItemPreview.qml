@@ -162,10 +162,42 @@ Scope {
             z: 1
             clip: true
 
-            Behavior on x { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on x {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
+            Behavior on y {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
+            Behavior on width {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
+            Behavior on height {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: 4.0
+                    damping: 0.35
+                    mass: 0.7
+                    epsilon: 0.5
+                }
+            }
 
             readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
             readonly property int tileH: Math.round(tileW * 180 / 280)
