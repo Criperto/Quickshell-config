@@ -243,9 +243,8 @@ Scope {
             // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
             // Garantiza que la transición se complete en los milisegundos exactos configurados.
             readonly property real _slideSpringK: {
-                var tSec = Math.max(0.035, _animSlideResizeDuration / 1000.0)
-                var omega = 5.0 / tSec
-                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
+                var d = Math.max(30, _animSlideResizeDuration)
+                return Math.max(2.5, Math.min(6.5, 4.0 * (180 / d)))
             }
             readonly property real _dragSpringK: {
                 var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
@@ -809,9 +808,11 @@ Scope {
 
             Behavior on _animLen {
                 enabled: Theme.animationsEnabled && screenScope._settled
-                NumberAnimation {
-                    duration: Math.round(screenScope._animSlideResizeDuration * 1.50)
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: screenScope._slideSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
                 }
             }
 
