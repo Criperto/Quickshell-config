@@ -42,12 +42,6 @@ Scope {
     // Reducida para respuesta más rápida al cambiar entre iconos.
     readonly property int _transitionDuration: 25
 
-    // Rigidez dinámica balanceada para SpringAnimation derivada de animSlideResizeDuration
-    readonly property real _previewSpringK: {
-        var d = Math.max(30, DockConfig.animSlideResizeDuration)
-        return 4.2 * Math.pow(280 / d, 1.6)
-    }
-
     readonly property var windows: {
         var _trigger = Hyprland.toplevels?.count ?? 0
         if (!currentItem || !currentItem.toplevels) return []
@@ -168,42 +162,10 @@ Scope {
             z: 1
             clip: true
 
-            Behavior on x {
-                enabled: Theme.animationsEnabled && root.animateTransition
-                SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.78
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-            Behavior on y {
-                enabled: Theme.animationsEnabled && root.animateTransition
-                SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.78
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-            Behavior on width {
-                enabled: Theme.animationsEnabled && root.animateTransition
-                SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.78
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
-            Behavior on height {
-                enabled: Theme.animationsEnabled && root.animateTransition
-                SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.78
-                    mass: 0.65
-                    epsilon: 0.25
-                }
-            }
+            Behavior on x { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on y { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on width { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on height { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
 
             readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
             readonly property int tileH: Math.round(tileW * 180 / 280)
@@ -266,12 +228,15 @@ Scope {
                 ? (showScrollbar ? (tileH + titleH + 22) : (tileH + titleH + 16))
                 : Math.min(maxAllowedHeight, unconstrainedHeight)
 
-            // ── Posicionamiento usando dimensiones de pantalla en prioridad ──
-            readonly property real _winW: (root.currentScreen?.width && root.currentScreen.width > 0) ? root.currentScreen.width : (win.width > 0 ? win.width : 1920)
-            readonly property real _winH: (root.currentScreen?.height && root.currentScreen.height > 0) ? root.currentScreen.height : (win.height > 0 ? win.height : 1080)
+            // ── Posicionamiento usando dimensiones de ventana o screen en fallback ──
+            readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
+            readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
 
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
+                    if (isOverflowing) {
+                        return (_winW - targetWidth) / 2
+                    }
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
@@ -287,6 +252,9 @@ Scope {
                 } else if (root.dockPos === "top") {
                     return 8
                 } else { // left | right
+                    if (isOverflowing) {
+                        return (_winH - targetHeight) / 2
+                    }
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
                 }
