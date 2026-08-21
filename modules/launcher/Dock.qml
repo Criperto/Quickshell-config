@@ -239,19 +239,23 @@ Scope {
             readonly property int _animSlideResizeDuration: DockConfig.animSlideResizeDuration
             readonly property int _animDragHoverDuration: DockConfig.animDragHoverDuration
 
-            // ── Parámetros de física derivados dinámicamente de la configuración ─
-            // Acotados en rangos numéricamente estables para evitar divergencias en Qt Quick
+            // ── Parámetros de física derivados analíticamente de la configuración ─
+            // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
+            // Garantiza que la transición se complete en los milisegundos exactos configurados.
             readonly property real _slideSpringK: {
-                var d = Math.max(30, _animSlideResizeDuration)
-                return Math.max(2.5, Math.min(8.0, 3.8 * (280 / d)))
+                var tSec = Math.max(0.015, _animSlideResizeDuration / 1000.0)
+                var omega = 5.0 / tSec
+                return 0.05 * (omega * omega)
             }
             readonly property real _dragSpringK: {
-                var d = Math.max(30, _animDragHoverDuration)
-                return Math.max(2.5, Math.min(8.5, 4.5 * (180 / d)))
+                var tSec = Math.max(0.015, _animDragHoverDuration / 1000.0)
+                var omega = 5.0 / tSec
+                return 0.05 * (omega * omega)
             }
             readonly property real _sepSpringK: {
-                var d = Math.max(30, _animDragHoverDuration)
-                return Math.max(2.5, Math.min(8.0, 4.0 * (180 / d)))
+                var tSec = Math.max(0.015, _animDragHoverDuration / 1000.0)
+                var omega = 5.0 / tSec
+                return 0.05 * (omega * omega)
             }
 
             // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
@@ -800,11 +804,11 @@ Scope {
             }
 
             Behavior on _animLen {
-                enabled: Theme.animationsEnabled && screenScope._settled
+                enabled: Theme.animationsEnabled && screenScope._settled && screenScope._animSlideResizeDuration > 10
                 SpringAnimation {
                     spring: screenScope._slideSpringK
-                    damping: 0.95
-                    mass: 0.70
+                    damping: 1.0
+                    mass: 0.05
                     epsilon: 0.25
                 }
             }
@@ -1019,11 +1023,11 @@ Scope {
                 readonly property real _hideTarget: -(_thick + DockConfig.edgeGap + 8)
                 property real _slide: screenScope._shouldShow ? 0 : _hideTarget
                 Behavior on _slide {
-                    enabled: Theme.animationsEnabled && screenScope._settled
+                    enabled: Theme.animationsEnabled && screenScope._settled && screenScope._animSlideResizeDuration > 10
                     SpringAnimation {
                         spring: screenScope._slideSpringK
-                        damping: 0.80
-                        mass: 0.75
+                        damping: 1.0
+                        mass: 0.05
                         epsilon: 0.25
                     }
                 }
