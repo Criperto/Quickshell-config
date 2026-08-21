@@ -211,10 +211,43 @@ Scope {
             z: 1
             clip: true
 
+            // ── Rigidez dinámica adaptada a la distancia de deformación/traslación ──
+            // Mayor distancia a expandir -> mayor fuerza/rapidez para cubrir el tramo con agilidad
+            // Menor distancia -> deformación suave, pausada y orgánica (efecto plastilina)
+            readonly property real _deltaW: Math.abs(targetWidth - width)
+            readonly property real _deltaH: Math.abs(targetHeight - height)
+            readonly property real _deltaX: Math.abs(targetX - x)
+            readonly property real _deltaY: Math.abs(targetY - y)
+
+            readonly property real _dynSpringKWidth: {
+                var baseK = root._previewSpringK
+                if (_deltaW <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaW) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKHeight: {
+                var baseK = root._previewSpringK
+                if (_deltaH <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaH) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKX: {
+                var baseK = root._previewSpringK
+                if (_deltaX <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaX) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKY: {
+                var baseK = root._previewSpringK
+                if (_deltaY <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaY) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+
             Behavior on x {
                 enabled: Theme.animationsEnabled && (root.animateTransition)
                 SpringAnimation {
-                    spring: root._previewSpringK
+                    spring: previewRow._dynSpringKX
                     damping: 0.85
                     mass: 0.75
                     epsilon: 0.25
@@ -223,7 +256,7 @@ Scope {
             Behavior on y {
                 enabled: Theme.animationsEnabled && (root.animateTransition)
                 SpringAnimation {
-                    spring: root._previewSpringK
+                    spring: previewRow._dynSpringKY
                     damping: 0.85
                     mass: 0.75
                     epsilon: 0.25
@@ -232,7 +265,7 @@ Scope {
             Behavior on width {
                 enabled: Theme.animationsEnabled && (root.animateTransition)
                 SpringAnimation {
-                    spring: root._previewSpringK
+                    spring: previewRow._dynSpringKWidth
                     damping: 0.85
                     mass: 0.75
                     epsilon: 0.25
@@ -241,7 +274,7 @@ Scope {
             Behavior on height {
                 enabled: Theme.animationsEnabled && (root.animateTransition)
                 SpringAnimation {
-                    spring: root._previewSpringK
+                    spring: previewRow._dynSpringKHeight
                     damping: 0.85
                     mass: 0.75
                     epsilon: 0.25
