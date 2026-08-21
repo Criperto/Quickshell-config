@@ -516,11 +516,12 @@ Scope {
                             id: tileClip
                             required property var modelData
                             required property int index
+                            property bool isClosing: false
 
                             readonly property int _effectiveTileW: previewRow._tileWidthForAddr(modelData.address)
 
-                            width: _effectiveTileW
-                            height: previewRow.tileH + previewRow.titleH
+                            width: previewRow.isHorizontal ? _effectiveTileW : previewRow.tileW
+                            height: previewRow.isHorizontal ? (previewRow.tileH + previewRow.titleH) : (previewRow.tileH + previewRow.titleH)
 
                             // Culling de viewport: sólo cargar/renderear la screencopy si el tile está dentro de la zona visible del scroll
                             readonly property bool isTileInViewport: {
@@ -585,9 +586,13 @@ Scope {
                                              ColorAnimation { duration: 100 } }
                                     }
                                     onClicked: {
+                                        tileClip.isClosing = true
                                         var addr = tileClip.modelData.address
                                         if (addr) {
                                             if (!addr.startsWith("0x")) addr = "0x" + addr
+                                            if (root.windows.length <= 1) {
+                                                root.close()
+                                            }
                                             Hyprland.dispatch("hl.dsp.window.close({window=\"address:" + addr + "\"})")
                                         }
                                     }
@@ -610,8 +615,9 @@ Scope {
                                 // the compositor for a zero-sized frame → fatal
                                 // wl_shm protocol error → crash.
                                 readonly property bool _validForCapture: {
+                                    if (tileClip.isClosing) return false
                                     if (width < 4 || height < 4) return false
-                                    if (tileClip.modelData.tl?.wayland == null) return false
+                                    if (!tileClip.modelData || !tileClip.modelData.tl || tileClip.modelData.tl.wayland == null) return false
                                     var addr = tileClip.modelData.address || ""
                                     var c = root.clientsMap ? root.clientsMap[addr] : null
                                     if (c && c.size && c.size.length >= 2) {
@@ -629,10 +635,10 @@ Scope {
                                 ScreencopyView {
                                     id: capture
                                     anchors.fill: parent
-                                    captureSource: (root.active && root._shown && !root._isEntering && previewBox._validForCapture && tileClip.isTileInViewport)
+                                    captureSource: (root.active && root._shown && !root._isEntering && !tileClip.isClosing && previewBox._validForCapture && tileClip.isTileInViewport)
                                         ? (tileClip.modelData.tl?.wayland ?? null)
                                         : null
-                                    live: root.active && root._shown && !root._isEntering && captureSource !== null && tileClip.isTileInViewport
+                                    live: root.active && root._shown && !root._isEntering && !tileClip.isClosing && captureSource !== null && tileClip.isTileInViewport
                                     paintCursor: false
                                     smooth: true
 
