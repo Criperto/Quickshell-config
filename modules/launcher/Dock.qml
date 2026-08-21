@@ -841,7 +841,7 @@ Scope {
             //   • cualquier tiled en current ws → ocultar
             //   • flotante que solapa _dockRect → ocultar
             //   • 0 ventanas o todas flotantes lejos → mostrar
-            readonly property bool _anyOverlap: {
+            readonly property bool _rawOverlap: {
                 var _map = root._clientsMap
                 for (var i = 0; i < _currentWsToplevels.length; i++) {
                     var t = _currentWsToplevels[i]
@@ -861,7 +861,29 @@ Scope {
                 }
                 return false
             }
-            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_anyOverlap || contextMenu.active || previewMenu.active
+
+            // Debounce de confirmación de overlap: evita que ventanas recién creadas
+            // (ej. flotantes como ConfigApp) provoquen un hide-and-show rápido mientras
+            // hyprctl clients -j lee su geometría y floating status real.
+            property bool _stableOverlap: _rawOverlap
+
+            Timer {
+                id: _overlapDebounceTimer
+                interval: 100
+                repeat: false
+                onTriggered: screenScope._stableOverlap = screenScope._rawOverlap
+            }
+
+            on_RawOverlapChanged: {
+                if (_rawOverlap) {
+                    _overlapDebounceTimer.restart()
+                } else {
+                    _overlapDebounceTimer.stop()
+                    _stableOverlap = false
+                }
+            }
+
+            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_stableOverlap || contextMenu.active || previewMenu.active
 
             Timer {
                 id: hideDebounce
