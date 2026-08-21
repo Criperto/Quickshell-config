@@ -871,24 +871,33 @@ Scope {
             }
 
             // Cuando un popup (preview o context menu) se cierra, reiniciar el
-            // hideDebounce incondicionalmente. El popup en capa Overlay puede
-            // bloquear los eventos de leave del card HoverHandler (capa Top),
-            // dejando _hovered atascado en true al cerrar. Si el cursor está
-            // realmente sobre el card, el HoverHandler cancelará el debounce
-            // inmediatamente al recibir el enter de vuelta. Si no, el dock se
-            // cerrará tras los 400ms.
+            // hideDebounce únicamente si el cursor NO está sobre el card del dock.
+            // Si el cursor está sobre un icono del dock (ej. app cerrada), cancelamos
+            // el debounce y mantenemos el dock abierto.
             Connections {
                 target: previewMenu
                 function onActiveChanged() {
-                    if (!previewMenu.active && !contextMenu.active)
-                        hideDebounce.restart()
+                    if (!previewMenu.active && !contextMenu.active) {
+                        if (!dockWin.isHoveredNow) {
+                            hideDebounce.restart()
+                        } else {
+                            hideDebounce.stop()
+                            screenScope._hovered = true
+                        }
+                    }
                 }
             }
             Connections {
                 target: contextMenu
                 function onActiveChanged() {
-                    if (!previewMenu.active && !contextMenu.active)
-                        hideDebounce.restart()
+                    if (!previewMenu.active && !contextMenu.active) {
+                        if (!dockWin.isHoveredNow) {
+                            hideDebounce.restart()
+                        } else {
+                            hideDebounce.stop()
+                            screenScope._hovered = true
+                        }
+                    }
                 }
             }
 
@@ -1038,8 +1047,7 @@ Scope {
                 WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.edgeGap + _slide) : 0
                 WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.edgeGap + _slide) : 0
 
-                property bool isHoveredNow: false
-                onVisibleChanged: { if (!visible) isHoveredNow = false }
+                readonly property bool isHoveredNow: cardHoverHandler.hovered
 
                 // ─ Contenedor visual ────────────────────────────────────
                 // Sin layer.enabled ni shadow → permite que el compositor
@@ -1051,7 +1059,7 @@ Scope {
                     // card (delegate items emergen desde el borde interior).
                     clip: true
                     color: Qt.hsva(Theme.surface.hsvHue,
-                                   Math.min(1, Theme.surface.hsvSaturation),
+                                   Math.min(1, Theme.surface.hsvSaturation * 1.05),
                                    Math.min(1, Theme.surface.hsvValue + 0.1),
                                    DockConfig.effectiveBgOpacity)
                     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
@@ -1075,14 +1083,14 @@ Scope {
                     // sin esto, el cursor fuera del dock pero dentro de la franja
                     // inferior mantendría el dock abierto injustificadamente.
                     HoverHandler {
+                        id: cardHoverHandler
                         onHoveredChanged: {
-                            dockWin.isHoveredNow = hovered
                             if (hovered) {
                                 hideDebounce.stop()
                                 revealGuard.stop()
                                 screenScope._hovered = true
                             } else {
-                                if (!revealGuard.running)
+                                if (!revealGuard.running && !previewMenu.active && !contextMenu.active)
                                     hideDebounce.restart()
 
                                 // El cursor salió del card. Si fue lateral
