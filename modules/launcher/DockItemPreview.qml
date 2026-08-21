@@ -42,10 +42,10 @@ Scope {
     // Reducida para respuesta más rápida al cambiar entre iconos.
     readonly property int _transitionDuration: 25
 
-    // Rigidez dinámica para SpringAnimation derivada de animSlideResizeDuration
+    // Rigidez dinámica balanceada para SpringAnimation derivada de animSlideResizeDuration
     readonly property real _previewSpringK: {
-        var d = Math.max(20, DockConfig.animSlideResizeDuration)
-        return 4.5 * Math.pow(280 / d, 2)
+        var d = Math.max(30, DockConfig.animSlideResizeDuration)
+        return 4.2 * Math.pow(280 / d, 1.6)
     }
 
     readonly property var windows: {
@@ -172,8 +172,8 @@ Scope {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.6
+                    damping: 0.78
+                    mass: 0.65
                     epsilon: 0.25
                 }
             }
@@ -181,8 +181,8 @@ Scope {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.6
+                    damping: 0.78
+                    mass: 0.65
                     epsilon: 0.25
                 }
             }
@@ -190,8 +190,8 @@ Scope {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.6
+                    damping: 0.78
+                    mass: 0.65
                     epsilon: 0.25
                 }
             }
@@ -199,8 +199,8 @@ Scope {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.6
+                    damping: 0.78
+                    mass: 0.65
                     epsilon: 0.25
                 }
             }

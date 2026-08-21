@@ -1178,10 +1178,6 @@ Scope {
                                     }
                                 }
 
-                                implicitWidth: _sepAnimW
-                                implicitHeight: _sepAnimH
-                                width: _sepAnimW
-                                height: _sepAnimH
                                 Layout.preferredWidth:  _sepAnimW
                                 Layout.preferredHeight: _sepAnimH
                                 // Cuando el separador colapsa a 0, sacarlo del layout
