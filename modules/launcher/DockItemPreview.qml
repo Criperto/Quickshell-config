@@ -42,6 +42,12 @@ Scope {
     // Reducida para respuesta más rápida al cambiar entre iconos.
     readonly property int _transitionDuration: 25
 
+    // Rigidez dinámica para SpringAnimation derivada de animSlideResizeDuration
+    readonly property real _previewSpringK: {
+        var d = Math.max(20, DockConfig.animSlideResizeDuration)
+        return 4.5 * Math.pow(280 / d, 2)
+    }
+
     readonly property var windows: {
         var _trigger = Hyprland.toplevels?.count ?? 0
         if (!currentItem || !currentItem.toplevels) return []
@@ -164,30 +170,38 @@ Scope {
 
             Behavior on x {
                 enabled: Theme.animationsEnabled && root.animateTransition
-                NumberAnimation {
-                    duration: DockConfig.animSlideResizeDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on y {
                 enabled: Theme.animationsEnabled && root.animateTransition
-                NumberAnimation {
-                    duration: DockConfig.animSlideResizeDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on width {
                 enabled: Theme.animationsEnabled && root.animateTransition
-                NumberAnimation {
-                    duration: DockConfig.animSlideResizeDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on height {
                 enabled: Theme.animationsEnabled && root.animateTransition
-                NumberAnimation {
-                    duration: DockConfig.animSlideResizeDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
 
@@ -252,15 +266,12 @@ Scope {
                 ? (showScrollbar ? (tileH + titleH + 22) : (tileH + titleH + 16))
                 : Math.min(maxAllowedHeight, unconstrainedHeight)
 
-            // ── Posicionamiento usando dimensiones de ventana o screen en fallback ──
-            readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
-            readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
+            // ── Posicionamiento usando dimensiones de pantalla en prioridad ──
+            readonly property real _winW: (root.currentScreen?.width && root.currentScreen.width > 0) ? root.currentScreen.width : (win.width > 0 ? win.width : 1920)
+            readonly property real _winH: (root.currentScreen?.height && root.currentScreen.height > 0) ? root.currentScreen.height : (win.height > 0 ? win.height : 1080)
 
             readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
-                    if (isOverflowing) {
-                        return (_winW - targetWidth) / 2
-                    }
                     var px = root.anchorX - targetWidth / 2
                     return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
@@ -276,9 +287,6 @@ Scope {
                 } else if (root.dockPos === "top") {
                     return 8
                 } else { // left | right
-                    if (isOverflowing) {
-                        return (_winH - targetHeight) / 2
-                    }
                     var py = root.anchorY - targetHeight / 2
                     return Math.max(8, Math.min(_winH - targetHeight - 8, py))
                 }
