@@ -107,7 +107,7 @@ Scope {
     // Timer de estabilización de entrada: durante este tiempo ScreencopyView está en pausa
     Timer {
         id: _entranceTimer
-        interval: 170
+        interval: 220
         repeat: false
         onTriggered: root._isEntering = false
     }
@@ -115,7 +115,7 @@ Scope {
     // Timer de salida: espera a que termine la animación de cierre antes de desmapear el Overlay
     Timer {
         id: _exitTimer
-        interval: 125
+        interval: 180
         repeat: false
         onTriggered: {
             root.active = false
@@ -146,9 +146,12 @@ Scope {
             dockPos       = dpos
             dockOffset    = offset || 0
             active        = true
-            _shown        = true
+            _shown        = false
             _isEntering   = true
             _entranceTimer.restart()
+            Qt.callLater(() => {
+                root._shown = true
+            })
         }
     }
 
@@ -364,16 +367,20 @@ Scope {
 
                 Behavior on xScale {
                     enabled: Theme.animationsEnabled
-                    NumberAnimation {
-                        duration: root._shown ? 160 : 120
-                        easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                    SpringAnimation {
+                        spring: root._previewSpringK
+                        damping: 0.85
+                        mass: 0.75
+                        epsilon: 0.005
                     }
                 }
                 Behavior on yScale {
                     enabled: Theme.animationsEnabled
-                    NumberAnimation {
-                        duration: root._shown ? 160 : 120
-                        easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                    SpringAnimation {
+                        spring: root._previewSpringK
+                        damping: 0.85
+                        mass: 0.75
+                        epsilon: 0.005
                     }
                 }
             }
