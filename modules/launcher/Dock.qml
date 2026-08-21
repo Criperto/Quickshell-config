@@ -805,9 +805,9 @@ Scope {
                 enabled: Theme.animationsEnabled
                 SpringAnimation {
                     spring: screenScope._slideSpringK
-                    damping: 0.32
+                    damping: 0.78
                     mass: 0.75
-                    epsilon: 0.5
+                    epsilon: 0.25
                 }
             }
 
