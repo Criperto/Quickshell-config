@@ -810,7 +810,7 @@ Scope {
             Behavior on _animLen {
                 enabled: Theme.animationsEnabled && screenScope._settled
                 NumberAnimation {
-                    duration: Math.round(screenScope._animSlideResizeDuration * 1.30)
+                    duration: Math.round(screenScope._animSlideResizeDuration * 1.50)
                     easing.type: Easing.OutCubic
                 }
             }
