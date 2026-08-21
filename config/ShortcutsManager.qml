@@ -1802,7 +1802,7 @@ Item {
                         id: addAppKeysRow
                         spacing: 4
                         Layout.alignment: Qt.AlignHCenter
-                        visible: parent.duplicate === null && parent.invalidKeyName === "" && parent.keysParsed.length > 0
+                        visible: parent.duplicate === null && parent.invalidKeyName === "" && addAppKeysRow.keysParsed && addAppKeysRow.keysParsed.length > 0
                         
                         property var keysParsed: parseInputKeys(root.newAppShortcutText)
 
