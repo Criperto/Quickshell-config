@@ -360,34 +360,31 @@ Scope {
             opacity: root._shown ? 1.0 : 0.0
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: root._shown ? 110 : 80
+                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                }
             }
 
             Behavior on _enterScale {
                 enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.005
+                NumberAnimation {
+                    duration: root._shown ? 120 : 90
+                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
                 }
             }
             Behavior on _enterOffsetY {
                 enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.25
+                NumberAnimation {
+                    duration: root._shown ? 120 : 90
+                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
                 }
             }
             Behavior on _enterOffsetX {
                 enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.25
+                NumberAnimation {
+                    duration: root._shown ? 120 : 90
+                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
                 }
             }
 
