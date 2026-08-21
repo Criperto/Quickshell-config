@@ -243,19 +243,23 @@ Scope {
             // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
             // Garantiza que la transición se complete en los milisegundos exactos configurados.
             readonly property real _slideSpringK: {
-                var tSec = Math.max(0.015, _animSlideResizeDuration / 1000.0)
+                var tSec = Math.max(0.035, _animSlideResizeDuration / 1000.0)
                 var omega = 5.0 / tSec
-                return 0.05 * (omega * omega)
+                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
             }
             readonly property real _dragSpringK: {
-                var tSec = Math.max(0.015, _animDragHoverDuration / 1000.0)
+                var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
                 var omega = 5.0 / tSec
-                return 0.05 * (omega * omega)
+                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
             }
             readonly property real _sepSpringK: {
-                var tSec = Math.max(0.015, _animDragHoverDuration / 1000.0)
+                var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
                 var omega = 5.0 / tSec
-                return 0.05 * (omega * omega)
+                return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
+            }
+
+            on_AnimSlideResizeDurationChanged: {
+                _animLen = _dynLen
             }
 
             // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
@@ -804,12 +808,10 @@ Scope {
             }
 
             Behavior on _animLen {
-                enabled: Theme.animationsEnabled && screenScope._settled && screenScope._animSlideResizeDuration > 10
-                SpringAnimation {
-                    spring: screenScope._slideSpringK
-                    damping: 1.0
-                    mass: 0.05
-                    epsilon: 0.25
+                enabled: Theme.animationsEnabled && screenScope._settled
+                NumberAnimation {
+                    duration: screenScope._animSlideResizeDuration
+                    easing.type: Easing.OutCubic
                 }
             }
 
@@ -821,7 +823,7 @@ Scope {
                 var sw = modelData?.width ?? 1920
                 var sh = modelData?.height ?? 1080
                 var thick = _itemH + 8
-                var len = _animLen
+                var len = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
                 var gap = DockConfig.edgeGap
                 switch (effectivePosition) {
                     case "top":    return Qt.rect(monX + (sw - len)/2, monY + gap,                len,   thick)
@@ -923,8 +925,8 @@ Scope {
                 onVisibleChanged: { if (!visible) isHoveredNow = false }
 
                 Item {
-                    width:  screenScope.isHorizontal ? screenScope._animLen : parent.width
-                    height: screenScope.isHorizontal ? parent.height        : screenScope._animLen
+                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) : parent.width
+                    height: screenScope.isHorizontal ? parent.height : Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen)
                     anchors.centerIn: parent
 
                     HoverHandler {
@@ -1023,12 +1025,10 @@ Scope {
                 readonly property real _hideTarget: -(_thick + DockConfig.edgeGap + 8)
                 property real _slide: screenScope._shouldShow ? 0 : _hideTarget
                 Behavior on _slide {
-                    enabled: Theme.animationsEnabled && screenScope._settled && screenScope._animSlideResizeDuration > 10
-                    SpringAnimation {
-                        spring: screenScope._slideSpringK
-                        damping: 1.0
-                        mass: 0.05
-                        epsilon: 0.25
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation {
+                        duration: screenScope._animSlideResizeDuration
+                        easing.type: Easing.OutCubic
                     }
                 }
 
@@ -1060,8 +1060,8 @@ Scope {
                         enabled: Theme.animationsEnabled
                          ColorAnimation { duration: screenScope._animDragHoverDuration } }
 
-                    width:  screenScope.isHorizontal ? screenScope._animLen : dockWin._thick
-                    height: screenScope.isHorizontal ? dockWin._thick : screenScope._animLen
+                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) : dockWin._thick
+                    height: screenScope.isHorizontal ? dockWin._thick : Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen)
 
                     // Centrado en pantalla via anchors.centerIn en lugar de x/y calculados:
                     // evita drift de sub-pixel que ocurría cuando _animLen animaba como `real`
@@ -1161,24 +1161,8 @@ Scope {
                                 readonly property int _sepFullH: screenScope.isHorizontal ? DockConfig.iconSize + 8 : screenScope._sepSize
                                 property real _sepAnimW: isSeparator ? (screenScope._showSep ? _sepFullW : 0) : (DockConfig.iconSize + 8)
                                 property real _sepAnimH: isSeparator ? (screenScope._showSep ? _sepFullH : 0) : (DockConfig.iconSize + 8)
-                                Behavior on _sepAnimW {
-                                    enabled: Theme.animationsEnabled && isSeparator
-                                    SpringAnimation {
-                                        spring: screenScope._sepSpringK
-                                        damping: 0.34
-                                        mass: 0.7
-                                        epsilon: 0.25
-                                    }
-                                }
-                                Behavior on _sepAnimH {
-                                    enabled: Theme.animationsEnabled && isSeparator
-                                    SpringAnimation {
-                                        spring: screenScope._sepSpringK
-                                        damping: 0.34
-                                        mass: 0.7
-                                        epsilon: 0.25
-                                    }
-                                }
+                                Behavior on _sepAnimW { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _sepAnimH { enabled: Theme.animationsEnabled && isSeparator; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                 Layout.preferredWidth:  _sepAnimW
                                 Layout.preferredHeight: _sepAnimH
@@ -1228,46 +1212,14 @@ Scope {
                                         _reflowOffY = _reflowDelta
                                     }
                                 }
-                                Behavior on _reflowOffX {
-                                    enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive
-                                    SpringAnimation {
-                                        spring: screenScope._dragSpringK
-                                        damping: 0.35
-                                        mass: 0.65
-                                        epsilon: 0.25
-                                    }
-                                }
-                                Behavior on _reflowOffY {
-                                    enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive
-                                    SpringAnimation {
-                                        spring: screenScope._dragSpringK
-                                        damping: 0.35
-                                        mass: 0.65
-                                        epsilon: 0.25
-                                    }
-                                }
+                                Behavior on _reflowOffX { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _reflowOffY { enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                 property real _dragOffX: 0
                                 property real _dragOffY: 0
                                 property bool _snapping: false
-                                Behavior on _dragOffX {
-                                    enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive
-                                    SpringAnimation {
-                                        spring: screenScope._dragSpringK
-                                        damping: 0.35
-                                        mass: 0.65
-                                        epsilon: 0.25
-                                    }
-                                }
-                                Behavior on _dragOffY {
-                                    enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive
-                                    SpringAnimation {
-                                        spring: screenScope._dragSpringK
-                                        damping: 0.35
-                                        mass: 0.65
-                                        epsilon: 0.25
-                                    }
-                                }
+                                Behavior on _dragOffX { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
+                                Behavior on _dragOffY { enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive; NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
                                  z: _isDragged ? 100 : 0
                                  scale: _isDragged ? 1.10 : 1.0
