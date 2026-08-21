@@ -494,7 +494,7 @@ Scope {
             // dejando el icono fantasma o desapareciéndolo visualmente.
             Timer {
                 id: dropCommitTimer
-                interval: 170
+                interval: Math.max(60, Math.round(screenScope._animDragHoverDuration * 0.95))
                 repeat: false
                 property string srcAppId: ""
                 property string tgtAppId: ""
@@ -1130,7 +1130,27 @@ Scope {
                                 property string _spawnDir:  ""
                                 property real   _spawnDist: 0
 
-                                onModelDataChanged: iconReloadTrigger++
+                                onModelDataChanged: {
+                                    iconReloadTrigger++
+                                    _snapping = false
+                                    _dragOffX = 0
+                                    _dragOffY = 0
+                                    _reflowOffX = 0
+                                    _reflowOffY = 0
+                                }
+
+                                Connections {
+                                    target: screenScope
+                                    function onDragActiveChanged() {
+                                        if (!screenScope.dragActive) {
+                                            dockItem._snapping = false
+                                            dockItem._dragOffX = 0
+                                            dockItem._dragOffY = 0
+                                            dockItem._reflowOffX = 0
+                                            dockItem._reflowOffY = 0
+                                        }
+                                    }
+                                }
 
                                 // ── Separator size animado ──────────────
                                 // Cuando _showSep=false, el separador colapsa a 0
@@ -1189,11 +1209,15 @@ Scope {
                                     }
                                     return index
                                 }
-                                readonly property real _reflowDelta: (_visualIdx - index) * screenScope._cellPitch
+                                readonly property real _reflowDelta: screenScope.dragActive ? (_visualIdx - index) * screenScope._cellPitch : 0
                                 property real _reflowOffX: 0
                                 property real _reflowOffY: 0
                                 on_ReflowDeltaChanged: {
-                                    if (_isDragged) return
+                                    if (_isDragged || !screenScope.dragActive) {
+                                        _reflowOffX = 0
+                                        _reflowOffY = 0
+                                        return
+                                    }
                                     if (screenScope.isHorizontal) {
                                         _reflowOffX = _reflowDelta
                                         _reflowOffY = 0
@@ -1203,7 +1227,7 @@ Scope {
                                     }
                                 }
                                 Behavior on _reflowOffX {
-                                    enabled: Theme.animationsEnabled && !_isDragged
+                                    enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive
                                     SpringAnimation {
                                         spring: screenScope._dragSpringK
                                         damping: 0.35
@@ -1212,7 +1236,7 @@ Scope {
                                     }
                                 }
                                 Behavior on _reflowOffY {
-                                    enabled: Theme.animationsEnabled && !_isDragged
+                                    enabled: Theme.animationsEnabled && !_isDragged && screenScope.dragActive
                                     SpringAnimation {
                                         spring: screenScope._dragSpringK
                                         damping: 0.35
@@ -1225,7 +1249,7 @@ Scope {
                                 property real _dragOffY: 0
                                 property bool _snapping: false
                                 Behavior on _dragOffX {
-                                    enabled: Theme.animationsEnabled && _snapping
+                                    enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive
                                     SpringAnimation {
                                         spring: screenScope._dragSpringK
                                         damping: 0.35
@@ -1234,7 +1258,7 @@ Scope {
                                     }
                                 }
                                 Behavior on _dragOffY {
-                                    enabled: Theme.animationsEnabled && _snapping
+                                    enabled: Theme.animationsEnabled && _snapping && screenScope.dragActive
                                     SpringAnimation {
                                         spring: screenScope._dragSpringK
                                         damping: 0.35
@@ -1448,8 +1472,11 @@ Scope {
                                          if (dockItem._isDragged) {
                                              screenScope.dragSourceIdx = -1
                                              screenScope.dragTargetIdx = -1
+                                             dockItem._snapping = false
                                              dockItem._dragOffX = 0
                                              dockItem._dragOffY = 0
+                                             dockItem._reflowOffX = 0
+                                             dockItem._reflowOffY = 0
                                              screenScope._dragMode = false
                                          }
                                      }
