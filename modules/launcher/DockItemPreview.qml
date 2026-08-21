@@ -107,7 +107,7 @@ Scope {
     // Timer de estabilización de entrada: durante este tiempo ScreencopyView está en pausa
     Timer {
         id: _entranceTimer
-        interval: 130
+        interval: 170
         repeat: false
         onTriggered: root._isEntering = false
     }
@@ -115,7 +115,7 @@ Scope {
     // Timer de salida: espera a que termine la animación de cierre antes de desmapear el Overlay
     Timer {
         id: _exitTimer
-        interval: 100
+        interval: 125
         repeat: false
         onTriggered: {
             root.active = false
@@ -343,44 +343,43 @@ Scope {
             x: targetX
             y: targetY
 
-            // ── Micro-aparición física estilo macOS ("brotar" / "encoger") ───────
-            property real _enterScale: root._shown ? 1.0 : 0.94
-            property real _enterOffsetY: root._shown ? 0 : (root.dockPos === "bottom" ? 8 : (root.dockPos === "top" ? -8 : 0))
-            property real _enterOffsetX: root._shown ? 0 : (root.dockPos === "left" ? -8 : (root.dockPos === "right" ? 8 : 0))
+            // ── Animación de expansión/colapso desde la base del icono (cuadrado rojo) ──
+            readonly property real _anchorRelX: {
+                if (root.dockPos === "left") return 0
+                if (root.dockPos === "right") return width
+                return Math.max(16, Math.min(width - 16, root.anchorX - x))
+            }
+            readonly property real _anchorRelY: {
+                if (root.dockPos === "top") return 0
+                if (root.dockPos === "bottom") return height
+                return Math.max(16, Math.min(height - 16, root.anchorY - y))
+            }
 
-            transformOrigin: root.dockPos === "top"    ? Item.Top :
-                            (root.dockPos === "bottom" ? Item.Bottom :
-                            (root.dockPos === "left"   ? Item.Left : Item.Right))
-            scale: _enterScale
-            transform: Translate {
-                x: previewRow._enterOffsetX
-                y: previewRow._enterOffsetY
+            transform: Scale {
+                id: expandScale
+                origin.x: previewRow._anchorRelX
+                origin.y: previewRow._anchorRelY
+                xScale: root._shown ? 1.0 : 0.15
+                yScale: root._shown ? 1.0 : 0.08
+
+                Behavior on xScale {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation {
+                        duration: root._shown ? 160 : 120
+                        easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                    }
+                }
+                Behavior on yScale {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation {
+                        duration: root._shown ? 160 : 120
+                        easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                    }
+                }
             }
 
             opacity: root._shown ? 1.0 : 0.0
             Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation {
-                    duration: root._shown ? 110 : 80
-                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
-                }
-            }
-
-            Behavior on _enterScale {
-                enabled: Theme.animationsEnabled
-                NumberAnimation {
-                    duration: root._shown ? 120 : 90
-                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
-                }
-            }
-            Behavior on _enterOffsetY {
-                enabled: Theme.animationsEnabled
-                NumberAnimation {
-                    duration: root._shown ? 120 : 90
-                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
-                }
-            }
-            Behavior on _enterOffsetX {
                 enabled: Theme.animationsEnabled
                 NumberAnimation {
                     duration: root._shown ? 120 : 90
