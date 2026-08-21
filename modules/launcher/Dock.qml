@@ -801,9 +801,11 @@ Scope {
 
             Behavior on _animLen {
                 enabled: Theme.animationsEnabled && screenScope._settled
-                NumberAnimation {
-                    duration: screenScope._animSlideResizeDuration
-                    easing.type: Easing.OutCubic
+                SpringAnimation {
+                    spring: screenScope._slideSpringK
+                    damping: 0.95
+                    mass: 0.70
+                    epsilon: 0.25
                 }
             }
 
