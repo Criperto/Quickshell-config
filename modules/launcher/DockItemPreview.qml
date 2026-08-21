@@ -26,6 +26,8 @@ Scope {
     id: root
 
     property bool active: false
+    property bool _shown: false
+    property bool _isEntering: false
     property var currentItem: null
     property ShellScreen currentScreen: null
     property real anchorX: 0
@@ -102,12 +104,32 @@ Scope {
         onTriggered: root.close()
     }
 
+    // Timer de estabilización de entrada: durante este tiempo ScreencopyView está en pausa
+    Timer {
+        id: _entranceTimer
+        interval: 130
+        repeat: false
+        onTriggered: root._isEntering = false
+    }
+
+    // Timer de salida: espera a que termine la animación de cierre antes de desmapear el Overlay
+    Timer {
+        id: _exitTimer
+        interval: 100
+        repeat: false
+        onTriggered: {
+            root.active = false
+            root.currentItem = null
+        }
+    }
+
     function openFor(item, screen, ax, ay, dpos, offset) {
         closeDebounce.stop()
         quickCloseTimer.stop()
+        _exitTimer.stop()
         safetyTimer.restart()
 
-        if (active) {
+        if (active && _shown) {
             animateTransition = true
             currentItem   = item
             currentScreen = screen
@@ -124,17 +146,35 @@ Scope {
             dockPos       = dpos
             dockOffset    = offset || 0
             active        = true
+            _shown        = true
+            _isEntering   = true
+            _entranceTimer.restart()
         }
     }
 
     function close() {
         quickCloseTimer.stop()
+        _entranceTimer.stop()
+        _isEntering = false
         animateTransition = false
-        active = false
-        currentItem = null
+        _shown = false
+        if (Theme.animationsEnabled) {
+            _exitTimer.restart()
+        } else {
+            active = false
+            currentItem = null
+        }
     }
 
-    function cancelClose()  { closeDebounce.stop(); quickCloseTimer.stop() }
+    function cancelClose() {
+        closeDebounce.stop()
+        quickCloseTimer.stop()
+        if (active && !_shown) {
+            _exitTimer.stop()
+            _shown = true
+        }
+    }
+
     function scheduleClose() { closeDebounce.restart() }
     function quickClose()   { quickCloseTimer.restart() }
 
@@ -302,6 +342,54 @@ Scope {
             height: targetHeight
             x: targetX
             y: targetY
+
+            // ── Micro-aparición física estilo macOS ("brotar" / "encoger") ───────
+            property real _enterScale: root._shown ? 1.0 : 0.94
+            property real _enterOffsetY: root._shown ? 0 : (root.dockPos === "bottom" ? 8 : (root.dockPos === "top" ? -8 : 0))
+            property real _enterOffsetX: root._shown ? 0 : (root.dockPos === "left" ? -8 : (root.dockPos === "right" ? 8 : 0))
+
+            transformOrigin: root.dockPos === "top"    ? Item.Top :
+                            (root.dockPos === "bottom" ? Item.Bottom :
+                            (root.dockPos === "left"   ? Item.Left : Item.Right))
+            scale: _enterScale
+            transform: Translate {
+                x: previewRow._enterOffsetX
+                y: previewRow._enterOffsetY
+            }
+
+            opacity: root._shown ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+            }
+
+            Behavior on _enterScale {
+                enabled: Theme.animationsEnabled
+                SpringAnimation {
+                    spring: 14.0
+                    damping: 0.85
+                    mass: 0.08
+                    epsilon: 0.005
+                }
+            }
+            Behavior on _enterOffsetY {
+                enabled: Theme.animationsEnabled
+                SpringAnimation {
+                    spring: 14.0
+                    damping: 0.85
+                    mass: 0.08
+                    epsilon: 0.25
+                }
+            }
+            Behavior on _enterOffsetX {
+                enabled: Theme.animationsEnabled
+                SpringAnimation {
+                    spring: 14.0
+                    damping: 0.85
+                    mass: 0.08
+                    epsilon: 0.25
+                }
+            }
 
             HoverHandler {
                 id: rowHover
@@ -501,10 +589,10 @@ Scope {
                                 ScreencopyView {
                                     id: capture
                                     anchors.fill: parent
-                                    captureSource: (root.active && previewBox._validForCapture && tileClip.isTileInViewport)
+                                    captureSource: (root.active && root._shown && !root._isEntering && previewBox._validForCapture && tileClip.isTileInViewport)
                                         ? (tileClip.modelData.tl?.wayland ?? null)
                                         : null
-                                    live: root.active && captureSource !== null && tileClip.isTileInViewport
+                                    live: root.active && root._shown && !root._isEntering && captureSource !== null && tileClip.isTileInViewport
                                     paintCursor: false
                                     smooth: true
 
@@ -666,7 +754,7 @@ Scope {
             }
 
             function _checkProx(mx, my) {
-                if (!root.active) return
+                if (!root.active || !root._shown || root._isEntering) return
                 if (win.width <= 0 || win.height <= 0) return
                 if (safetyTimer.running) return
 
