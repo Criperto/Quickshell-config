@@ -42,6 +42,12 @@ Scope {
     // Reducida para respuesta más rápida al cambiar entre iconos.
     readonly property int _transitionDuration: 25
 
+    // ── Parámetros de física de SpringAnimation ─────────────────────────
+    readonly property real _previewSpringK: {
+        var d = Math.max(30, DockConfig.animSlideResizeDuration)
+        return Math.max(2.5, Math.min(6.5, 4.2 * (180 / d)))
+    }
+
     readonly property var windows: {
         var _trigger = Hyprland.toplevels?.count ?? 0
         if (!currentItem || !currentItem.toplevels) return []
@@ -162,10 +168,42 @@ Scope {
             z: 1
             clip: true
 
-            Behavior on x { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on y { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on width { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
-            Behavior on height { enabled: Theme.animationsEnabled && (root.animateTransition); NumberAnimation { duration: DockConfig.animSlideResizeDuration; easing.type: Easing.OutCubic } }
+            Behavior on x {
+                enabled: Theme.animationsEnabled && (root.animateTransition)
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on y {
+                enabled: Theme.animationsEnabled && (root.animateTransition)
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on width {
+                enabled: Theme.animationsEnabled && (root.animateTransition)
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on height {
+                enabled: Theme.animationsEnabled && (root.animateTransition)
+                SpringAnimation {
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
 
             readonly property int tileW: DockConfig.previewWidth   // ancho máximo por tile
             readonly property int tileH: Math.round(tileW * 180 / 280)
