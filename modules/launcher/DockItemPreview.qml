@@ -172,36 +172,36 @@ Scope {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.35
-                    mass: 0.7
-                    epsilon: 0.5
+                    damping: 0.90
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on y {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.35
-                    mass: 0.7
-                    epsilon: 0.5
+                    damping: 0.90
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on width {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.35
-                    mass: 0.7
-                    epsilon: 0.5
+                    damping: 0.90
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
             Behavior on height {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
                     spring: root._previewSpringK
-                    damping: 0.35
-                    mass: 0.7
-                    epsilon: 0.5
+                    damping: 0.90
+                    mass: 0.6
+                    epsilon: 0.25
                 }
             }
 
