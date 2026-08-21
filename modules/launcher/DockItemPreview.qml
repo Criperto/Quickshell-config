@@ -451,20 +451,24 @@ Scope {
                     }
                 }
 
-                NumberAnimation {
+                SpringAnimation {
                     id: smoothScrollAnimX
                     target: tilesFlickable
                     property: "contentX"
-                    duration: 200
-                    easing.type: Easing.OutCubic
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.5
                 }
 
-                NumberAnimation {
+                SpringAnimation {
                     id: smoothScrollAnimY
                     target: tilesFlickable
                     property: "contentY"
-                    duration: 200
-                    easing.type: Easing.OutCubic
+                    spring: root._previewSpringK
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.5
                 }
 
                 Row {
