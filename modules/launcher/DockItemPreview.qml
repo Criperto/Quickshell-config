@@ -303,54 +303,6 @@ Scope {
             x: targetX
             y: targetY
 
-            // ── Micro-aparición física estilo macOS ("brotar") ───────
-            property real _enterScale: root.active ? 1.0 : 0.94
-            property real _enterOffsetY: root.active ? 0 : (root.dockPos === "bottom" ? 8 : (root.dockPos === "top" ? -8 : 0))
-            property real _enterOffsetX: root.active ? 0 : (root.dockPos === "left" ? -8 : (root.dockPos === "right" ? 8 : 0))
-
-            transformOrigin: root.dockPos === "top"    ? Item.Top :
-                            (root.dockPos === "bottom" ? Item.Bottom :
-                            (root.dockPos === "left"   ? Item.Left : Item.Right))
-            scale: _enterScale
-            transform: Translate {
-                x: previewRow._enterOffsetX
-                y: previewRow._enterOffsetY
-            }
-
-            opacity: root.active ? 1.0 : 0.0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 110; easing.type: Easing.OutCubic }
-            }
-
-            Behavior on _enterScale {
-                enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.005
-                }
-            }
-            Behavior on _enterOffsetY {
-                enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.25
-                }
-            }
-            Behavior on _enterOffsetX {
-                enabled: Theme.animationsEnabled
-                SpringAnimation {
-                    spring: 14.0
-                    damping: 0.85
-                    mass: 0.08
-                    epsilon: 0.25
-                }
-            }
-
             HoverHandler {
                 id: rowHover
                 onHoveredChanged: {
