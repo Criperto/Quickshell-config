@@ -48,7 +48,7 @@ Scope {
     // ── Parámetros de física de SpringAnimation ─────────────────────────
     readonly property real _previewSpringK: {
         var d = Math.max(30, DockConfig.animSlideResizeDuration)
-        return Math.max(3.5, Math.min(8.5, 5.8 * (180 / d)))
+        return Math.max(4.5, Math.min(12.0, 7.8 * (180 / d)))
     }
 
     // ── Ventanas activas para modo preview ──────────────────────────────
@@ -146,7 +146,7 @@ Scope {
     // Hover-leave debounce.
     Timer {
         id: closeDebounce
-        interval: 100
+        interval: 80
         repeat: false
         onTriggered: {
             // No cerrar por hover-leave si el menú contextual está activo
@@ -158,7 +158,7 @@ Scope {
     // Timer de estabilización de entrada: durante este tiempo ScreencopyView está en pausa
     Timer {
         id: _entranceTimer
-        interval: 150
+        interval: 100
         repeat: false
         onTriggered: root._isEntering = false
     }
@@ -166,7 +166,7 @@ Scope {
     // Timer de salida: espera a que termine la animación de cierre antes de desmapear el Overlay
     Timer {
         id: _exitTimer
-        interval: 120
+        interval: 85
         repeat: false
         onTriggered: {
             root.active = false
@@ -431,25 +431,25 @@ Scope {
                 var baseK = root._previewSpringK
                 if (_deltaW <= 1) return baseK
                 var factor = Math.pow(Math.max(30, _deltaW) / 150.0, 0.28)
-                return Math.max(3.5, Math.min(10.5, baseK * factor))
+                return Math.max(4.5, Math.min(14.5, baseK * factor))
             }
             readonly property real _dynSpringKHeight: {
                 var baseK = root._previewSpringK
                 if (_deltaH <= 1) return baseK
                 var factor = Math.pow(Math.max(30, _deltaH) / 150.0, 0.28)
-                return Math.max(3.5, Math.min(10.5, baseK * factor))
+                return Math.max(4.5, Math.min(14.5, baseK * factor))
             }
             readonly property real _dynSpringKX: {
                 var baseK = root._previewSpringK
                 if (_deltaX <= 1) return baseK
                 var factor = Math.pow(Math.max(30, _deltaX) / 150.0, 0.28)
-                return Math.max(3.5, Math.min(10.5, baseK * factor))
+                return Math.max(4.5, Math.min(14.5, baseK * factor))
             }
             readonly property real _dynSpringKY: {
                 var baseK = root._previewSpringK
                 if (_deltaY <= 1) return baseK
                 var factor = Math.pow(Math.max(30, _deltaY) / 150.0, 0.28)
-                return Math.max(3.5, Math.min(10.5, baseK * factor))
+                return Math.max(4.5, Math.min(14.5, baseK * factor))
             }
 
             Behavior on x {
@@ -457,7 +457,7 @@ Scope {
                 SpringAnimation {
                     spring: previewRow._dynSpringKX
                     damping: 0.85
-                    mass: 0.60
+                    mass: 0.45
                     epsilon: 0.25
                 }
             }
@@ -466,7 +466,7 @@ Scope {
                 SpringAnimation {
                     spring: previewRow._dynSpringKY
                     damping: 0.85
-                    mass: 0.60
+                    mass: 0.45
                     epsilon: 0.25
                 }
             }
@@ -475,7 +475,7 @@ Scope {
                 SpringAnimation {
                     spring: previewRow._dynSpringKWidth
                     damping: 0.85
-                    mass: 0.60
+                    mass: 0.45
                     epsilon: 0.25
                 }
             }
@@ -484,7 +484,7 @@ Scope {
                 SpringAnimation {
                     spring: previewRow._dynSpringKHeight
                     damping: 0.85
-                    mass: 0.60
+                    mass: 0.45
                     epsilon: 0.25
                 }
             }
@@ -513,7 +513,7 @@ Scope {
                     SpringAnimation {
                         spring: root._previewSpringK
                         damping: 0.85
-                        mass: 0.60
+                        mass: 0.45
                         epsilon: 0.005
                     }
                 }
@@ -522,7 +522,7 @@ Scope {
                     SpringAnimation {
                         spring: root._previewSpringK
                         damping: 0.85
-                        mass: 0.60
+                        mass: 0.45
                         epsilon: 0.005
                     }
                 }
@@ -532,7 +532,7 @@ Scope {
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
                 NumberAnimation {
-                    duration: root._shown ? 90 : 60
+                    duration: root._shown ? 65 : 45
                     easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
                 }
             }
@@ -574,24 +574,24 @@ Scope {
                 visible: opacity > 0
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled
-                    NumberAnimation { duration: 90; easing.type: Easing.OutCubic }
+                    NumberAnimation { duration: 65; easing.type: Easing.OutCubic }
                 }
 
                 Behavior on contentX {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 5.2
+                        spring: 6.5
                         damping: 0.85
-                        mass: 0.6
+                        mass: 0.45
                         epsilon: 0.25
                     }
                 }
                 Behavior on contentY {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 5.2
+                        spring: 6.5
                         damping: 0.85
-                        mass: 0.6
+                        mass: 0.45
                         epsilon: 0.25
                     }
                 }
@@ -850,7 +850,7 @@ Scope {
                 Behavior on opacity {
                     enabled: Theme.animationsEnabled
                     NumberAnimation {
-                        duration: 100
+                        duration: 75
                         easing.type: Easing.OutCubic
                     }
                 }
