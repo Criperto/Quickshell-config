@@ -15,30 +15,12 @@ Rectangle {
     required property LockContext context
     property var screen: null
 
-    readonly property var _monitor: {
-        if (!screen) return null
-        var mons = Hyprland.monitors?.values ?? []
-        for (var i = 0; i < mons.length; i++)
-            if (mons[i].name === screen.name) return mons[i]
-        return null
-    }
-    readonly property int _currentWs: _monitor?.activeWorkspace?.id ?? 1
-
-    readonly property int _totalWs: {
-        var ws = Hyprland.workspaces?.values ?? []
-        var m = 0
-        for (var i = 0; i < ws.length; i++)
-            if ((ws[i].id ?? 0) > m) m = ws[i].id
-        return Math.max(m, 10)
-    }
+    readonly property var _monitor: HyprlandEvents.getMonitor(screen)
+    readonly property int _currentWs: HyprlandEvents.getActiveWorkspaceId(screen, 1)
+    readonly property int _totalWs: HyprlandEvents.getTotalWorkspaces(10)
 
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
-
-    readonly property real workspaceFrac: {
-        if (!isParallaxEnabled) return 0
-        var f = (_currentWs - 1) / Math.max(1, _totalWs - 1)
-        return f - 0.5
-    }
+    readonly property real workspaceFrac: isParallaxEnabled ? HyprlandEvents.getWorkspaceFraction(screen, 10) : 0
 
     color:   "transparent"
     opacity: 1

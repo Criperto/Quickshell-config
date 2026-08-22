@@ -74,28 +74,9 @@ Variants {
     }
 
     // ── Monitor y workspace del scope (este monitor) ───────────────────────
-    readonly property var _monitor: {
-        var mons = Hyprland.monitors?.values ?? []
-        var sName = modelData?.name ?? ""
-        if (!sName) return null
-        for (var i = 0; i < mons.length; i++)
-            if (mons[i].name === sName) return mons[i]
-        return null
-    }
-    readonly property int _currentWs: {
-        var actWs = _monitor?.activeWorkspace?.id
-        if (actWs !== undefined && actWs > 0) return actWs
-        return Hyprland.focusedWorkspace?.id ?? 1
-    }
-
-    // Total de workspaces: máximo id presente en Hyprland (fallback 10).
-    readonly property int _totalWs: {
-        var ws = Hyprland.workspaces?.values ?? []
-        var m = 0
-        for (var i = 0; i < ws.length; i++)
-            if ((ws[i].id ?? 0) > m) m = ws[i].id
-        return Math.max(m, 10)
-    }
+    readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
+    readonly property int _currentWs: HyprlandEvents.getActiveWorkspaceId(modelData, 1)
+    readonly property int _totalWs: HyprlandEvents.getTotalWorkspaces(10)
 
     property string currentPath: ""
     property string _oldPath: ""
@@ -104,11 +85,7 @@ Variants {
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
 
-    readonly property real workspaceFrac: {
-        if (!bgScope.isParallaxEnabled) return 0
-        var f = (_currentWs - 1) / Math.max(1, _totalWs - 1)
-        return f - 0.5
-    }
+    readonly property real workspaceFrac: isParallaxEnabled ? HyprlandEvents.getWorkspaceFraction(modelData, 10) : 0
 
     // Cuando la transición termina, sincronizar _oldPath con _newPath
     // para que ambas capas muestren el wallpaper actual.
