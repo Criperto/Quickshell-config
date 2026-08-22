@@ -50,6 +50,7 @@ Scope {
             anchors.right:  true
             margins.bottom: screen.height / 40
             exclusiveZone:  0
+            exclusionMode:  ExclusionMode.Ignore
 
             implicitHeight: 50
             color: "transparent"

@@ -190,6 +190,7 @@ Scope {
         WlrLayershell.layer: WlrLayer.Overlay
         WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
         WlrLayershell.exclusiveZone: 0  // Sin reserva de espacio — overlay puro
+        exclusionMode: ExclusionMode.Ignore
 
         // Anclar a los 4 lados para cubrir toda la pantalla útil
         anchors {

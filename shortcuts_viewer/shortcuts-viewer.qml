@@ -8,7 +8,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import QtQuick.Effects
 import Quickshell.Widgets
-import "../Singletons"
 
 ShellRoot {
     id: shellRoot
