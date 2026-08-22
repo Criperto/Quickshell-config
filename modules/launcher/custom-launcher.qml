@@ -1403,7 +1403,7 @@ ShellRoot {
                                 source: visible ? (modelData.icon.indexOf("/") === 0 || modelData.icon.indexOf("file://") === 0 ? (modelData.icon.indexOf("file://") === 0 ? modelData.icon : "file://" + modelData.icon) : Theme.iconsPath + modelData.icon) : ""
                                 sourceSize: Qt.size(18, 18)
                                 fillMode:   Image.PreserveAspectFit
-                                layer.enabled: root.iconsColorize && Boolean(modelData.iconColor)
+                                layer.enabled: Boolean(modelData.iconColor)
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
                                     colorizationColor: modelData.iconColor ? modelData.iconColor : "transparent"
@@ -1563,6 +1563,8 @@ ShellRoot {
                             readonly property bool isSel:    index === selectedIndex
                             readonly property bool isMarked: multiSelect && selectedValues.indexOf(modelData.value) !== -1
                             readonly property bool isImage:  modelData.isImage === true
+                            readonly property color highlightColor: modelData.iconColor ? modelData.iconColor : Theme.accent
+                            readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor) || isSel
 
                             width:  resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                             height: isImage ? card.rowImageH : card.itemH
@@ -1602,10 +1604,10 @@ ShellRoot {
                                 fillMode:   Image.PreserveAspectFit
                                 smooth:     true
                                 mipmap:     true
-                                layer.enabled: root.iconsColorize && Boolean(modelData.iconColor)
+                                layer.enabled: shouldColorizeIcon
                                 layer.effect: MultiEffect {
                                     colorization: 1.0
-                                    colorizationColor: modelData.iconColor ? modelData.iconColor : "transparent"
+                                    colorizationColor: highlightColor
                                 }
                             }
 
@@ -1707,7 +1709,7 @@ ShellRoot {
                                     id: textA
                                     x: textClipItem.offset
                                     text: modelData.display || ""
-                                    color: isSel ? Theme.accent : Theme.text
+                                    color: isSel ? highlightColor : Theme.text
                                     font { pixelSize: 14; family: Theme.fontFamily }
                                     textFormat: customMarkup ? Text.RichText : Text.PlainText
                                     elide: (textClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
