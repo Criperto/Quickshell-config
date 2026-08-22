@@ -164,8 +164,8 @@
     "header_auto_dnd": "Auto DND",
     "auto_dnd": "DND automático en fullscreen",
     "auto_dnd_comment": "Activar No Molestar automáticamente cuando hay una ventana fullscreen en el workspace activo",
-    "dnd_while_recording": "No molestar al grabar pantalla",
-    "dnd_while_recording_comment": "Ocultar notificaciones emergentes del OSD mientras se graba la pantalla",
+    "dnd_while_recording": "Ocultar notificaciones al grabar",
+    "dnd_while_recording_comment": "Oculta las notificaciones emergentes y del panel lateral mientras se graba la pantalla",
     "config_header": "OSD de notificaciones — Configuración Persistente"
   },
   "applauncher": {
