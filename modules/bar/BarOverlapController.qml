@@ -32,48 +32,8 @@ Item {
     }
 
     property var currentWsToplevels: []
-    property bool hasFullscreenWindow: false
+    readonly property bool hasFullscreenWindow: monitor?.activeWorkspace?.hasFullscreen ?? false
     property bool anyOverlap: false
-
-    // ── Detección de fullscreen vía query directo ────────────────────────
-    // lastIpcObject no se actualiza cuando cambia el estado de fullscreen
-    // (solo refleja el snapshot del momento en que se creó el toplevel).
-    // Usamos hyprctl activeworkspace -j que reporta hasfullscreen en tiempo real.
-
-    property string _fsStdout: ""
-
-    Process {
-        id: fsQueryProcess
-        command: ["hyprctl", "activeworkspace", "-j"]
-        running: false
-        stdout: SplitParser {
-            onRead: function(line) {
-                controller._fsStdout += line
-            }
-        }
-        onExited: {
-            try {
-                var json = JSON.parse(controller._fsStdout)
-                if (json.id === controller.activeWsId) {
-                    controller.hasFullscreenWindow = !!json.hasfullscreen
-                }
-            } catch(e) {}
-            controller._fsStdout = ""
-        }
-    }
-
-    Timer {
-        id: fsDebounceTimer
-        interval: 40
-        repeat: false
-        onTriggered: controller.queryFullscreen()
-    }
-
-    function queryFullscreen() {
-        if (fsQueryProcess.running) return
-        _fsStdout = ""
-        fsQueryProcess.running = true
-    }
 
     // ── Timers ──────────────────────────────────────────────────────────
     Timer {
@@ -89,18 +49,8 @@ Item {
         function onValuesChanged() { updateTimer.restart() }
     }
 
-    Connections {
-        target: HyprlandEvents
-        function onFullscreenChanged() {
-            // Query directo: el evento fullscreen>> indica que algo cambió,
-            // consultamos a Hyprland el estado real del workspace activo.
-            fsDebounceTimer.restart()
-        }
-    }
-
     onActiveWsIdChanged: {
         updateTimer.restart()
-        fsDebounceTimer.restart()
     }
 
     function recalculate() {
@@ -146,10 +96,5 @@ Item {
 
     Component.onCompleted: {
         recalculate()
-        queryFullscreen()
-    }
-
-    Component.onDestruction: {
-        fsQueryProcess.running = false
     }
 }

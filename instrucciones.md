@@ -237,6 +237,10 @@ Text {
     - Para la monitorización y control de volumen por app o general, priorizar siempre los servicios nativos `Pipewire.defaultAudioSink`/`defaultAudioSource` y `PwNodeLinkTracker` en lugar de herramientas CLI externas (`pamixer`, `pactl`).
     - Para visualizadores de picos de audio o VU meters, usar el tipo nativo `PwNodePeakMonitor` condicionado estrictamente por la visibilidad del componente (`enabled: root.visible`) para no consumir CPU en segundo plano.
     - Al cambiar dispositivos de entrada o salida, ejecutar las llamadas con `Quickshell.execDetached(["pactl", "set-default-sink"|"set-default-source", name])` sin instanciar objetos `Process` persistentes.
+18. **Rendimiento Reactivo en Workspaces y Fullscreen (Cero Subprocesos)**:
+    - Queda estrictamente prohibido disparar subprocesos (`hyprctl activeworkspace -j`, `hyprctl clients -j`) ante cambios de workspace o focus de ventanas para chequear fullscreen u overlap. Usar las propiedades nativas de Quickshell `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace` y `monitor.activeWorkspace`.
+    - En widgets de barra con listas repetidas (`Repeater`), evitar búsquedas lineales `Array.find()` por cada delegado. Precalcular un mapa/diccionario `O(1)` memoizado en el elemento contenedor (ej. `occupiedMap`) y usar `Rectangle` estándar en lugar de `ClippingRectangle` para cápsulas simples.
+    - Los keybinds de Hyprland que ejecutan `qs ipc call ...` (como detecciones de teclas modificadoras) deben registrarse únicamente si la opción dependiente está explícitamente activada por el usuario.
 
 **EN**:
 
@@ -295,6 +299,10 @@ Text {
     - For general or per-app audio monitoring and volume control, always prefer native `Pipewire.defaultAudioSink`/`defaultAudioSource` and `PwNodeLinkTracker` over external CLI pollers (`pamixer`, `pactl`).
     - For audio visualizers and VU meters, use native `PwNodePeakMonitor` gated strictly by component visibility (`enabled: root.visible`) to prevent idle CPU usage.
     - For switching audio input/output devices, trigger commands with `Quickshell.execDetached(["pactl", "set-default-sink"|"set-default-source", name])` rather than keeping persistent `Process` instances.
+18. **Reactive Workspace & Fullscreen Performance (Zero Subprocesses)**:
+    - Never spawn external query subprocesses (`hyprctl activeworkspace -j`, `hyprctl clients -j`) on workspace or focus changes. Use Quickshell's native reactive properties `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace`, and `monitor.activeWorkspace`.
+    - In bar widgets with repeated items (`Repeater`), avoid linear searches `Array.find()` inside every delegate. Memoize an `O(1)` dictionary lookup map on the container root (e.g. `occupiedMap`) and use plain `Rectangle` over `ClippingRectangle` for simple capsules.
+    - Hyprland keybinds calling `qs ipc call ...` (such as modifier key detection) must only be registered when the dependent feature is explicitly enabled by the user.
 
 ---
 
