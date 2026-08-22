@@ -242,18 +242,8 @@ Singleton {
             readIconProc.running = false
             readIconProc.running = true
             // Recargar caché de iconos en AppLauncher vía IPC
-            qsIconReloadProc.running = false
-            qsIconReloadProc.running = true
+            Quickshell.execDetached(["qs", "ipc", "call", "reloadIcons"])
         }
-    }
-
-    // Dispara 'qs ipc call' para que AppLauncher recargue su caché de iconos.
-    // Si el handler IPC difiere, ajustar el tercer argumento.
-    Process {
-        id: qsIconReloadProc
-        command: ["qs", "ipc", "call", "reloadIcons"]
-        running: false
-        stdout: StdioCollector { onStreamFinished: {} }
     }
 
     Process {

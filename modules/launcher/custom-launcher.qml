@@ -718,8 +718,7 @@ ShellRoot {
         if (customFormat === "f") {
             var typed = searchInput.text
             var targetCmd = resolved !== null ? resolved : customExecCmd
-            execProc.command = buildPosCommand(typed, targetCmd)
-            execProc.running = true
+            Quickshell.execDetached(buildPosCommand(typed, targetCmd))
             if (closeOnExec) closeLauncher()
             return
         }
@@ -729,9 +728,8 @@ ShellRoot {
             var joined = selectedValues.join(outputSep)
             var formatted = applyFormat(joined)
             var realCmd = resolved !== null ? resolved : customExecCmd
-            execProc.command = ["/bin/sh", "-c",
-                "printf '%s' \"$0\" | sh -c \"$1\"", formatted, realCmd]
-            execProc.running = true
+            Quickshell.execDetached(["/bin/sh", "-c",
+                "printf '%s' \"$0\" | sh -c \"$1\"", formatted, realCmd])
             if (closeOnExec) closeLauncher()
             return
         }
@@ -742,9 +740,8 @@ ShellRoot {
             if (typedTxt === "") return
             var formattedTxt = applyFormat(typedTxt)
             var realCmd2 = resolved !== null ? resolved : customExecCmd
-            execProc.command = ["/bin/sh", "-c",
-                "printf '%s\\n' \"$0\" | sh -c \"$1\"", formattedTxt, realCmd2]
-            execProc.running = true
+            Quickshell.execDetached(["/bin/sh", "-c",
+                "printf '%s\\n' \"$0\" | sh -c \"$1\"", formattedTxt, realCmd2])
             if (closeOnExec) closeLauncher()
             return
         }
@@ -757,9 +754,8 @@ ShellRoot {
         toSend = applyFormat(toSend)
 
         var realCmd3 = resolved !== null ? resolved : customExecCmd
-        execProc.command = ["/bin/sh", "-c",
-            "printf '%s\\n' \"$0\" | sh -c \"$1\"", toSend, realCmd3]
-        execProc.running = true
+        Quickshell.execDetached(["/bin/sh", "-c",
+            "printf '%s\\n' \"$0\" | sh -c \"$1\"", toSend, realCmd3])
         if (closeOnExec) closeLauncher()
     }
 
@@ -767,11 +763,6 @@ ShellRoot {
     function closeLauncher() {
         lockWatcher.running = false
         lockRemove.running  = true
-    }
-
-    Process {
-        id: execProc
-        running: false
     }
 
     readonly property string _launcherPath: (Quickshell.env("HOME") || "") + "/.config/quickshell/modules/launcher/custom-launcher.qml"

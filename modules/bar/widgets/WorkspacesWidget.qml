@@ -205,12 +205,6 @@ Item {
             }
         }
 
-        Process {
-            id: overviewToggleProc
-            command: ["qs", "ipc", "call", "overview", "toggle"]
-            running: false
-        }
-
         // ── Click medio sobre la zona de pills → toggle Overview ──
         MouseArea {
             id: pillsMiddleClickArea
@@ -219,8 +213,7 @@ Item {
             propagateComposedEvents: true
             z: -1
             onClicked: {
-                overviewToggleProc.running = false
-                overviewToggleProc.running = true
+                Quickshell.execDetached(["qs", "ipc", "call", "overview", "toggle"])
             }
         }
     }

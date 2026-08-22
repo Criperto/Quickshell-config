@@ -33,22 +33,6 @@ Item {
     property bool sinkMenuOpen: false
     property var activeSinkItemRef: null
 
-    // ── Procesos pactl e IPC ───────────────────────────────────────────────
-    Process {
-        id: setDefaultSinkProc
-        property string sinkName: ""
-        command: ["pactl", "set-default-sink", sinkName]
-        running: false
-        Component.onDestruction: running = false
-    }
-
-    Process {
-        id: openConfigAudioProc
-        command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "audio"]
-        running: false
-        Component.onDestruction: running = false
-    }
-
     // ── Función de resolución inteligente de íconos de salida ─────────────
     function getSinkIcon(node) {
         if (!node) return Theme.iconsPath + "speaker.svg"
@@ -644,9 +628,7 @@ Item {
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
                                             if (!sinkItemDel.isCurrent) {
-                                                setDefaultSinkProc.sinkName = modelData.name
-                                                setDefaultSinkProc.running = false
-                                                setDefaultSinkProc.running = true
+                                                Quickshell.execDetached(["pactl", "set-default-sink", modelData.name])
                                             }
                                             root.sinkMenuOpen = false
                                         }
@@ -914,8 +896,7 @@ Item {
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
-                    openConfigAudioProc.running = false
-                    openConfigAudioProc.running = true
+                    Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "audio"])
                 }
             }
         }

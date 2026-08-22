@@ -45,13 +45,6 @@ Item {
         return arr
     }
 
-    Process {
-        id: openConfigBtProc
-        command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "bluetooth"]
-        running: false
-        Component.onDestruction: running = false
-    }
-
     ColumnLayout {
         anchors.fill: parent
         spacing: 12
@@ -451,7 +444,7 @@ Item {
                 id: gestionMa
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: openConfigBtProc.running = true
+                onClicked: Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "bluetooth"])
             }
         }
     }

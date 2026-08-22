@@ -141,10 +141,8 @@ Singleton {
                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
                                                    effectiveAppletOpacity)
 
-    Process {
-        id: registerSuperBindsProc
-        running: false
-        command: [
+    Component.onCompleted: {
+        Quickshell.execDetached([
             "bash", "-c",
             "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
             "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
@@ -152,15 +150,7 @@ Singleton {
             "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
             "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
             "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\""
-        ]
-    }
-
-    Component.onCompleted: {
-        registerSuperBindsProc.running = true
-    }
-
-    Component.onDestruction: {
-        registerSuperBindsProc.running = false
+        ])
     }
 
     ConfigBinder { target: root; configName: "bar" }

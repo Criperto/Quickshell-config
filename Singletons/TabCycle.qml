@@ -107,16 +107,14 @@ Singleton {
     function _dispatchFocus(addr) {
         if (!addr) return
         if (root.restoreCursor) {
-            focusProcess.command = [
+            Quickshell.execDetached([
                 "bash", "-c",
                 "pos=$(hyprctl cursorpos); " +
                 "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
                 "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + addr + "\\\"})\"; " +
                 "hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            ]
-            focusProcess.running = false
-            focusProcess.running = true
+            ])
         } else {
             Hyprland.dispatch('hl.dsp.focus({window="address:' + addr + '"})')
         }
@@ -187,6 +185,4 @@ Singleton {
             }
         }
     }
-
-    Process { id: focusProcess; running: false }
 }

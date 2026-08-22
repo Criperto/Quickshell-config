@@ -923,19 +923,6 @@ done
         return res
     }
 
-    Process {
-        id: termLaunchProc
-        command: []
-        running: false
-    }
-
-    Process {
-        id: shellFallbackProc
-        property string appCmd: ""
-        command: ["setsid", "-f", "/bin/sh", "-c", appCmd]
-        running: false
-    }
-
     // Hyprland 0.55+: el IPC evalúa el string como Lua → "return hl.dispatch(<arg>)".
     // exec_cmd("cmd") es el dispatcher correcto: pasa el string a sh -c, igual que
     // hacía exec en 0.54. La workspace rule [workspace N] no hace falta:
@@ -950,9 +937,7 @@ done
         if (root.isHyprland) {
             Hyprland.dispatch(_luaExecDispatch(cmd))
         } else {
-            shellFallbackProc.appCmd = cmd
-            shellFallbackProc.running = false
-            shellFallbackProc.running = true
+            Quickshell.execDetached(["setsid", "-f", "/bin/sh", "-c", cmd])
         }
     }
 
@@ -981,9 +966,7 @@ done
         } else {
             if (app.runInTerminal && root.terminalCmd !== "") {
                 var termParts = root.terminalCmd.trim().split(/\s+/).filter(p => p.length > 0)
-                termLaunchProc.command = ["setsid", "-f"].concat(termParts).concat(app.command)
-                termLaunchProc.running = false
-                termLaunchProc.running = true
+                Quickshell.execDetached(["setsid", "-f"].concat(termParts).concat(app.command))
             } else {
                 app.execute()
             }

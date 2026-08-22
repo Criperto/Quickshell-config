@@ -107,8 +107,7 @@ Item {
                 directConnectProc.command = ["env", "WSSID=" + String(ssid), "/bin/sh", "-c", 'exec env LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1'];
             directConnectProc.running = true;
         } else {
-            openConfigWifiProc.command = ["/usr/bin/qs", "ipc", "call", "configApp", "selectWifi", ssid, "true"];
-            openConfigWifiProc.running = true;
+            Quickshell.execDetached(["qs", "ipc", "call", "configApp", "selectWifi", ssid, "true"]);
         }
     }
 
@@ -135,14 +134,6 @@ Item {
             });
 
         }
-    }
-
-    Process {
-        id: openConfigWifiProc
-
-        command: ["/usr/bin/qs", "ipc", "call", "configApp", "select", "wifi"]
-        running: false
-        Component.onDestruction: running = false
     }
 
     Process {
@@ -714,7 +705,7 @@ Item {
 
                 anchors.fill: parent
                 cursorShape: Qt.PointingHandCursor
-                onClicked: openConfigWifiProc.running = true
+                onClicked: Quickshell.execDetached(["qs", "ipc", "call", "configApp", "select", "wifi"])
             }
 
             Behavior on color {
