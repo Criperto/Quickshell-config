@@ -164,9 +164,6 @@
     "header_auto_dnd": "自动勿扰模式",
     "auto_dnd": "全屏时自动开启勿扰",
     "auto_dnd_comment": "当前工作区有全屏窗口时，自动启用勿扰 (DND) 模式",
-    "header_localsend": "LocalSend",
-    "localsend_enabled": "LocalSend 通知",
-    "localsend_enabled_comment": "监控 LocalSend 下载目录，收到文件时发送通知",
     "config_header": "通知 OSD — 持久化配置"
   },
   "applauncher": {

@@ -88,10 +88,5 @@
     "area_body": "選択範囲を ~/ピクチャ/スクリーンショット に保存しました",
     "cancelled": "スクリーンショットがキャンセルされました",
     "error": "スクリーンショットエラー"
-  },
-  "localsend": {
-    "app_name": "LocalSend",
-    "received_title": "ファイルを受信しました",
-    "received_body_prefix": "受信:"
   }
 }

@@ -164,9 +164,6 @@
     "header_auto_dnd": "Auto DND",
     "auto_dnd": "Auto-DND in fullscreen",
     "auto_dnd_comment": "Automatically enable Do Not Disturb when a fullscreen window is on the active workspace",
-    "header_localsend": "LocalSend",
-    "localsend_enabled": "LocalSend notifications",
-    "localsend_enabled_comment": "Monitor LocalSend download directory and send notification when files are received",
     "config_header": "Notification OSD — Persistent configuration"
   },
   "applauncher": {

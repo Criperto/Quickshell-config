@@ -88,10 +88,5 @@
     "area_body": "Sélection enregistrée dans ~/Images/Captures d'écran",
     "cancelled": "Capture d'écran annulée",
     "error": "Erreur de capture d'écran"
-  },
-  "localsend": {
-    "app_name": "LocalSend",
-    "received_title": "Fichier reçu",
-    "received_body_prefix": "Reçu :"
   }
 }

@@ -164,9 +164,6 @@
     "header_auto_dnd": "Ne pas déranger auto",
     "auto_dnd": "Ne pas déranger auto en plein écran",
     "auto_dnd_comment": "Activer automatiquement le mode Ne pas déranger lorsqu'une fenêtre en plein écran est active",
-    "header_localsend": "LocalSend",
-    "localsend_enabled": "Notifications LocalSend",
-    "localsend_enabled_comment": "Surveiller le répertoire de téléchargement LocalSend et envoyer une notification à la réception de fichiers",
     "config_header": "OSD de notification — Configuration persistante"
   },
   "applauncher": {
