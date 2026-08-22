@@ -39,14 +39,33 @@ else
 fi
 
 # ── Verificar que hay una instancia corriendo ─────────────────────────────────
-if ! qs list 2>/dev/null | grep -q "instance"; then
+if ! qs list 2>/dev/null | grep -qi "instance" && ! pgrep -f "quickshell" >/dev/null; then
     # Intentar de otra forma: si qs ipc show falla, no hay instancia
-    if ! qs ipc show 2>/dev/null | grep -q "shell"; then
+    if ! qs ipc show 2>/dev/null | grep -qi "shell"; then
         echo -e "${RED}${BOLD}✗ No hay ninguna instancia de Quickshell corriendo.${RESET}"
         echo -e "${DIM}  Iniciá una con: qs${RESET}"
         exit 1
     fi
 fi
+
+# ── Limpiar procesos huérfanos residuales ─────────────────────────────────────
+cleanup_orphans() {
+    local qs_pids
+    qs_pids=$(pgrep -f "quickshell" || true)
+    ps -u "$USER" -o pid,ppid,cmd | grep -E "inotifywait.*(quickshell|rec-|video|qt6ct|dnd)|gdbus monitor.*login1|pactl subscribe" | grep -v grep | while read -r p_pid p_ppid rest; do
+        local is_child=false
+        for qpid in $qs_pids; do
+            if [[ "$p_ppid" == "$qpid" ]]; then
+                is_child=true
+                break
+            fi
+        done
+        if ! $is_child; then
+            kill -9 "$p_pid" 2>/dev/null || true
+        fi
+    done
+}
+cleanup_orphans
 
 # ── Obtener el archivo de log actual ──────────────────────────────────────────
 # qs log -n muestra los logs de la instancia más reciente.

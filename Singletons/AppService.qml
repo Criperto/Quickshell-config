@@ -991,4 +991,11 @@ done
             }
         }
     }
+
+    Component.onDestruction: {
+        if (envDetect.running)          envDetect.running          = false
+        if (terminalDetect.running)     terminalDetect.running     = false
+        if (xdgFilterProc.running)      xdgFilterProc.running      = false
+        if (bangIconFetchProc.running)  bangIconFetchProc.running  = false
+    }
 }
