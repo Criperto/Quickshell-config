@@ -16,12 +16,22 @@ Scope {
     id: root
 
     property bool active: false
+    property bool _shown: false
+    property bool _isEntering: false
     property var currentItem: null
     property ShellScreen currentScreen: null
     property real anchorX: 0
     property real anchorY: 0
     property string dockPos: "bottom"
     property int dockThick: 60
+    property bool animateTransition: false
+    property var initialGeometry: null
+
+    // ── Parámetros de física de SpringAnimation ─────────────────────────
+    readonly property real _menuSpringK: {
+        var d = Math.max(30, DockConfig.animSlideResizeDuration)
+        return Math.max(2.5, Math.min(6.5, 4.2 * (180 / d)))
+    }
 
     readonly property var actions: currentItem && currentItem.app
         ? AppService.getActions(currentItem.app.id) : []
@@ -69,26 +79,98 @@ Scope {
         repeat: false
     }
 
+    // Timer de estabilización de entrada
+    Timer {
+        id: _entranceTimer
+        interval: 200
+        repeat: false
+        onTriggered: root._isEntering = false
+    }
+
+    // Timer de salida: espera a que termine la animación de cierre antes de desmapear el Overlay
+    Timer {
+        id: _exitTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            root.active = false
+            root.currentItem = null
+            root.initialGeometry = null
+        }
+    }
+
     // Process para matar todos los PIDs del item
     Process {
         id: forceKillProc
         running: false
     }
 
-    function openFor(item, screen, ax, ay, dpos, thick) {
+    function openFor(item, screen, ax, ay, dpos, thick, fromGeom) {
+        _exitTimer.stop()
+        safetyTimer.restart()
+
         currentItem   = item
         currentScreen = screen
         anchorX       = ax
         anchorY       = ay
         dockPos       = dpos
         dockThick     = thick || 60
-        active        = true
-        safetyTimer.restart()
+
+        if (fromGeom && fromGeom.width > 0 && fromGeom.height > 0) {
+            // Venimos de una preview abierta -> Morphing continuo
+            initialGeometry = fromGeom
+            animateTransition = true
+            active = true
+            _isEntering = false
+            // Inicializar en la posición/tamaño de la preview antes de animar al target
+            menu.x = fromGeom.x
+            menu.y = fromGeom.y
+            menu.width = fromGeom.width
+            menu.height = fromGeom.height
+            _shown = true
+            Qt.callLater(() => {
+                menu.x = Qt.binding(() => menu.targetX)
+                menu.y = Qt.binding(() => menu.targetY)
+                menu.width = Qt.binding(() => menu.targetWidth)
+                menu.height = Qt.binding(() => menu.targetHeight)
+            })
+        } else {
+            // Apertura estándar (brotar desde el icono)
+            initialGeometry = null
+            animateTransition = false
+            active = true
+            _shown = false
+            _isEntering = true
+            menu.x = Qt.binding(() => menu.targetX)
+            menu.y = Qt.binding(() => menu.targetY)
+            menu.width = Qt.binding(() => menu.targetWidth)
+            menu.height = Qt.binding(() => menu.targetHeight)
+            _entranceTimer.restart()
+            Qt.callLater(() => {
+                root._shown = true
+            })
+        }
     }
 
     function close() {
-        active = false
-        currentItem = null
+        _entranceTimer.stop()
+        _isEntering = false
+        animateTransition = false
+        _shown = false
+        if (Theme.animationsEnabled) {
+            _exitTimer.restart()
+        } else {
+            active = false
+            currentItem = null
+            initialGeometry = null
+        }
+    }
+
+    function cancelClose() {
+        if (active && !_shown) {
+            _exitTimer.stop()
+            _shown = true
+        }
     }
 
     PanelWindow {
@@ -131,9 +213,8 @@ Scope {
             property real _marg: Math.max(100, Math.min(Math.max(1, win.width), Math.max(1, win.height)) * 0.08)
 
             function _checkProx(mx, my) {
-                // FIX: Verificar que safetyTimer existe y está corriendo antes de checkear
+                if (!root.active || !root._shown || root._isEntering) return
                 if (!safetyTimer || safetyTimer.running) return
-                // FIX: Verificar dimensiones válidas antes de calcular proximity
                 if (win.width <= 1 || win.height <= 1) return
 
                 var minX = menu.x - _marg
@@ -174,41 +255,159 @@ Scope {
                            DockConfig.effectiveBgOpacity)
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
             border.width: 1
+            clip: true
 
             readonly property int itemH: 32
             readonly property int rowCount: 2
                 + (root.actions.length > 0 ? 1 + root.actions.length : 0)
                 + (root.showWindows ? 1 + root.windowTitles.length : 0)
                 + (root.showForceClose ? 1 : 0)  // botón forzar cierre (sin sep propio)
-            // Ancho dinámico al texto más largo
-            width: Math.min(320, Math.max(220, longestTxt.implicitWidth + 36))
-            height: rowCount * itemH + 32
 
-            // Posición:
-            //  • Eje paralelo al dock (horizontal/vertical): anchorX/Y → coord de pantalla
-            //    (válido porque el menú abarca todo el monitor).
-            //  • Eje perpendicular al dock: se calcula desde el borde del dock.
             readonly property real _winW: win.width > 0 ? win.width : (root.currentScreen?.width ?? 1920)
             readonly property real _winH: win.height > 0 ? win.height : (root.currentScreen?.height ?? 1080)
 
-            x: {
+            readonly property real targetWidth: Math.min(320, Math.max(220, longestTxt.implicitWidth + 36))
+            readonly property real targetHeight: rowCount * itemH + 32
+
+            readonly property real targetX: {
                 if (root.dockPos === "bottom" || root.dockPos === "top") {
-                    var px = root.anchorX - width / 2
-                    return Math.max(8, Math.min(_winW - width - 8, px))
+                    var px = root.anchorX - targetWidth / 2
+                    return Math.max(8, Math.min(_winW - targetWidth - 8, px))
                 } else if (root.dockPos === "left") {
                     return 8
                 } else { // right
-                    return _winW - width - 8
+                    return _winW - targetWidth - 8
                 }
             }
-            y: {
+            readonly property real targetY: {
                 if (root.dockPos === "bottom") {
-                    return _winH - height - 8
+                    return _winH - targetHeight - 8
                 } else if (root.dockPos === "top") {
                     return 8
                 } else { // left | right
-                    var py = root.anchorY - height / 2
-                    return Math.max(8, Math.min(_winH - height - 8, py))
+                    var py = root.anchorY - targetHeight / 2
+                    return Math.max(8, Math.min(_winH - targetHeight - 8, py))
+                }
+            }
+
+            width: targetWidth
+            height: targetHeight
+            x: targetX
+            y: targetY
+
+            // ── Rigidez dinámica adaptada a la distancia de deformación/traslación ──
+            readonly property real _deltaW: Math.abs(targetWidth - width)
+            readonly property real _deltaH: Math.abs(targetHeight - height)
+            readonly property real _deltaX: Math.abs(targetX - x)
+            readonly property real _deltaY: Math.abs(targetY - y)
+
+            readonly property real _dynSpringKWidth: {
+                var baseK = root._menuSpringK
+                if (_deltaW <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaW) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKHeight: {
+                var baseK = root._menuSpringK
+                if (_deltaH <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaH) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKX: {
+                var baseK = root._menuSpringK
+                if (_deltaX <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaX) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+            readonly property real _dynSpringKY: {
+                var baseK = root._menuSpringK
+                if (_deltaY <= 1) return baseK
+                var factor = Math.pow(Math.max(30, _deltaY) / 150.0, 0.28)
+                return Math.max(2.5, Math.min(7.5, baseK * factor))
+            }
+
+            Behavior on x {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: menu._dynSpringKX
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on y {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: menu._dynSpringKY
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on width {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: menu._dynSpringKWidth
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+            Behavior on height {
+                enabled: Theme.animationsEnabled && root.animateTransition
+                SpringAnimation {
+                    spring: menu._dynSpringKHeight
+                    damping: 0.85
+                    mass: 0.75
+                    epsilon: 0.25
+                }
+            }
+
+            // ── Animación de expansión/colapso desde la base del icono ──
+            readonly property real _anchorRelX: {
+                if (root.dockPos === "left") return 0
+                if (root.dockPos === "right") return width
+                return Math.max(16, Math.min(width - 16, root.anchorX - x))
+            }
+            readonly property real _anchorRelY: {
+                if (root.dockPos === "top") return 0
+                if (root.dockPos === "bottom") return height
+                return Math.max(16, Math.min(height - 16, root.anchorY - y))
+            }
+
+            transform: Scale {
+                id: expandScale
+                origin.x: menu._anchorRelX
+                origin.y: menu._anchorRelY
+                xScale: root.initialGeometry ? 1.0 : (root._shown ? 1.0 : 0.15)
+                yScale: root.initialGeometry ? 1.0 : (root._shown ? 1.0 : 0.08)
+
+                Behavior on xScale {
+                    enabled: Theme.animationsEnabled && !root.initialGeometry
+                    SpringAnimation {
+                        spring: root._menuSpringK
+                        damping: 0.85
+                        mass: 0.75
+                        epsilon: 0.005
+                    }
+                }
+                Behavior on yScale {
+                    enabled: Theme.animationsEnabled && !root.initialGeometry
+                    SpringAnimation {
+                        spring: root._menuSpringK
+                        damping: 0.85
+                        mass: 0.75
+                        epsilon: 0.005
+                    }
+                }
+            }
+
+            opacity: root._shown ? 1.0 : 0.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation {
+                    duration: root._shown ? 130 : 90
+                    easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
                 }
             }
 
@@ -242,12 +441,22 @@ Scope {
                 : ""
 
             ColumnLayout {
+                id: menuContent
                 anchors.fill: parent
                 anchors.topMargin: 8
                 anchors.bottomMargin: 8
                 anchors.leftMargin: 8
                 anchors.rightMargin: 8
                 spacing: 2
+
+                opacity: root._shown ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation {
+                        duration: root._shown ? 150 : 80
+                        easing.type: root._shown ? Easing.OutCubic : Easing.InCubic
+                    }
+                }
 
                 // ── Desktop actions ──────────────────────────────────────
                 Repeater {
