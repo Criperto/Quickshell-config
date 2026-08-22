@@ -75,8 +75,20 @@ Variants {
 
     // ── Monitor y workspace del scope (este monitor) ───────────────────────
     readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
-    readonly property int _currentWs: HyprlandEvents.getActiveWorkspaceId(modelData, 1)
-    readonly property int _totalWs: HyprlandEvents.getTotalWorkspaces(10)
+
+    // Trigger reactivo: QML re-evalúa los bindings que dependen de _wsTrigger
+    // cuando cambia el workspace activo (focusedWorkspace o monitor.activeWorkspace).
+    // Sin esto, las funciones imperativas de HyprlandEvents no se re-invocan.
+    readonly property int _wsTrigger: (Hyprland.focusedWorkspace?.id ?? 0) | ((_monitor?.activeWorkspace?.id ?? 0) << 16)
+
+    readonly property int _currentWs: {
+        var _t = _wsTrigger
+        return HyprlandEvents.getActiveWorkspaceId(modelData, 1)
+    }
+    readonly property int _totalWs: {
+        var _t = _wsTrigger
+        return HyprlandEvents.getTotalWorkspaces(10)
+    }
 
     property string currentPath: ""
     property string _oldPath: ""
@@ -85,7 +97,11 @@ Variants {
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
 
-    readonly property real workspaceFrac: isParallaxEnabled ? HyprlandEvents.getWorkspaceFraction(modelData, 10) : 0
+    readonly property real workspaceFrac: {
+        var _t = _wsTrigger
+        if (!isParallaxEnabled) return 0
+        return HyprlandEvents.getWorkspaceFraction(modelData, 10)
+    }
 
     // Cuando la transición termina, sincronizar _oldPath con _newPath
     // para que ambas capas muestren el wallpaper actual.
