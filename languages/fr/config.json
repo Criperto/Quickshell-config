@@ -164,8 +164,8 @@
     "header_auto_dnd": "Ne pas déranger auto",
     "auto_dnd": "Ne pas déranger auto en plein écran",
     "auto_dnd_comment": "Activer automatiquement le mode Ne pas déranger lorsqu'une fenêtre en plein écran est active",
-    "dnd_while_recording": "Ne pas déranger pendant l'enregistrement d'écran",
-    "dnd_while_recording_comment": "Masquer les notifications contextuelles pendant l'enregistrement d'écran",
+    "dnd_while_recording": "Masquer les notifications pendant l'enregistrement",
+    "dnd_while_recording_comment": "Masquer les notifications contextuelles et du panneau latéral pendant l'enregistrement d'écran",
     "config_header": "OSD de notification — Configuration persistante"
   },
   "applauncher": {

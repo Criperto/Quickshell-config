@@ -164,8 +164,8 @@
     "header_auto_dnd": "DND automático",
     "auto_dnd": "DND automático em tela cheia",
     "auto_dnd_comment": "Ativar Não Perturbe automaticamente quando uma janela em tela cheia estiver no espaço de trabalho ativo",
-    "dnd_while_recording": "Não perturbe durante gravação de tela",
-    "dnd_while_recording_comment": "Ocultar notificações pop-up durante a gravação de tela",
+    "dnd_while_recording": "Ocultar notificações ao gravar",
+    "dnd_while_recording_comment": "Ocultar notificações pop-up e do painel lateral durante a gravação de tela",
     "config_header": "OSD de notificações — Configuração persistente"
   },
   "applauncher": {

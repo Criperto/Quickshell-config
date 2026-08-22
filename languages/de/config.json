@@ -164,8 +164,8 @@
     "header_auto_dnd": "Auto-DND",
     "auto_dnd": "Auto-DND im Vollbildmodus",
     "auto_dnd_comment": "Bitte nicht stören automatisch aktivieren, wenn ein Vollbildfenster auf dem aktiven Arbeitsbereich geöffnet ist",
-    "dnd_while_recording": "Nicht stören bei Bildschirmaufnahme",
-    "dnd_while_recording_comment": "Pop-up-Benachrichtigungen während der Bildschirmaufnahme ausblenden",
+    "dnd_while_recording": "Benachrichtigungen bei Aufnahme ausblenden",
+    "dnd_while_recording_comment": "Pop-up- und Seitenleisten-Benachrichtigungen während der Bildschirmaufnahme ausblenden",
     "config_header": "Benachrichtigungs-OSD — dauerhafte Konfiguration"
   },
   "applauncher": {

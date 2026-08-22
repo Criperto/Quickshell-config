@@ -164,8 +164,8 @@
     "header_auto_dnd": "自動応答不可モード",
     "auto_dnd": "全画面表示時に自動で応答不可にする",
     "auto_dnd_comment": "アクティブなワークスペースに全画面表示のウィンドウが存在する場合、自動的に応答不可(DND)モードを有効にします",
-    "dnd_while_recording": "画面録画中のおやすみモード",
-    "dnd_while_recording_comment": "画面録画中はポップアップ通知を非表示にします",
+    "dnd_while_recording": "録画時に通知を非表示",
+    "dnd_while_recording_comment": "画面録画中はポップアップやサイドパネルの通知を非表示にします",
     "config_header": "通知 OSD — 永続構成"
   },
   "applauncher": {
