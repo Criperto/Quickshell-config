@@ -78,6 +78,7 @@ PanelWindow {
     anchors.bottom: true
     anchors.left: true
     anchors.right: true
+    exclusionMode: ExclusionMode.Ignore
 
     Process {
         id: cursorposProc

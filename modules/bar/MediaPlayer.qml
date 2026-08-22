@@ -34,6 +34,7 @@ PanelWindow {
     anchors.left:   true
     anchors.right:  true
     exclusiveZone:  -1
+    exclusionMode:  ExclusionMode.Ignore
     color:          "transparent"
 
     readonly property real targetW: 360

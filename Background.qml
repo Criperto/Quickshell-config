@@ -365,6 +365,7 @@ Variants {
         WlrLayershell.layer: WlrLayer.Bottom
         WlrLayershell.namespace: "qs-wallpaper-bg"
         WlrLayershell.exclusiveZone: -1
+        exclusionMode: ExclusionMode.Ignore
         color: "transparent"
         visible: Theme.animationsEnabled
         anchors { top: true; bottom: true; left: true; right: true }

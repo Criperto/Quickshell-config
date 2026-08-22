@@ -98,6 +98,7 @@ Scope {
             anchors.left:   true
             anchors.right:  true
             exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             // ── Click-out catcher (cierra al click fuera del stage) ────

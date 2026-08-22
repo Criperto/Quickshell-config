@@ -14,7 +14,6 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Widgets
 import Quickshell.Wayland
-import "../Services"
 import quickshell 1.0
 
 Item {

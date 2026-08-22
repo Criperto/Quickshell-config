@@ -126,6 +126,7 @@ Scope {
         color: "transparent"
         WlrLayershell.namespace: "status_bar_hover"
         WlrLayershell.exclusiveZone: 0
+        exclusionMode: ExclusionMode.Ignore
         HoverHandler {
             onHoveredChanged: {
                 if (hovered) {
