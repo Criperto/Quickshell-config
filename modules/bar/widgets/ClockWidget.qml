@@ -19,11 +19,6 @@ Text {
         precision: SystemClock.Seconds
     }
 
-    Process {
-        id: openCalendarProc
-        command: ["qs", "ipc", "call", "panel", "sidepanelCalendar"]
-    }
-
     MouseArea {
         anchors.fill: parent
         cursorShape: Qt.PointingHandCursor
@@ -35,8 +30,7 @@ Text {
         }
         onClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton) {
-                openCalendarProc.running = false
-                openCalendarProc.running = true
+                Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelCalendar"])
             }
         }
     }

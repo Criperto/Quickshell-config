@@ -322,44 +322,6 @@ PanelWindow {
     }
 
 
-    //abrir el general-menu
-    Process {
-        id: openGeneralMenu
-        command: ["bash", Theme.homeDir + "/.config/quickshell/scripts/general-menu.sh"]
-        running: false
-    }
-
-    // IPC para click derecho en iconos de la barra
-    Process {
-        id: rightClickIpcProc
-        running: false
-    }
-
-    // IPC para abrir SidePanel y SidePanelPrivacy
-    Process {
-        id: openSidepanelProc
-        command: ["qs", "ipc", "call", "panel", "sidepanel"]
-        running: false
-    }
-
-    Process {
-        id: openSidepanelPrivacyProc
-        command: ["qs", "ipc", "call", "panel", "sidepanelPrivacy"]
-        running: false
-    }
-
-    Process {
-        id: openSidepanelRecordingProc
-        command: ["qs", "ipc", "call", "panel", "sidepanelRecording"]
-        running: false
-    }
-
-    Process {
-        id: openSidepanelTrayProc
-        command: ["qs", "ipc", "call", "panel", "sidepanelTray"]
-        running: false
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // REPRODUCTOR DE MEDIOS — referencia al player activo
     // ─────────────────────────────────────────────────────────────────────────
@@ -545,7 +507,7 @@ PanelWindow {
             MouseArea {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
-                onClicked: openGeneralMenu.running = true
+                onClicked: Quickshell.execDetached(["bash", Theme.homeDir + "/.config/quickshell/scripts/general-menu.sh"])
             }
         }
 
@@ -669,7 +631,7 @@ PanelWindow {
                 }
                 onClicked: (mouse) => {
                     if (mouse.button === Qt.LeftButton) {
-                        openSidepanelRecordingProc.running = true
+                        Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelRecording"])
                     }
                 }
             }
@@ -752,7 +714,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    openSidepanelTrayProc.running = true
+                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelTray"])
                 }
             }
         }
@@ -911,7 +873,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    openSidepanelProc.running = true
+                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanel"])
                 }
             }
         }
@@ -1022,7 +984,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    openSidepanelProc.running = true
+                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanel"])
                 }
             }
         }
@@ -1140,7 +1102,7 @@ PanelWindow {
                 anchors.fill: parent
                 cursorShape:  Qt.PointingHandCursor
                 onClicked: {
-                    openSidepanelPrivacyProc.running = true
+                    Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelPrivacy"])
                 }
             }
         }
