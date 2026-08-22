@@ -30,7 +30,6 @@ Singleton {
     property int  pausedAcc:      0
     property int  pausedSince:    0
     property int  elapsed:        0
-    property int  monitorFps:     60
 
     // Flags de la grabación actual (extraídos del status file)
     property bool noAudio:     false
@@ -135,10 +134,15 @@ Singleton {
     }
 
     // ── Detectar codecs de video soportados (wf-recorder + gpu-screen-recorder) ──
+    // Los resultados se cachean en ~/.cache/quickshell/codecs_cache.txt para evitar
+    // ejecutar 8+ pruebas pesadas de ffmpeg en cada arranque y reload.
     Process {
         id: detectCodecsProc
         command: [
             "bash", "-c",
+            "cache_file=\"$HOME/.cache/quickshell/codecs_cache.txt\"; " +
+            "if [ -s \"$cache_file\" ]; then cat \"$cache_file\"; exit 0; fi; " +
+            "mkdir -p \"$HOME/.cache/quickshell\"; " +
             "check_codec() {\n" +
             "    local codec=\"$1\"\n" +
             "    if [[ \"$codec\" == *_vaapi ]]; then\n" +
@@ -170,7 +174,9 @@ Singleton {
             "check_codec av1_vulkan  && { supported_gsr=\"$supported_gsr,av1_vulkan\"; has_av1=1; }\n" +
             "[ $has_hevc -eq 1 ] && supported_gsr=\"$supported_gsr,hevc_hdr,hevc_10bit\"\n" +
             "[ $has_av1 -eq 1 ] && supported_gsr=\"$supported_gsr,av1_hdr,av1_10bit\"\n" +
-            "printf '%s;%s' \"$supported_wf\" \"$supported_gsr\""
+            "res=\"${supported_wf};${supported_gsr}\"\n" +
+            "printf '%s' \"$res\" > \"$cache_file.tmp\" && mv -f \"$cache_file.tmp\" \"$cache_file\"\n" +
+            "printf '%s' \"$res\""
         ]
         running: true
         stdout: SplitParser {
@@ -209,40 +215,16 @@ Singleton {
         }
     }
 
-    // ── Detectar FPS del monitor enfocado ─────────────────────────────────
-    // Antes: fpsTimer cada 3s siempre. Ahora: lectura al arranque + disparo
-    // reactivo en monitorChanged (evento "monitor>>" del socket2, repartido por
-    // HyprlandEvents). El refreshRate casi nunca cambia salvo que se conecte/
-    // desconecte/configure un monitor.
-    Process {
-        id: detectFpsProc
-        command: [
-            "bash", "-c",
-            "hz=$(hyprctl monitors -j 2>/dev/null | jq -r '.[] | select(.focused==true) | .refreshRate' 2>/dev/null); " +
-            "if [ -n \"$hz\" ] && [ \"$hz\" != \"null\" ]; then " +
-            "  printf '%.0f' \"$hz\"; " +
-            "else " +
-            "  echo 60; " +
-            "fi"
-        ]
-        running: true   // dispara al arranque (sustituye triggeredOnStart)
-        stdout: SplitParser {
-            onRead: line => {
-                var val = parseInt(line.trim())
-                if (!isNaN(val) && val > 0) {
-                    root.monitorFps = val
-                }
-            }
+    // ── Detectar FPS del monitor enfocado (Reactivo y Nativo - Cero Subprocesos) ──
+    readonly property int monitorFps: {
+        var displays = DisplaysState.displays || [];
+        for (var i = 0; i < displays.length; i++) {
+            if (displays[i].focused && displays[i].refresh > 0)
+                return Math.round(displays[i].refresh);
         }
-    }
-
-    // Re-detectar FPS cuando cambia la configuración de monitores (reactivo)
-    Connections {
-        target: HyprlandEvents
-        ignoreUnknownSignals: true
-        function onMonitorChanged() {
-            if (!detectFpsProc.running) detectFpsProc.running = true
-        }
+        if (displays.length > 0 && displays[0].refresh > 0)
+            return Math.round(displays[0].refresh);
+        return 60;
     }
 
     // ── Vigilancia reactiva con inotifywait (sin polling) ────────────────────
@@ -331,7 +313,8 @@ Singleton {
         if (detectWfProc.running)       detectWfProc.running       = false
         if (resolveDirProc.running)     resolveDirProc.running     = false
         if (detectCodecsProc.running)   detectCodecsProc.running   = false
-        if (detectFpsProc.running)      detectFpsProc.running      = false
+        if (statusReadProc.running)     statusReadProc.running     = false
+        if (startProc.running)          startProc.running          = false
     }
 
     Timer {

@@ -52,4 +52,9 @@ Singleton {
             setGovernorProc.running = true
         }
     }
+
+    Component.onDestruction: {
+        if (getGovernorProc.running) getGovernorProc.running = false
+        if (setGovernorProc.running) setGovernorProc.running = false
+    }
 }

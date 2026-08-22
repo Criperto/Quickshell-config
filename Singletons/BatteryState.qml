@@ -477,4 +477,9 @@ Singleton {
     onStateChanged: {
         if (root._mode === "sysfs") _sysfsTimer.restart()
     }
+
+    Component.onDestruction: {
+        if (_simCheckProc.running) _simCheckProc.running = false
+        if (_sysfsProc.running)    _sysfsProc.running    = false
+    }
 }

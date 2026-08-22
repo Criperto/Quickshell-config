@@ -84,7 +84,6 @@ Scope {
             root._windowVisible = false;
             root.targetScreen = root.pendingTargetScreen;
             root.pendingTargetScreen = null;
-            root.queryFullscreen();
             if (sidePanelContent && typeof sidePanelContent.resetSubmenus === "function")
                 sidePanelContent.resetSubmenus();
             root.active = true;
@@ -132,7 +131,6 @@ Scope {
         closeTimer.stop();
         migrateTimer.stop();
         pendingTargetScreen = null;
-        queryFullscreen();
         var focused = resolveFocusedScreen();
         if (targetScreen !== focused) {
             targetScreen = focused;

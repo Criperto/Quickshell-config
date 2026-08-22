@@ -1760,4 +1760,10 @@ Scope {
             }
         }
     }
+
+    Component.onDestruction: {
+        if (_clientsProc.running)     _clientsProc.running     = false
+        if (_pinnedReadProc.running)  _pinnedReadProc.running  = false
+        if (_pinnedWriteProc.running) _pinnedWriteProc.running = false
+    }
 }

@@ -1518,4 +1518,12 @@ done
     ContextMenu {
         id: sharedContextMenu
     }
+
+    Component.onDestruction: {
+        if (qalcProc.running)     qalcProc.running     = false
+        if (wlCopyProc.running)   wlCopyProc.running   = false
+        if (lockCheck.running)    lockCheck.running    = false
+        if (lockWatcher.running)  lockWatcher.running  = false
+        if (clipListProc.running) clipListProc.running = false
+    }
 }

@@ -493,4 +493,18 @@ Singleton {
     }
 
     Component.onCompleted: refresh()
+
+    Component.onDestruction: {
+        if (getentProc.running)      getentProc.running      = false
+        if (wheelProc.running)       wheelProc.running       = false
+        if (setGecosProc.running)    setGecosProc.running    = false
+        if (setAdminAddProc.running) setAdminAddProc.running = false
+        if (setAdminDelProc.running) setAdminDelProc.running = false
+        if (chpasswdProc.running)    chpasswdProc.running    = false
+        if (userdelProc.running)     userdelProc.running     = false
+        if (useraddProc.running)     useraddProc.running     = false
+        if (pickerProc.running)      pickerProc.running      = false
+        if (setAvatarProc.running)   setAvatarProc.running   = false
+        if (unlockRootProc.running)  unlockRootProc.running  = false
+    }
 }

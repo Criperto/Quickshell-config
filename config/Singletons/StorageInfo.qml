@@ -788,4 +788,12 @@ Singleton {
             if (root.xdgDirs.length === 0) root._parseXdg(xdgFile.text())
         }
     }
+
+    Component.onDestruction: {
+        if (dfProc.running)          dfProc.running          = false
+        if (lsblkProc.running)       lsblkProc.running       = false
+        if (removableProc.running)   removableProc.running   = false
+        if (udisksMountProc.running) udisksMountProc.running = false
+        if (udisksEjectProc.running) udisksEjectProc.running = false
+    }
 }
