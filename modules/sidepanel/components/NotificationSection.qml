@@ -52,139 +52,188 @@ ColumnLayout {
     }
 
     readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
+    readonly property bool hasClearBtn: !isRecordingMuted && NotificationStore.model.count > 0
 
-    // Encabezado Notificaciones [Notificaciones] [DND] [Limpiar]
-    RowLayout {
+    Timer {
+        id: clearAllTimer
+        interval: 190 + Math.min(NotificationStore.model.count, 8) * 35 + 40
+        onTriggered: {
+            NotificationStore.clearAll()
+            notifSection.clearingAll = false
+        }
+    }
+
+    // Encabezado Notificaciones [Icon + Notificaciones] ... [DND] [Limpiar]
+    Item {
         Layout.fillWidth: true
         Layout.leftMargin: 16
         Layout.rightMargin: 16
         Layout.preferredHeight: 28
-        spacing: 8
 
-        Image {
-            width: 18; height: 18
-            Layout.alignment: Qt.AlignVCenter
-            source: Theme.iconsPath + ((NotificationStore.doNotDisturb || isRecordingMuted) ? "notifications-off.svg" : "notifications.svg")
-            sourceSize: Qt.size(18, 18)
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: (NotificationStore.doNotDisturb || isRecordingMuted) ? Theme.muted : Theme.text
-            }
-        }
+        Row {
+            anchors.left: parent.left
+            anchors.right: rightControls.left
+            anchors.rightMargin: 8
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 8
 
-        Text {
-            text: I18n.t("applets.notifications.title")
-            color: Theme.text
-            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
-            Layout.fillWidth: true
-            Layout.alignment: Qt.AlignVCenter
-        }
-
-        // Switch DND
-        RowLayout {
-            spacing: 5
-            Layout.alignment: Qt.AlignVCenter
-
-            Text {
-                text: I18n.t("applets.notifications.dnd")
-                color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 200 }
+            Image {
+                width: 18; height: 18
+                anchors.verticalCenter: parent.verticalCenter
+                source: Theme.iconsPath + ((NotificationStore.doNotDisturb || isRecordingMuted) ? "notifications-off.svg" : "notifications.svg")
+                sourceSize: Qt.size(18, 18)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: (NotificationStore.doNotDisturb || isRecordingMuted) ? Theme.muted : Theme.text
                 }
             }
 
-            Rectangle {
-                width: 34; height: 18; radius: 9
-                color: NotificationStore.doNotDisturb
-                    ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
-                    : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                Behavior on color {
-                    enabled: Theme.animationsEnabled
-                    ColorAnimation { duration: 200 }
+            Text {
+                text: I18n.t("applets.notifications.title")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
+                anchors.verticalCenter: parent.verticalCenter
+                elide: Text.ElideRight
+                width: Math.min(implicitWidth, parent.width - 26)
+            }
+        }
+
+        // Switch DND y Botón Limpiar (animados suavemente con SpringAnimation sin rebote)
+        Row {
+            id: rightControls
+            anchors.right: parent.right
+            anchors.verticalCenter: parent.verticalCenter
+            spacing: 0
+
+            // Switch DND
+            Row {
+                id: dndRow
+                spacing: 5
+                anchors.verticalCenter: parent.verticalCenter
+
+                Text {
+                    text: I18n.t("applets.notifications.dnd")
+                    color: NotificationStore.doNotDisturb ? Theme.success : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBodySecondary; bold: true }
+                    anchors.verticalCenter: parent.verticalCenter
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 200 }
+                    }
                 }
 
                 Rectangle {
-                    width: 12; height: 12; radius: 6
-                    color: Theme.text
+                    width: 34; height: 18; radius: 9
                     anchors.verticalCenter: parent.verticalCenter
-                    x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
-                    Behavior on x {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    color: NotificationStore.doNotDisturb
+                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.85)
+                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 200 }
                     }
-                }
 
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb
-                }
-            }
-        }
+                    Rectangle {
+                        width: 12; height: 12; radius: 6
+                        color: Theme.text
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: NotificationStore.doNotDisturb ? parent.width - width - 3 : 3
+                        Behavior on x {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                        }
+                    }
 
-        // Botón Limpiar (con animaciones de flash y stagger)
-        Rectangle {
-            visible: !isRecordingMuted && NotificationStore.model.count > 0
-            height: 22
-            Layout.preferredHeight: 22
-            Layout.alignment: Qt.AlignVCenter
-            width: clearLabel.implicitWidth + 16
-            radius: 8
-            scale: clearMa.pressed ? 0.94 : 1
-            Behavior on scale {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
-            }
-            color: clearMa.pressed
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                : clearHov.containsMouse
-                  ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
-                  : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                ColorAnimation { duration: 80 }
-            }
-
-            Rectangle {
-                id: clearFlash
-                anchors.fill: parent; radius: 8
-                color: Theme.accent; opacity: 0
-            }
-            SequentialAnimation {
-                id: clearFlashAnim
-                NumberAnimation { target: clearFlash; property: "opacity"; to: 0.30; duration: 60 }
-                NumberAnimation { target: clearFlash; property: "opacity"; to: 0; duration: 180 }
-            }
-
-            Text {
-                id: clearLabel
-                anchors.centerIn: parent
-                text: I18n.t("common.actions.clear")
-                color: Theme.accent
-                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-            }
-            HoverHandler { id: clearHov }
-            MouseArea {
-                id: clearMa
-                anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                onClicked: {
-                    clearFlashAnim.restart()
-                    if (!notifSection.clearingAll) {
-                        notifSection.clearingAll = true
-                        clearAllTimer.start()
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: NotificationStore.doNotDisturb = !NotificationStore.doNotDisturb
                     }
                 }
             }
 
-            Timer {
-                id: clearAllTimer
-                interval: 220 + Math.min(NotificationStore.model.count, 8) * 50 + 60
-                onTriggered: {
-                    NotificationStore.clearAll()
-                    notifSection.clearingAll = false
+            // Contenedor expandible para el Botón Limpiar (SpringAnimation para width, NumberAnimation para opacity)
+            Item {
+                id: clearBtnContainer
+                anchors.verticalCenter: parent.verticalCenter
+                clip: true
+                height: 22
+                width: notifSection.hasClearBtn ? (clearBtn.implicitWidth + 8) : 0
+                opacity: notifSection.hasClearBtn ? 1.0 : 0.0
+                visible: opacity > 0.001 || width > 0.5
+
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    SpringAnimation {
+                        spring: 5.5
+                        damping: 1.0
+                        mass: 0.65
+                        epsilon: 0.25
+                    }
+                }
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation {
+                        duration: 140
+                        easing.type: Easing.OutCubic
+                    }
+                }
+
+                Rectangle {
+                    id: clearBtn
+                    anchors.right: parent.right
+                    anchors.verticalCenter: parent.verticalCenter
+                    height: 22
+                    implicitWidth: clearLabel.implicitWidth + 16
+                    radius: 8
+                    scale: clearMa.pressed ? 0.94 : 1
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                    }
+                    color: clearMa.pressed
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
+                        : clearHov.containsMouse
+                          ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                          : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 80 }
+                    }
+
+                    Rectangle {
+                        id: clearFlash
+                        anchors.fill: parent; radius: 8
+                        color: Theme.accent; opacity: 0
+                    }
+                    SequentialAnimation {
+                        id: clearFlashAnim
+                        NumberAnimation { target: clearFlash; property: "opacity"; to: 0.30; duration: 60 }
+                        NumberAnimation { target: clearFlash; property: "opacity"; to: 0; duration: 180 }
+                    }
+
+                    Text {
+                        id: clearLabel
+                        anchors.centerIn: parent
+                        text: I18n.t("common.actions.clear")
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                    }
+                    HoverHandler { id: clearHov }
+                    MouseArea {
+                        id: clearMa
+                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                        enabled: clearBtnContainer.opacity > 0.5
+                        onClicked: {
+                            clearFlashAnim.restart()
+                            if (!notifSection.clearingAll) {
+                                notifSection.clearingAll = true
+                                clearAllTimer.start()
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -285,11 +334,11 @@ ColumnLayout {
                 }
 
                 Behavior on adjX {
-                    enabled: Theme.animationsEnabled
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation { spring: 4.5; damping: 0.40; epsilon: 0.25 }
                 }
                 Behavior on dragX {
-                    enabled: Theme.animationsEnabled && (typeof dragHandler !== "undefined" && !dragHandler.active)
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
                     SpringAnimation { spring: 5.0; damping: 0.42; epsilon: 0.25 }
                 }
 
@@ -300,6 +349,8 @@ ColumnLayout {
                     }
                 }
                 property bool   clearAnimMode: false
+                readonly property bool isSidepanelLeft: SidePanelConfig.position === "izquierda"
+                readonly property real dismissDistance: (notifDel.width * 1.35 + 120)
                 property int    listIndex:     index
                 readonly property int animIndex: listIndex - (ListView.view.firstVisibleIndex >= 0 ? ListView.view.firstVisibleIndex : 0)
                 property string itemSummary:   (typeof summary !== "undefined") ? summary : ((model && model.summary) || "")
@@ -319,6 +370,7 @@ ColumnLayout {
 
                 width:  ListView.view.width - 32 - (ListView.view._sbVis ? 8 : 0)
                 height: notifItemCol.implicitHeight + 16
+                opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.85)))
 
                 radius: 10
                 color: Qt.rgba(
@@ -340,7 +392,7 @@ ColumnLayout {
 
                     onTranslationChanged: {
                         var tx = translation.x
-                        var maxDrag = notifDel.width * 1.15
+                        var maxDrag = notifDel.width * 1.5
                         if (tx > maxDrag) tx = maxDrag
                         if (tx < -maxDrag) tx = -maxDrag
 
@@ -357,7 +409,7 @@ ColumnLayout {
 
                             if (Math.abs(notifDel.dragX) > notifDel.width / 8) {
                                 var dir = notifDel.dragX > 0 ? 1 : -1
-                                dismissSwipeAnim.to = dir * notifDel.width
+                                dismissSwipeAnim.to = dir * notifDel.dismissDistance
                                 dismissSwipeAnim.restart()
                             } else {
                                 notifDel.dragX = 0
@@ -370,7 +422,7 @@ ColumnLayout {
                     id: dismissSwipeAnim
                     target: notifDel
                     property: "dragX"
-                    duration: 220
+                    duration: 180
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (!notifDel.clearAnimMode) {
@@ -388,17 +440,18 @@ ColumnLayout {
                 }
                 Timer {
                     id: clearStaggerTimer
-                    interval: Math.max(0, notifDel.animIndex) * 50
+                    interval: Math.max(0, notifDel.animIndex) * 35
                     onTriggered: {
                         notifDel.clearAnimMode = true
-                        dismissSwipeAnim.to = notifDel.width
+                        var outDir = notifDel.isSidepanelLeft ? -1 : 1
+                        dismissSwipeAnim.to = outDir * notifDel.dismissDistance
                         dismissSwipeAnim.restart()
                     }
                 }
 
                 Column {
                     id: notifItemCol
-                    opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / notifDel.width))
+                    opacity: Math.max(0, 1 - (Math.abs(notifDel.dragX) / (notifDel.width * 0.70)))
                     anchors {
                         left:  parent.left;  leftMargin:  10
                         right: parent.right; rightMargin: 10
