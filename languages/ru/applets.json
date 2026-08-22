@@ -88,10 +88,5 @@
     "area_body": "Выделение сохранено в ~/Pictures/Screenshots",
     "cancelled": "Снимок экрана отменён",
     "error": "Ошибка снимка экрана"
-  },
-  "localsend": {
-    "app_name": "LocalSend",
-    "received_title": "Файл получен",
-    "received_body_prefix": "Получено:"
   }
 }

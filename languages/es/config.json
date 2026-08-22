@@ -164,9 +164,6 @@
     "header_auto_dnd": "Auto DND",
     "auto_dnd": "DND automático en fullscreen",
     "auto_dnd_comment": "Activar No Molestar automáticamente cuando hay una ventana fullscreen en el workspace activo",
-    "header_localsend": "LocalSend",
-    "localsend_enabled": "Notificaciones de LocalSend",
-    "localsend_enabled_comment": "Monitorea la carpeta de descargas de LocalSend y envía notificaciones cuando se reciben archivos",
     "config_header": "OSD de notificaciones — Configuración Persistente"
   },
   "applauncher": {

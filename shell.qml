@@ -265,9 +265,6 @@ ShellRoot {
     WifiMonitor {
     }
 
-    // Monitor de LocalSend en background
-    LocalSendMonitor {
-    }
 
     // Registra el StatusNotifierWatcher en DBus desde el arranque.
     // Antes había un Scope vacío con `readonly property int _trayCount: SystemTray.items.values.length`
