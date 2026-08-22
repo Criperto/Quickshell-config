@@ -433,7 +433,7 @@ Rectangle {
             SpringAnimation { target: morphingPrivacyCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingPrivacyCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingPrivacyCard; property: "height"; to: panelRoot.privacyGeom.height; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingPrivacyCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingPrivacyCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
 
@@ -446,6 +446,12 @@ Rectangle {
                     duration: 140
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                morphingPrivacyCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -493,6 +499,7 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.privacyMenuOpen = false
                 panelRoot.morphingPrivacyCardElevated = false
+                morphingPrivacyCard.radius = 12
             }
         }
     }
@@ -516,7 +523,7 @@ Rectangle {
             SpringAnimation { target: morphingTrayCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingTrayCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingTrayCard; property: "height"; to: (trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight); spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingTrayCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingTrayCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingTrayCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: topSectionGroup; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
@@ -531,6 +538,12 @@ Rectangle {
                     duration: 140
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                morphingTrayCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -581,6 +594,7 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.trayMenuOpen = false
                 panelRoot.morphingTrayCardElevated = false
+                morphingTrayCard.radius = 12
             }
         }
     }
@@ -604,7 +618,7 @@ Rectangle {
             SpringAnimation { target: morphingRecordCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingRecordCard; property: "width"; to: panelRoot.width - 32; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingRecordCard; property: "height"; to: panelRoot.topSectionHeight; spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingRecordCard; property: "radius"; to: 20; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingRecordCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: morphingRecordCard; property: "opacity"; to: 1; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: topSectionGroup; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
@@ -619,6 +633,12 @@ Rectangle {
                     duration: 140
                     easing.type: Easing.OutCubic
                 }
+            }
+        }
+
+        ScriptAction {
+            script: {
+                morphingRecordCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -681,6 +701,7 @@ Rectangle {
                 mainContentLayer.enabled = true
                 panelRoot.recordingMenuOpen = false
                 panelRoot.morphingRecordCardElevated = false
+                morphingRecordCard.radius = 16
             }
         }
     }
@@ -703,7 +724,7 @@ Rectangle {
             SpringAnimation { target: morphingVolCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingVolCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingVolCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingVolCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingVolCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: volCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
@@ -726,7 +747,7 @@ Rectangle {
                 morphingVolCard.y = Qt.binding(function() { return 16; });
                 morphingVolCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
                 morphingVolCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
-                morphingVolCard.radius = 22;
+                morphingVolCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -817,7 +838,7 @@ Rectangle {
             SpringAnimation { target: morphingBtCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingBtCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingBtCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingBtCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingBtCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: btCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
@@ -840,7 +861,7 @@ Rectangle {
                 morphingBtCard.y = Qt.binding(function() { return 16; });
                 morphingBtCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
                 morphingBtCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
-                morphingBtCard.radius = 22;
+                morphingBtCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -931,7 +952,7 @@ Rectangle {
             SpringAnimation { target: morphingWifiCard; property: "y"; to: 16; spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "width"; to: Math.max(300, panelRoot.width - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
             SpringAnimation { target: morphingWifiCard; property: "height"; to: Math.max(400, panelRoot.height - 32); spring: 5.5; damping: 0.42; epsilon: 0.25 }
-            SpringAnimation { target: morphingWifiCard; property: "radius"; to: 22; spring: 5.5; damping: 0.42; epsilon: 0.25 }
+            SpringAnimation { target: morphingWifiCard; property: "radius"; to: SidePanelConfig.effectiveCornerRadius; spring: 5.5; damping: 0.42; epsilon: 0.25 }
 
             NumberAnimation { target: mainContentLayer; property: "opacity"; to: 0; duration: 140; easing.type: Easing.OutCubic }
             NumberAnimation { target: wifiCardBtnContent; property: "opacity"; to: 0; duration: 120; easing.type: Easing.OutCubic }
@@ -954,7 +975,7 @@ Rectangle {
                 morphingWifiCard.y = Qt.binding(function() { return 16; });
                 morphingWifiCard.width = Qt.binding(function() { return Math.max(300, panelRoot.width - 32); });
                 morphingWifiCard.height = Qt.binding(function() { return Math.max(400, panelRoot.height - 32); });
-                morphingWifiCard.radius = 22;
+                morphingWifiCard.radius = Qt.binding(function() { return SidePanelConfig.effectiveCornerRadius; });
             }
         }
     }
@@ -1104,7 +1125,7 @@ Rectangle {
         y: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.y : (panelRoot.wifiMenuOpen ? 16 : panelRoot.wifiButtonGeom.y)
         width: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.width : (panelRoot.wifiMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.wifiButtonGeom.width)
         height: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.height : (panelRoot.wifiMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.wifiButtonGeom.height)
-        radius: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.radius : (panelRoot.wifiMenuOpen ? 22 : 16)
+        radius: (openWifiMenuAnim.running || closeWifiMenuAnim.running) ? morphingWifiCard.radius : (panelRoot.wifiMenuOpen ? SidePanelConfig.effectiveCornerRadius : 16)
         color: panelRoot.activeWifiColor
         Behavior on color {
             enabled: Theme.animationsEnabled
@@ -1194,7 +1215,7 @@ Rectangle {
         y: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.y : (panelRoot.btMenuOpen ? 16 : panelRoot.btButtonGeom.y)
         width: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.width : (panelRoot.btMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.btButtonGeom.width)
         height: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.height : (panelRoot.btMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.btButtonGeom.height)
-        radius: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.radius : (panelRoot.btMenuOpen ? 22 : 16)
+        radius: (openBtMenuAnim.running || closeBtMenuAnim.running) ? morphingBtCard.radius : (panelRoot.btMenuOpen ? SidePanelConfig.effectiveCornerRadius : 16)
         color: panelRoot.activeBtColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         property color contentTextColor: panelRoot.btEnabled ? Theme.textOn(Theme.accent) : Theme.text
@@ -1269,7 +1290,7 @@ Rectangle {
         y: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.y : (panelRoot.volMenuOpen ? 16 : panelRoot.volButtonGeom.y)
         width: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.width : (panelRoot.volMenuOpen ? Math.max(300, panelRoot.width - 32) : panelRoot.volButtonGeom.width)
         height: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.height : (panelRoot.volMenuOpen ? Math.max(400, panelRoot.height - 32) : panelRoot.volButtonGeom.height)
-        radius: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.radius : (panelRoot.volMenuOpen ? 22 : 14)
+        radius: (openVolMenuAnim.running || closeVolMenuAnim.running) ? morphingVolCard.radius : (panelRoot.volMenuOpen ? SidePanelConfig.effectiveCornerRadius : 14)
         color: panelRoot.volMenuOpen ? panelRoot.activeVolColor : Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         property color contentTextColor: Theme.accent
@@ -1315,7 +1336,7 @@ Rectangle {
         y: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.y : (panelRoot.privacyMenuOpen ? 16 : 16)
         width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? (panelRoot.width - 32) : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
-        radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? 20 : 12)
+        radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? SidePanelConfig.effectiveCornerRadius : 12)
         Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -1348,7 +1369,7 @@ Rectangle {
             : (panelRoot.trayMenuOpen
                 ? (trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight)
                 : 24)
-        radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? 20 : 12)
+        radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? SidePanelConfig.effectiveCornerRadius : 12)
         Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
@@ -1386,7 +1407,7 @@ Rectangle {
         y: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.y : (panelRoot.recordingMenuOpen ? 16 : (panelRoot.recordingButtonGeom.y + mainContentLayer.y))
         width: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.width : (panelRoot.recordingMenuOpen ? (panelRoot.width - 32) : panelRoot.recordingButtonGeom.width)
         height: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.height : (panelRoot.recordingMenuOpen ? panelRoot.topSectionHeight : panelRoot.recordingButtonGeom.height)
-        radius: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.radius : (panelRoot.recordingMenuOpen ? 20 : 16)
+        radius: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.radius : (panelRoot.recordingMenuOpen ? SidePanelConfig.effectiveCornerRadius : 16)
         Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.recordingMenuOpen && !openRecordingMenuAnim.running && !closeRecordingMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: RecordingState.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
