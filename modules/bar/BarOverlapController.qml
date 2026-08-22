@@ -8,17 +8,8 @@ Item {
 
     required property ShellScreen screen
 
-    readonly property var monitor: {
-        var mons = Hyprland.monitors?.values ?? []
-        var sName = screen?.name ?? ""
-        if (!sName) return null
-        for (var i = 0; i < mons.length; i++) {
-            if (mons[i].name === sName) return mons[i]
-        }
-        return null
-    }
-
-    readonly property int activeWsId: monitor?.activeWorkspace?.id ?? -1
+    readonly property var monitor: HyprlandEvents.getMonitor(screen)
+    readonly property int activeWsId: HyprlandEvents.getActiveWorkspaceId(screen, -1)
 
     readonly property rect barRect: {
         var monX = monitor?.x ?? 0

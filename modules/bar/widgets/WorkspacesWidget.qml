@@ -117,14 +117,7 @@ Item {
         readonly property real maxIndex: Math.max(animIndex, targetIndex)
         readonly property real extraStretch: (maxIndex - minIndex) * (pillW + pillGap)
 
-        readonly property var occupiedMap: {
-            var map = {}
-            var list = Hyprland.workspaces?.values ?? []
-            for (var i = 0; i < list.length; i++) {
-                if (list[i] && list[i].id !== undefined) map[list[i].id] = true
-            }
-            return map
-        }
+        readonly property var occupiedMap: HyprlandEvents.getOccupiedWorkspacesMap()
 
         // ── CAPA 1: Fondos de los Workspaces ─────────────────────────────────
         Repeater {
