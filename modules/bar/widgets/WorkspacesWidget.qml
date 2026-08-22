@@ -117,10 +117,19 @@ Item {
         readonly property real maxIndex: Math.max(animIndex, targetIndex)
         readonly property real extraStretch: (maxIndex - minIndex) * (pillW + pillGap)
 
+        readonly property var occupiedMap: {
+            var map = {}
+            var list = Hyprland.workspaces?.values ?? []
+            for (var i = 0; i < list.length; i++) {
+                if (list[i] && list[i].id !== undefined) map[list[i].id] = true
+            }
+            return map
+        }
+
         // ── CAPA 1: Fondos de los Workspaces ─────────────────────────────────
         Repeater {
             model: workspacesRoot.wsList
-            ClippingRectangle {
+            Rectangle {
                 x:      index * (workspacesRoot.pillW + workspacesRoot.pillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
                 y:      0
                 width:  workspacesRoot.pillW
@@ -128,11 +137,11 @@ Item {
                 radius: workspacesRoot.pillH / 2
 
                 readonly property int wsId: modelData
-                property var  ws: Hyprland.workspaces.values.find(w => w.id === wsId)
-                z: ws ? 2 : 0
+                readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
+                z: isOccupied ? 2 : 0
 
                 // El color de fondo de las burbujas inactivas
-                color: ws
+                color: isOccupied
                     ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
                     : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
 
@@ -150,7 +159,7 @@ Item {
         }
 
         // ── CAPA 2: Píldora Activa (Efecto Elástico estilo end-4) ────────────
-        ClippingRectangle {
+        Rectangle {
             id:      activePill
             visible: workspacesRoot.activeIndex >= 0
             x:       workspacesRoot.minIndex * (workspacesRoot.pillW + workspacesRoot.pillGap) + (workspacesRoot.minIndex >= 5 ? BarStyleConfig.notchSpace : 0)
@@ -168,7 +177,7 @@ Item {
             Text {
                 readonly property int wsId: modelData
                 readonly property bool isActive: Hyprland.focusedWorkspace?.id === wsId
-                property var ws: Hyprland.workspaces.values.find(w => w.id === wsId)
+                readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
                 z: 3
                 opacity: workspacesRoot.showWorkspaceNumbers ? 1.0 : 0.0
                 visible: opacity > 0.0
@@ -192,7 +201,7 @@ Item {
                 }
                 color: isActive
                     ? Theme.textOn(Theme.color9)
-                    : (ws ? Theme.color9 : Theme.color8)
+                    : (isOccupied ? Theme.color9 : Theme.color8)
                 font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
                 verticalAlignment:   Text.AlignVCenter
                 horizontalAlignment: Text.AlignHCenter
