@@ -1502,16 +1502,18 @@ Scope {
                                                 }
                                             }
                                         } else if (mouse.button === Qt.RightButton) {
-                                            // Cerrar la preview antes de abrir el menú contextual.
-                                            previewMenu.close()
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                            // Offset desde el borde de la superficie del menu hasta el
-                                            // borde interno del dock. Siempre usamos la altura del dock
-                                            // y su gap para evitar que se solape cuando autoHide está desactivado.
                                             var off = dockWin._thick + DockConfig.edgeGap
+                                            var geom = null
+                                            if (previewMenu.active && previewMenu._shown) {
+                                                geom = previewMenu.currentCardGeometry
+                                                previewMenu.closeImmediate()
+                                            } else {
+                                                previewMenu.close()
+                                            }
                                             contextMenu.openFor(dockItem.item, screenScope.modelData,
                                                                 pos.x, pos.y, screenScope.effectivePosition,
-                                                                off)
+                                                                off, geom)
                                         }
                                     }
                                 }
