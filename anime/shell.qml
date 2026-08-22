@@ -15,6 +15,7 @@ import Quickshell.Wayland
 
 ShellRoot {
     id: shellRoot
+    settings.watchFiles: false
 
     readonly property string lockFile: {
         var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");

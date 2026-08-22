@@ -2,6 +2,7 @@ import Quickshell
 import Quickshell.Wayland
 
 ShellRoot {
+	settings.watchFiles: false
 	LockContext {
 		id: lockContext
 
