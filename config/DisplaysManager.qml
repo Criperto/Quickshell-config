@@ -1613,7 +1613,7 @@ Item {
 
                         property var segmentRefs: []
                         readonly property int activeIndex: DisplaysState.sunsetScheduled ? 1 : 0
-                        property bool enableAnimation: false
+                        property bool isLoaded: false
 
                         implicitWidth: 240
                         implicitHeight: 28
@@ -1623,15 +1623,13 @@ Item {
                         border.width: 1
                         clip: true
 
-                        Timer {
-                            id: modeAnimTimer
-
-                            interval: 350
-                            repeat: false
-                            onTriggered: modeSegmentContainer.enableAnimation = false
+                        Component.onCompleted: {
+                            Qt.callLater(function() {
+                                modeSegmentContainer.isLoaded = true;
+                            });
                         }
 
-                        // Cápsula activa flotante
+                        // Cápsula activa flotante con SpringAnimation
                         Rectangle {
                             id: modeActiveIndicator
 
@@ -1653,21 +1651,25 @@ Item {
                             width: Math.max(0, visualRight - visualLeft)
 
                             Behavior on idealX {
-                                enabled: Theme.animationsEnabled && (modeSegmentContainer.enableAnimation)
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
 
-                                NumberAnimation {
-                                    duration: 240
-                                    easing.type: Easing.OutBack
+                                SpringAnimation {
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
+                                    epsilon: 0.25
                                 }
 
                             }
 
                             Behavior on idealWidth {
-                                enabled: Theme.animationsEnabled && (modeSegmentContainer.enableAnimation)
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
 
-                                NumberAnimation {
-                                    duration: 180
-                                    easing.type: Easing.OutBack
+                                SpringAnimation {
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
+                                    epsilon: 0.25
                                 }
 
                             }
@@ -1712,8 +1714,6 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        modeSegmentContainer.enableAnimation = true;
-                                        modeAnimTimer.restart();
                                         DisplaysState.sunsetScheduled = false;
                                     }
                                 }
@@ -1750,8 +1750,6 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        modeSegmentContainer.enableAnimation = true;
-                                        modeAnimTimer.restart();
                                         DisplaysState.sunsetScheduled = true;
                                     }
                                 }
@@ -2511,7 +2509,7 @@ Item {
                                     var mon = wsRow.wsRule.monitor || "";
                                     return wsMonitorValues.indexOf(mon);
                                 }
-                                property bool enableAnimation: false
+                                property bool isLoaded: false
 
                                 Layout.fillWidth: true
                                 implicitHeight: 32
@@ -2521,15 +2519,13 @@ Item {
                                 border.width: 1
                                 clip: true
 
-                                Timer {
-                                    id: wsAnimTimer
-
-                                    interval: 350
-                                    repeat: false
-                                    onTriggered: wsEnumContainer.enableAnimation = false
+                                Component.onCompleted: {
+                                    Qt.callLater(function() {
+                                        wsEnumContainer.isLoaded = true;
+                                    });
                                 }
 
-                                // Cápsula activa flotante
+                                // Cápsula activa flotante con SpringAnimation
                                 Rectangle {
                                     id: wsActiveIndicator
 
@@ -2551,21 +2547,25 @@ Item {
                                     width: Math.max(0, visualRight - visualLeft)
 
                                     Behavior on idealX {
-                                        enabled: Theme.animationsEnabled && (wsEnumContainer.enableAnimation)
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
 
-                                        NumberAnimation {
-                                            duration: 240
-                                            easing.type: Easing.OutBack
+                                        SpringAnimation {
+                                            spring: 4.5
+                                            damping: 0.35
+                                            mass: 0.65
+                                            epsilon: 0.25
                                         }
 
                                     }
 
                                     Behavior on idealWidth {
-                                        enabled: Theme.animationsEnabled && (wsEnumContainer.enableAnimation)
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
 
-                                        NumberAnimation {
-                                            duration: 180
-                                            easing.type: Easing.OutBack
+                                        SpringAnimation {
+                                            spring: 4.5
+                                            damping: 0.35
+                                            mass: 0.65
+                                            epsilon: 0.25
                                         }
 
                                     }
@@ -2629,8 +2629,6 @@ Item {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: {
-                                                    wsEnumContainer.enableAnimation = true;
-                                                    wsAnimTimer.restart();
                                                     DisplaysState.setWorkspaceRule(wsRow.wsIndex, "monitor", modelData);
                                                 }
                                             }
@@ -3485,7 +3483,7 @@ Item {
 
                         return transformValues.indexOf(sel.transform);
                     }
-                    property bool enableAnimation: false
+                    property bool isLoaded: false
 
                     Layout.fillWidth: true
                     implicitHeight: 32
@@ -3495,15 +3493,13 @@ Item {
                     border.width: 1
                     clip: true
 
-                    Timer {
-                        id: transformAnimTimer
-
-                        interval: 350
-                        repeat: false
-                        onTriggered: transformEnumContainer.enableAnimation = false
+                    Component.onCompleted: {
+                        Qt.callLater(function() {
+                            transformEnumContainer.isLoaded = true;
+                        });
                     }
 
-                    // Cápsula activa flotante con transiciones OutBack elásticas y efecto squash en bordes
+                    // Cápsula activa flotante con SpringAnimation elástica y efecto squash en bordes
                     Rectangle {
                         id: transformActiveIndicator
 
@@ -3525,21 +3521,25 @@ Item {
                         width: Math.max(0, visualRight - visualLeft)
 
                         Behavior on idealX {
-                            enabled: Theme.animationsEnabled && (transformEnumContainer.enableAnimation)
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && transformEnumContainer.isLoaded
 
-                            NumberAnimation {
-                                duration: 240
-                                easing.type: Easing.OutBack
+                            SpringAnimation {
+                                spring: 4.5
+                                damping: 0.35
+                                mass: 0.65
+                                epsilon: 0.25
                             }
 
                         }
 
                         Behavior on idealWidth {
-                            enabled: Theme.animationsEnabled && (transformEnumContainer.enableAnimation)
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && transformEnumContainer.isLoaded
 
-                            NumberAnimation {
-                                duration: 180
-                                easing.type: Easing.OutBack
+                            SpringAnimation {
+                                spring: 4.5
+                                damping: 0.35
+                                mass: 0.65
+                                epsilon: 0.25
                             }
 
                         }
@@ -3651,8 +3651,6 @@ Item {
                                     anchors.fill: parent
                                     cursorShape: Qt.PointingHandCursor
                                     onClicked: {
-                                        transformEnumContainer.enableAnimation = true;
-                                        transformAnimTimer.restart();
                                         _set("transform", modelData);
                                         transformEnumContainer._animVersion++;
                                     }

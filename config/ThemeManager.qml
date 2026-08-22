@@ -1929,7 +1929,6 @@ Item {
             return -1;
         }
         property bool isLoaded: false
-        property bool enableAnimation: false
 
         signal selected(string value)
 
@@ -1940,31 +1939,17 @@ Item {
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
         clip: true
-        onActiveIndexChanged: {
-            if (isLoaded) {
-                enableAnimation = true;
-                animTimer.restart();
-            }
-        }
         Component.onCompleted: {
             Qt.callLater(function() {
                 picker.isLoaded = true;
             });
         }
 
-        Timer {
-            id: animTimer
-
-            interval: 350
-            repeat: false
-            onTriggered: picker.enableAnimation = false
-        }
-
         Rectangle {
             id: activeIndicator
 
             readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
-            // Coordenadas ideales animadas con Easing.OutBack (que permiten rebote)
+            // Coordenadas ideales animadas con SpringAnimation
             property real idealX: activeRef ? activeRef.x + enumRow.x : 2
             property real idealWidth: activeRef ? activeRef.width : 0
             // Clamping para simular aplastamiento (squash) contra las paredes laterales
@@ -1984,21 +1969,25 @@ Item {
             width: Math.max(0, visualRight - visualLeft)
 
             Behavior on idealX {
-                enabled: Theme.animationsEnabled && (picker.enableAnimation)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
 
-                NumberAnimation {
-                    duration: 240
-                    easing.type: Easing.OutBack
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
                 }
 
             }
 
             Behavior on idealWidth {
-                enabled: Theme.animationsEnabled && (picker.enableAnimation)
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
 
-                NumberAnimation {
-                    duration: 180
-                    easing.type: Easing.OutBack
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
                 }
 
             }

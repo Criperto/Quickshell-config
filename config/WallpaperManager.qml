@@ -288,21 +288,6 @@ Item {
         }
 
         property bool isLoaded: false
-        property bool enableAnimation: false
-
-        onActiveIndexChanged: {
-            if (isLoaded) {
-                enableAnimation = true
-                animTimer.restart()
-            }
-        }
-
-        Timer {
-            id: animTimer
-            interval: 350
-            repeat: false
-            onTriggered: picker.enableAnimation = false
-        }
 
         Component.onCompleted: {
             Qt.callLater(function() {
@@ -326,17 +311,27 @@ Item {
 
             readonly property var activeRef: picker.segmentRefs[picker.activeIndex] ?? null
 
-            // Coordenadas ideales animadas con Easing.OutBack (que permiten rebote)
+            // Coordenadas ideales animadas con SpringAnimation
             property real idealX: activeRef ? activeRef.x + enumRow.x : 2
             property real idealWidth: activeRef ? activeRef.width : 0
 
             Behavior on idealX {
-                enabled: Theme.animationsEnabled && (picker.enableAnimation)
-                NumberAnimation { duration: 240; easing.type: Easing.OutBack }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
+                }
             }
             Behavior on idealWidth {
-                enabled: Theme.animationsEnabled && (picker.enableAnimation)
-                NumberAnimation { duration: 180; easing.type: Easing.OutBack }
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
+                SpringAnimation {
+                    spring: 4.5
+                    damping: 0.35
+                    mass: 0.65
+                    epsilon: 0.25
+                }
             }
 
             // Clamping para simular aplastamiento (squash) contra las paredes laterales
