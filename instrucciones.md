@@ -230,6 +230,9 @@ Text {
     }
     ```
     - Para procesos que requieran reconfiguración dinámica de argumentos y ejecución repetitiva, usar el método nativo `proc.exec(["nuevo", "comando"])` en lugar de manipular propiedades complejas.
+16. **Modernización de Servicios de Red y Seguridad de Procesos (`nmcli`)**:
+    - Al interactuar con `nmcli` u otras utilidades de red en subprocesos, evitar intermediarios de shell `["sh", "-c", "..."]` a menos que sea estrictamente necesario. Pasar argumentos como arreglos `["env", "LC_ALL=C", "nmcli", ...]` para evitar problemas de escape y garantizar una terminación limpia.
+    - Todo monitor de eventos en tiempo real (ej. `nmcli monitor`) DEBE utilizar un timer debounce (200-300ms) para agrupar ráfagas de eventos antes de disparar consultas de estado, previniendo tormentas de subprocesos.
 
 **EN**:
 
@@ -281,6 +284,9 @@ Text {
     }
     ```
     - For processes requiring dynamic reconfiguration and repeated execution, use the native `proc.exec(["new", "command"])` method rather than manipulating complex properties.
+16. **Network Modernization & Safe `nmcli` Process Management**:
+    - When invoking `nmcli` or network CLI tools, pass clean argv arrays (`["env", "LC_ALL=C", "nmcli", ...]`) instead of shell command strings `sh -c` to eliminate unnecessary subshells and avoid argument escaping bugs.
+    - All real-time monitors (e.g. `nmcli monitor`) MUST debounce incoming burst events (200-300ms) before querying network status to prevent process storms.
 
 ---
 
