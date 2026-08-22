@@ -10,6 +10,7 @@ import Quickshell.Io
 
 ShellRoot {
     id: root
+    settings.watchFiles: false
 
     // ── Single-instance lock (toggle) ────
     // Si el lock existe y el PID está vivo → mata esa instancia y sale (toggle-off).

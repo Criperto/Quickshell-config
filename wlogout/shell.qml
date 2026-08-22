@@ -6,6 +6,7 @@ import "."
 
 ShellRoot {
 	id: root
+	settings.watchFiles: false
 
 	readonly property string widgetName: "wlogout"
 	readonly property string windowTitle: "qs-" + widgetName

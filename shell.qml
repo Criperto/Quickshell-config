@@ -20,6 +20,10 @@ import Quickshell.Widgets
 ShellRoot {
     id: shellRoot
 
+    // Desactivar el auto-reload automático al modificar archivos .qml
+    // El reload ahora se realiza exclusivamente vía IPC (qs-reload o qs ipc call shell reload)
+    settings.watchFiles: false
+
     // ── Tracking de applets ya abiertos (carga diferida con _openedOnce) ────
     // Los applets poco usados (Calendar/Privacy/Recording/Bluetooth) se
     // instancian en un Loader que se activa la primera vez que se abren y
