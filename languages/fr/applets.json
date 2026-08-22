@@ -41,6 +41,7 @@
     "title": "Notifications",
     "dnd": "Ne pas déranger",
     "empty": "Aucune notification",
+    "hidden_recording": "Notifications masquées",
     "urgent": "urgent",
     "dnd_disabled_title": "Ne pas déranger désactivé",
     "dnd_disabled_body_singular": "1 notification est arrivée pendant que Ne pas déranger était actif.",

@@ -164,6 +164,8 @@
     "header_auto_dnd": "",
     "auto_dnd": "",
     "auto_dnd_comment": "",
+    "dnd_while_recording": "",
+    "dnd_while_recording_comment": "",
     "config_header": ""
   },
   "applauncher": {

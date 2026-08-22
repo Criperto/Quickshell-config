@@ -51,21 +51,25 @@ ColumnLayout {
         }
     }
 
+    readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
+
     // Encabezado Notificaciones [Notificaciones] [DND] [Limpiar]
     RowLayout {
         Layout.fillWidth: true
         Layout.leftMargin: 16
         Layout.rightMargin: 16
+        Layout.preferredHeight: 28
         spacing: 8
 
         Image {
             width: 18; height: 18
-            source: Theme.iconsPath + (NotificationStore.doNotDisturb ? "notifications-off.svg" : "notifications.svg")
+            Layout.alignment: Qt.AlignVCenter
+            source: Theme.iconsPath + ((NotificationStore.doNotDisturb || isRecordingMuted) ? "notifications-off.svg" : "notifications.svg")
             sourceSize: Qt.size(18, 18)
             layer.enabled: true
             layer.effect: MultiEffect {
                 colorization: 1.0
-                colorizationColor: NotificationStore.doNotDisturb ? Theme.muted : Theme.text
+                colorizationColor: (NotificationStore.doNotDisturb || isRecordingMuted) ? Theme.muted : Theme.text
             }
         }
 
@@ -74,6 +78,7 @@ ColumnLayout {
             color: Theme.text
             font { family: Theme.fontFamily; pixelSize: Theme.fontSizeTitle; bold: true }
             Layout.fillWidth: true
+            Layout.alignment: Qt.AlignVCenter
         }
 
         // Switch DND
@@ -122,8 +127,10 @@ ColumnLayout {
 
         // Botón Limpiar (con animaciones de flash y stagger)
         Rectangle {
-            visible: NotificationStore.model.count > 0
+            visible: !isRecordingMuted && NotificationStore.model.count > 0
             height: 22
+            Layout.preferredHeight: 22
+            Layout.alignment: Qt.AlignVCenter
             width: clearLabel.implicitWidth + 16
             radius: 8
             scale: clearMa.pressed ? 0.94 : 1
@@ -191,15 +198,15 @@ ColumnLayout {
         radius: 16
         color: "transparent"
 
-        // ESTADO VACÍO
+        // ESTADO VACÍO O NOTIFICACIONES OCULTAS POR GRABACIÓN
         Column {
             anchors.centerIn: parent
-            visible: NotificationStore.model.count === 0
+            visible: isRecordingMuted || NotificationStore.model.count === 0
             spacing: 7
             Image {
                 width: 28; height: 28
                 anchors.horizontalCenter: parent.horizontalCenter
-                source: Theme.iconsPath + "notifications.svg"
+                source: Theme.iconsPath + (isRecordingMuted ? "notifications-off.svg" : "notifications.svg")
                 sourceSize: Qt.size(28, 28)
                 opacity: 0.22
                 layer.enabled: true
@@ -210,7 +217,7 @@ ColumnLayout {
             }
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: I18n.t("applets.notifications.empty")
+                text: isRecordingMuted ? I18n.t("applets.notifications.hidden_recording") : I18n.t("applets.notifications.empty")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
             }
@@ -220,7 +227,7 @@ ColumnLayout {
         ListView {
             id: notifListView
             anchors.fill: parent
-            visible: NotificationStore.model.count > 0
+            visible: !isRecordingMuted && NotificationStore.model.count > 0
             model: NotificationStore.model
             spacing: 6
             clip: true

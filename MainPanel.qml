@@ -313,7 +313,7 @@ PanelWindow {
     }
 
     function notifIconSource() {
-        if (NotificationStore.doNotDisturb)
+        if (NotificationStore.doNotDisturb || NotificationStore.isRecordingMuted)
             return Theme.iconsPath + "notifications-off.svg"
         if (NotificationStore.unreadCount > 0)
             return Theme.iconsPath + "notifications-unread.svg"
