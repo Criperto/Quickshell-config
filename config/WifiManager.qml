@@ -266,7 +266,7 @@ Item {
     Process {
         id: listProc
 
-        command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "no"]
         running: false
         onRunningChanged: {
             if (running) {
@@ -296,7 +296,7 @@ Item {
     Process {
         id: rescanProc
 
-        command: ["/bin/sh", "-c", "LC_ALL=C nmcli dev wifi rescan 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "rescan"]
         running: false
         onRunningChanged: {
             if (running)
@@ -320,7 +320,7 @@ Item {
     Process {
         id: savedProc
 
-        command: ["/bin/sh", "-c", "LC_ALL=C nmcli -t -f NAME connection show 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-f", "NAME", "connection", "show"]
         running: false
         onRunningChanged: {
             if (!running)

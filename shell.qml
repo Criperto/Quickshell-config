@@ -204,7 +204,7 @@ ShellRoot {
         }
 
         function wlogout() {
-            wlogoutIpcProc.running = true;
+            Quickshell.execDetached(["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/wlogout/shell.qml"]);
         }
 
         function launcher() {
@@ -251,15 +251,6 @@ ShellRoot {
             }
             configApp.openMixer()
         }
-    }
-
-    // Process dedicado para IPC wlogout (el del MainPanel vive por-pantalla
-    // en Variants; uno solo a nivel ShellRoot evita duplicados).
-    Process {
-        id: wlogoutIpcProc
-
-        command: ["/usr/bin/qs", "--no-duplicate", "-p", Quickshell.shellDir.toString().replace("file://", "") + "/wlogout/shell.qml"]
-        running: false
     }
 
     // Barra superior

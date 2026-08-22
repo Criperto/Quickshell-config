@@ -12,8 +12,7 @@ Scope {
 
     Process {
         id: pollProc
-        command: ["/bin/sh", "-c",
-            "LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL dev wifi list --rescan no 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL", "dev", "wifi", "list", "--rescan", "no"]
         running: false
 
         stdout: SplitParser {
@@ -35,8 +34,7 @@ Scope {
 
     Process {
         id: ethProc
-        command: ["/bin/sh", "-c",
-            "LC_ALL=C nmcli -t -e no -f DEVICE,TYPE,STATE,CONNECTION dev 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "DEVICE,TYPE,STATE,CONNECTION", "dev"]
         running: false
 
         stdout: SplitParser {
@@ -55,17 +53,26 @@ Scope {
         }
     }
 
+    Timer {
+        id: nmDebounceTimer
+        interval: 250
+        repeat: false
+        onTriggered: {
+            if (!pollProc.running && !ethProc.running) {
+                pollProc.running = true
+            }
+        }
+    }
+
     // Proceso persistente y reactivo que escucha eventos de NetworkManager
     Process {
         id: nmMonitor
-        command: ["nmcli", "monitor"]
+        command: ["env", "LC_ALL=C", "nmcli", "monitor"]
         running: true
         stdout: SplitParser {
             onRead: line => {
-                // Algo cambió (conexión, desconexión, IP, etc.), ejecutamos poll inmediatamente
-                if (!pollProc.running && !ethProc.running) {
-                    pollProc.running = true
-                }
+                // Evento en NetworkManager: coalescer mediante timer debounce
+                nmDebounceTimer.restart()
             }
         }
     }
@@ -164,6 +171,7 @@ Scope {
     }
 
     Component.onDestruction: {
+        nmDebounceTimer.stop()
         if (nmMonitor.running) nmMonitor.running = false
         if (pollProc.running)  pollProc.running  = false
         if (ethProc.running)   ethProc.running   = false

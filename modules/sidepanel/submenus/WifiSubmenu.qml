@@ -102,9 +102,9 @@ Item {
     function tryConnectOrDelegate(ssid, security) {
         if (isOpen(security) || isSaved(ssid)) {
             if (isSaved(ssid))
-                directConnectProc.command = ["env", "WSSID=" + String(ssid), "/bin/sh", "-c", 'exec env LC_ALL=C nmcli connection up "$WSSID" 2>&1'];
+                directConnectProc.command = ["env", "LC_ALL=C", "nmcli", "connection", "up", String(ssid)];
             else
-                directConnectProc.command = ["env", "WSSID=" + String(ssid), "/bin/sh", "-c", 'exec env LC_ALL=C nmcli dev wifi connect "$WSSID" 2>&1'];
+                directConnectProc.command = ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "connect", String(ssid)];
             directConnectProc.running = true;
         } else {
             Quickshell.execDetached(["qs", "ipc", "call", "configApp", "selectWifi", ssid, "true"]);
@@ -139,7 +139,7 @@ Item {
     Process {
         id: rescanProc
 
-        command: ["/bin/sh", "-c", "exec env LC_ALL=C nmcli dev wifi rescan 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "dev", "wifi", "rescan"]
         running: false
         Component.onDestruction: running = false
         onRunningChanged: {
@@ -165,7 +165,7 @@ Item {
     Process {
         id: savedProc
 
-        command: ["/bin/sh", "-c", "exec env LC_ALL=C nmcli -t -f NAME connection show 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-f", "NAME", "connection", "show"]
         running: false
         Component.onDestruction: running = false
         onRunningChanged: {
@@ -190,7 +190,7 @@ Item {
     Process {
         id: listProc
 
-        command: ["/bin/sh", "-c", "exec env LC_ALL=C nmcli -t -e no -f IN-USE,SSID,SIGNAL,SECURITY dev wifi list --rescan no 2>/dev/null"]
+        command: ["env", "LC_ALL=C", "nmcli", "-t", "-e", "no", "-f", "IN-USE,SSID,SIGNAL,SECURITY", "dev", "wifi", "list", "--rescan", "no"]
         running: false
         Component.onDestruction: running = false
         onRunningChanged: {
