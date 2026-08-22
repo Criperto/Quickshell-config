@@ -171,12 +171,7 @@ Scope {
             id: screenScope
             required property ShellScreen modelData
 
-            // Popup de context menu (derecho). Uno por monitor.
-            DockItemMenu {
-                id: contextMenu
-            }
-
-            // Vista previa de ventanas (hover). Uno por monitor.
+            // Popup unificado de vistas previas y menú contextual. Uno por monitor.
             DockItemPreview {
                 id: previewMenu
                 clientsMap: root._clientsMap
@@ -877,7 +872,7 @@ Scope {
                 }
             }
 
-            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_stableOverlap || contextMenu.active || previewMenu.active
+            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active
 
             Timer {
                 id: hideDebounce
@@ -886,27 +881,11 @@ Scope {
                 onTriggered: screenScope._hovered = false
             }
 
-            // Cuando un popup (preview o context menu) se cierra, reiniciar el
-            // hideDebounce únicamente si el cursor NO está sobre el card del dock.
-            // Si el cursor está sobre un icono del dock (ej. app cerrada), cancelamos
-            // el debounce y mantenemos el dock abierto.
+            // Cuando el popup se cierra, reiniciar el hideDebounce si el cursor NO está sobre el dock.
             Connections {
                 target: previewMenu
                 function onActiveChanged() {
-                    if (!previewMenu.active && !contextMenu.active) {
-                        if (!dockWin.isHoveredNow) {
-                            hideDebounce.restart()
-                        } else {
-                            hideDebounce.stop()
-                            screenScope._hovered = true
-                        }
-                    }
-                }
-            }
-            Connections {
-                target: contextMenu
-                function onActiveChanged() {
-                    if (!previewMenu.active && !contextMenu.active) {
+                    if (!previewMenu.active) {
                         if (!dockWin.isHoveredNow) {
                             hideDebounce.restart()
                         } else {
@@ -1108,7 +1087,7 @@ Scope {
                                 revealGuard.stop()
                                 screenScope._hovered = true
                             } else {
-                                if (!revealGuard.running && !previewMenu.active && !contextMenu.active)
+                                if (!revealGuard.running && !previewMenu.active)
                                     hideDebounce.restart()
 
                                 // El cursor salió del card. Si fue lateral
@@ -1504,19 +1483,9 @@ Scope {
                                         } else if (mouse.button === Qt.RightButton) {
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
                                             var off = dockWin._thick + DockConfig.edgeGap
-                                            var geom = null
-                                            if (previewMenu.active && previewMenu._shown) {
-                                                var cg = previewMenu.currentCardGeometry
-                                                if (cg && cg.width > 0 && cg.height > 0) {
-                                                    geom = { x: cg.x, y: cg.y, width: cg.width, height: cg.height }
-                                                }
-                                                previewMenu.closeImmediate()
-                                            } else {
-                                                previewMenu.close()
-                                            }
-                                            contextMenu.openFor(dockItem.item, screenScope.modelData,
-                                                                pos.x, pos.y, screenScope.effectivePosition,
-                                                                off, geom)
+                                            previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
+                                                                    pos.x, pos.y, screenScope.effectivePosition,
+                                                                    off)
                                         }
                                     }
                                 }
@@ -1532,7 +1501,7 @@ Scope {
                                         if (!DockConfig.showWindowPreviews) return
                                         if (!dockItem.hasInstance) return
                                         if (modelData.closing) return
-                                        if (contextMenu.active) return
+                                        if (previewMenu.isMenuMode) return
                                         var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
                                         var off = dockWin._thick + DockConfig.edgeGap
                                         previewMenu.openFor(dockItem.item, screenScope.modelData,
@@ -1547,7 +1516,10 @@ Scope {
                                         // FIX: No procesar hover si estamos en modo drag
                                         if (screenScope._dragMode) return
                                         if (hovered) {
-                                            if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing && !contextMenu.active) {
+                                            // Si el menú contextual de este mismo ícono ya está abierto, no hacer nada
+                                            if (previewMenu.isMenuMode && previewMenu.currentItem === dockItem.item) return
+
+                                            if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing) {
                                                 // Preview abierta: cambiar inmediatamente al nuevo ícono sin delay.
                                                 // El previewMenu.openFor() ya maneja el caso de transición animada internamente.
                                                 previewMenu.cancelClose()
@@ -1568,12 +1540,6 @@ Scope {
                                             }
                                         } else {
                                             previewOpenTimer.stop()
-                                            // NO llamar scheduleClose() aquí. Hacerlo causa una race condition:
-                                            // en Qt, hover-leave del ícono anterior puede llegar DESPUÉS de
-                                            // hover-enter del nuevo, re-iniciando el debounce de cierre incluso
-                                            // cuando ya se llamó cancelClose(). El cierre real lo manejan:
-                                            //   • rowHover en el panel de preview (cursor salió de los tiles)
-                                            //   • dismissArea._checkProx (cursor lejos de la preview)
                                         }
                                     }
                                 }
