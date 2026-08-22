@@ -155,6 +155,25 @@ Scope {
         }
     }
 
+    readonly property var currentCardGeometry: ({
+        x: previewRow.x,
+        y: previewRow.y,
+        width: previewRow.width,
+        height: previewRow.height
+    })
+
+    function closeImmediate() {
+        quickCloseTimer.stop()
+        closeDebounce.stop()
+        _entranceTimer.stop()
+        _exitTimer.stop()
+        _isEntering = false
+        animateTransition = false
+        _shown = false
+        active = false
+        currentItem = null
+    }
+
     function close() {
         quickCloseTimer.stop()
         _entranceTimer.stop()
