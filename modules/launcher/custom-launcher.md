@@ -221,14 +221,16 @@ qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ### 9. Íconos por fila
 
 ```sh
-CUSTOM_LIST_CMD="printf 'firefox.svg|||Firefox|||firefox\nterminal.svg|||Kitty|||kitty\n'" \
+CUSTOM_LIST_CMD="printf 'firefox.svg|||Firefox|||firefox\ndelete.svg::#ff6b6b|||Borrar|||delete\n'" \
 CUSTOM_EXEC_CMD='setsid -f $(cat)' \
 CUSTOM_ICONS_IN_ROWS=1 \
 qs -p ~/.config/quickshell/modules/launcher/custom-launcher.qml
 ```
 
-- Cada línea: `<icon>|||<display>|||<value>`
-- Icon es nombre de SVG en `Theme.iconsPath`
+- Cada línea: `<icon>[::<color>]|||<display>|||<value>`
+- Icon es nombre de SVG en `Theme.iconsPath` o ruta absoluta/`file://`
+- Si no tiene `<color>`, al seleccionarse (`highlight`), tanto el icono como el texto se colorean con `Theme.accent`.
+- Si define `<color>` (ej. `delete.svg::#ff6b6b`), el icono siempre usa ese color y al seleccionarse (`highlight`), el texto también toma ese color en lugar de `Theme.accent`.
 
 ### 9b. Imágenes por fila (thumbnails grandes)
 
