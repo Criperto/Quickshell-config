@@ -408,4 +408,8 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         }
         return filtered
     }
+
+    Component.onDestruction: {
+        if (themeConfigWatcher.running) themeConfigWatcher.running = false
+    }
 }
