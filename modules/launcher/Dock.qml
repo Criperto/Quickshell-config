@@ -183,15 +183,8 @@ Scope {
             }
 
             // ── Workspace activo de este monitor ──────────────────────────
-            readonly property var _monitor: {
-                var mons = Hyprland.monitors?.values ?? []
-                var sName = modelData?.name ?? ""
-                if (!sName) return null
-                for (var i = 0; i < mons.length; i++)
-                    if (mons[i].name === sName) return mons[i]
-                return null
-            }
-            readonly property int _activeWsId: _monitor?.activeWorkspace?.id ?? -1
+            readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
+            readonly property int _activeWsId: HyprlandEvents.getActiveWorkspaceId(modelData, -1)
 
             // ── Toplevels filtrados según DockConfig.scope ────────────────
             //  current_workspace: solo del workspace activo del monitor.

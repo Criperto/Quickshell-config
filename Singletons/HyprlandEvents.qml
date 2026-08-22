@@ -1,5 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // HyprlandEvents.qml  —  Distribuidor reactivo de eventos del socket2 de Hyprland
+//                        y helpers compartidos de monitores y workspaces.
 //
 // Reemplaza a los `socat -U UNIX-CONNECT socket2.sock` manuales que vivían en
 // NotificationStore (autoDndProcess) y KbLayout (layoutWatcher). Quickshell ya
@@ -11,14 +12,16 @@
 //   • fullscreenChanged()        — cualquier evento "fullscreen>>"
 //   • workspaceChanged()         — "workspace>>" o "workspacev2>>"
 //   • focusedMonChanged()        — "focusedmon>>"
-//   • monitorChanged()          — "monitor>>" (add/remove/change)
+//   • monitorChanged()           — "monitor>>" (add/remove/change)
+//   • windowChanged()            — "activewindow>>", "openwindow>>", "closewindow>>", etc.
 //   • activelayout(keyboard, layout) — "activelayout>>kb,layout"
 //
-// Consumidores actuales:
-//   - NotificationStore: usa fullscreenChanged + workspaceChanged + focusedMonChanged
-//     para disparar su checkFullscreenProcess (auto-DND).
-//   - KbLayout: usa activelayout para actualizar el OSD de layout de teclado.
-//   - RecordingState: usa monitorChanged para re-detectar FPS del monitor enfocado.
+// Helpers compartidos:
+//   • getMonitor(screenOrName)           — Resuelve el HyprlandMonitor a partir de ShellScreen o string
+//   • getActiveWorkspaceId(screen, fb)   — Obtiene el ID del workspace activo en ese monitor
+//   • getTotalWorkspaces(minCount)       — Cantidad máxima de workspaces detectada (piso minCount)
+//   • getOccupiedWorkspacesMap()         — Mapa { [id]: true } de workspaces con ventanas
+//   • getWorkspaceFraction(screen, min)  — Fracción normalizada [-0.5, 0.5] para parallax
 // ─────────────────────────────────────────────────────────────────────────────
 
 pragma Singleton
@@ -29,12 +32,65 @@ import Quickshell.Hyprland
 Singleton {
     id: root
 
-    // ── Signals reemitiadas (tipadas por categoría) ──────────────────────────
+    // ── Signals reemitidas (tipadas por categoría) ──────────────────────────
     signal fullscreenChanged()
     signal workspaceChanged()
     signal focusedMonChanged()
     signal monitorChanged()
+    signal windowChanged()
     signal activelayout(string keyboard, string layout)
+
+    // ── Helpers unificados de Monitores y Workspaces ─────────────────────────
+
+    // Resuelve el objeto HyprlandMonitor a partir de un ShellScreen o string con su nombre
+    function getMonitor(screenOrName) {
+        var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
+        if (!sName) return null
+        var mons = Hyprland.monitors?.values ?? []
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i] && mons[i].name === sName) return mons[i]
+        }
+        return null
+    }
+
+    // Devuelve el ID del workspace activo en el monitor especificado
+    function getActiveWorkspaceId(screenOrName, fallbackId) {
+        var mon = getMonitor(screenOrName)
+        var actWs = mon?.activeWorkspace?.id
+        if (actWs !== undefined && actWs > 0) return actWs
+        if (fallbackId !== undefined) return fallbackId
+        return Hyprland.focusedWorkspace?.id ?? 1
+    }
+
+    // Devuelve el ID máximo de workspace encontrado en Hyprland (con un piso mínimo como 10)
+    function getTotalWorkspaces(minCount) {
+        var floor = minCount !== undefined ? minCount : 10
+        var ws = Hyprland.workspaces?.values ?? []
+        var m = 0
+        for (var i = 0; i < ws.length; i++) {
+            var id = ws[i]?.id ?? 0
+            if (id > m) m = id
+        }
+        return Math.max(m, floor)
+    }
+
+    // Devuelve un mapa { [wsId]: true } de todos los workspaces ocupados/activos
+    function getOccupiedWorkspacesMap() {
+        var map = {}
+        var list = Hyprland.workspaces?.values ?? []
+        for (var i = 0; i < list.length; i++) {
+            if (list[i] && list[i].id !== undefined) map[list[i].id] = true
+        }
+        return map
+    }
+
+    // Calcula la fracción de desplazamiento para parallax en el rango [-0.5, 0.5]
+    function getWorkspaceFraction(screenOrName, minCount) {
+        var currentWs = getActiveWorkspaceId(screenOrName, 1)
+        var totalWs = getTotalWorkspaces(minCount)
+        var f = (currentWs - 1) / Math.max(1, totalWs - 1)
+        return f - 0.5
+    }
 
     // ── Receptor único del socket2 (API nativa de Quickshell.Hyprland) ──────
     // event.name  → nombre del evento sin ">>" (ej: "fullscreen", "activelayout")
@@ -45,16 +101,17 @@ Singleton {
 
         function onRawEvent(event) {
             var name = event.name
-            if (name === "fullscreen")          root.fullscreenChanged()
+            if (name === "fullscreen") root.fullscreenChanged()
             else if (name === "workspace" || name === "workspacev2") root.workspaceChanged()
-            else if (name === "focusedmon")     root.focusedMonChanged()
+            else if (name === "focusedmon") root.focusedMonChanged()
             else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved" || name === "configreloaded") root.monitorChanged()
+            else if (name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""
                 var comma = data.indexOf(",")
                 if (comma > 0) {
-                    var kb    = data.substring(0, comma)
+                    var kb = data.substring(0, comma)
                     var layout = data.substring(comma + 1)
                     root.activelayout(kb, layout)
                 }

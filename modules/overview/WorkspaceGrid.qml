@@ -58,7 +58,7 @@ Item {
 
                 // Lookup del monitor específico de este workspace
                 readonly property string monitorName: OverviewState.workspaceMonitors[wsId] || (Hyprland.focusedMonitor?.name ?? "")
-                readonly property var monObj: Hyprland.monitors?.values?.find(m => m.name === monitorName) || Hyprland.focusedMonitor
+                readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || Hyprland.focusedMonitor
                 
                 readonly property real monW: monObj?.width ?? 1920
                 readonly property real monH: monObj?.height ?? 1080
