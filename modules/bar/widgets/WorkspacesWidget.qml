@@ -117,7 +117,16 @@ Item {
         readonly property real maxIndex: Math.max(animIndex, targetIndex)
         readonly property real extraStretch: (maxIndex - minIndex) * (pillW + pillGap)
 
-        readonly property var occupiedMap: HyprlandEvents.getOccupiedWorkspacesMap()
+        // Trigger reactivo: fuerza re-evaluación cuando cambia el workspace o la lista de workspaces.
+        // Sin esto, getOccupiedWorkspacesMap() (función imperativa) no se re-invoca.
+        readonly property int _wsTrigger: Hyprland.focusedWorkspace?.id ?? 0
+        readonly property var _wsValues: Hyprland.workspaces?.values ?? []
+
+        readonly property var occupiedMap: {
+            var _t = _wsTrigger
+            var _w = _wsValues
+            return HyprlandEvents.getOccupiedWorkspacesMap()
+        }
 
         // ── CAPA 1: Fondos de los Workspaces ─────────────────────────────────
         Repeater {

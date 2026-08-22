@@ -9,7 +9,16 @@ Item {
     required property ShellScreen screen
 
     readonly property var monitor: HyprlandEvents.getMonitor(screen)
-    readonly property int activeWsId: HyprlandEvents.getActiveWorkspaceId(screen, -1)
+
+    // Trigger reactivo: fuerza re-evaluación de activeWsId cuando cambia el
+    // workspace activo del monitor. Sin esto, getActiveWorkspaceId() (función
+    // imperativa) no se re-invoca si los toplevels no cambian.
+    readonly property int _wsTrigger: monitor?.activeWorkspace?.id ?? -1
+
+    readonly property int activeWsId: {
+        var _t = _wsTrigger
+        return HyprlandEvents.getActiveWorkspaceId(screen, -1)
+    }
 
     readonly property rect barRect: {
         var monX = monitor?.x ?? 0
