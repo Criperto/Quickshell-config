@@ -1,6 +1,6 @@
 # Ignorar archivos de configuración autogenerados por la interfaz de usuario
 config/*.conf
-instrucciones.md
+.instrucciones.md
 test/
 clima_iconos_guia.txt
 anime/state.json
