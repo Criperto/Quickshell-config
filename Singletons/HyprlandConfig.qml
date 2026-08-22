@@ -379,17 +379,11 @@ Singleton {
         interval: 350
         repeat: false
         onTriggered: {
-            reloadProcess.running = true
+            Quickshell.execDetached(["hyprctl", "reload"])
         }
     }
 
     function triggerReload() {
         reloadTimer.restart()
-    }
-
-    Process {
-        id: reloadProcess
-        command: ["/bin/sh", "-c", "hyprctl reload"]
-        running: false
     }
 }

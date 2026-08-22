@@ -224,9 +224,8 @@ Scope {
         if (clipFilteredItems.length === 0) return
         var idx  = Math.max(0, Math.min(clipSelectedIndex, clipFilteredItems.length - 1))
         var item = clipFilteredItems[idx]
-        clipExecProc.command = ["/bin/sh", "-c",
-            "printf '%s\\n' \"$0\" | sh -c \"$1\"", item.value, cmd]
-        clipExecProc.running = true
+        Quickshell.execDetached(["/bin/sh", "-c",
+            "printf '%s\\n' \"$0\" | sh -c \"$1\"", item.value, cmd])
         root.hide()
     }
     function clipLaunchSelected() { clipRunWithSelected("cliphist decode | wl-copy") }
@@ -292,8 +291,7 @@ Scope {
         clipAllItems      = [];
         clipFilteredItems = [];
         lockWatcher.running = false;
-        lockRemove.running  = false;
-        lockRemove.running  = true;
+        Quickshell.execDetached(["rm", "-f", lockFile]);
     }
 
     function toggle() {
@@ -535,13 +533,6 @@ Scope {
 
     // ── Lockfile Processes ────────────────────────────────────────────────────
     Process {
-        id: lockRemove
-
-        command: ["/bin/sh", "-c", "rm -f " + lockFile]
-        running: false
-    }
-
-    Process {
         id: lockCheck
 
         command: ["/bin/sh", "-c", "rm -f " + lockFile + "; touch " + lockFile + "; rm -f " + otherLockFile + "; echo new"]
@@ -622,12 +613,6 @@ done
                 running = true
             }
         }
-    }
-
-    Process {
-        id: clipExecProc
-        command: ["/bin/sh", "-c", "true"]
-        running: false
     }
 
     // ── Ventana ───────────────────────────────────────────────────────────────

@@ -83,13 +83,17 @@ Singleton {
     }
 
     function stop() {
-        if (stopProc.running) return
-        stopProc.running = true
+        Quickshell.execDetached([
+            "bash", "-c",
+            "kill -TERM \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
+        ])
     }
 
     function togglePause() {
-        if (pauseProc.running) return
-        pauseProc.running = true
+        Quickshell.execDetached([
+            "bash", "-c",
+            "kill -USR1 \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
+        ])
     }
 
     // ── Resolver carpeta destino ──────────────────────────────────────────────
@@ -341,24 +345,6 @@ Singleton {
     // ── Procesos de control ───────────────────────────────────────────────────
     Process {
         id: startProc
-        running: false
-    }
-
-    Process {
-        id: stopProc
-        command: [
-            "bash", "-c",
-            "kill -TERM \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
-        ]
-        running: false
-    }
-
-    Process {
-        id: pauseProc
-        command: [
-            "bash", "-c",
-            "kill -USR1 \"$(cat '" + root.pidFile + "' 2>/dev/null)\" 2>/dev/null"
-        ]
         running: false
     }
 }

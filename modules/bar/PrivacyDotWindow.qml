@@ -39,12 +39,6 @@ PanelWindow {
 
     mask: Region {}
 
-    Process {
-        id: openPrivacyProc
-        command: ["qs", "ipc", "call", "panel", "sidepanelPrivacy"]
-        running: false
-    }
-
     readonly property string activeSensorsKey: [
         PrivacyState.cameraActive,
         PrivacyState.micActive,
@@ -151,7 +145,7 @@ PanelWindow {
         MouseArea {
             anchors.fill: parent
             cursorShape:  Qt.PointingHandCursor
-            onClicked:   openPrivacyProc.running = true
+            onClicked:   Quickshell.execDetached(["qs", "ipc", "call", "panel", "sidepanelPrivacy"])
         }
     }
 }
