@@ -41,6 +41,7 @@
     "title": "通知",
     "dnd": "勿扰",
     "empty": "无通知",
+    "hidden_recording": "通知已隐藏",
     "urgent": "紧急",
     "dnd_disabled_title": "勿扰模式已关闭",
     "dnd_disabled_body_singular": "在勿扰模式开启期间收到了 1 条通知。",

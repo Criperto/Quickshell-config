@@ -41,6 +41,7 @@
     "title": "Benachrichtigungen",
     "dnd": "Nicht stören",
     "empty": "Keine Benachrichtigungen",
+    "hidden_recording": "Benachrichtigungen ausgeblendet",
     "urgent": "dringend",
     "dnd_disabled_title": "Nicht stören deaktiviert",
     "dnd_disabled_body_singular": "1 Benachrichtigung ist eingegangen, während Nicht stören aktiv war.",

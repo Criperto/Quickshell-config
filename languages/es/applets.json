@@ -41,6 +41,7 @@
     "title": "Notificaciones",
     "dnd": "DND",
     "empty": "Sin notificaciones",
+    "hidden_recording": "Notificaciones ocultas",
     "urgent": "urgente",
     "dnd_disabled_title": "DND desactivado",
     "dnd_disabled_body_singular": "1 notificación llegó mientras DND estaba activo.",

@@ -164,6 +164,8 @@
     "header_auto_dnd": "自动勿扰模式",
     "auto_dnd": "全屏时自动开启勿扰",
     "auto_dnd_comment": "当前工作区有全屏窗口时，自动启用勿扰 (DND) 模式",
+    "dnd_while_recording": "屏幕录制时开启勿扰",
+    "dnd_while_recording_comment": "屏幕录制时隐藏弹出式通知",
     "config_header": "通知 OSD — 持久化配置"
   },
   "applauncher": {
