@@ -18,13 +18,13 @@ Scope {
     property bool active: false
     property bool _shown: false
     property bool _isEntering: false
+    property bool _isMorphing: false
     property var currentItem: null
     property ShellScreen currentScreen: null
     property real anchorX: 0
     property real anchorY: 0
     property string dockPos: "bottom"
     property int dockThick: 60
-    property bool animateTransition: false
     property var initialGeometry: null
 
     // ── Parámetros de física de SpringAnimation ─────────────────────────
@@ -119,32 +119,20 @@ Scope {
         if (fromGeom && fromGeom.width > 0 && fromGeom.height > 0) {
             // Venimos de una preview abierta -> Morphing continuo
             initialGeometry = fromGeom
-            animateTransition = true
-            active = true
+            _isMorphing = true
             _isEntering = false
-            // Inicializar en la posición/tamaño de la preview antes de animar al target
-            menu.x = fromGeom.x
-            menu.y = fromGeom.y
-            menu.width = fromGeom.width
-            menu.height = fromGeom.height
+            active = true
             _shown = true
             Qt.callLater(() => {
-                menu.x = Qt.binding(() => menu.targetX)
-                menu.y = Qt.binding(() => menu.targetY)
-                menu.width = Qt.binding(() => menu.targetWidth)
-                menu.height = Qt.binding(() => menu.targetHeight)
+                root._isMorphing = false
             })
         } else {
             // Apertura estándar (brotar desde el icono)
             initialGeometry = null
-            animateTransition = false
+            _isMorphing = false
             active = true
             _shown = false
             _isEntering = true
-            menu.x = Qt.binding(() => menu.targetX)
-            menu.y = Qt.binding(() => menu.targetY)
-            menu.width = Qt.binding(() => menu.targetWidth)
-            menu.height = Qt.binding(() => menu.targetHeight)
             _entranceTimer.restart()
             Qt.callLater(() => {
                 root._shown = true
@@ -155,7 +143,7 @@ Scope {
     function close() {
         _entranceTimer.stop()
         _isEntering = false
-        animateTransition = false
+        _isMorphing = false
         _shown = false
         if (Theme.animationsEnabled) {
             _exitTimer.restart()
@@ -290,10 +278,10 @@ Scope {
                 }
             }
 
-            width: targetWidth
-            height: targetHeight
-            x: targetX
-            y: targetY
+            width: (root._isMorphing && root.initialGeometry) ? root.initialGeometry.width : targetWidth
+            height: (root._isMorphing && root.initialGeometry) ? root.initialGeometry.height : targetHeight
+            x: (root._isMorphing && root.initialGeometry) ? root.initialGeometry.x : targetX
+            y: (root._isMorphing && root.initialGeometry) ? root.initialGeometry.y : targetY
 
             // ── Rigidez dinámica adaptada a la distancia de deformación/traslación ──
             readonly property real _deltaW: Math.abs(targetWidth - width)
@@ -327,7 +315,7 @@ Scope {
             }
 
             Behavior on x {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !root._isEntering
                 SpringAnimation {
                     spring: menu._dynSpringKX
                     damping: 0.85
@@ -336,7 +324,7 @@ Scope {
                 }
             }
             Behavior on y {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !root._isEntering
                 SpringAnimation {
                     spring: menu._dynSpringKY
                     damping: 0.85
@@ -345,7 +333,7 @@ Scope {
                 }
             }
             Behavior on width {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !root._isEntering
                 SpringAnimation {
                     spring: menu._dynSpringKWidth
                     damping: 0.85
@@ -354,7 +342,7 @@ Scope {
                 }
             }
             Behavior on height {
-                enabled: Theme.animationsEnabled && root.animateTransition
+                enabled: Theme.animationsEnabled && !root._isEntering
                 SpringAnimation {
                     spring: menu._dynSpringKHeight
                     damping: 0.85
