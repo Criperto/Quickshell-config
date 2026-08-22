@@ -141,17 +141,22 @@ Singleton {
                                                    Math.min(1, Theme.surface.hsvValue + 0.1),
                                                    effectiveAppletOpacity)
 
-    Component.onCompleted: {
-        Quickshell.execDetached([
-            "bash", "-c",
-            "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
-            "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-            "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-            "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
-            "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-            "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\""
-        ])
+    function _updateSuperKeybinds() {
+        if (root.showWorkspaceLabelsOnSuper) {
+            Quickshell.execDetached([
+                "bash", "-c",
+                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\""
+            ])
+        }
     }
+
+    onShowWorkspaceLabelsOnSuperChanged: _updateSuperKeybinds()
+    Component.onCompleted: _updateSuperKeybinds()
 
     ConfigBinder { target: root; configName: "bar" }
 }
