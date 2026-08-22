@@ -241,6 +241,9 @@ Text {
     - Queda estrictamente prohibido disparar subprocesos (`hyprctl activeworkspace -j`, `hyprctl clients -j`) ante cambios de workspace o focus de ventanas para chequear fullscreen u overlap. Usar las propiedades nativas de Quickshell `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace` y `monitor.activeWorkspace`.
     - En widgets de barra con listas repetidas (`Repeater`), evitar búsquedas lineales `Array.find()` por cada delegado. Precalcular un mapa/diccionario `O(1)` memoizado en el elemento contenedor (ej. `occupiedMap`) y usar `Rectangle` estándar en lugar de `ClippingRectangle` para cápsulas simples.
     - Los keybinds de Hyprland que ejecutan `qs ipc call ...` (como detecciones de teclas modificadoras) deben registrarse únicamente si la opción dependiente está explícitamente activada por el usuario.
+19. **Integración Wayland, Bloqueo de Sesión y Screencopy (`Quickshell.Wayland`)**:
+    - Usar los tipos nativos de `Quickshell.Wayland` (`WlSessionLock`, `WlSessionLockSurface`, `WlrLayershell`, `IdleMonitor`) para la gestión de bloqueo de pantalla y sensores de inactividad en lugar de dependencias externas no coordinadas.
+    - Todo componente que renderice vistas previas en tiempo real con `ScreencopyView` DEBE condicionar `live: false` y `captureSource: null` cuando la vista o popup esté cerrado u oculto, y verificar la validez de la superficie Wayland asociada antes de renderizar para evitar use-after-free o congelamientos.
 
 **EN**:
 
@@ -303,6 +306,9 @@ Text {
     - Never spawn external query subprocesses (`hyprctl activeworkspace -j`, `hyprctl clients -j`) on workspace or focus changes. Use Quickshell's native reactive properties `HyprlandWorkspace.hasFullscreen`, `Hyprland.focusedWorkspace`, and `monitor.activeWorkspace`.
     - In bar widgets with repeated items (`Repeater`), avoid linear searches `Array.find()` inside every delegate. Memoize an `O(1)` dictionary lookup map on the container root (e.g. `occupiedMap`) and use plain `Rectangle` over `ClippingRectangle` for simple capsules.
     - Hyprland keybinds calling `qs ipc call ...` (such as modifier key detection) must only be registered when the dependent feature is explicitly enabled by the user.
+19. **Wayland Integration, Session Lock & Screencopy (`Quickshell.Wayland`)**:
+    - Use native `Quickshell.Wayland` types (`WlSessionLock`, `WlSessionLockSurface`, `WlrLayershell`, `IdleMonitor`) for screen locking and idle timeouts instead of uncoordinated external scripts.
+    - Components rendering live window previews via `ScreencopyView` MUST set `live: false` and `captureSource: null` whenever hidden, and verify underlying Wayland surface validity before rendering to avoid use-after-free and stuttering.
 
 ---
 
