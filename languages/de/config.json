@@ -164,9 +164,6 @@
     "header_auto_dnd": "Auto-DND",
     "auto_dnd": "Auto-DND im Vollbildmodus",
     "auto_dnd_comment": "Bitte nicht stören automatisch aktivieren, wenn ein Vollbildfenster auf dem aktiven Arbeitsbereich geöffnet ist",
-    "header_localsend": "LocalSend",
-    "localsend_enabled": "LocalSend-Benachrichtigungen",
-    "localsend_enabled_comment": "LocalSend-Download-Verzeichnis überwachen und Benachrichtigung senden, wenn Dateien empfangen werden",
     "config_header": "Benachrichtigungs-OSD — dauerhafte Konfiguration"
   },
   "applauncher": {

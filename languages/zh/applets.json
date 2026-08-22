@@ -88,10 +88,5 @@
     "area_body": "选区已保存至 ~/图片/截图",
     "cancelled": "截图已取消",
     "error": "截图错误"
-  },
-  "localsend": {
-    "app_name": "LocalSend",
-    "received_title": "文件已接收",
-    "received_body_prefix": "已接收："
   }
 }

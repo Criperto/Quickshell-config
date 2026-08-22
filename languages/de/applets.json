@@ -88,10 +88,5 @@
     "area_body": "Auswahl gespeichert unter ~/Bilder/Screenshots",
     "cancelled": "Screenshot abgebrochen",
     "error": "Screenshot-Fehler"
-  },
-  "localsend": {
-    "app_name": "LocalSend",
-    "received_title": "Datei empfangen",
-    "received_body_prefix": "Empfangen:"
   }
 }

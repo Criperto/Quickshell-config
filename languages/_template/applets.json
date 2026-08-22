@@ -88,10 +88,5 @@
     "area_body": "",
     "cancelled": "",
     "error": ""
-  },
-  "localsend": {
-    "app_name": "",
-    "received_title": "",
-    "received_body_prefix": ""
   }
 }

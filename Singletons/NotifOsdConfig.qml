@@ -43,10 +43,6 @@ Singleton {
           key: "autoDndEnabled", type: "bool", default: true,
           label: I18n.t("config.notifosd.auto_dnd"),
           comment: I18n.t("config.notifosd.auto_dnd_comment") },
-        { header: I18n.t("config.notifosd.header_localsend"),
-          key: "localsendEnabled", type: "bool", default: true,
-          label: I18n.t("config.notifosd.localsend_enabled"),
-          comment: I18n.t("config.notifosd.localsend_enabled_comment") },
     ]
 
     // ── Properties tunables (consumers bindean acá) ─────────────────────
@@ -58,7 +54,6 @@ Singleton {
     property int pillHeight:      31
     property int  defaultExpireMs: 7000
     property bool autoDndEnabled:  true
-    property bool localsendEnabled: true
 
     ConfigBinder { target: root; configName: "notifosd" }
 }
