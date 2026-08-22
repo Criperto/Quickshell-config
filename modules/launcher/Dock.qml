@@ -1659,15 +1659,22 @@ Scope {
                                                 var candidates = app && app.icon
                                                     ? AppService.iconNameCandidates(app.icon)
                                                     : AppService.iconCandidates(dockItem.fallbackIcon)
-                                                // Fallbacks genéricos del tema (mismo set que AppIcon.qml)
-                                                // para apps sin .desktop que el Overview sí resuelve.
-                                                candidates = candidates.concat([
-                                                    "image://icon/application-x-executable",
-                                                    "image://icon/application-x-generic",
-                                                    "image://icon/application-default-icon",
-                                                    "image://icon/system-run",
-                                                    "image://icon/exec"
-                                                ])
+                                                // Fallbacks genéricos del tema protegidos por hasIcon
+                                                if (candidates.length === 0) {
+                                                    var genericFallbacks = [
+                                                        "application-x-executable",
+                                                        "application-x-generic",
+                                                        "application-default-icon",
+                                                        "system-run",
+                                                        "exec"
+                                                    ]
+                                                    for (var f = 0; f < genericFallbacks.length; f++) {
+                                                        var gName = genericFallbacks[f]
+                                                        if (typeof IconResolver !== "undefined" && IconResolver.ready && IconResolver.hasIcon(gName)) {
+                                                            candidates.push("image://icon/" + gName)
+                                                        }
+                                                    }
+                                                }
                                                 _srcs = candidates
                                                 _tryIdx = 0
                                                 source = _srcs.length > 0 ? _srcs[0] : ""

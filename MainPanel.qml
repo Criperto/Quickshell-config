@@ -104,12 +104,11 @@ Scope {
 
 
 
-    // Poll periódico para detectar movimientos de flotantes (no disparan
-    // valuesChanged, igual que en el Dock).
+    // Poll periódico para detectar movimientos de flotantes solo en modo autohide.
     Timer {
         interval: 1000
         repeat: true
-        running: BarStyleConfig.autoHide || BarStyleConfig.privacyDot
+        running: BarStyleConfig.autoHide
         onTriggered: {
             if (Hyprland.refreshToplevels) Hyprland.refreshToplevels()
         }

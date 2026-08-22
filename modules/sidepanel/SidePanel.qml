@@ -34,8 +34,7 @@ Scope {
     property bool active: false
     property bool _windowVisible: false
     property bool _panelOpen: false
-    property bool hasFullscreenWindow: false
-    property string _fsStdout: ""
+    readonly property bool hasFullscreenWindow: Hyprland.focusedWorkspace?.hasFullscreen ?? false
     readonly property bool trayMenuOpen: _panelOpen && sidePanelContent !== null && sidePanelContent.trayMenuOpen
     readonly property bool barVisible: !hasFullscreenWindow
     readonly property int sideMarginGap: SidePanelConfig.effectiveMargin
@@ -243,50 +242,10 @@ Scope {
         });
     }
 
-    Process {
-        id: fsQueryProcess
-
-        command: ["hyprctl", "activeworkspace", "-j"]
-        running: false
-        Component.onDestruction: running = false
-        onExited: {
-            try {
-                var json = JSON.parse(root._fsStdout);
-                root.hasFullscreenWindow = !!json.hasfullscreen;
-            } catch (e) {
-            }
-            root._fsStdout = "";
-        }
-
-        stdout: SplitParser {
-            onRead: function(line) {
-                root._fsStdout += line;
-            }
-        }
-
-    }
-
-    Timer {
-        id: fsDebounceTimer
-        interval: 20
-        repeat: false
-        onTriggered: root.queryFullscreen()
-    }
-
-    function queryFullscreen() {
-        if (!root.active && !root._windowVisible) return;
-        if (fsQueryProcess.running) return;
-        _fsStdout = "";
-        fsQueryProcess.running = true;
-    }
-
     Connections {
         target: HyprlandEvents
         enabled: root.active || root._windowVisible
-        function onFullscreenChanged() { fsDebounceTimer.restart(); }
-        function onWorkspaceChanged()   { fsDebounceTimer.restart(); }
-        function onFocusedMonChanged()  {
-            fsDebounceTimer.restart();
+        function onFocusedMonChanged() {
             if (root._panelOpen && !migrateTimer.running) {
                 var focused = root.resolveFocusedScreen();
                 if (root.isDifferentMonitor(focused)) {
@@ -294,12 +253,6 @@ Scope {
                 }
             }
         }
-    }
-
-    Connections {
-        target: Hyprland.toplevels
-        enabled: root.active || root._windowVisible
-        function onValuesChanged() { fsDebounceTimer.restart(); }
     }
 
     Timer {

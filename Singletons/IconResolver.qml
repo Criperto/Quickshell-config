@@ -72,6 +72,7 @@ Singleton {
                     root.existingIcons = {}
                     root.existingNames = {}
                 }
+                root._candidatesCache = ({})
                 root.ready = true
                 root.resolvedChanged()
             }
@@ -315,19 +316,34 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
         }
     }
 
+    property var _candidatesCache: ({})
+
     // Devuelve lista de URLs candidatas para `name`.
     // Cadena: tema activo (Qt-first, ver gtkIconTheme) → hicolor.
     function candidates(name) {
         if (!name) return []
-        var srcs = []
+        var cacheKey = name.toString().trim()
+        if (cacheKey in root._candidatesCache) {
+            return root._candidatesCache[cacheKey]
+        }
+        if (!root.ready) return []
 
-        // Strip extensiones de imagen reales (preserva reverse-domain como
-        // "org.gnome.Nautilus" — el último punto NO es separador de extensión).
         var b = name.replace(/\.(svg|png|jpg|jpeg|xpm|ico)$/i, "")
         var bl = b.toLowerCase()
 
-        var variants = [b, bl]
+        // Fast path: si el nombre no existe en el índice del tema, retornar de inmediato
+        var hasAny = root.hasIcon(b) || root.hasIcon(bl)
         var lastDot = bl.lastIndexOf(".")
+        var lastSeg = (lastDot !== -1 && lastDot < bl.length - 1) ? bl.substring(lastDot + 1) : ""
+        if (!hasAny && lastSeg && root.hasIcon(lastSeg)) hasAny = true
+
+        if (!hasAny) {
+            root._candidatesCache[cacheKey] = []
+            return []
+        }
+
+        var srcs = []
+        var variants = [b, bl]
         if (lastDot !== -1 && lastDot < bl.length - 1) {
             variants.push(bl.substring(lastDot + 1))
         }
@@ -344,27 +360,12 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
 
         var theme = root.gtkIconTheme || "hicolor"
         var themes = (theme !== "hicolor") ? [theme, "hicolor"] : ["hicolor"]
-        // 'symbolic' al final: en muchos temas los iconos full-color NO
-        // existen pero los symbolic sí (p.ej. Win11-black-dark para
-        // Nautilus). El sufijo -symbolic se prueba aparte más abajo.
         var sizes = ["scalable","256x256","128x128","96x96",
                      "64x64","48x48","32x32","22x22","16x16","symbolic"]
 
         for (var ti = 0; ti < themes.length; ti++) {
             for (var di = 0; di < bases.length; di++) {
                 for (var si = 0; si < sizes.length; si++) {
-                    // CRÍTICO: generar URLs en AMBAS estructuras de
-                    // directorios porque distintos themes usan convenciones
-                    // diferentes:
-                    //   Antigua (hicolor):       <theme>/<size>/<category>/
-                    //   Moderna (KDE / user's):  <theme>/<category>/<size>/
-                    // El script Python indexa las dos (escanea on-disk), pero
-                    // aquí tenemos que generar AMBAS formas para que el
-                    // filtro existingIcons[url] matchee. Si solo generamos
-                    // la antigua, los themes KDE (Win11-black-dark,
-                    // Tela-red, etc.) no devuelven candidatos aunque
-                    // existan los archivos → la app cae al image://icon/
-                    // genérico o al fallback "primera letra".
                     var prefixOld    = bases[di] + themes[ti] + "/" + sizes[si] + "/apps/"
                     var prefixModern = bases[di] + themes[ti] + "/apps/" + sizes[si] + "/"
                     for (var vi = 0; vi < variants.length; vi++) {
@@ -373,8 +374,6 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
                         srcs.push(prefixOld    + v + ".png")
                         srcs.push(prefixModern + v + ".svg")
                         srcs.push(prefixModern + v + ".png")
-                        // En /symbolic/apps/ los archivos suelen llevar
-                        // sufijo -symbolic en el nombre. Cubrimos ambos.
                         if (sizes[si] === "symbolic") {
                             srcs.push(prefixOld    + v + "-symbolic.svg")
                             srcs.push(prefixOld    + v + "-symbolic.png")
@@ -391,10 +390,6 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
             srcs.push("file:///usr/share/pixmaps/" + variants[vi2] + ".png")
         }
 
-        if (!root.ready) {
-            return []
-        }
-
         var filtered = []
         for (var i = 0; i < srcs.length; i++) {
             var url = srcs[i]
@@ -406,6 +401,7 @@ exec inotifywait -m -q -e close_write,create,moved_to,delete \
                 filtered.push(url)
             }
         }
+        root._candidatesCache[cacheKey] = filtered
         return filtered
     }
 }

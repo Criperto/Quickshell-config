@@ -553,11 +553,15 @@ done
     }
 
     property var startupWmClassMap: ({})
+    property var appNameMap: ({})
+    property var appLowerMap: ({})
 
     function _buildAppList() {
         var all = DesktopEntries.applications.values
         var map  = ({})
         var wmMap = ({})
+        var nameMap = ({})
+        var lowerMap = ({})
         for (var i = 0; i < all.length; i++) {
             var app = all[i]
             if (app.noDisplay === true) continue
@@ -569,6 +573,16 @@ done
                 map[appId] = app
             } else if (_isLocalApp(app) && !_isLocalApp(existing)) {
                 map[appId] = app
+            }
+
+            var idLower = appId.toLowerCase()
+            lowerMap[idLower] = app
+            if (idLower.endsWith(".desktop")) {
+                lowerMap[idLower.substring(0, idLower.length - 8)] = app
+            }
+
+            if (app.name && typeof app.name === "string") {
+                nameMap[app.name.toLowerCase()] = app
             }
 
             if (app.startupClass && typeof app.startupClass === "string") {
@@ -587,6 +601,8 @@ done
         list.sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()))
         root.apps   = list
         root.appMap = map
+        root.appNameMap = nameMap
+        root.appLowerMap = lowerMap
         root.startupWmClassMap = wmMap
         root._windowClassCache = ({})
         root._iconCandidatesCache = ({})
@@ -624,14 +640,13 @@ done
     function appById(id) {
         if (!id) return null
         if (root.appMap[id]) return root.appMap[id]
+        var lower = id.toLowerCase()
+        if (root.appLowerMap[lower]) return root.appLowerMap[lower]
         if (root.appMap[id + ".desktop"]) return root.appMap[id + ".desktop"]
         if (id.endsWith(".desktop")) {
             var without = id.substring(0, id.length - 8)
             if (root.appMap[without]) return root.appMap[without]
         }
-        var lower = id.toLowerCase()
-        if (root.appMap[lower]) return root.appMap[lower]
-        if (root.appMap[lower + ".desktop"]) return root.appMap[lower + ".desktop"]
         return null
     }
 
@@ -735,7 +750,7 @@ done
             return root._windowClassCache[clsLower]
         }
 
-        if (Object.keys(root._windowClassCache).length > 100) {
+        if (Object.keys(root._windowClassCache).length > 200) {
             root._windowClassCache = ({})
         }
 
@@ -761,7 +776,7 @@ done
                 return appScL
         }
 
-        // 2. Coincidencia directa por Desktop Entry ID (estándar XDG) o variantes
+        // 2. Coincidencia directa por Desktop Entry ID, lowerMap, nameMap o variantes en O(1)
         var variants = _nameVariants(cls)
         for (var v = 0; v < variants.length; v++) {
             var q = variants[v]
@@ -770,18 +785,20 @@ done
                 if (isSteamApp && (mApp.id === "steam.desktop" || mApp.id === "steam")) continue
                 return mApp
             }
+            if (q in root.appLowerMap) {
+                var mAppL = root.appLowerMap[q]
+                if (isSteamApp && (mAppL.id === "steam.desktop" || mAppL.id === "steam")) continue
+                return mAppL
+            }
             if (q in root.startupWmClassMap) {
                 var mApp2 = root.startupWmClassMap[q]
                 if (isSteamApp && (mApp2.id === "steam.desktop" || mApp2.id === "steam")) continue
                 return mApp2
             }
-            for (var i = 0; i < root.apps.length; i++) {
-                var app = root.apps[i]
-                var appId = (typeof app.id === "string") ? app.id.toLowerCase() : ""
-                if (isSteamApp && (appId === "steam.desktop" || appId === "steam")) continue
-                if (appId === q || appId === q + ".desktop") return app
-                if ((app.name || "").toLowerCase() === q) return app
-                if (app.startupClass && app.startupClass.toLowerCase() === q) return app
+            if (q in root.appNameMap) {
+                var mAppName = root.appNameMap[q]
+                if (isSteamApp && (mAppName.id === "steam.desktop" || mAppName.id === "steam")) continue
+                return mAppName
             }
         }
 
@@ -792,8 +809,10 @@ done
         if (clsLower.indexOf(".") !== -1) {
             var parts = clsLower.split(".")
             var lastPart = parts[parts.length - 1]
-            if (lastPart && lastPart.length >= 3 && lastPart in root.appMap) {
-                return root.appMap[lastPart]
+            if (lastPart && lastPart.length >= 3) {
+                if (lastPart in root.appMap) return root.appMap[lastPart]
+                if (lastPart in root.appLowerMap) return root.appLowerMap[lastPart]
+                if (lastPart in root.appNameMap) return root.appNameMap[lastPart]
             }
         }
 
