@@ -1506,7 +1506,10 @@ Scope {
                                             var off = dockWin._thick + DockConfig.edgeGap
                                             var geom = null
                                             if (previewMenu.active && previewMenu._shown) {
-                                                geom = previewMenu.currentCardGeometry
+                                                var cg = previewMenu.currentCardGeometry
+                                                if (cg && cg.width > 0 && cg.height > 0) {
+                                                    geom = { x: cg.x, y: cg.y, width: cg.width, height: cg.height }
+                                                }
                                                 previewMenu.closeImmediate()
                                             } else {
                                                 previewMenu.close()
