@@ -29,11 +29,6 @@ Item {
         function onAppsReady() { root.tryLoad() }
     }
 
-    Connections {
-        target: typeof IconResolver !== "undefined" ? IconResolver : null
-        function onResolvedChanged() { root.tryLoad() }
-    }
-
     function tryLoad() {
         _allFailed = false
         _loading = false
