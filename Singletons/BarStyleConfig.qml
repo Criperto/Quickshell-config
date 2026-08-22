@@ -90,6 +90,27 @@ Singleton {
         onTriggered: root.superPressed = false
     }
 
+    // ── Detección de Super vía archivo en tmpfs (cero subprocesos) ────────
+    // Hyprland escribe 1/0 a /dev/shm/qs_super_state con echo (builtin, ~1ms).
+    // FileView lo detecta via inotify — sin fork+exec de qs (~44ms).
+    // Elimina la tormenta de procesos al spamear WIN.
+    FileView {
+        id: superStateFile
+        path: "/dev/shm/qs_super_state"
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var v = text().trim()
+            var isPressed = (v === "1")
+            if (!isPressed) {
+                comboReleaseTimer.stop()
+            }
+            root.superPressed = isPressed
+        }
+    }
+
+    // Fallback IPC (para qs ipc call panel setSuperPressed manual/debug)
     function setSuperPressed(pressed) {
         var isPressed = (pressed === true || pressed === "true" || pressed === 1 || pressed === "1")
         if (!isPressed) {
@@ -143,14 +164,15 @@ Singleton {
 
     function _updateSuperKeybinds() {
         if (root.showWorkspaceLabelsOnSuper) {
+            // Usa echo (builtin) → /dev/shm en vez de qs ipc call (fork+exec pesado).
             Quickshell.execDetached([
                 "bash", "-c",
-                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed true'), { non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\" && " +
-                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('qs ipc call panel setSuperPressed false'), { release = true, non_consuming = true })\""
+                "exec hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 1 > /dev/shm/qs_super_state'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_L', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_L', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 1 > /dev/shm/qs_super_state'), { non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('Super_R', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\" && " +
+                "hyprctl eval \"hl.bind('SUPER + Super_R', hl.dsp.exec_cmd('echo 0 > /dev/shm/qs_super_state'), { release = true, non_consuming = true })\""
             ])
         }
     }
