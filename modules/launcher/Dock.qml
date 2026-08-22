@@ -1495,7 +1495,7 @@ Scope {
                                 // Simplemente cancelar el cierre pendiente y abrir inmediatamente.
                                 Timer {
                                     id: previewOpenTimer
-                                    interval: 120  // Delay corto para evitar flicker en pasar rápido
+                                    interval: 80  // Delay corto para respuesta rápida al pasar sobre iconos
                                     repeat: false
                                     onTriggered: {
                                         if (!DockConfig.showWindowPreviews) return
