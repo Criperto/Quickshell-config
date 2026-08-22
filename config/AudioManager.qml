@@ -2,8 +2,6 @@
 // Sección live (Pipewire): sink/source selectors, sliders, mute, apps.
 // Sección prefs (AudioConfig): comportamiento, visibilidad, dispositivos.
 
-import "."
-
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
@@ -28,30 +26,17 @@ Item {
         node: Pipewire.defaultAudioSink
     }
 
-    // ── Procesos pactl ────────────────────────────────────────────────────
-    Process {
-        id: setDefaultSinkProc
-        property string sinkName: ""
-        command: ["pactl", "set-default-sink", sinkName]
-        running: false
-    }
-    Process {
-        id: setDefaultSourceProc
-        property string sourceName: ""
-        command: ["pactl", "set-default-source", sourceName]
-        running: false
-    }
-
     // ── Perfiles de tarjeta ───────────────────────────────────────────────
     Process {
         id: listCardsProc
-        command: ["/bin/sh", "-c", "pactl -f json list cards"]
+        command: ["pactl", "-f", "json", "list", "cards"]
         running: false
         property string _buf: ""
         stdout: SplitParser { onRead: line => listCardsProc._buf += line }
         onRunningChanged: {
             if (!running && _buf !== "") { root.parseCardsJson(_buf); _buf = "" }
         }
+        Component.onDestruction: running = false
     }
 
     Process {
@@ -61,6 +46,7 @@ Item {
         command: ["pactl", "set-card-profile", cardName, profileName]
         running: false
         onRunningChanged: if (!running) { listCardsProc._buf = ""; listCardsProc.running = true }
+        Component.onDestruction: running = false
     }
 
     // ── Listas de dispositivos ────────────────────────────────────────────
@@ -927,8 +913,7 @@ Item {
                 menuOpen: root.sinkMenuOpen
                 onMenuOpenChanged: root.sinkMenuOpen = menuOpen
                 onSelected: val => {
-                    setDefaultSinkProc.sinkName = val
-                    setDefaultSinkProc.running = true
+                    Quickshell.execDetached(["pactl", "set-default-sink", val])
                 }
             }
 
@@ -1081,8 +1066,7 @@ Item {
                 menuOpen: root.micMenuOpen
                 onMenuOpenChanged: root.micMenuOpen = menuOpen
                 onSelected: val => {
-                    setDefaultSourceProc.sourceName = val
-                    setDefaultSourceProc.running = true
+                    Quickshell.execDetached(["pactl", "set-default-source", val])
                 }
             }
 

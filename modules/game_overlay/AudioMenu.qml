@@ -174,21 +174,6 @@ Item {
         }
     }
 
-    // ── Procesos: PipeWire defaults ──────────────────────────────────────────
-    Process {
-        id: setDefaultSinkProc
-        property string sinkName: ""
-        command: ["pactl", "set-default-sink", sinkName]
-        running: false
-    }
-
-    Process {
-        id: setDefaultSourceProc
-        property string sourceName: ""
-        command: ["pactl", "set-default-source", sourceName]
-        running: false
-    }
-
     // ── Procesos: amixer ─────────────────────────────────────────────────────
     Process {
         id: amixerGetProc
@@ -201,6 +186,7 @@ Item {
                 if (!isNaN(v)) audioMenu.amixerCapture = v / 100.0
             }
         }
+        Component.onDestruction: running = false
     }
 
     Process {
@@ -209,6 +195,7 @@ Item {
             "amixer set Capture " + Math.round(audioMenu.amixerCapture * 100) + "% cap 2>/dev/null"]
         running: false
         onRunningChanged: if (!running) amixerGetProc.running = true
+        Component.onDestruction: running = false
     }
 
     // Debounce: evita llamar amixer en cada frame del drag
@@ -241,7 +228,7 @@ Item {
                 event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
                 var s = audioMenu.sinkList[audioMenu.sinkMenuCursor]
-                if (s) { setDefaultSinkProc.sinkName = s.name; setDefaultSinkProc.running = true }
+                if (s) { Quickshell.execDetached(["pactl", "set-default-sink", s.name]) }
                 audioMenu.sinkMenuOpen = false
                 event.accepted = true
             } else if (event.key === Qt.Key_Left) {
@@ -271,7 +258,7 @@ Item {
                 event.accepted = true
             } else if (event.key === Qt.Key_Return || event.key === Qt.Key_Space) {
                 var m = audioMenu.micList[audioMenu.micMenuCursor]
-                if (m) { setDefaultSourceProc.sourceName = m.name; setDefaultSourceProc.running = true }
+                if (m) { Quickshell.execDetached(["pactl", "set-default-source", m.name]) }
                 audioMenu.micMenuOpen = false
                 event.accepted = true
             } else if (event.key === Qt.Key_Left) {
@@ -632,8 +619,7 @@ Item {
                                 cursorShape:  Qt.PointingHandCursor
                                 onClicked: {
                                     if (!isCurrent) {
-                                        setDefaultSinkProc.sinkName = modelData.name
-                                        setDefaultSinkProc.running  = true
+                                        Quickshell.execDetached(["pactl", "set-default-sink", modelData.name])
                                     }
                                     audioMenu.sinkMenuOpen = false
                                 }
@@ -1033,8 +1019,7 @@ Item {
                                 cursorShape:  Qt.PointingHandCursor
                                 onClicked: {
                                     if (!isCurrent) {
-                                        setDefaultSourceProc.sourceName = modelData.name
-                                        setDefaultSourceProc.running    = true
+                                        Quickshell.execDetached(["pactl", "set-default-source", modelData.name])
                                     }
                                     audioMenu.micMenuOpen = false
                                 }
@@ -1599,5 +1584,11 @@ Item {
             font.family:    Theme.fontFamily
             font.pointSize: 9
         }
+    }
+
+    Component.onDestruction: {
+        amixerDebounce.stop()
+        if (amixerGetProc.running) amixerGetProc.running = false
+        if (amixerSetProc.running) amixerSetProc.running = false
     }
 }

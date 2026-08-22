@@ -233,6 +233,10 @@ Text {
 16. **Modernización de Servicios de Red y Seguridad de Procesos (`nmcli`)**:
     - Al interactuar con `nmcli` u otras utilidades de red en subprocesos, evitar intermediarios de shell `["sh", "-c", "..."]` a menos que sea estrictamente necesario. Pasar argumentos como arreglos `["env", "LC_ALL=C", "nmcli", ...]` para evitar problemas de escape y garantizar una terminación limpia.
     - Todo monitor de eventos en tiempo real (ej. `nmcli monitor`) DEBE utilizar un timer debounce (200-300ms) para agrupar ráfagas de eventos antes de disparar consultas de estado, previniendo tormentas de subprocesos.
+17. **Optimización de Audio y Pipewire (`Quickshell.Services.Pipewire`)**:
+    - Para la monitorización y control de volumen por app o general, priorizar siempre los servicios nativos `Pipewire.defaultAudioSink`/`defaultAudioSource` y `PwNodeLinkTracker` en lugar de herramientas CLI externas (`pamixer`, `pactl`).
+    - Para visualizadores de picos de audio o VU meters, usar el tipo nativo `PwNodePeakMonitor` condicionado estrictamente por la visibilidad del componente (`enabled: root.visible`) para no consumir CPU en segundo plano.
+    - Al cambiar dispositivos de entrada o salida, ejecutar las llamadas con `Quickshell.execDetached(["pactl", "set-default-sink"|"set-default-source", name])` sin instanciar objetos `Process` persistentes.
 
 **EN**:
 
@@ -287,6 +291,10 @@ Text {
 16. **Network Modernization & Safe `nmcli` Process Management**:
     - When invoking `nmcli` or network CLI tools, pass clean argv arrays (`["env", "LC_ALL=C", "nmcli", ...]`) instead of shell command strings `sh -c` to eliminate unnecessary subshells and avoid argument escaping bugs.
     - All real-time monitors (e.g. `nmcli monitor`) MUST debounce incoming burst events (200-300ms) before querying network status to prevent process storms.
+17. **Audio & Pipewire Optimization (`Quickshell.Services.Pipewire`)**:
+    - For general or per-app audio monitoring and volume control, always prefer native `Pipewire.defaultAudioSink`/`defaultAudioSource` and `PwNodeLinkTracker` over external CLI pollers (`pamixer`, `pactl`).
+    - For audio visualizers and VU meters, use native `PwNodePeakMonitor` gated strictly by component visibility (`enabled: root.visible`) to prevent idle CPU usage.
+    - For switching audio input/output devices, trigger commands with `Quickshell.execDetached(["pactl", "set-default-sink"|"set-default-source", name])` rather than keeping persistent `Process` instances.
 
 ---
 
