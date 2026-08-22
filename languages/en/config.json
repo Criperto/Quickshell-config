@@ -164,6 +164,8 @@
     "header_auto_dnd": "Auto DND",
     "auto_dnd": "Auto-DND in fullscreen",
     "auto_dnd_comment": "Automatically enable Do Not Disturb when a fullscreen window is on the active workspace",
+    "dnd_while_recording": "Do Not Disturb while screen recording",
+    "dnd_while_recording_comment": "Hide pop-up OSD notifications while screen recording is active",
     "config_header": "Notification OSD — Persistent configuration"
   },
   "applauncher": {

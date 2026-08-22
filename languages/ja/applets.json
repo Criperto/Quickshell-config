@@ -41,6 +41,7 @@
     "title": "通知",
     "dnd": "応答不可",
     "empty": "通知はありません",
+    "hidden_recording": "非表示の通知",
     "urgent": "緊急",
     "dnd_disabled_title": "応答不可モード解除",
     "dnd_disabled_body_singular": "応答不可モード中に1件の通知が届きました。",

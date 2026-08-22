@@ -979,6 +979,21 @@ Singleton {
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    // DND POR GRABACIÓN: Ocultar OSD y suprimir toasts mientras se graba pantalla
+    // ─────────────────────────────────────────────────────────────────────────
+    readonly property bool isRecordingMuted: NotifOsdConfig.dndWhileRecording && RecordingState.recording
+
+    onIsRecordingMutedChanged: {
+        if (isRecordingMuted) {
+            // Expulsar pills actualmente visibles en el OSD para que no salgan en la grabación
+            while (_osdModel.count > 0) {
+                var nid = _osdModel.get(0).notifId
+                removeFromOsd(nid)
+            }
+        }
+    }
+
     Component.onCompleted: {
         dndReadProcess.running = true
         if (NotifOsdConfig.autoDndEnabled) {
@@ -1111,7 +1126,7 @@ Singleton {
         })
 
         if (kind === "replay" || kind === "dismissed") return
-        if (doNotDisturb) {
+        if (doNotDisturb || isRecordingMuted) {
             if (!!notif.transient) {
                 _removeInternal(notif.id, false)
             }

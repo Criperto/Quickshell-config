@@ -43,6 +43,9 @@ Singleton {
           key: "autoDndEnabled", type: "bool", default: true,
           label: I18n.t("config.notifosd.auto_dnd"),
           comment: I18n.t("config.notifosd.auto_dnd_comment") },
+        { key: "dndWhileRecording", type: "bool", default: false,
+          label: I18n.t("config.notifosd.dnd_while_recording"),
+          comment: I18n.t("config.notifosd.dnd_while_recording_comment") },
     ]
 
     // ── Properties tunables (consumers bindean acá) ─────────────────────
@@ -54,6 +57,7 @@ Singleton {
     property int pillHeight:      31
     property int  defaultExpireMs: 7000
     property bool autoDndEnabled:  true
+    property bool dndWhileRecording: false
 
     ConfigBinder { target: root; configName: "notifosd" }
 }
