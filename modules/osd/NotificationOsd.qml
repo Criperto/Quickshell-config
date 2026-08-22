@@ -103,6 +103,7 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
             exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             MouseArea {
@@ -127,6 +128,7 @@ Scope {
             WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
             anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
             exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
             color: "transparent"
 
             ListView {

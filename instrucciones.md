@@ -218,6 +218,11 @@ Text {
       ```
     - **Acceso defensivo a pantallas**: nunca asumir que `Quickshell.screens[0]` existe sin verificar (`Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null`) para evitar crashes durante desconexiones o cambios de modo de pantalla en Wayland.
     - **Geometría y dimensiones relativas**: dimensionar y posicionar elementos siempre respecto a la geometría del `screen` asociado (`screen.width`, `screen.height`), nunca asumiendo una resolución fija o monitor único.
+14. **Exclusión Explícita en `PanelWindow` (`exclusionMode`)**:
+    - En versiones modernas de Quickshell (`quickshell-git`), `ExclusionMode.Auto` reserva margen de espacio de trabajo incluso con un solo borde anclado.
+    - Todo panel flotante, popup, sensor de hover, menú contextual, backdrop, overlay u OSD DEBE declarar explícitamente `exclusionMode: ExclusionMode.Ignore` (o `ExclusionMode.None`) para evitar que empuje o reduzca el área de ventanas maximizadas en el compositor.
+15. **Acciones 'Fire-and-Forget' con `Quickshell.execDetached`**:
+    - Queda prohibido instanciar componentes `Process { running: false }` cuyo único propósito sea disparar comandos al hacer clic (ej. lanzar aplicaciones, scripts o `qs ipc call ...`). Usar directamente `Quickshell.execDetached(["comando", "arg1", ...])`.
 
 **EN**:
 
@@ -257,6 +262,11 @@ Text {
       ```
     - **Defensive screen access**: never assume `Quickshell.screens[0]` exists without checking (`Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null`) to avoid crashes during hotplugs or display mode changes in Wayland.
     - **Geometry & relative sizing**: always size and position elements relative to the associated `screen` geometry (`screen.width`, `screen.height`), never assuming a fixed resolution or single-monitor setup.
+14. **Explicit `PanelWindow` Exclusion (`exclusionMode`)**:
+    - In modern Quickshell (`quickshell-git`), `ExclusionMode.Auto` reserves workspace margin even when anchored to a single edge.
+    - All floating panels, popups, hover sensors, context menus, backdrops, overlays, and OSDs MUST explicitly declare `exclusionMode: ExclusionMode.Ignore` (or `ExclusionMode.None`) to prevent unintended window workspace shrinkage.
+15. **Fire-and-Forget Actions with `Quickshell.execDetached`**:
+    - Avoid creating static `Process { running: false }` objects solely to fire commands on button clicks (e.g. app launching, scripts, or `qs ipc call ...`). Use `Quickshell.execDetached(["command", "arg1", ...])` directly.
 
 ---
 

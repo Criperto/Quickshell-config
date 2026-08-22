@@ -31,6 +31,7 @@ PanelWindow {
     WlrLayershell.namespace: "privacy_dot"
     WlrLayershell.layer: WlrLayer.Overlay
     WlrLayershell.exclusiveZone: -1
+    exclusionMode: ExclusionMode.Ignore
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
     WlrLayershell.margins.right:  4
     WlrLayershell.margins.top:    BarStyleConfig.barPosition !== "bottom" ? 4 : 0

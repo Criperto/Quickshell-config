@@ -943,6 +943,7 @@ Scope {
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock-edge"
                 WlrLayershell.exclusiveZone: 0
+                exclusionMode: ExclusionMode.Ignore
                 anchors.top:    screenScope.effectivePosition === "top"    || !screenScope.isHorizontal
                 anchors.bottom: screenScope.effectivePosition === "bottom" || !screenScope.isHorizontal
                 anchors.left:   screenScope.effectivePosition === "left"   || screenScope.isHorizontal
@@ -986,6 +987,7 @@ Scope {
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock"
                 WlrLayershell.layer: WlrLayer.Top
+                exclusionMode: DockConfig.autoHide ? ExclusionMode.Ignore : ExclusionMode.Normal
                 // Reserva espacio físico cuando autoHide=false.
                 //   • top/bottom: exclusiveZone normal (no colisiona con MainPanel)
                 //   • left/right: 0 aquí, usamos hyprctl addreserved para reservar
