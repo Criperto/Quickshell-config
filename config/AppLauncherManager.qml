@@ -294,7 +294,6 @@ Item {
             property var segmentRefs: []
             readonly property int activeIndex: fe.values.indexOf(fe.value)
             property bool isLoaded: false
-            property bool enableAnimation: false
 
             Layout.fillWidth: true
             implicitHeight: 32
@@ -304,23 +303,10 @@ Item {
             border.width: 1
             clip: true
 
-            onActiveIndexChanged: {
-                if (isLoaded) {
-                    enableAnimation = true;
-                    animTimer.restart();
-                }
-            }
             Component.onCompleted: {
                 Qt.callLater(function() {
                     enumContainer.isLoaded = true;
                 });
-            }
-
-            Timer {
-                id: animTimer
-                interval: 350
-                repeat: false
-                onTriggered: enumContainer.enableAnimation = false
             }
 
             Rectangle {
@@ -344,12 +330,22 @@ Item {
                 width: Math.max(0, visualRight - visualLeft)
 
                 Behavior on idealX {
-                    enabled: enumContainer.enableAnimation
-                    NumberAnimation { duration: 240; easing.type: Easing.OutBack }
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && enumContainer.isLoaded
+                    SpringAnimation {
+                        spring: 4.5
+                        damping: 0.35
+                        mass: 0.65
+                        epsilon: 0.25
+                    }
                 }
                 Behavior on idealWidth {
-                    enabled: enumContainer.enableAnimation
-                    NumberAnimation { duration: 180; easing.type: Easing.OutBack }
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && enumContainer.isLoaded
+                    SpringAnimation {
+                        spring: 4.5
+                        damping: 0.35
+                        mass: 0.65
+                        epsilon: 0.25
+                    }
                 }
             }
 
