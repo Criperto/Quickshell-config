@@ -424,37 +424,37 @@ Scope {
             Behavior on x {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.75
-                    epsilon: 0.25
+                    spring: 10.00
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 1.00
                 }
             }
             Behavior on y {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.75
-                    epsilon: 0.25
+                    spring: 10.00
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 1.00
                 }
             }
             Behavior on width {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.75
-                    epsilon: 0.25
+                    spring: 10.00
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 1.00
                 }
             }
             Behavior on height {
                 enabled: Theme.animationsEnabled && root.animateTransition
                 SpringAnimation {
-                    spring: root._previewSpringK
-                    damping: 0.85
-                    mass: 0.75
-                    epsilon: 0.25
+                    spring: 10.00
+                    damping: 0.65
+                    mass: 1.00
+                    epsilon: 1.00
                 }
             }
 
@@ -480,18 +480,18 @@ Scope {
                 Behavior on xScale {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: root._previewSpringK
-                        damping: 0.85
-                        mass: 0.75
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
                         epsilon: 0.005
                     }
                 }
                 Behavior on yScale {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: root._previewSpringK
-                        damping: 0.85
-                        mass: 0.75
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
                         epsilon: 0.005
                     }
                 }
