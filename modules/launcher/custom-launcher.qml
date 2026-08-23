@@ -1479,10 +1479,16 @@ ShellRoot {
                         }
                         property bool _modelResetting: false
                         property bool _rapidScrolling: false
+                        property real _lastWheelTime: 0
+                        property int  _wheelBurstCount: 0
+
                         Timer {
                             id: rapidScrollTimer
-                            interval: 140
-                            onTriggered: resultsList._rapidScrolling = false
+                            interval: 100
+                            onTriggered: {
+                                resultsList._rapidScrolling = false
+                                resultsList._wheelBurstCount = 0
+                            }
                         }
 
                         highlightFollowsCurrentItem: false
@@ -1570,8 +1576,21 @@ ShellRoot {
                             anchors.fill:            parent
                             propagateComposedEvents: true
                             onWheel: wheel => {
-                                resultsList._rapidScrolling = true
-                                rapidScrollTimer.restart()
+                                const now = Date.now()
+                                const dt = now - resultsList._lastWheelTime
+                                resultsList._lastWheelTime = now
+
+                                if (dt < 70) {
+                                    resultsList._wheelBurstCount++
+                                    if (resultsList._wheelBurstCount >= 2) {
+                                        resultsList._rapidScrolling = true
+                                        rapidScrollTimer.restart()
+                                    }
+                                } else {
+                                    resultsList._wheelBurstCount = 0
+                                    resultsList._rapidScrolling = false
+                                }
+
                                 if (filteredItems.length === 0) return
                                 if (wheel.angleDelta.y < 0)
                                     selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
