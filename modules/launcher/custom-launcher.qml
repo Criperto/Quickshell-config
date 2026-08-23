@@ -1469,18 +1469,27 @@ ShellRoot {
                         currentIndex: selectedIndex
                         interactive:  false
 
-                        onCurrentIndexChanged: {
-                            positionViewAtIndex(currentIndex, ListView.Contain)
-                        }
-                        onModelChanged: {
-                            _modelResetting = true
-                            positionViewAtBeginning()
-                            Qt.callLater(() => { _modelResetting = false })
-                        }
+                        property int  _prevIndex: 0
+                        property bool _isWrapJump: false
                         property bool _modelResetting: false
                         property bool _rapidScrolling: false
                         property real _lastWheelTime: 0
                         property int  _wheelBurstCount: 0
+
+                        onCurrentIndexChanged: {
+                            positionViewAtIndex(currentIndex, ListView.Contain)
+                            if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
+                                _isWrapJump = true
+                                Qt.callLater(() => { _isWrapJump = false })
+                            }
+                            _prevIndex = currentIndex
+                        }
+                        onModelChanged: {
+                            _modelResetting = true
+                            _prevIndex = 0
+                            positionViewAtBeginning()
+                            Qt.callLater(() => { _modelResetting = false })
+                        }
 
                         Timer {
                             id: rapidScrollTimer
@@ -1506,11 +1515,11 @@ ShellRoot {
                                     : (height > 0 ? height : card.itemH)
 
                                 readonly property real distY: Math.abs(targetY - y)
-                                readonly property real maxAnimatedDist: card.itemH * 12
-                                readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling
-                                readonly property real effectiveSpring: 4.6 + Math.min(1.0, distY / 320) * 4.4
-                                readonly property real effectiveDamping: 0.44 + Math.min(1.0, distY / 320) * 0.22
-                                readonly property real effectiveMass: Math.max(0.38, 0.58 - Math.min(1.0, distY / 320) * 0.20)
+                                readonly property real maxAnimatedDist: card.itemH * 8
+                                readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
+                                readonly property real effectiveSpring: 8.5 + Math.min(1.0, distY / 320) * 2.5
+                                readonly property real effectiveDamping: 0.65 + Math.min(1.0, distY / 320) * 0.08
+                                readonly property real effectiveMass: 0.75
 
                                 y: targetY
                                 width: targetW
@@ -1527,25 +1536,25 @@ ShellRoot {
                                         spring: hlRect.effectiveSpring
                                         damping: hlRect.effectiveDamping
                                         mass: hlRect.effectiveMass
-                                        epsilon: 0.20
+                                        epsilon: 0.50
                                     }
                                 }
                                 Behavior on height {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
-                                        spring: 4.8
-                                        damping: 0.46
-                                        mass: 0.58
-                                        epsilon: 0.20
+                                        spring: 8.5
+                                        damping: 0.65
+                                        mass: 0.75
+                                        epsilon: 0.50
                                     }
                                 }
                                 Behavior on width {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
-                                        spring: 4.8
-                                        damping: 0.46
-                                        mass: 0.58
-                                        epsilon: 0.20
+                                        spring: 8.5
+                                        damping: 0.65
+                                        mass: 0.75
+                                        epsilon: 0.50
                                     }
                                 }
 
