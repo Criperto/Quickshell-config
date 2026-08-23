@@ -964,11 +964,11 @@ done
                                 : (height > 0 ? height : (clipMode ? clipRowH : card.itemH))
 
                             readonly property real distY: Math.abs(targetY - y)
-                            readonly property real maxAnimatedDist: (clipMode ? clipRowH : card.itemH) * 5
+                            readonly property real maxAnimatedDist: (clipMode ? clipRowH : card.itemH) * 12
                             readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling
-                            readonly property real effectiveSpring: 4.6 + Math.min(1.0, distY / 240) * 4.4
-                            readonly property real effectiveDamping: 0.44 + Math.min(1.0, distY / 240) * 0.22
-                            readonly property real effectiveMass: Math.max(0.38, 0.58 - Math.min(1.0, distY / 240) * 0.20)
+                            readonly property real effectiveSpring: 4.6 + Math.min(1.0, distY / 320) * 4.4
+                            readonly property real effectiveDamping: 0.44 + Math.min(1.0, distY / 320) * 0.22
+                            readonly property real effectiveMass: Math.max(0.38, 0.58 - Math.min(1.0, distY / 320) * 0.20)
 
                             y: targetY
                             width: targetW
@@ -1026,9 +1026,9 @@ done
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
 
-                            if (dt < 70) {
+                            if (dt < 45) {
                                 resultsList._wheelBurstCount++
-                                if (resultsList._wheelBurstCount >= 2) {
+                                if (resultsList._wheelBurstCount >= 4) {
                                     resultsList._rapidScrolling = true
                                     rapidScrollTimer.restart()
                                 }
