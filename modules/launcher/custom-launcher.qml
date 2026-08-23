@@ -921,9 +921,9 @@ ShellRoot {
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 11.0
-                        damping: 0.70
-                        mass: 0.35
+                        spring: 5.2
+                        damping: 0.65
+                        mass: 1.0
                         epsilon: 0.5
                     }
                 }
@@ -932,9 +932,9 @@ ShellRoot {
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 11.0
-                        damping: 0.70
-                        mass: 0.35
+                        spring: 5.2
+                        damping: 0.65
+                        mass: 1.0
                         epsilon: 0.5
                     }
                 }
