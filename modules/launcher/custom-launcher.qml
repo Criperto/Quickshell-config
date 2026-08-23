@@ -1472,53 +1472,18 @@ ShellRoot {
                         onCurrentIndexChanged: {
                             positionViewAtIndex(currentIndex, ListView.Contain)
                         }
-                        onModelChanged: {
-                            _modelResetting = true
-                            positionViewAtBeginning()
-                            Qt.callLater(() => { _modelResetting = false })
-                        }
-                        property bool _modelResetting: false
-
-                        highlightFollowsCurrentItem: false
+                        onModelChanged: positionViewAtBeginning()
+                        highlightFollowsCurrentItem: true
+                        highlightMoveDuration: Theme.animationsEnabled ? 80 : 0
+                        highlightResizeDuration: Theme.animationsEnabled ? 80 : 0
                         highlight: Component {
                             Rectangle {
                                 id: hlRect
-                                width: resultsList.currentItem ? resultsList.currentItem.width : resultsList.width
-                                height: resultsList.currentItem ? resultsList.currentItem.height : card.itemH
-                                y: resultsList.currentItem ? resultsList.currentItem.y : 0
                                 radius: 10
                                 color: Qt.hsva(Theme.accent.hsvHue,
                                                Math.min(1, Theme.accent.hsvSaturation),
                                                Math.min(1, Theme.accent.hsvValue), 0.18)
-                                visible: resultsList.count > 0 && resultsList.currentIndex >= 0 && resultsList.currentItem !== null
-
-                                Behavior on y {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    SpringAnimation {
-                                        spring: 8.5
-                                        damping: 0.90
-                                        mass: 0.45
-                                        epsilon: 0.35
-                                    }
-                                }
-                                Behavior on height {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    SpringAnimation {
-                                        spring: 8.5
-                                        damping: 0.90
-                                        mass: 0.45
-                                        epsilon: 0.35
-                                    }
-                                }
-                                Behavior on width {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
-                                    SpringAnimation {
-                                        spring: 8.5
-                                        damping: 0.90
-                                        mass: 0.45
-                                        epsilon: 0.35
-                                    }
-                                }
+                                visible: resultsList.count > 0 && resultsList.currentIndex >= 0
 
                                 Rectangle {
                                     width: 3; height: 22; radius: 2
