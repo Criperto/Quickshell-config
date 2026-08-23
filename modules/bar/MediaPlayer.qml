@@ -1001,7 +1001,7 @@ PanelWindow {
         onChipWChanged: chipWAnim = chipW
         Behavior on chipWAnim {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+            SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
         }
         onChipWAnimChanged: win.mprisChipW = chipWAnim
 
@@ -1012,7 +1012,7 @@ PanelWindow {
         clip:   true
         Behavior on height {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+            SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
         }
 
         MouseArea { anchors.fill: parent }
@@ -1056,7 +1056,7 @@ PanelWindow {
                     rotation: win.selectorOpen ? 180 : 0
                     Behavior on rotation {
                         enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 220; easing.type: Easing.InOutQuad }
+                        SpringAnimation { spring: 9.7; damping: 0.6; mass: 0.9; epsilon: 0.4 }
                     }
                     layer.enabled: true
                     layer.effect: MultiEffect {
