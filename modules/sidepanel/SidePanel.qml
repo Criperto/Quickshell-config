@@ -312,8 +312,8 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 4.5
+                    damping: 0.85
                     epsilon: 0.25
                 }
 
@@ -323,8 +323,8 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 4.5
+                    damping: 0.85
                     epsilon: 0.25
                 }
 
@@ -383,8 +383,8 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 4.5
+                    damping: 0.85
                     epsilon: 0.25
                 }
 
@@ -394,8 +394,8 @@ Scope {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                 SpringAnimation {
-                    spring: 3.8
-                    damping: 0.35
+                    spring: 4.5
+                    damping: 0.85
                     epsilon: 0.25
                 }
 
