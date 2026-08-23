@@ -1375,29 +1375,35 @@ done
                                         readonly property bool isActive: actionHov.hovered || isFocused
 
                                         height: 24
-                                        width: Math.max(24, actionContent.implicitWidth + (isActive ? 16 : 0))
+                                        width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
                                         radius: 12
-                                        color: isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                        color: isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                         clip: true
+
                                         Behavior on width {
                                             enabled: Theme.animationsEnabled
                                             SpringAnimation {
-                                                spring: 8.0
-                                                damping: 0.88
-                                                mass: 0.45
+                                                spring: 6.5
+                                                damping: 0.65
+                                                mass: 0.50
                                                 epsilon: 0.25
                                             }
                                         }
                                         Behavior on color {
                                             enabled: Theme.animationsEnabled
-                                             ColorAnimation { duration: 200 } }
+                                            ColorAnimation { duration: 150 }
+                                        }
 
                                         HoverHandler { id: actionHov }
 
                                         Row {
                                             id: actionContent
-                                            anchors.centerIn: parent
-                                            spacing: 8
+                                            anchors {
+                                                left: parent.left
+                                                leftMargin: 5
+                                                verticalCenter: parent.verticalCenter
+                                            }
+                                            spacing: 6
 
                                             Item {
                                                 width: 14; height: 14
@@ -1410,7 +1416,8 @@ done
                                                     opacity: actionBtn.isActive ? 1.0 : 0.65
                                                     Behavior on opacity {
                                                         enabled: Theme.animationsEnabled
-                                                         NumberAnimation { duration: 200 } }
+                                                        NumberAnimation { duration: 150 }
+                                                    }
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
                                                         colorization: 1.0
@@ -1428,15 +1435,19 @@ done
                                                     color: actionBtn.isActive ? Theme.accent : Theme.text
                                                     Behavior on color {
                                                         enabled: Theme.animationsEnabled
-                                                         ColorAnimation { duration: 200 } }
+                                                        ColorAnimation { duration: 150 }
+                                                    }
                                                 }
                                             }
 
                                             Text {
-                                                visible: actionBtn.isActive
+                                                id: actionNameText
+                                                visible: actionBtn.width > 28
+                                                opacity: Math.max(0.0, Math.min(1.0, (actionBtn.width - 24) / 36))
                                                 text: modelData.name || ""
                                                 color: Theme.accent
                                                 font { pixelSize: 12; family: Theme.fontFamily; bold: true }
+                                                elide: Text.ElideRight
                                                 anchors.verticalCenter: parent.verticalCenter
                                             }
                                         }
