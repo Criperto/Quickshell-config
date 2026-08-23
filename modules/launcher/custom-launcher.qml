@@ -1493,6 +1493,11 @@ ShellRoot {
                                     ? resultsList.currentItem.height
                                     : (height > 0 ? height : card.itemH)
 
+                                readonly property real distY: Math.abs(targetY - y)
+                                readonly property real effectiveSpring: 4.6 + Math.min(1.0, distY / 240) * 4.4
+                                readonly property real effectiveDamping: 0.44 + Math.min(1.0, distY / 240) * 0.22
+                                readonly property real effectiveMass: Math.max(0.38, 0.58 - Math.min(1.0, distY / 240) * 0.20)
+
                                 y: targetY
                                 width: targetW
                                 height: targetH
@@ -1505,9 +1510,9 @@ ShellRoot {
                                 Behavior on y {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting
                                     SpringAnimation {
-                                        spring: 4.8
-                                        damping: 0.46
-                                        mass: 0.58
+                                        spring: hlRect.effectiveSpring
+                                        damping: hlRect.effectiveDamping
+                                        mass: hlRect.effectiveMass
                                         epsilon: 0.20
                                     }
                                 }
