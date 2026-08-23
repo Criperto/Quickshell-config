@@ -20,8 +20,8 @@ Item {
         : false
 
     width:  mediaRef.player !== null ? pillTargetWidth : 0
-    height: Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
-    clip:   true
+    height: BarStyleConfig.barHeight
+    clip:   false
 
     Behavior on width {
         enabled: Theme.animationsEnabled
@@ -30,9 +30,11 @@ Item {
 
     ClippingRectangle {
         id: mediaPill
-        anchors.fill: parent
-        radius:       height / 2
-        color:        "transparent"
+        width:                  parent.width
+        height:                 Math.max(14, Math.round(BarStyleConfig.barHeight * (20.0 / 30.0)))
+        anchors.verticalCenter: parent.verticalCenter
+        radius:                 height / 2
+        color:                  "transparent"
 
         opacity: (root.isTargetMonitor && (MediaPlayerState.isExpanded || MediaPlayerState.isAnimating)) ? 0.0 : 1.0
 
@@ -169,12 +171,12 @@ Item {
                 font:    pillTextA.font
             }
         }
+    }
 
-        MouseArea {
-            anchors.fill: parent
-            cursorShape:  Qt.PointingHandCursor
-            onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
-        }
+    MouseArea {
+        anchors.fill: parent
+        cursorShape:  Qt.PointingHandCursor
+        onClicked:    MediaPlayerState.toggle(mediaPill, screenScopeData, QsWindow.window)
     }
 
     function updatePillCoords() {

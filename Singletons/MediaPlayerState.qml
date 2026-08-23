@@ -28,21 +28,9 @@ Singleton {
         return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null;
     }
 
-    Timer {
-        id: openTimer
-        interval: 30
-        repeat: false
-        onTriggered: {
-            if (isAnimating) {
-                isOpening = false
-                isExpanded = true
-            }
-        }
-    }
-
     function toggle(pillItem, screen, barWindow) {
         var resolvedScreen = screen || resolveFocusedScreen()
-        if (isExpanded || isAnimating) {
+        if (isExpanded) {
             if (targetScreen && resolvedScreen && targetScreen.name !== resolvedScreen.name) {
                 open(pillItem, resolvedScreen, barWindow)
                 return
@@ -54,7 +42,6 @@ Singleton {
     }
 
     function open(pillItem, screen, barWindow) {
-        openTimer.stop()
         var resolvedScreen = screen || resolveFocusedScreen()
         if (pillItem) {
             // mapToItem(null) da coordenadas dentro del PanelWindow de la barra.
@@ -85,16 +72,12 @@ Singleton {
             pillX = 100; pillY = 0; pillW = 150; pillH = 30; pillRadius = 15
         }
         targetScreen = resolvedScreen
-        isOpening = true
         isAnimating = true
-        isExpanded = false
-        openTimer.restart()
+        isExpanded = true
     }
 
     function close() {
-        openTimer.stop()
         if (!isExpanded && !isAnimating) return
-        isOpening = false
         isAnimating = true
         isExpanded = false
     }

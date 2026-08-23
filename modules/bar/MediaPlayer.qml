@@ -59,7 +59,7 @@ PanelWindow {
 
     Timer {
         id: animFinishTimer
-        interval: 420
+        interval: 260
         repeat: false
         onTriggered: {
             if (!MediaPlayerState.isExpanded) {
@@ -235,6 +235,27 @@ PanelWindow {
         }
     }
 
+    // ── PROXY HITBOX DE PÍLDORA EN LA BARRA ────────────────────────────────────
+    // Permite spam-clicking / jitterclicking inmediato mientras el overlay está activo
+    Item {
+        id: pillHitboxProxy
+        z: 2
+        visible: MediaPlayerState.pillW > 0
+        x: MediaPlayerState.pillX - 6
+        y: win.barAtBottom ? (MediaPlayerState.pillY - 4) : MediaPlayerState.pillY
+        width: MediaPlayerState.pillW + 12
+        height: Math.max(MediaPlayerState.pillH + 8, BarStyleConfig.barHeight)
+
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            acceptedButtons: Qt.LeftButton
+            onClicked: {
+                MediaPlayerState.toggle(null, MediaPlayerState.targetScreen, null)
+            }
+        }
+    }
+
     // ── CONTENEDOR FONDO MORFABLE ─────────────────────────────────────────────
     ClippingRectangle {
         id: morphBg
@@ -264,29 +285,34 @@ PanelWindow {
 
         Behavior on x {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on y {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on height {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
         Behavior on radius {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 10.8; damping: 0.7; mass: 0.9; epsilon: 0.85 }
         }
 
-        // Absorbe clicks sobre el card para no cerrar por click-outside
+        // Absorbe clicks sobre el card cuando está expandido, o permite reabrir si se clica mientras contrae
         MouseArea {
             anchors.fill: parent
-            onClicked: {}
+            cursorShape: MediaPlayerState.isExpanded ? Qt.ArrowCursor : Qt.PointingHandCursor
+            onClicked: {
+                if (!MediaPlayerState.isExpanded) {
+                    MediaPlayerState.open(null, MediaPlayerState.targetScreen, null)
+                }
+            }
         }
 
         // Portada como fondo (sincrónico para renderizado instantáneo en frame 0)
