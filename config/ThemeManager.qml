@@ -1972,9 +1972,9 @@ Item {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
 
                 SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
+                    spring: 5.2
+                    damping: 0.88
+                    mass: 0.70
                     epsilon: 0.25
                 }
 
@@ -1984,9 +1984,9 @@ Item {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && picker.isLoaded
 
                 SpringAnimation {
-                    spring: 4.5
-                    damping: 0.35
-                    mass: 0.65
+                    spring: 5.2
+                    damping: 0.88
+                    mass: 0.70
                     epsilon: 0.25
                 }
 
