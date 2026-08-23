@@ -1059,8 +1059,7 @@ Scope {
                                    Math.min(1, Theme.surface.hsvSaturation * 1.05),
                                    Math.min(1, Theme.surface.hsvValue + 0.1),
                                    DockConfig.effectiveBgOpacity)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
-                    border.width: 1
+                    border.width: 0
                     Behavior on color {
                         enabled: Theme.animationsEnabled
                          ColorAnimation { duration: screenScope._animDragHoverDuration } }
