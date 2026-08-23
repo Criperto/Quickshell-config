@@ -1151,6 +1151,7 @@ done
                                     id: clipTextA
                                     x: clipTextClipItem.offset
                                     text: modelData.display || ""
+                                    textFormat: Text.PlainText
                                     color: isSel ? Theme.accent : Theme.text
                                     font { pixelSize: 14; family: Theme.fontFamily }
                                     elide: (clipTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
@@ -1338,6 +1339,7 @@ done
                                     id: appTextA
                                     x: appTextClipItem.offset
                                     text: modelData.name || ""
+                                    textFormat: Text.PlainText
                                     color: isSel ? (modelData.isCalc ? Theme.color2 : Theme.accent) : Theme.text
                                     elide: (appTextClipItem.overflows && isSel) ? Text.ElideNone : Text.ElideRight
                                     width: (appTextClipItem.overflows && isSel) ? undefined : parent.width
@@ -1472,9 +1474,9 @@ done
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 11.0
-                        damping: 0.70
-                        mass: 0.35
+                        spring: 5.2
+                        damping: 0.65
+                        mass: 1.0
                         epsilon: 0.5
                     }
                 }
@@ -1482,9 +1484,9 @@ done
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 11.0
-                        damping: 0.70
-                        mass: 0.35
+                        spring: 5.2
+                        damping: 0.65
+                        mass: 1.0
                         epsilon: 0.5
                     }
                 }
