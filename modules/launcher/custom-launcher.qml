@@ -1472,18 +1472,63 @@ ShellRoot {
                         onCurrentIndexChanged: {
                             positionViewAtIndex(currentIndex, ListView.Contain)
                         }
-                        onModelChanged: positionViewAtBeginning()
-                        highlightFollowsCurrentItem: true
-                        highlightMoveDuration: Theme.animationsEnabled ? 80 : 0
-                        highlightResizeDuration: Theme.animationsEnabled ? 80 : 0
+                        onModelChanged: {
+                            _modelResetting = true
+                            positionViewAtBeginning()
+                            Qt.callLater(() => { _modelResetting = false })
+                        }
+                        property bool _modelResetting: false
+
+                        highlightFollowsCurrentItem: false
                         highlight: Component {
                             Rectangle {
                                 id: hlRect
+                                readonly property real targetY: (resultsList.currentItem && resultsList.currentIndex >= 0)
+                                    ? resultsList.currentItem.y
+                                    : y
+                                readonly property real targetW: (resultsList.currentItem && resultsList.currentIndex >= 0)
+                                    ? resultsList.currentItem.width
+                                    : (width > 0 ? width : resultsList.width)
+                                readonly property real targetH: (resultsList.currentItem && resultsList.currentIndex >= 0)
+                                    ? resultsList.currentItem.height
+                                    : (height > 0 ? height : card.itemH)
+
+                                y: targetY
+                                width: targetW
+                                height: targetH
                                 radius: 10
                                 color: Qt.hsva(Theme.accent.hsvHue,
                                                Math.min(1, Theme.accent.hsvSaturation),
                                                Math.min(1, Theme.accent.hsvValue), 0.18)
                                 visible: resultsList.count > 0 && resultsList.currentIndex >= 0
+
+                                Behavior on y {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    SpringAnimation {
+                                        spring: 4.8
+                                        damping: 0.46
+                                        mass: 0.58
+                                        epsilon: 0.20
+                                    }
+                                }
+                                Behavior on height {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    SpringAnimation {
+                                        spring: 4.8
+                                        damping: 0.46
+                                        mass: 0.58
+                                        epsilon: 0.20
+                                    }
+                                }
+                                Behavior on width {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    SpringAnimation {
+                                        spring: 4.8
+                                        damping: 0.46
+                                        mass: 0.58
+                                        epsilon: 0.20
+                                    }
+                                }
 
                                 Rectangle {
                                     width: 3; height: 22; radius: 2
