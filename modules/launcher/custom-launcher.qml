@@ -1478,6 +1478,12 @@ ShellRoot {
                             Qt.callLater(() => { _modelResetting = false })
                         }
                         property bool _modelResetting: false
+                        property bool _rapidScrolling: false
+                        Timer {
+                            id: rapidScrollTimer
+                            interval: 140
+                            onTriggered: resultsList._rapidScrolling = false
+                        }
 
                         highlightFollowsCurrentItem: false
                         highlight: Component {
@@ -1494,6 +1500,8 @@ ShellRoot {
                                     : (height > 0 ? height : card.itemH)
 
                                 readonly property real distY: Math.abs(targetY - y)
+                                readonly property real maxAnimatedDist: card.itemH * 5
+                                readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling
                                 readonly property real effectiveSpring: 4.6 + Math.min(1.0, distY / 240) * 4.4
                                 readonly property real effectiveDamping: 0.44 + Math.min(1.0, distY / 240) * 0.22
                                 readonly property real effectiveMass: Math.max(0.38, 0.58 - Math.min(1.0, distY / 240) * 0.20)
@@ -1508,7 +1516,7 @@ ShellRoot {
                                 visible: resultsList.count > 0 && resultsList.currentIndex >= 0
 
                                 Behavior on y {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
                                         spring: hlRect.effectiveSpring
                                         damping: hlRect.effectiveDamping
@@ -1517,7 +1525,7 @@ ShellRoot {
                                     }
                                 }
                                 Behavior on height {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
                                         spring: 4.8
                                         damping: 0.46
@@ -1526,7 +1534,7 @@ ShellRoot {
                                     }
                                 }
                                 Behavior on width {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
                                         spring: 4.8
                                         damping: 0.46
@@ -1562,6 +1570,8 @@ ShellRoot {
                             anchors.fill:            parent
                             propagateComposedEvents: true
                             onWheel: wheel => {
+                                resultsList._rapidScrolling = true
+                                rapidScrollTimer.restart()
                                 if (filteredItems.length === 0) return
                                 if (wheel.angleDelta.y < 0)
                                     selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
