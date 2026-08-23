@@ -1474,20 +1474,20 @@ done
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 5.2
+                        spring: 10.00
                         damping: 0.65
-                        mass: 1.0
-                        epsilon: 0.5
+                        mass: 1.00
+                        epsilon: 2.00
                     }
                 }
 
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 5.2
+                        spring: 10.00
                         damping: 0.65
-                        mass: 1.0
-                        epsilon: 0.5
+                        mass: 1.00
+                        epsilon: 2.00
                     }
                 }
 
