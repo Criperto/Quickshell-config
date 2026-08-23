@@ -168,10 +168,22 @@ Scope {
                      NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
                 Behavior on scale   {
                     enabled: Theme.animationsEnabled
-                     SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 } }
+                    SpringAnimation {
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
+                        epsilon: 0.005
+                    }
+                }
                 Behavior on y       {
                     enabled: Theme.animationsEnabled
-                     SpringAnimation { spring: 18; damping: 0.92; mass: 0.7 } }
+                    SpringAnimation {
+                        spring: 10.00
+                        damping: 0.65
+                        mass: 1.00
+                        epsilon: 1.00
+                    }
+                }
 
                 // Fondo translúcido del stage (no cubre toda la pantalla)
                 Rectangle {
