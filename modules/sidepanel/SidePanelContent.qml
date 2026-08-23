@@ -1337,7 +1337,7 @@ Rectangle {
         width: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.width : (panelRoot.privacyMenuOpen ? (panelRoot.width - 32) : 24)
         height: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.height : (panelRoot.privacyMenuOpen ? panelRoot.privacyGeom.height : 24)
         radius: (openPrivacyMenuAnim.running || closePrivacyMenuAnim.running) ? morphingPrivacyCard.radius : (panelRoot.privacyMenuOpen ? SidePanelConfig.effectiveCornerRadius : 12)
-        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running; SpringAnimation { spring: 4.5; damping: 0.85; epsilon: 0.25 } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.privacyMenuOpen && !openPrivacyMenuAnim.running && !closePrivacyMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: PrivacyState.sshActive ? "#FF8C00" : "#3DDC84"
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true
@@ -1370,7 +1370,7 @@ Rectangle {
                 ? (trayDetailView.currentApp !== null ? Math.max(400, panelRoot.height - 32) : panelRoot.topSectionHeight)
                 : 24)
         radius: (openTrayMenuAnim.running || closeTrayMenuAnim.running) ? morphingTrayCard.radius : (panelRoot.trayMenuOpen ? SidePanelConfig.effectiveCornerRadius : 12)
-        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 4.5; damping: 0.85; epsilon: 0.25 } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.trayMenuOpen && !openTrayMenuAnim.running && !closeTrayMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true
@@ -1408,7 +1408,7 @@ Rectangle {
         width: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.width : (panelRoot.recordingMenuOpen ? (panelRoot.width - 32) : panelRoot.recordingButtonGeom.width)
         height: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.height : (panelRoot.recordingMenuOpen ? panelRoot.topSectionHeight : panelRoot.recordingButtonGeom.height)
         radius: (openRecordingMenuAnim.running || closeRecordingMenuAnim.running) ? morphingRecordCard.radius : (panelRoot.recordingMenuOpen ? SidePanelConfig.effectiveCornerRadius : 16)
-        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.recordingMenuOpen && !openRecordingMenuAnim.running && !closeRecordingMenuAnim.running; SpringAnimation { spring: 4.5; damping: 0.85; epsilon: 0.25 } }
+        Behavior on height { enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && panelRoot.recordingMenuOpen && !openRecordingMenuAnim.running && !closeRecordingMenuAnim.running; SpringAnimation { spring: 3.8; damping: 0.35; epsilon: 0.25 } }
         color: RecordingState.recording ? Qt.rgba(0.92, 0.15, 0.15, 1.0) : panelRoot.wifiOffColor
         Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250; easing.type: Easing.OutCubic } }
         clip: true

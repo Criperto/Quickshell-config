@@ -1654,9 +1654,9 @@ Item {
                                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
 
                                 SpringAnimation {
-                                    spring: 5.2
-                                    damping: 0.88
-                                    mass: 0.70
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
                                     epsilon: 0.25
                                 }
 
@@ -1666,9 +1666,9 @@ Item {
                                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && modeSegmentContainer.isLoaded
 
                                 SpringAnimation {
-                                    spring: 5.2
-                                    damping: 0.88
-                                    mass: 0.70
+                                    spring: 4.5
+                                    damping: 0.35
+                                    mass: 0.65
                                     epsilon: 0.25
                                 }
 
@@ -2550,9 +2550,9 @@ Item {
                                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
 
                                         SpringAnimation {
-                                            spring: 5.2
-                                            damping: 0.88
-                                            mass: 0.70
+                                            spring: 4.5
+                                            damping: 0.35
+                                            mass: 0.65
                                             epsilon: 0.25
                                         }
 
@@ -2562,9 +2562,9 @@ Item {
                                         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
 
                                         SpringAnimation {
-                                            spring: 5.2
-                                            damping: 0.88
-                                            mass: 0.70
+                                            spring: 4.5
+                                            damping: 0.35
+                                            mass: 0.65
                                             epsilon: 0.25
                                         }
 
@@ -3524,9 +3524,9 @@ Item {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && transformEnumContainer.isLoaded
 
                             SpringAnimation {
-                                spring: 5.2
-                                damping: 0.88
-                                mass: 0.70
+                                spring: 4.5
+                                damping: 0.35
+                                mass: 0.65
                                 epsilon: 0.25
                             }
 
@@ -3536,9 +3536,9 @@ Item {
                             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && transformEnumContainer.isLoaded
 
                             SpringAnimation {
-                                spring: 5.2
-                                damping: 0.88
-                                mass: 0.70
+                                spring: 4.5
+                                damping: 0.35
+                                mass: 0.65
                                 epsilon: 0.25
                             }
 
