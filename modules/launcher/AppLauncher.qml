@@ -951,27 +951,27 @@ done
                             Behavior on y {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
                                 SpringAnimation {
-                                    spring: 4.5
-                                    damping: 0.35
-                                    mass: 0.65
+                                    spring: 5.2
+                                    damping: 0.88
+                                    mass: 0.70
                                     epsilon: 0.25
                                 }
                             }
                             Behavior on height {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
                                 SpringAnimation {
-                                    spring: 4.5
-                                    damping: 0.35
-                                    mass: 0.65
+                                    spring: 5.2
+                                    damping: 0.88
+                                    mass: 0.70
                                     epsilon: 0.25
                                 }
                             }
                             Behavior on width {
                                 enabled: Theme.animationsEnabled && !resultsList._modelResetting
                                 SpringAnimation {
-                                    spring: 4.5
-                                    damping: 0.35
-                                    mass: 0.65
+                                    spring: 5.2
+                                    damping: 0.88
+                                    mass: 0.70
                                     epsilon: 0.25
                                 }
                             }
@@ -1338,9 +1338,9 @@ done
                                         Behavior on width {
                                             enabled: Theme.animationsEnabled
                                             SpringAnimation {
-                                                spring: 4.0
-                                                damping: 0.34
-                                                mass: 0.7
+                                                spring: 4.8
+                                                damping: 0.86
+                                                mass: 0.70
                                                 epsilon: 0.25
                                             }
                                         }
@@ -1417,8 +1417,8 @@ done
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 3.8
-                        damping: 0.32
+                        spring: 4.5
+                        damping: 0.85
                         mass: 0.75
                         epsilon: 0.5
                     }
@@ -1427,8 +1427,8 @@ done
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
-                        spring: 3.8
-                        damping: 0.32
+                        spring: 4.5
+                        damping: 0.85
                         mass: 0.75
                         epsilon: 0.5
                     }
@@ -1473,18 +1473,18 @@ done
             Behavior on x {
                 enabled: Theme.animationsEnabled
                 SpringAnimation {
-                    spring: 4.0
-                    damping: 0.35
-                    mass: 0.7
+                    spring: 4.8
+                    damping: 0.86
+                    mass: 0.70
                     epsilon: 0.5
                 }
             }
             Behavior on y {
                 enabled: Theme.animationsEnabled
                 SpringAnimation {
-                    spring: 4.0
-                    damping: 0.35
-                    mass: 0.7
+                    spring: 4.8
+                    damping: 0.86
+                    mass: 0.70
                     epsilon: 0.5
                 }
             }

@@ -264,23 +264,23 @@ PanelWindow {
 
         Behavior on x {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 4.5; damping: 0.85; mass: 0.75 }
         }
         Behavior on y {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 4.5; damping: 0.85; mass: 0.75 }
         }
         Behavior on width {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 4.5; damping: 0.85; mass: 0.75 }
         }
         Behavior on height {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 4.5; damping: 0.85; mass: 0.75 }
         }
         Behavior on radius {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            SpringAnimation { spring: 3.8; damping: 0.32; mass: 0.75 }
+            SpringAnimation { spring: 4.5; damping: 0.85; mass: 0.75 }
         }
 
         // Absorbe clicks sobre el card para no cerrar por click-outside
