@@ -645,15 +645,33 @@ Scope {
                                  NumberAnimation { duration: 80 } }
                         }
 
-                        Behavior on width  {
+                        Behavior on width {
                             enabled: Theme.animationsEnabled
-                             NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            SpringAnimation {
+                                spring: 10.00
+                                damping: 0.65
+                                mass: 1.00
+                                epsilon: 0.70
+                            }
+                        }
                         Behavior on height {
                             enabled: Theme.animationsEnabled
-                             NumberAnimation { duration: 100; easing.type: Easing.OutCubic } }
+                            SpringAnimation {
+                                spring: 10.00
+                                damping: 0.65
+                                mass: 1.00
+                                epsilon: 0.70
+                            }
+                        }
                         Behavior on radius {
                             enabled: Theme.animationsEnabled
-                             NumberAnimation { duration: 100 } }
+                            SpringAnimation {
+                                spring: 10.00
+                                damping: 0.65
+                                mass: 1.00
+                                epsilon: 0.70
+                            }
+                        }
                     }
                 }
             }
