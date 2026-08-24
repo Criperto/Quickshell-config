@@ -275,9 +275,7 @@ ShellRoot {
     // ── Applets ──────────────────────────────────────────────────────────────
 
     // MediaPlayer — precargado al arranque para expansiones instantáneas desde la barra.
-    Loader {
-        active: true
-        sourceComponent: MediaPlayer {}
+    MediaPlayer {
     }
 
     OverviewApplet {
