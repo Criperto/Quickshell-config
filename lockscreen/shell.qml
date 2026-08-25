@@ -20,20 +20,16 @@ ShellRoot {
 		id: lock
 		locked: false
 
-		Variants {
-			model: Quickshell.screens
+		// WlSessionLock instancia automáticamente una WlSessionLockSurface
+		// por cada monitor conectado y asigna `screen` como propiedad read-only.
+		WlSessionLockSurface {
+			id: lockSurfaceWindow
+			color: "transparent"
 
-			WlSessionLockSurface {
-				id: lockSurfaceWindow
-				required property ShellScreen modelData
-				screen: modelData
-				color: "transparent"
-
-				LockSurface {
-					anchors.fill: parent
-					context: lockContext
-					screen: lockSurfaceWindow.screen
-				}
+			LockSurface {
+				anchors.fill: parent
+				context: lockContext
+				screen: lockSurfaceWindow.screen
 			}
 		}
 	}
