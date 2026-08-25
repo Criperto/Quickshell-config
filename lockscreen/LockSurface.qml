@@ -30,13 +30,12 @@ Rectangle {
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null))
     readonly property bool isActiveScreen: (context.activeScreen === screen) || (context.activeScreen === null && isPrimaryScreen)
 
-    // Motor de escalado dinámico responsivo por monitor
-    readonly property real baseWidth: 1920.0
-    readonly property real baseHeight: 1080.0
-    readonly property real scaleFactor: Math.min(
-        Math.max(0.65, Math.min(root.width / baseWidth, root.height / baseHeight)),
-        1.35
-    ) * (Theme.fontSizeScale || 1.0)
+    // Motor de escalado responsivo: 1.0 en resoluciones estándar y adaptación proporcional si h < 960
+    readonly property real scaleFactor: {
+        var h = root.height > 0 ? root.height : 1080
+        var s = Math.min(1.0, h / 960.0)
+        return Math.max(0.72, s) * (Theme.fontSizeScale || 1.0)
+    }
 
     color: "transparent"
     opacity: 1
@@ -103,17 +102,6 @@ Rectangle {
         }
     }
 
-    // Blur de fondo uniforme
-    MultiEffect {
-        id: blurOverlay
-        anchors.fill: parent
-        source: wallpaper
-        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-        blur: 1.0
-        blurMax: HyprlandConfig.quickshellBlurMax
-        opacity: 0.15
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
     // VISTA AMBIENTE (Pantallas Secundarias)
     // ─────────────────────────────────────────────────────────────────────────
@@ -128,22 +116,22 @@ Rectangle {
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
-        // Reloj centrado elegante
         Item {
+            id: ambientCard
             anchors.centerIn: parent
-            width: ambientClock.implicitWidth + Math.round(64 * root.scaleFactor)
-            height: ambientClock.implicitHeight + Math.round(48 * root.scaleFactor)
+            width: Math.min(root.width * 0.95, Math.round(600 * root.scaleFactor))
+            height: Math.min(root.height * 0.50, Math.round(370 * root.scaleFactor))
 
             ClippingRectangle {
                 anchors.fill: parent
-                radius: Math.round(20 * root.scaleFactor)
+                radius: 20
                 color: "transparent"
                 Image {
                     source: root.context.wallpaperPath
                     fillMode: Image.PreserveAspectCrop
                     smooth: true
-                    x: wallpaper.x - parent.mapToItem(root, 0, 0).x
-                    y: wallpaper.y - parent.mapToItem(root, 0, 0).y
+                    x: wallpaper.x - ambientCard.x
+                    y: wallpaper.y - ambientCard.y
                     width: wallpaper.width
                     height: wallpaper.height
                     layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -157,21 +145,20 @@ Rectangle {
 
             Rectangle {
                 anchors.fill: parent
-                radius: Math.round(20 * root.scaleFactor)
+                radius: 20
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Theme.surface.hsvValue + 0.1,
-                               0.45)
+                               0.5)
             }
 
             LockClock {
-                id: ambientClock
                 anchors.centerIn: parent
+                width: parent.width
                 scaleFactor: root.scaleFactor
             }
         }
 
-        // Al hacer clic en una pantalla secundaria → se convierte en la pantalla activa
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
@@ -199,27 +186,26 @@ Rectangle {
         Item {
             id: mainCard
             anchors.centerIn: parent
-            anchors.verticalCenterOffset: Math.round(-30 * root.scaleFactor)
-            width: Math.min(root.width * 0.85, Math.round(560 * root.scaleFactor))
-            height: Math.min(root.height * 0.44, Math.round(340 * root.scaleFactor))
+            width: Math.min(root.width * 0.95, Math.round(600 * root.scaleFactor))
+            height: Math.min(root.height * 0.50, Math.round(370 * root.scaleFactor))
 
             opacity: mediaPlayer.mediaExpanded ? 0 : 1
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
             }
 
-            // Capa blur recortada
+            // Capa 1 — blur con recorte de esquinas
             ClippingRectangle {
                 anchors.fill: parent
-                radius: Math.round(20 * root.scaleFactor)
+                radius: 20
                 color: "transparent"
                 Image {
                     source: root.context.wallpaperPath
                     fillMode: Image.PreserveAspectCrop
                     smooth: true
-                    x: wallpaper.x - mainCard.mapToItem(root, 0, 0).x
-                    y: wallpaper.y - mainCard.mapToItem(root, 0, 0).y
+                    x: wallpaper.x - mainCard.x
+                    y: wallpaper.y - mainCard.y
                     width: wallpaper.width
                     height: wallpaper.height
                     layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -231,42 +217,37 @@ Rectangle {
                 }
             }
 
-            // Capa superficie translúcida
+            // Capa 2 — color semitransparente
             Rectangle {
                 anchors.fill: parent
-                radius: Math.round(20 * root.scaleFactor)
+                radius: 20
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Theme.surface.hsvValue + 0.1,
-                               0.52)
+                               0.5)
             }
 
-            ColumnLayout {
-                anchors {
-                    fill: parent
-                    topMargin: Math.round(20 * root.scaleFactor)
-                    bottomMargin: Math.round(18 * root.scaleFactor)
-                    leftMargin: Math.round(20 * root.scaleFactor)
-                    rightMargin: Math.round(20 * root.scaleFactor)
-                }
-                spacing: Math.round(12 * root.scaleFactor)
+            // Reloj en el tercio superior
+            LockClock {
+                id: clockComponent
+                anchors.top: parent.top
+                anchors.topMargin: parent.height * 0.08
+                anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width
+                scaleFactor: root.scaleFactor
+            }
 
-                LockClock {
-                    Layout.alignment: Qt.AlignHCenter
-                    scaleFactor: root.scaleFactor
-                }
-
-                Item { Layout.fillHeight: true }
-
-                LockPasswordArea {
-                    id: passwordArea
-                    Layout.alignment: Qt.AlignHCenter
-                    context: root.context
-                    scaleFactor: root.scaleFactor
-                    onTypingStarted: {
-                        if (mediaPlayer.mediaExpanded) {
-                            mediaPlayer.mediaExpanded = false
-                        }
+            // Área de contraseña anclada abajo
+            LockPasswordArea {
+                id: passwordArea
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: parent.height * 0.05
+                context: root.context
+                scaleFactor: root.scaleFactor
+                onTypingStarted: {
+                    if (mediaPlayer.mediaExpanded) {
+                        mediaPlayer.mediaExpanded = false
                     }
                 }
             }
@@ -277,19 +258,19 @@ Rectangle {
             id: mediaPlayer
             anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: mainCard.bottom
-            anchors.topMargin: Math.round(24 * root.scaleFactor)
+            anchors.topMargin: Math.min(root.height * 0.12, Math.round(100 * root.scaleFactor))
             scaleFactor: root.scaleFactor
             wallpaperPath: root.context.wallpaperPath
             wallpaperRef: wallpaper
         }
 
-        // ── BOTONES DE ENERGÍA ──
+        // ── BOTONES DE ENERGÍA (Esquina inferior derecha) ──
         LockPowerButtons {
             id: powerButtons
             anchors.right: parent.right
             anchors.bottom: parent.bottom
-            anchors.rightMargin: Math.round(24 * root.scaleFactor)
-            anchors.bottomMargin: Math.round(24 * root.scaleFactor)
+            anchors.rightMargin: 24
+            anchors.bottomMargin: 24
             scaleFactor: root.scaleFactor
             wallpaperPath: root.context.wallpaperPath
             wallpaperRef: wallpaper

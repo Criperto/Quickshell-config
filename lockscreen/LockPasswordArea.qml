@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// LockPasswordArea.qml — Área interactiva de contraseña, puntos animados y estado
+// LockPasswordArea.qml — Campo de contraseña, píldora con dots animados y estado
 // ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
@@ -15,26 +15,19 @@ ColumnLayout {
 
     spacing: Math.round(8 * root.scaleFactor)
 
-    readonly property real pillHeight: Math.round(42 * root.scaleFactor)
-    readonly property real pillWidth: Math.round(360 * root.scaleFactor)
-    readonly property real btnWidth: Math.round(42 * root.scaleFactor)
-    readonly property real dotSize: Math.round(10 * root.scaleFactor)
-
-    function forcePasswordFocus() {
-        passwordBox.forceActiveFocus()
-    }
-
     RowLayout {
         id: passwordRow
-        Layout.alignment: Qt.AlignHCenter
+        layer.enabled: true
+        layer.smooth: true
         spacing: 0
         clip: true
+        Layout.alignment: Qt.AlignHCenter
 
-        // ── Rectángulo izquierdo de la píldora — contiene el input y dots ──
+        // ── Rectángulo izquierdo de la píldora — contiene el input ──
         Rectangle {
-            implicitWidth: root.pillWidth
-            implicitHeight: root.pillHeight
-            radius: root.pillHeight / 2
+            implicitWidth: Math.round(400 * root.scaleFactor)
+            implicitHeight: Math.round(42 * root.scaleFactor)
+            radius: 100
             topRightRadius: 0
             bottomRightRadius: 0
             color: Qt.hsva(Theme.surface.hsvHue,
@@ -47,18 +40,18 @@ ColumnLayout {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
-                anchors.leftMargin: Math.round(16 * root.scaleFactor)
+                anchors.leftMargin: Math.round(12 * root.scaleFactor)
                 visible: passwordBox.text === ""
                 text: I18n.t("common.auth.password_placeholder")
                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
-                               Theme.text.hsvValue, 0.40)
+                               Theme.text.hsvValue, 0.35)
                 font {
                     family: Theme.fontFamily
-                    pixelSize: Math.round(13 * root.scaleFactor)
+                    pixelSize: Math.round(14 * root.scaleFactor)
                 }
             }
 
-            // TextInput invisible — captura pulsaciones de teclas
+            // TextInput invisible — recibe el foco y captura las teclas
             TextInput {
                 id: passwordBox
                 property int prevLength: 0
@@ -66,9 +59,9 @@ ColumnLayout {
 
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.left: parent.left
-                anchors.leftMargin: Math.round(16 * root.scaleFactor)
+                anchors.leftMargin: Math.round(12 * root.scaleFactor)
                 anchors.right: parent.right
-                anchors.rightMargin: Math.round(16 * root.scaleFactor)
+                anchors.rightMargin: Math.round(12 * root.scaleFactor)
                 echoMode: TextInput.Password
                 opacity: 0
                 color: Theme.text
@@ -101,7 +94,7 @@ ColumnLayout {
 
                 font {
                     family: Theme.fontFamily
-                    pixelSize: Math.round(13 * root.scaleFactor)
+                    pixelSize: Math.round(14 * root.scaleFactor)
                 }
 
                 Connections {
@@ -117,7 +110,7 @@ ColumnLayout {
             // ── PUNTOS ANIMADOS ──
             Row {
                 anchors.left: parent.left
-                anchors.leftMargin: Math.round(16 * root.scaleFactor)
+                anchors.leftMargin: Math.round(12 * root.scaleFactor)
                 anchors.verticalCenter: parent.verticalCenter
                 spacing: Math.round(3 * root.scaleFactor)
                 visible: passwordBox.text.length > 0
@@ -130,9 +123,9 @@ ColumnLayout {
                             index === passwordBox.text.length - 1 &&
                             passwordBox.text.length > passwordBox.prevLength
 
-                        width: root.dotSize
-                        height: root.dotSize
-                        radius: root.dotSize / 2
+                        width: Math.round(12 * root.scaleFactor)
+                        height: Math.round(12 * root.scaleFactor)
+                        radius: width / 2
                         color: Theme.text
                         scale: isNew ? 0 : 1
 
@@ -142,55 +135,41 @@ ColumnLayout {
                             id: dotAnim
                             target: dot
                             property: "scale"
-                            from: 0; to: 1; duration: 200
+                            from: 0; to: 1; duration: 220
                             easing.type: Easing.OutBack
-                            easing.overshoot: 2.0
+                            easing.overshoot: 2.5
                         }
                     }
                 }
             }
         }
 
-        // ── Rectángulo derecho de la píldora — botón de desbloqueo ──
+        // ── Rectángulo derecho de la píldora — botón de enviar ──
         Rectangle {
-            implicitWidth: root.btnWidth
-            implicitHeight: root.pillHeight
-            radius: root.pillHeight / 2
+            implicitWidth: Math.round(40 * root.scaleFactor)
+            implicitHeight: Math.round(42 * root.scaleFactor)
+            radius: 100
             topLeftRadius: 0
             bottomLeftRadius: 0
+            opacity: 1
             enabled: !root.context.unlockInProgress && root.context.currentText !== ""
-            color: unlockHov.hovered
-                ? Qt.hsva(Theme.surface.hsvHue,
-                          Theme.surface.hsvSaturation,
-                          Math.min(1, Theme.surface.hsvValue + 0.2),
-                          0.90)
-                : Qt.hsva(Theme.surface.hsvHue,
-                          Theme.surface.hsvSaturation,
-                          Theme.surface.hsvValue + 0.1,
-                          0.75)
-
-            Behavior on color {
-                enabled: Theme.animationsEnabled
-                ColorAnimation { duration: 120 }
-            }
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Theme.surface.hsvSaturation,
+                           Theme.surface.hsvValue + 0.1,
+                           0.75)
 
             Image {
-                id: sendIcon
+                id: send
                 source: Theme.iconsPath + "send.svg"
-                sourceSize: Qt.size(Math.round(18 * root.scaleFactor), Math.round(18 * root.scaleFactor))
-                width: Math.round(18 * root.scaleFactor)
-                height: Math.round(18 * root.scaleFactor)
+                sourceSize.width: width
+                sourceSize.height: height
                 anchors.centerIn: parent
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1
                     colorizationColor: parent.enabled
-                        ? Theme.accent
-                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.45)
-                    Behavior on colorizationColor {
-                        enabled: Theme.animationsEnabled
-                        ColorAnimation { duration: 150 }
-                    }
+                        ? Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue + 0.2, 1)
+                        : Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue - 0.2, 1)
                 }
             }
 
@@ -203,57 +182,49 @@ ColumnLayout {
         }
     }
 
-    // ── MENSAJES DE ESTADO (Error y Caps Lock) ──
+    // ── MENSAJES DE ESTADO ──
     ColumnLayout {
         Layout.alignment: Qt.AlignHCenter
         spacing: 4
 
-        // Error: Contraseña incorrecta con animación Shake
+        // Error: contraseña incorrecta + shake horizontal
         Item {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: errorText.implicitWidth
+            Layout.preferredWidth:  errorText.implicitWidth
             Layout.preferredHeight: errorText.implicitHeight
 
             Text {
                 id: errorText
                 visible: root.context.showFailure
                 text: I18n.t("common.auth.password_wrong")
-                color: Theme.danger
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Math.round(12 * root.scaleFactor)
-                    bold: true
-                }
+                color: Theme.color15
+                font { family: Theme.fontFamily; pixelSize: Math.round(13 * root.scaleFactor) }
                 onVisibleChanged: { if (visible && Theme.animationsEnabled) shakeAnim.start() }
 
                 SequentialAnimation {
                     id: shakeAnim
-                    NumberAnimation { target: shakeTx; property: "x"; to: -8; duration: 45; easing.type: Easing.OutQuad }
-                    NumberAnimation { target: shakeTx; property: "x"; to:  8; duration: 45; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: shakeTx; property: "x"; to: -6; duration: 45; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: shakeTx; property: "x"; to:  6; duration: 45; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: shakeTx; property: "x"; to: -3; duration: 40; easing.type: Easing.InOutQuad }
-                    NumberAnimation { target: shakeTx; property: "x"; to:  0; duration: 40; easing.type: Easing.InQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to: -10; duration: 50; easing.type: Easing.OutQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
+                    NumberAnimation { target: shakeTx; property: "x"; to:   0; duration: 40; easing.type: Easing.InQuad }
                 }
                 transform: Translate { id: shakeTx; x: 0 }
             }
         }
 
-        // Aviso de Bloqueo de Mayúsculas (Caps Lock)
+        // Aviso de Caps Lock
         Item {
             Layout.alignment: Qt.AlignHCenter
-            Layout.preferredWidth: capsText.implicitWidth
+            Layout.preferredWidth:  capsText.implicitWidth
             Layout.preferredHeight: capsText.implicitHeight
-
             Text {
                 id: capsText
                 visible: passwordBox.capsLockOn
                 text: I18n.t("lockscreen.capslock_on")
-                color: Theme.warning
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Math.round(12 * root.scaleFactor)
-                }
+                color: Theme.color15
+                font { family: Theme.fontFamily; pixelSize: Math.round(13 * root.scaleFactor) }
             }
         }
     }
