@@ -28,13 +28,13 @@ Item {
     implicitWidth: compactBox.width
     implicitHeight: compactBox.height
 
-    readonly property real compactWidth: Math.min(parent ? parent.width * 0.85 : 560, 560 * root.scaleFactor)
-    readonly property real compactHeight: Math.round(80 * root.scaleFactor)
-    readonly property real compactCoverSize: Math.round(54 * root.scaleFactor)
+    readonly property real compactWidth: Math.min(parent ? parent.width * 0.95 : 600, Math.round(600 * root.scaleFactor))
+    readonly property real compactHeight: Math.round(90 * root.scaleFactor)
+    readonly property real compactCoverSize: Math.round(60 * root.scaleFactor)
 
-    readonly property real expandedWidth: Math.min(parent ? parent.width * 0.85 : 560, 560 * root.scaleFactor)
-    readonly property real expandedHeight: Math.min(parent ? parent.height * 0.78 : 640, 640 * root.scaleFactor)
-    readonly property real expandedCoverSize: Math.round(Math.min(expandedWidth - 56, expandedHeight * 0.50))
+    readonly property real expandedWidth: Math.min(parent ? parent.width * 0.95 : 600, Math.round(600 * root.scaleFactor))
+    readonly property real expandedHeight: Math.min(parent ? parent.height * 0.84 : 810, Math.round(810 * root.scaleFactor))
+    readonly property real expandedCoverSize: Math.round(Math.min(expandedWidth - 56, expandedHeight * 0.55))
 
     // ── Extractor de Color de Portada (Canvas) ──
     Canvas {
@@ -167,13 +167,13 @@ Item {
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 400; easing.type: Easing.OutCubic }
         }
 
         // Fondo blur
         ClippingRectangle {
             anchors.fill: parent
-            radius: Math.round(16 * root.scaleFactor)
+            radius: 16
             color: "transparent"
             Image {
                 source: root.wallpaperPath
@@ -195,22 +195,22 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(16 * root.scaleFactor)
+            radius: 16
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Theme.surface.hsvValue + 0.1,
-                           0.55)
+                           0.5)
         }
 
         RowLayout {
             anchors {
                 fill: parent
-                leftMargin: Math.round(12 * root.scaleFactor)
-                rightMargin: Math.round(12 * root.scaleFactor)
-                topMargin: Math.round(8 * root.scaleFactor)
-                bottomMargin: Math.round(8 * root.scaleFactor)
+                leftMargin: Math.round(14 * root.scaleFactor)
+                rightMargin: Math.round(14 * root.scaleFactor)
+                topMargin: Math.round(10 * root.scaleFactor)
+                bottomMargin: Math.round(10 * root.scaleFactor)
             }
-            spacing: Math.round(12 * root.scaleFactor)
+            spacing: Math.round(14 * root.scaleFactor)
             z: 2
 
             // Espacio reservado para la portada flotante compacta
@@ -233,7 +233,7 @@ Item {
                     height: titleA.implicitHeight
                     clip: true
                     readonly property bool overflows: titleA.implicitWidth > titleClip.width
-                    readonly property real gap: Math.round(40 * root.scaleFactor)
+                    readonly property real gap: 48
                     readonly property real stride: titleA.implicitWidth + gap
                     property real offset: 0
 
@@ -254,9 +254,8 @@ Item {
                         text: root.player ? (root.player.trackTitle || I18n.t("common.states.untitled")) : ""
                         color: Theme.text
                         font {
-                            pixelSize: Math.round(13 * root.scaleFactor)
+                            pixelSize: Math.round(14 * root.scaleFactor)
                             family: Theme.fontFamilyRounded
-                            bold: true
                         }
                     }
                     Text {
@@ -272,7 +271,7 @@ Item {
                     height: artistA.implicitHeight
                     clip: true
                     readonly property bool overflows: artistA.implicitWidth > artistClip.width
-                    readonly property real gap: Math.round(40 * root.scaleFactor)
+                    readonly property real gap: 48
                     readonly property real stride: artistA.implicitWidth + gap
                     property real offset: 0
 
@@ -282,7 +281,7 @@ Item {
                         PauseAnimation { duration: 1500 }
                         NumberAnimation {
                             from: 0; to: -artistClip.stride
-                            duration: artistClip.stride * 10
+                            duration: artistClip.stride * 8
                             easing.type: Easing.Linear
                         }
                     }
@@ -292,9 +291,9 @@ Item {
                         x: artistClip.offset
                         text: root.player ? (root.player.trackArtist || "") : ""
                         color: Theme.text
-                        opacity: 0.65
+                        opacity: 0.6
                         font {
-                            pixelSize: Math.round(11 * root.scaleFactor)
+                            pixelSize: Math.round(12 * root.scaleFactor)
                             family: Theme.fontFamilyRounded
                         }
                     }
@@ -312,16 +311,16 @@ Item {
                 spacing: Math.round(6 * root.scaleFactor)
 
                 Rectangle {
-                    width: Math.round(36 * root.scaleFactor)
-                    height: Math.round(36 * root.scaleFactor)
-                    radius: Math.round(8 * root.scaleFactor)
+                    width: Math.round(40 * root.scaleFactor)
+                    height: Math.round(40 * root.scaleFactor)
+                    radius: 10
                     color: Theme.color2
+                    Layout.alignment: Qt.AlignVCenter
                     Image {
                         anchors.centerIn: parent
                         source: Theme.iconsPath + "skip-back.svg"
-                        sourceSize: Qt.size(Math.round(16 * root.scaleFactor), Math.round(16 * root.scaleFactor))
-                        width: Math.round(16 * root.scaleFactor)
-                        height: Math.round(16 * root.scaleFactor)
+                        sourceSize: Qt.size(18, 18)
+                        width: 18; height: 18
                         layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
@@ -334,16 +333,16 @@ Item {
                 Rectangle {
                     id: compactPlayBtn
                     readonly property bool isPlaying: root.player && root.player.playbackState === MprisPlaybackState.Playing
-                    width: Math.round(36 * root.scaleFactor)
-                    height: Math.round(36 * root.scaleFactor)
-                    radius: Math.round(8 * root.scaleFactor)
+                    width: Math.round(40 * root.scaleFactor)
+                    height: Math.round(40 * root.scaleFactor)
+                    radius: 10
                     color: Theme.color2
+                    Layout.alignment: Qt.AlignVCenter
                     Image {
                         anchors.centerIn: parent
                         source: compactPlayBtn.isPlaying ? Theme.iconsPath + "pause.svg" : Theme.iconsPath + "play.svg"
-                        sourceSize: Qt.size(Math.round(16 * root.scaleFactor), Math.round(16 * root.scaleFactor))
-                        width: Math.round(16 * root.scaleFactor)
-                        height: Math.round(16 * root.scaleFactor)
+                        sourceSize: Qt.size(18, 18)
+                        width: 18; height: 18
                         layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
@@ -354,16 +353,16 @@ Item {
                 }
 
                 Rectangle {
-                    width: Math.round(36 * root.scaleFactor)
-                    height: Math.round(36 * root.scaleFactor)
-                    radius: Math.round(8 * root.scaleFactor)
+                    width: Math.round(40 * root.scaleFactor)
+                    height: Math.round(40 * root.scaleFactor)
+                    radius: 10
                     color: Theme.color2
+                    Layout.alignment: Qt.AlignVCenter
                     Image {
                         anchors.centerIn: parent
                         source: Theme.iconsPath + "skip-forward.svg"
-                        sourceSize: Qt.size(Math.round(16 * root.scaleFactor), Math.round(16 * root.scaleFactor))
-                        width: Math.round(16 * root.scaleFactor)
-                        height: Math.round(16 * root.scaleFactor)
+                        sourceSize: Qt.size(18, 18)
+                        width: 18; height: 18
                         layer.enabled: true
                         layer.effect: MultiEffect { colorization: 1; colorizationColor: root.compactIconText }
                     }
@@ -395,6 +394,7 @@ Item {
         id: expandedPanel
         z: 6
         anchors.centerIn: parent
+        anchors.verticalCenterOffset: -30
         width: root.expandedWidth
         height: root.expandedHeight
         visible: opacity > 0
@@ -402,13 +402,13 @@ Item {
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 280; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
         }
 
         // Fondo blur
         ClippingRectangle {
             anchors.fill: parent
-            radius: Math.round(20 * root.scaleFactor)
+            radius: 20
             color: "transparent"
             Image {
                 source: root.wallpaperPath
@@ -430,24 +430,27 @@ Item {
 
         Rectangle {
             anchors.fill: parent
-            radius: Math.round(20 * root.scaleFactor)
+            radius: 20
             color: Qt.hsva(Theme.surface.hsvHue,
                            Math.min(1, Theme.surface.hsvSaturation),
                            Theme.surface.hsvValue + 0.1,
-                           0.55)
+                           0.5)
         }
 
         TapHandler { /* Consume clicks dentro del panel */ }
 
         ColumnLayout {
             anchors {
-                fill: parent
-                topMargin: Math.round(20 * root.scaleFactor)
-                bottomMargin: Math.round(18 * root.scaleFactor)
-                leftMargin: Math.round(24 * root.scaleFactor)
-                rightMargin: Math.round(24 * root.scaleFactor)
+                top: parent.top
+                bottom: parent.bottom
+                left: parent.left
+                right: parent.right
+                topMargin: Math.round(28 * root.scaleFactor)
+                bottomMargin: Math.round(100 * root.scaleFactor)
+                leftMargin: Math.round(28 * root.scaleFactor)
+                rightMargin: Math.round(28 * root.scaleFactor)
             }
-            spacing: Math.round(6 * root.scaleFactor)
+            spacing: 4
 
             // Espacio reservado para la portada flotante
             Item {
@@ -455,7 +458,7 @@ Item {
                 Layout.alignment: Qt.AlignHCenter
                 Layout.preferredWidth: root.expandedCoverSize
                 Layout.preferredHeight: root.expandedCoverSize
-                Layout.bottomMargin: Math.round(8 * root.scaleFactor)
+                Layout.bottomMargin: Math.round(12 * root.scaleFactor)
             }
 
             // Título con marquee
@@ -465,7 +468,7 @@ Item {
                 height: expandedTitleA.implicitHeight
                 clip: true
                 readonly property bool overflows: expandedTitleA.implicitWidth > expandedTitleClip.width
-                readonly property real gap: Math.round(48 * root.scaleFactor)
+                readonly property real gap: 64
                 readonly property real stride: expandedTitleA.implicitWidth + gap
                 property real offset: 0
 
@@ -486,7 +489,7 @@ Item {
                     text: root.player ? (root.player.trackTitle || I18n.t("common.states.untitled")) : ""
                     color: Theme.text
                     font {
-                        pixelSize: Math.round(18 * root.scaleFactor)
+                        pixelSize: Math.round(20 * root.scaleFactor)
                         bold: true
                         family: Theme.fontFamilyRounded
                     }
@@ -503,9 +506,9 @@ Item {
                 Layout.fillWidth: true
                 text: root.player ? (root.player.trackArtist || "") : ""
                 color: Theme.text
-                opacity: 0.65
+                opacity: 0.6
                 font {
-                    pixelSize: Math.round(13 * root.scaleFactor)
+                    pixelSize: Math.round(14 * root.scaleFactor)
                     family: Theme.fontFamilyRounded
                 }
                 horizontalAlignment: Text.AlignHCenter
@@ -515,12 +518,12 @@ Item {
             // ── Barra de progreso + Tiempos ──
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 4
+                spacing: 6
 
                 Item {
                     id: progressBar
                     Layout.fillWidth: true
-                    height: Math.round(18 * root.scaleFactor)
+                    height: 20
 
                     property real progress: 0
                     property real livePosition: 0
@@ -546,32 +549,35 @@ Item {
                     Rectangle {
                         x: progressBar.prog * parent.width
                         width: Math.max(0, parent.width - x)
-                        height: Math.round(5 * root.scaleFactor)
+                        height: 6
                         anchors.verticalCenter: parent.verticalCenter
-                        radius: height / 2
+                        radius: 3
                         color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.20)
                     }
 
                     WaveProgressBar {
                         width: Math.max(6, progressBar.prog * parent.width)
-                        height: Math.round(12 * root.scaleFactor)
+                        height: 14
                         anchors.verticalCenter: parent.verticalCenter
                         color: root.mediaAccent
                         playing: root.player && root.player.playbackState === MprisPlaybackState.Playing
                         dragging: scrubDrag.active
-                        strokeWidth: Math.round(5 * root.scaleFactor)
-                        amplitudeMax: 2.0
-                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 250 } }
+                        strokeWidth: 6
+                        amplitudeMax: 2.5
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 300 } }
                     }
 
                     Rectangle {
                         id: scrubberDot
-                        width: Math.round(6 * root.scaleFactor)
-                        height: Math.round(16 * root.scaleFactor)
-                        radius: width / 2
+                        width: 6
+                        height: 20
+                        radius: 3
                         anchors.verticalCenter: parent.verticalCenter
-                        x: progressBar.prog * progressBar.width - width / 2
+                        x: progressBar.prog * progressBar.width - 3
                         color: root.mediaAccent
+
+                        scale: scrubDrag.active ? 1.25 : 1
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 100 } }
 
                         DragHandler {
                             id: scrubDrag
@@ -587,10 +593,15 @@ Item {
                             }
                             onCentroidChanged: {
                                 if (active) {
-                                    var tx = centroid.position.x + scrubberDot.x + scrubberDot.width / 2
+                                    var tx = centroid.position.x + scrubberDot.x + 3
                                     progressBar.dragProgress = Math.max(0, Math.min(1, tx / progressBar.width))
                                 }
                             }
+                        }
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.NoButton
+                            cursorShape: Qt.SizeHorCursor
                         }
                     }
 
@@ -612,8 +623,8 @@ Item {
                             var s = Math.floor(progressBar.livePosition)
                             return Math.floor(s / 60) + ":" + (s % 60).toString().padStart(2, "0")
                         }
-                        color: Theme.text; opacity: 0.6
-                        font { pixelSize: Math.round(11 * root.scaleFactor); family: Theme.fontFamilyRounded }
+                        color: Theme.text; opacity: 0.55
+                        font { pixelSize: 11; family: Theme.fontFamilyRounded }
                     }
                     Item { Layout.fillWidth: true }
                     Text {
@@ -622,143 +633,145 @@ Item {
                             var s = Math.floor(root.player.length)
                             return Math.floor(s / 60) + ":" + (s % 60).toString().padStart(2, "0")
                         }
-                        color: Theme.text; opacity: 0.6
-                        font { pixelSize: Math.round(11 * root.scaleFactor); family: Theme.fontFamilyRounded }
+                        color: Theme.text; opacity: 0.55
+                        font { pixelSize: 11; family: Theme.fontFamilyRounded }
                     }
                 }
             }
+        }
 
-            // ── Controles Expandidos ──
-            RowLayout {
-                Layout.alignment: Qt.AlignHCenter
-                spacing: Math.round(14 * root.scaleFactor)
+        // ── Controles Expandidos Anclados al Bottom ──
+        RowLayout {
+            anchors {
+                bottom: parent.bottom
+                bottomMargin: Math.round(24 * root.scaleFactor)
+                horizontalCenter: parent.horizontalCenter
+            }
+            spacing: Math.round(16 * root.scaleFactor)
+            z: 2
 
-                // Shuffle
-                Rectangle {
-                    readonly property bool active: root.player && root.player.shuffle
-                    visible: root.player && root.player.shuffleSupported
-                    width: Math.round(40 * root.scaleFactor)
-                    height: Math.round(40 * root.scaleFactor)
-                    radius: Math.round(8 * root.scaleFactor)
-                    color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.14)
-                    border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
-                    border.width: 1.5
+            // Shuffle
+            Rectangle {
+                readonly property bool active: root.player && root.player.shuffle
+                visible: root.player && root.player.shuffleSupported
+                width: Math.round(44 * root.scaleFactor)
+                height: Math.round(44 * root.scaleFactor)
+                radius: 10
+                Layout.alignment: Qt.AlignVCenter
+                color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.14)
+                border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
+                border.width: 1.5
 
-                    Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + "shuffle.svg"
-                        sourceSize: Qt.size(Math.round(18 * root.scaleFactor), Math.round(18 * root.scaleFactor))
-                        width: Math.round(18 * root.scaleFactor)
-                        height: Math.round(18 * root.scaleFactor)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player && root.player.shuffleSupported) root.player.shuffle = !root.player.shuffle
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "shuffle.svg"
+                    sourceSize: Qt.size(20, 20)
+                    width: 20; height: 20
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
                     }
                 }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.player && root.player.shuffleSupported) root.player.shuffle = !root.player.shuffle
+                }
+            }
 
-                // Previous
-                Rectangle {
-                    width: Math.round(48 * root.scaleFactor)
-                    height: Math.round(48 * root.scaleFactor)
-                    radius: Math.round(10 * root.scaleFactor)
-                    color: root.mediaAccent
-                    Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + "skip-back.svg"
-                        sourceSize: Qt.size(Math.round(22 * root.scaleFactor), Math.round(22 * root.scaleFactor))
-                        width: Math.round(22 * root.scaleFactor)
-                        height: Math.round(22 * root.scaleFactor)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
+            // Previous
+            Rectangle {
+                width: Math.round(56 * root.scaleFactor)
+                height: Math.round(56 * root.scaleFactor)
+                radius: 10
+                color: root.mediaAccent
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "skip-back.svg"
+                    sourceSize: Qt.size(24, 24)
+                    width: 24; height: 24
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
+                }
+            }
+
+            // Play / Pause
+            Rectangle {
+                id: expPlayBtn
+                readonly property bool isPlaying: root.player && root.player.playbackState === MprisPlaybackState.Playing
+                width: Math.round(56 * root.scaleFactor)
+                height: Math.round(56 * root.scaleFactor)
+                radius: 10
+                color: root.mediaAccent
+                Image {
+                    anchors.centerIn: parent
+                    source: expPlayBtn.isPlaying ? Theme.iconsPath + "pause.svg" : Theme.iconsPath + "play.svg"
+                    sourceSize: Qt.size(24, 24)
+                    width: 24; height: 24
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
+                }
+            }
+
+            // Next
+            Rectangle {
+                width: Math.round(56 * root.scaleFactor)
+                height: Math.round(56 * root.scaleFactor)
+                radius: 10
+                color: root.mediaAccent
+                Image {
+                    anchors.centerIn: parent
+                    source: Theme.iconsPath + "skip-forward.svg"
+                    sourceSize: Qt.size(24, 24)
+                    width: 24; height: 24
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
+                }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: if (root.player && root.player.canGoNext) root.player.next()
+                }
+            }
+
+            // Repeat
+            Rectangle {
+                readonly property bool active: root.player && root.player.loopState !== MprisLoopState.None
+                readonly property bool isTrack: root.player && root.player.loopState === MprisLoopState.Track
+                visible: root.player && root.player.loopSupported
+                width: Math.round(44 * root.scaleFactor)
+                height: Math.round(44 * root.scaleFactor)
+                radius: 10
+                Layout.alignment: Qt.AlignVCenter
+                color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.14)
+                border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
+                border.width: 1.5
+
+                Image {
+                    anchors.centerIn: parent
+                    source: parent.isTrack ? Theme.iconsPath + "repeat-one.svg" : Theme.iconsPath + "repeat.svg"
+                    sourceSize: Qt.size(20, 20)
+                    width: 20; height: 20
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1
+                        colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
                     }
                 }
-
-                // Play / Pause
-                Rectangle {
-                    id: expPlayBtn
-                    readonly property bool isPlaying: root.player && root.player.playbackState === MprisPlaybackState.Playing
-                    width: Math.round(52 * root.scaleFactor)
-                    height: Math.round(52 * root.scaleFactor)
-                    radius: Math.round(12 * root.scaleFactor)
-                    color: root.mediaAccent
-                    Image {
-                        anchors.centerIn: parent
-                        source: expPlayBtn.isPlaying ? Theme.iconsPath + "pause.svg" : Theme.iconsPath + "play.svg"
-                        sourceSize: Qt.size(Math.round(24 * root.scaleFactor), Math.round(24 * root.scaleFactor))
-                        width: Math.round(24 * root.scaleFactor)
-                        height: Math.round(24 * root.scaleFactor)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
-                    }
-                }
-
-                // Next
-                Rectangle {
-                    width: Math.round(48 * root.scaleFactor)
-                    height: Math.round(48 * root.scaleFactor)
-                    radius: Math.round(10 * root.scaleFactor)
-                    color: root.mediaAccent
-                    Image {
-                        anchors.centerIn: parent
-                        source: Theme.iconsPath + "skip-forward.svg"
-                        sourceSize: Qt.size(Math.round(22 * root.scaleFactor), Math.round(22 * root.scaleFactor))
-                        width: Math.round(22 * root.scaleFactor)
-                        height: Math.round(22 * root.scaleFactor)
-                        layer.enabled: true
-                        layer.effect: MultiEffect { colorization: 1; colorizationColor: root.mediaIconText }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: if (root.player && root.player.canGoNext) root.player.next()
-                    }
-                }
-
-                // Repeat
-                Rectangle {
-                    readonly property bool active: root.player && root.player.loopState !== MprisLoopState.None
-                    readonly property bool isTrack: root.player && root.player.loopState === MprisLoopState.Track
-                    visible: root.player && root.player.loopSupported
-                    width: Math.round(40 * root.scaleFactor)
-                    height: Math.round(40 * root.scaleFactor)
-                    radius: Math.round(8 * root.scaleFactor)
-                    color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.14)
-                    border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
-                    border.width: 1.5
-
-                    Image {
-                        anchors.centerIn: parent
-                        source: parent.isTrack ? Theme.iconsPath + "repeat-one.svg" : Theme.iconsPath + "repeat.svg"
-                        sourceSize: Qt.size(Math.round(18 * root.scaleFactor), Math.round(18 * root.scaleFactor))
-                        width: Math.round(18 * root.scaleFactor)
-                        height: Math.round(18 * root.scaleFactor)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
-                        }
-                    }
-                    MouseArea {
-                        anchors.fill: parent; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (!root.player || !root.player.loopSupported) return
-                            if (root.player.loopState === MprisLoopState.None) root.player.loopState = MprisLoopState.Playlist
-                            else if (root.player.loopState === MprisLoopState.Playlist) root.player.loopState = MprisLoopState.Track
-                            else root.player.loopState = MprisLoopState.None
-                        }
+                MouseArea {
+                    anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (!root.player || !root.player.loopSupported) return
+                        if (root.player.loopState === MprisLoopState.None) root.player.loopState = MprisLoopState.Playlist
+                        else if (root.player.loopState === MprisLoopState.Playlist) root.player.loopState = MprisLoopState.Track
+                        else root.player.loopState = MprisLoopState.None
                     }
                 }
             }
@@ -786,15 +799,15 @@ Item {
         property bool skipAnim: true
         Component.onCompleted: Qt.callLater(function() { skipAnim = false })
 
-        Behavior on x { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+        Behavior on x { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on y { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on width { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on height { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
 
         ClippingRectangle {
             anchors.fill: parent
-            radius: root.mediaExpanded ? Math.round(16 * root.scaleFactor) : Math.round(10 * root.scaleFactor)
-            Behavior on radius { enabled: Theme.animationsEnabled; NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+            radius: root.mediaExpanded ? 16 : 10
+            Behavior on radius { enabled: Theme.animationsEnabled; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
 
             Image {
@@ -809,10 +822,11 @@ Item {
                 anchors.centerIn: parent
                 visible: !root.player || !root.player.trackArtUrl
                 source: Theme.iconsPath + "music-note.svg"
-                sourceSize: Qt.size(Math.round(parent.width * 0.45), Math.round(parent.width * 0.45))
-                width: Math.round(parent.width * 0.45)
-                height: Math.round(parent.width * 0.45)
-                opacity: 0.45
+                sourceSize.width: width
+                sourceSize.height: height
+                width: parent.width * 0.4
+                height: parent.width * 0.4
+                opacity: 0.4
                 layer.enabled: true
                 layer.effect: MultiEffect { colorization: 1; colorizationColor: Theme.text }
             }
