@@ -1,7 +1,9 @@
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import Quickshell.Services.Pam
+import quickshell 1.0
 
 Scope {
 	id: root
@@ -17,6 +19,23 @@ Scope {
 	property string wallpaperPath: ""
 	property string screenshotPath: ""   // ruta a la captura pre-lock (en XDG_RUNTIME_DIR/)
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+
+	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
+	property var activeScreen: null
+
+	function resolveInitialScreen() {
+		if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
+			var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
+			if (found) return found
+		}
+		return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+	}
+
+	function setActiveScreen(s) {
+		if (s) {
+			root.activeScreen = s
+		}
+	}
 
 	// Detectamos la variable de entorno para saber si es por suspensión
 	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
@@ -53,8 +72,6 @@ Scope {
 	}
 
 	// Captura de pantalla pre-lock guardada en RAM.
-	// Si grim no está disponible o falla, _shotDone se pone true igual y
-	// screenshotPath queda vacío — LockSurface omite la animación de snapshot.
 	Process {
 		id: screenshotProc
 		command: ["grim", root._xdgDir + "/qs_lock_snap.png"]
@@ -71,14 +88,18 @@ Scope {
 	}
 
 	Component.onCompleted: {
+		root.activeScreen = resolveInitialScreen()
 		if (isSuspendLock) {
-			// Es suspensión: no necesitamos captura, marcamos como listo
 			_shotDone = true
 			_checkReady()
 		} else {
-			// Bloqueo normal: iniciamos grim
 			screenshotProc.running = true
 		}
+	}
+
+	Component.onDestruction: {
+		awwwQuery.running = false
+		screenshotProc.running = false
 	}
 
 	// Clear the failure text once the user starts typing.
@@ -86,36 +107,28 @@ Scope {
 
 	function tryUnlock() {
 		if (currentText === "") return;
-
 		root.unlockInProgress = true;
 		pam.start();
 	}
 
 	PamContext {
 		id: pam
-
-		// Its best to have a custom pam config for quickshell, as the system one
-		// might not be what your interface expects, and break in some way.
-		// This particular example only supports passwords.
 		configDirectory: "pam"
 		config: "password.conf"
 
-		// pam_unix will ask for a response for the password prompt
 		onPamMessage: {
 			if (this.responseRequired) {
 				this.respond(root.currentText);
 			}
 		}
 
-		// pam_unix won't send any important messages so all we need is the completion status.
 		onCompleted: result => {
 			if (result == PamResult.Success) {
-				root.unlockReady()   // la superficie anima → luego llama completeUnlock()
+				root.unlockReady()
 			} else {
 				root.currentText = "";
 				root.showFailure = true;
 			}
-
 			root.unlockInProgress = false;
 		}
 	}
