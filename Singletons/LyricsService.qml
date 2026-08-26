@@ -19,16 +19,16 @@ Singleton {
 
     // ── Estado público (consumers bindean acá) ───────────────────────────
     readonly property var impl: loader.item
-    readonly property string state: impl ? impl.state : "disabled"
-    readonly property var lines: impl ? impl.lines : []
-    readonly property string currentTitle: impl ? impl.currentTitle : ""
-    readonly property string currentArtist: impl ? impl.currentArtist : ""
+    readonly property string state: (GamemodeService.gamemodeActive || !enabled) ? "disabled" : (impl ? impl.state : "disabled")
+    readonly property var lines: (GamemodeService.gamemodeActive || !enabled) ? [] : (impl ? impl.lines : [])
+    readonly property string currentTitle: (GamemodeService.gamemodeActive || !enabled) ? "" : (impl ? impl.currentTitle : "")
+    readonly property string currentArtist: (GamemodeService.gamemodeActive || !enabled) ? "" : (impl ? impl.currentArtist : "")
 
     // Loader que instancia la implementación pesada de forma dinámica.
-    // Se descarga de RAM (y apaga sus procesos/FileViews/Connections) al estar activo gamemodeprofile.
+    // Se descarga de RAM (y apaga sus procesos/FileViews/Connections) al estar activo gamemode o al estar desactivado.
     Loader {
         id: loader
-        active: Theme.animationsEnabled
+        active: root.enabled && !GamemodeService.gamemodeActive
         source: "LyricsServiceImpl.qml"
     }
 
