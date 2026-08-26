@@ -86,6 +86,26 @@ Singleton {
 
     // Calcula la fracción de desplazamiento para parallax en el rango [-0.5, 0.5]
     function getWorkspaceFraction(screenOrName, minCount) {
+        var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
+        var wsList = (sName && typeof OverviewState !== "undefined") ? (OverviewState.getWorkspacesForMonitor(sName) || []) : []
+
+        // Caso 1: El monitor tiene reglas explícitas de workspaces asignados
+        if (wsList && wsList.length > 0) {
+            if (wsList.length <= 1) return 0.0 // Solo 1 workspace asignado -> centro neutro
+            var actWs = getActiveWorkspaceId(screenOrName, wsList[0])
+            var idx = wsList.indexOf(actWs)
+            if (idx < 0) return 0.0 // Workspace no pertenece a su conjunto asignado -> neutral
+            var fWs = idx / Math.max(1, wsList.length - 1)
+            return fWs - 0.5
+        }
+
+        // Caso 2: Monitor secundario/headless sin ningún workspace asignado (0 workspaces en config)
+        var hasAnyRules = typeof OverviewState !== "undefined" && Object.keys(OverviewState.workspaceMonitors || {}).length > 0
+        if (hasAnyRules) {
+            return 0.0 // 0 workspaces asignados -> sin parallax, neutral
+        }
+
+        // Caso 3: Fallback sin reglas en todo el sistema (setup estándar de 1 solo monitor o sin workspaces.lua)
         var currentWs = getActiveWorkspaceId(screenOrName, 1)
         var totalWs = getTotalWorkspaces(minCount)
         var f = (currentWs - 1) / Math.max(1, totalWs - 1)

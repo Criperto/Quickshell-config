@@ -77,16 +77,19 @@ Variants {
     readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
 
     // Trigger reactivo: QML re-evalúa los bindings que dependen de _wsTrigger
-    // cuando cambia el workspace activo (focusedWorkspace o monitor.activeWorkspace).
-    // Sin esto, las funciones imperativas de HyprlandEvents no se re-invocan.
+    // cuando cambia el workspace activo (focusedWorkspace o monitor.activeWorkspace)
+    // o cuando cambian las asignaciones en OverviewState.workspaceMonitors.
+    readonly property var _wsRulesTrigger: (typeof OverviewState !== "undefined") ? OverviewState.workspaceMonitors : ({})
     readonly property int _wsTrigger: (Hyprland.focusedWorkspace?.id ?? 0) | ((_monitor?.activeWorkspace?.id ?? 0) << 16)
 
     readonly property int _currentWs: {
         var _t = _wsTrigger
+        var _r = _wsRulesTrigger
         return HyprlandEvents.getActiveWorkspaceId(modelData, 1)
     }
     readonly property int _totalWs: {
         var _t = _wsTrigger
+        var _r = _wsRulesTrigger
         return HyprlandEvents.getTotalWorkspaces(10)
     }
 
@@ -96,9 +99,11 @@ Variants {
     property real _progress: 1.0
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
+    property real hotplugScale: 1.0
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
+        var _r = _wsRulesTrigger
         if (!isParallaxEnabled) return 0
         return HyprlandEvents.getWorkspaceFraction(modelData, 10)
     }
@@ -111,16 +116,79 @@ Variants {
         }
     }
 
-    // Animación de fade-in exclusiva para el primer load (reload de QS)
-    NumberAnimation {
-        id: firstLoadFadeIn
-        target: bgScope
-        property: "_firstLoadOpacity"
-        from: 0.0
-        to: 1.0
-        duration: Math.max(WallpaperConfig.transitionDuration, 300)
-        easing.type: Easing.InOutQuad
-        onFinished: bgScope._isFirstLoad = false
+    // ── Detección de cambios de pantalla para efecto Zoom Hotplug ──────────
+    readonly property int _screenCount: Quickshell.screens?.length ?? 1
+    on_ScreenCountChanged: {
+        if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+            hotplugDebounce.restart()
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onMonitorChanged() {
+            if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                hotplugDebounce.restart()
+            }
+        }
+    }
+
+    Timer {
+        id: hotplugDebounce
+        interval: 100
+        repeat: false
+        onTriggered: {
+            if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
+                hotplugPulseAnim.restart()
+            }
+        }
+    }
+
+    // Animación de Zoom-Out y Zoom-In estilo Windows para pantallas existentes
+    SequentialAnimation {
+        id: hotplugPulseAnim
+        NumberAnimation {
+            target: bgScope
+            property: "hotplugScale"
+            to: 0.94
+            duration: 220
+            easing.type: Easing.OutCubic
+        }
+        PauseAnimation {
+            duration: 180
+        }
+        NumberAnimation {
+            target: bgScope
+            property: "hotplugScale"
+            to: 1.0
+            duration: 320
+            easing.type: Easing.OutCubic
+        }
+    }
+
+    // Animación de entrada exclusiva para el primer load (pantalla recién conectada o reload de QS)
+    ParallelAnimation {
+        id: firstLoadEntryAnim
+        NumberAnimation {
+            target: bgScope
+            property: "_firstLoadOpacity"
+            from: 0.0
+            to: 1.0
+            duration: Math.max(WallpaperConfig.transitionDuration, 320)
+            easing.type: Easing.InOutQuad
+        }
+        NumberAnimation {
+            target: bgScope
+            property: "hotplugScale"
+            from: 0.94
+            to: 1.0
+            duration: Math.max(WallpaperConfig.transitionDuration, 350)
+            easing.type: Easing.OutCubic
+        }
+        onFinished: {
+            bgScope._isFirstLoad = false
+            bgScope.hotplugScale = 1.0
+        }
     }
 
     onCurrentPathChanged: {
@@ -368,6 +436,8 @@ Variants {
             anchors.fill: parent
             clip: true
             opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
+            scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
+            transformOrigin: Item.Center
 
             // ── OLD WALLPAPER LAYER ────────────────────────────────────────
             Item {
@@ -520,8 +590,8 @@ Variants {
                                 }
 
                                 if (bgScope._isFirstLoad) {
-                                    bgVariants._log("First load: starting fade-in")
-                                    firstLoadFadeIn.start()
+                                    bgVariants._log("First load: starting entry animation (fade-in & zoom)")
+                                    firstLoadEntryAnim.start()
                                 } else if (bgScope._progress === 0.0) {
                                     bgVariants._log("Image ready. Starting transition animation.")
                                     bgScope.startTransition()
