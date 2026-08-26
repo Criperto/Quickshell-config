@@ -99,7 +99,7 @@ Variants {
     property real _progress: 1.0
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
-    property real hotplugScale: 1.0
+    property real hotplugZoom: 1.0
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
@@ -144,24 +144,24 @@ Variants {
         }
     }
 
-    // Animación de Zoom-Out y Zoom-In estilo Windows para pantallas existentes
+    // Animación de Zoom-Out y Zoom-In interno (cámara / overscan) sin bordes negros
     SequentialAnimation {
         id: hotplugPulseAnim
         NumberAnimation {
             target: bgScope
-            property: "hotplugScale"
-            to: 0.94
-            duration: 220
+            property: "hotplugZoom"
+            to: 0.90
+            duration: 250
             easing.type: Easing.OutCubic
         }
         PauseAnimation {
-            duration: 180
+            duration: 160
         }
         NumberAnimation {
             target: bgScope
-            property: "hotplugScale"
+            property: "hotplugZoom"
             to: 1.0
-            duration: 320
+            duration: 350
             easing.type: Easing.OutCubic
         }
     }
@@ -179,15 +179,15 @@ Variants {
         }
         NumberAnimation {
             target: bgScope
-            property: "hotplugScale"
-            from: 0.94
+            property: "hotplugZoom"
+            from: 0.90
             to: 1.0
             duration: Math.max(WallpaperConfig.transitionDuration, 350)
             easing.type: Easing.OutCubic
         }
         onFinished: {
             bgScope._isFirstLoad = false
-            bgScope.hotplugScale = 1.0
+            bgScope.hotplugZoom = 1.0
         }
     }
 
@@ -317,18 +317,19 @@ Variants {
         readonly property real _zoomMul: bgScope.isParallaxEnabled
             ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
-        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+        readonly property real _hotplugMul: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugZoom : 1.0
+        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor * _hotplugMul
 
         width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1
         height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
 
         Behavior on width {
-            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0 || bgScope._isFirstLoad)
+            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0 || bgScope._isFirstLoad)
+            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
         }
 
         property bool useVertical: {
@@ -436,8 +437,6 @@ Variants {
             anchors.fill: parent
             clip: true
             opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
-            scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
-            transformOrigin: Item.Center
 
             // ── OLD WALLPAPER LAYER ────────────────────────────────────────
             Item {
