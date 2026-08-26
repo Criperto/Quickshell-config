@@ -51,6 +51,9 @@ Rectangle {
         return Math.max(0.72, s) * (Theme.fontSizeScale || 1.0)
     }
 
+    readonly property real sWidth: root.screen ? root.screen.width : (root.width > 0 ? root.width : 1920)
+    readonly property real sHeight: root.screen ? root.screen.height : (root.height > 0 ? root.height : 1080)
+
     color: "transparent"
     opacity: 1
 
@@ -71,8 +74,7 @@ Rectangle {
         id: wallpaper
         source: root.context.wallpaperPath
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(Math.ceil((root.screen ? root.screen.width : 1920) * 1.15),
-                            Math.ceil((root.screen ? root.screen.height : 1080) * 1.15))
+        sourceSize: Qt.size(Math.ceil(root.sWidth * 1.15), Math.ceil(root.sHeight * 1.15))
         smooth: true
         asynchronous: false
 
@@ -81,14 +83,14 @@ Rectangle {
 
         readonly property real _minScale: {
             if (_imgW <= 0 || _imgH <= 0) return 1
-            return Math.max(root.width / _imgW, root.height / _imgH)
+            return Math.max(root.sWidth / _imgW, root.sHeight / _imgH)
         }
         readonly property real _zoomMul: root.isParallaxEnabled ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: root.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
-        width:  _imgW > 0 ? _imgW * _finalScale : root.width  * 1.1
-        height: _imgH > 0 ? _imgH * _finalScale : root.height * 1.1
+        width:  _imgW > 0 ? _imgW * _finalScale : root.sWidth  * 1.1
+        height: _imgH > 0 ? _imgH * _finalScale : root.sHeight * 1.1
 
         property bool useVertical: {
             if (!root.isParallaxEnabled) return false
@@ -98,10 +100,10 @@ Rectangle {
             return WallpaperConfig.direction === "vertical"
         }
 
-        readonly property real _totalPxX: Math.max(0, width  - root.width)
-        readonly property real _totalPxY: Math.max(0, height - root.height)
-        readonly property real _centerX: -(width - root.width) / 2
-        readonly property real _centerY: -(height - root.height) / 2
+        readonly property real _totalPxX: Math.max(0, width  - root.sWidth)
+        readonly property real _totalPxY: Math.max(0, height - root.sHeight)
+        readonly property real _centerX: -(width - root.sWidth) / 2
+        readonly property real _centerY: -(height - root.sHeight) / 2
 
         property real _parX: {
             if (!root.isParallaxEnabled || useVertical) return 0
@@ -117,12 +119,21 @@ Rectangle {
         x: _centerX + _parX * _totalPxX
         y: _centerY + _parY * _totalPxY
 
+        property bool skipAnim: true
+        Timer {
+            id: animEnableTimer
+            interval: 350
+            running: true
+            repeat: false
+            onTriggered: wallpaper.skipAnim = false
+        }
+
         Behavior on x {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on y {
-            enabled: Theme.animationsEnabled
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
     }
