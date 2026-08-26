@@ -11,7 +11,8 @@ Item {
     property var date: new Date()
 
     implicitWidth: clockRow.width
-    implicitHeight: clockRow.height + dateText.height + Math.round(16 * root.scaleFactor)
+    implicitHeight: clockRow.height + dateText.height - Math.round(16 * root.scaleFactor)
+    height: implicitHeight
 
     // Los 4 dígitos individuales del reloj
     readonly property string h1: {
