@@ -17,7 +17,7 @@ Scope {
 	property bool showFailure: false
 
 	property string wallpaperPath: ""
-	property string screenshotPath: ""   // ruta a la captura pre-lock (en XDG_RUNTIME_DIR/)
+	property string screenshotPath: ""   // ruta a la captura pre-lock de respaldo
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 
 	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
@@ -35,6 +35,16 @@ Scope {
 		if (s) {
 			root.activeScreen = s
 		}
+	}
+
+	// Retorna la ruta a la captura de pantalla independiente para cada monitor
+	function getScreenshotPath(screenName) {
+		if (root.isSuspendLock) return ""
+		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
+		if (sName !== "") {
+			return "file://" + root._xdgDir + "/qs_lock_snap_" + sName + ".png"
+		}
+		return root.screenshotPath
 	}
 
 	// Detectamos la variable de entorno para saber si es por suspensión
@@ -71,20 +81,33 @@ Scope {
 		}
 	}
 
-	// Captura de pantalla pre-lock guardada en RAM.
+	// Captura de pantalla pre-lock por cada monitor en paralelo
 	Process {
 		id: screenshotProc
-		command: ["grim", root._xdgDir + "/qs_lock_snap.png"]
+		command: ["/bin/sh", "-c",
+			"RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; " +
+			"MONITORS=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null); " +
+			"if [ -n \"$MONITORS\" ]; then " +
+			"    for mon in $MONITORS; do " +
+			"        grim -o \"$mon\" \"$RUNTIME_DIR/qs_lock_snap_${mon}.png\" & " +
+			"    done; " +
+			"    wait; " +
+			"else " +
+			"    grim \"$RUNTIME_DIR/qs_lock_snap.png\"; " +
+			"fi"]
 		running: false
 		onExited: (exitCode, exitStatus) => {
-			if (exitCode === 0) {
-				root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-			} else {
-				root.screenshotPath = ""
-			}
+			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
 			root._shotDone = true
 			root._checkReady()
 		}
+	}
+
+	// Proceso de limpieza al salir del lockscreen
+	Process {
+		id: cleanupProc
+		command: ["/bin/sh", "-c", "rm -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_lock_snap\"*.png"]
+		running: false
 	}
 
 	Component.onCompleted: {
@@ -100,6 +123,7 @@ Scope {
 	Component.onDestruction: {
 		awwwQuery.running = false
 		screenshotProc.running = false
+		cleanupProc.running = true
 	}
 
 	// Clear the failure text once the user starts typing.
