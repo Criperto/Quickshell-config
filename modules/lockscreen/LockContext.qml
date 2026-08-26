@@ -40,7 +40,7 @@ Scope {
 
 	// Retorna la ruta a la captura de pantalla independiente para cada monitor
 	function getScreenshotPath(screenName) {
-		if (root.isSuspendLock) return ""
+		if (root.isSuspendLock || !root._shotDone) return ""
 		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
 		if (sName !== "") {
 			return "file://" + root._xdgDir + "/qs_lock_snap_" + sName + ".png"
