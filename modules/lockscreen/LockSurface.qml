@@ -20,11 +20,25 @@ Rectangle {
     property var screen: null
 
     readonly property var _monitor: HyprlandEvents.getMonitor(screen)
-    readonly property int _currentWs: HyprlandEvents.getActiveWorkspaceId(screen, 1)
-    readonly property int _totalWs: HyprlandEvents.getTotalWorkspaces(10)
+    readonly property var _focusedWs: Hyprland.focusedWorkspace
+    readonly property var _activeWs: _monitor ? _monitor.activeWorkspace : null
+    readonly property int _wsTrigger: ((_focusedWs ? _focusedWs.id : 0) | ((_activeWs ? _activeWs.id : 0) << 16))
+
+    readonly property int _currentWs: {
+        var _t = _wsTrigger
+        return HyprlandEvents.getActiveWorkspaceId(screen, 1)
+    }
+    readonly property int _totalWs: {
+        var _t = _wsTrigger
+        return HyprlandEvents.getTotalWorkspaces(10)
+    }
 
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
-    readonly property real workspaceFrac: isParallaxEnabled ? HyprlandEvents.getWorkspaceFraction(screen, 10) : 0
+    readonly property real workspaceFrac: {
+        var _t = _wsTrigger
+        if (!isParallaxEnabled) return 0
+        return HyprlandEvents.getWorkspaceFraction(screen, 10)
+    }
 
     // Determinación de rol: pantalla activa (interactiva) vs pantalla ambiente
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null))
@@ -55,9 +69,10 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Image {
         id: wallpaper
-        anchors.centerIn: parent
         source: root.context.wallpaperPath
         fillMode: Image.PreserveAspectCrop
+        sourceSize: Qt.size(Math.ceil((root.screen ? root.screen.width : 1920) * 1.15),
+                            Math.ceil((root.screen ? root.screen.height : 1080) * 1.15))
         smooth: true
         asynchronous: false
 
@@ -90,23 +105,23 @@ Rectangle {
 
         property real _parX: {
             if (!root.isParallaxEnabled || useVertical) return 0
-            var factor = WallpaperConfig.reverseDirection ? (1.0 - root.workspaceFrac) : root.workspaceFrac
-            return -(factor - 0.5) * _totalPxX
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * root.workspaceFrac
         }
         property real _parY: {
             if (!root.isParallaxEnabled || !useVertical) return 0
-            var factor = WallpaperConfig.reverseDirection ? (1.0 - root.workspaceFrac) : root.workspaceFrac
-            return -(factor - 0.5) * _totalPxY
+            var sign = WallpaperConfig.reverseDirection ? 1 : -1
+            return sign * root.workspaceFrac
         }
 
-        x: _centerX + _parX
-        y: _centerY + _parY
+        x: _centerX + _parX * _totalPxX
+        y: _centerY + _parY * _totalPxY
 
-        Behavior on _parX {
+        Behavior on x {
             enabled: Theme.animationsEnabled
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
-        Behavior on _parY {
+        Behavior on y {
             enabled: Theme.animationsEnabled
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
@@ -136,6 +151,7 @@ Rectangle {
             Image {
                 source: root.context.wallpaperPath
                 fillMode: Image.PreserveAspectCrop
+                sourceSize: wallpaper.sourceSize
                 smooth: true
                 x: wallpaper.x - cardBox.x
                 y: wallpaper.y - cardBox.y
