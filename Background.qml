@@ -481,8 +481,10 @@ Variants {
             width: bgClipper.width
             height: bgClipper.height
             radius: bgScope.currentRounding
-            color: "black"
+            color: "white"
             visible: false
+            layer.enabled: true
+            layer.smooth: true
         }
 
         // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo ─────────────────────
