@@ -19,6 +19,7 @@ Scope {
 	property string wallpaperPath: ""
 	property string screenshotPath: ""   // ruta a la captura pre-lock de respaldo
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+	readonly property string _homeDir: Quickshell.env("HOME") || "/home/tomas"
 
 	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
 	property var activeScreen: null
@@ -50,7 +51,7 @@ Scope {
 	// Detectamos la variable de entorno para saber si es por suspensión
 	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
 
-	// ── Sincronización: esperamos a que terminen tanto awwwQuery como screenshot ──
+	// ── Sincronización ultra-rápida ──
 	property bool _awwwDone: false
 	property bool _shotDone: false
 	function _checkReady() {
@@ -62,45 +63,73 @@ Scope {
 		root.unlocked()
 	}
 
-	Process {
-		id: awwwQuery
-		command: ["/bin/sh", "-c",
-			"T=$(cat $HOME/.cache/qs-wallpaper/type 2>/dev/null); " +
-			"if [ \"$T\" = \"video\" ] && [ -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_video_frame.png\" ]; then " +
-			"echo \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_video_frame.png\"; " +
-			"else cat $HOME/.cache/qs-wallpaper/current 2>/dev/null; fi"]
-		running: true
-		stdout: SplitParser {
-			onRead: line => {
-				var p = line.trim()
-				if (p !== "") root.wallpaperPath = "file://" + p
-			}
+	function _resolveWallpaper() {
+		var t = ""
+		try { t = typeFile.text().trim() } catch(e) {}
+		if (t === "video") {
+			var f = root._xdgDir + "/qs_video_frame.png"
+			var cur = ""
+			try { cur = cacheFile.text().trim() } catch(e) {}
+			return "file://" + (cur !== "" ? cur : f)
 		}
-		onRunningChanged: {
-			if (!running) { root._awwwDone = true; root._checkReady() }
+		var p = ""
+		try { p = cacheFile.text().trim() } catch(e) {}
+		return p !== "" ? "file://" + p : ""
+	}
+
+	// Lectura nativa directa sin subshells (0ms)
+	FileView {
+		id: cacheFile
+		path: root._homeDir + "/.cache/qs-wallpaper/current"
+		watchChanges: false
+		printErrors: false
+		onLoaded: {
+			root.wallpaperPath = root._resolveWallpaper()
+			root._awwwDone = true
+			root._checkReady()
 		}
 	}
 
-	// Captura de pantalla pre-lock por cada monitor en paralelo
+	FileView {
+		id: typeFile
+		path: root._homeDir + "/.cache/qs-wallpaper/type"
+		watchChanges: false
+		printErrors: false
+		onLoaded: {
+			root.wallpaperPath = root._resolveWallpaper()
+		}
+	}
+
+	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
 	Process {
 		id: screenshotProc
-		command: ["/bin/sh", "-c",
-			"RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; " +
-			"MONITORS=$(hyprctl monitors -j 2>/dev/null | jq -r '.[].name' 2>/dev/null); " +
-			"if [ -n \"$MONITORS\" ]; then " +
-			"    for mon in $MONITORS; do " +
-			"        grim -o \"$mon\" \"$RUNTIME_DIR/qs_lock_snap_${mon}.png\" & " +
-			"    done; " +
-			"    wait; " +
-			"else " +
-			"    grim \"$RUNTIME_DIR/qs_lock_snap.png\"; " +
-			"fi"]
 		running: false
 		onExited: (exitCode, exitStatus) => {
 			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
 			root._shotDone = true
 			root._checkReady()
 		}
+	}
+
+	function startScreenshot() {
+		if (isSuspendLock) {
+			root._shotDone = true
+			root._checkReady()
+			return
+		}
+		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
+		var screens = Quickshell.screens || []
+		if (screens.length > 0) {
+			for (var i = 0; i < screens.length; i++) {
+				var name = screens[i].name
+				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
+			}
+			script += "wait"
+		} else {
+			script += "grim -l 0 \"$RUNTIME_DIR/qs_lock_snap.png\""
+		}
+		screenshotProc.command = ["/bin/sh", "-c", script]
+		screenshotProc.running = true
 	}
 
 	// Proceso de limpieza al salir del lockscreen
@@ -112,16 +141,14 @@ Scope {
 
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
-		if (isSuspendLock) {
-			_shotDone = true
-			_checkReady()
-		} else {
-			screenshotProc.running = true
+		root.wallpaperPath = root._resolveWallpaper()
+		if (root.wallpaperPath !== "") {
+			root._awwwDone = true
 		}
+		startScreenshot()
 	}
 
 	Component.onDestruction: {
-		awwwQuery.running = false
 		screenshotProc.running = false
 		cleanupProc.running = true
 	}
