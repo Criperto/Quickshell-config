@@ -300,7 +300,7 @@ Rectangle {
 
         Timer {
             id: snapFadeTimer
-            interval: 50
+            interval: 15
             repeat: false
             running: screenshotOverlay.source !== "" && !root.context.isSuspendLock
             onTriggered: snapFadeOut.start()
@@ -311,8 +311,8 @@ Rectangle {
             target: screenshotOverlay
             property: "opacity"
             from: 1; to: 0
-            duration: 250
-            easing.type: Easing.InOutCubic
+            duration: 180
+            easing.type: Easing.OutCubic
         }
 
         Connections {
@@ -330,7 +330,7 @@ Rectangle {
             target: screenshotOverlay
             property: "opacity"
             from: 0; to: 1
-            duration: 350
+            duration: 200
             easing.type: Easing.OutCubic
             onStopped: root.context.completeUnlock()
         }
