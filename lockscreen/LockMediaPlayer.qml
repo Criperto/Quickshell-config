@@ -832,15 +832,30 @@ Item {
             easing.type: Easing.OutCubic
         }
 
-        Behavior on x { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on y { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on width { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
-        Behavior on height { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+        Behavior on x {
+            enabled: Theme.animationsEnabled && !floatingCover.skipAnim
+            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+        }
+        Behavior on y {
+            enabled: Theme.animationsEnabled && !floatingCover.skipAnim
+            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+        }
+        Behavior on width {
+            enabled: Theme.animationsEnabled && !floatingCover.skipAnim
+            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+        }
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !floatingCover.skipAnim
+            SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+        }
 
         ClippingRectangle {
             anchors.fill: parent
             radius: root.mediaExpanded ? 16 : 10
-            Behavior on radius { enabled: Theme.animationsEnabled; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
+            Behavior on radius {
+                enabled: Theme.animationsEnabled
+                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+            }
             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
 
             Image {

@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// LockSurface.qml — Superficie de bloqueo por monitor (Activo / Ambiente responsivo)
+// LockSurface.qml — Superficie de bloqueo por monitor (Morfable con SpringAnimation)
 // ─────────────────────────────────────────────────────────────────────────────
 import "."
 import quickshell 1.0
@@ -113,196 +113,149 @@ Rectangle {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // VISTA AMBIENTE (Pantallas Secundarias)
+    // TARJETA PRINCIPAL UNIFICADA (Morfable entre Activa y Ambiente)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
-        id: ambientView
-        anchors.fill: parent
-        visible: !root.isActiveScreen && opacity > 0
-        opacity: !root.isActiveScreen ? 1 : 0
+        id: cardBox
+        anchors.centerIn: parent
+        width: Math.min(root.width * 0.95, Math.round(600 * root.scaleFactor))
+        height: Math.min(root.height * 0.50, Math.round(370 * root.scaleFactor))
 
+        // Se oculta con fade cuando el reproductor de música está expandido
+        opacity: mediaPlayer.mediaExpanded ? 0 : 1
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
 
-        Item {
-            id: ambientCard
-            anchors.centerIn: parent
-            width: Math.min(root.width * 0.95, Math.round(600 * root.scaleFactor))
-            height: Math.min(root.height * 0.50, Math.round(370 * root.scaleFactor))
-
-            ClippingRectangle {
-                anchors.fill: parent
-                radius: 20
-                color: "transparent"
-                Image {
-                    source: root.context.wallpaperPath
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    x: wallpaper.x - ambientCard.x
-                    y: wallpaper.y - ambientCard.y
-                    width: wallpaper.width
-                    height: wallpaper.height
-                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                    layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-                        blur: 1.0
-                        blurMax: HyprlandConfig.quickshellBlurMax
-                    }
-                }
-            }
-
-            Rectangle {
-                anchors.fill: parent
-                radius: 20
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Theme.surface.hsvValue + 0.1,
-                               0.5)
-            }
-
-            LockClock {
-                anchors.centerIn: parent
-                width: parent.width
-                scaleFactor: root.scaleFactor
-            }
-        }
-
-        HoverHandler {
-            onHoveredChanged: {
-                if (hovered && root.screen && root.context.activeScreen !== root.screen) {
-                    root.context.setActiveScreen(root.screen)
+        // Capa 1 — blur con recorte de esquinas (inmóvil, sin parpadeo)
+        ClippingRectangle {
+            anchors.fill: parent
+            radius: 20
+            color: "transparent"
+            Image {
+                source: root.context.wallpaperPath
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                x: wallpaper.x - cardBox.x
+                y: wallpaper.y - cardBox.y
+                width: wallpaper.width
+                height: wallpaper.height
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                layer.effect: MultiEffect {
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                    blur: 1.0
+                    blurMax: HyprlandConfig.quickshellBlurMax
                 }
             }
         }
 
+        // Capa 2 — color semitransparente constante
+        Rectangle {
+            anchors.fill: parent
+            radius: 20
+            color: Qt.hsva(Theme.surface.hsvHue,
+                           Math.min(1, Theme.surface.hsvSaturation),
+                           Theme.surface.hsvValue + 0.1,
+                           0.5)
+        }
+
+        // Reloj animado morfable (desliza con SpringAnimation entre centro y tope)
+        LockClock {
+            id: clockComponent
+            anchors.horizontalCenter: parent.horizontalCenter
+            width: parent.width
+            scaleFactor: root.scaleFactor
+
+            y: root.isActiveScreen
+                ? (parent.height * 0.08)
+                : ((parent.height - clockComponent.height) / 2)
+
+            Behavior on y {
+                enabled: Theme.animationsEnabled
+                SpringAnimation {
+                    spring: 10.0
+                    damping: 0.65
+                    mass: 1.0
+                    epsilon: 2.0
+                }
+            }
+        }
+
+        // Área de contraseña (fade in suave cuando la pantalla es activa)
+        LockPasswordArea {
+            id: passwordArea
+            anchors.horizontalCenter: parent.horizontalCenter
+            anchors.bottom: parent.bottom
+            anchors.bottomMargin: parent.height * 0.05
+            context: root.context
+            scaleFactor: root.scaleFactor
+
+            opacity: (root.isActiveScreen && !mediaPlayer.mediaExpanded) ? 1 : 0
+            visible: opacity > 0
+            enabled: root.isActiveScreen && !mediaPlayer.mediaExpanded
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+
+            onTypingStarted: {
+                if (mediaPlayer.mediaExpanded) {
+                    mediaPlayer.mediaExpanded = false
+                }
+            }
+        }
+
+        // Click en la tarjeta cuando no está activa activa la pantalla
         MouseArea {
             anchors.fill: parent
+            enabled: !root.isActiveScreen
             cursorShape: Qt.PointingHandCursor
-            hoverEnabled: true
-            onEntered: {
-                if (root.screen && root.context.activeScreen !== root.screen) {
-                    root.context.setActiveScreen(root.screen)
-                }
-            }
             onClicked: {
-                root.context.setActiveScreen(root.screen)
+                if (root.screen) root.context.setActiveScreen(root.screen)
             }
         }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // VISTA ACTIVA (Pantalla Principal / Enfocada)
+    // REPRODUCTOR MPRIS (Solo visible en pantalla activa)
     // ─────────────────────────────────────────────────────────────────────────
-    Item {
-        id: activeView
+    LockMediaPlayer {
+        id: mediaPlayer
         anchors.fill: parent
+        boxRef: cardBox
+        scaleFactor: root.scaleFactor
+        wallpaperPath: root.context.wallpaperPath
+        wallpaperRef: wallpaper
         visible: root.isActiveScreen && opacity > 0
         opacity: root.isActiveScreen ? 1 : 0
 
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
+    }
 
-        // ── CUADRO PRINCIPAL (Reloj + Contraseña) ──
-        Item {
-            id: mainCard
-            anchors.centerIn: parent
-            width: Math.min(root.width * 0.95, Math.round(600 * root.scaleFactor))
-            height: Math.min(root.height * 0.50, Math.round(370 * root.scaleFactor))
+    // ─────────────────────────────────────────────────────────────────────────
+    // BOTONES DE ENERGÍA (Esquina inferior derecha)
+    // ─────────────────────────────────────────────────────────────────────────
+    LockPowerButtons {
+        id: powerButtons
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 24
+        anchors.bottomMargin: 24
+        scaleFactor: root.scaleFactor
+        wallpaperPath: root.context.wallpaperPath
+        wallpaperRef: wallpaper
 
-            opacity: mediaPlayer.mediaExpanded ? 0 : 1
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-            }
+        opacity: (root.isActiveScreen && !mediaPlayer.mediaExpanded) ? 1 : 0
+        visible: opacity > 0
 
-            // Capa 1 — blur con recorte de esquinas
-            ClippingRectangle {
-                anchors.fill: parent
-                radius: 20
-                color: "transparent"
-                Image {
-                    source: root.context.wallpaperPath
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    x: wallpaper.x - mainCard.x
-                    y: wallpaper.y - mainCard.y
-                    width: wallpaper.width
-                    height: wallpaper.height
-                    layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                    layer.effect: MultiEffect {
-                        blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-                        blur: 1.0
-                        blurMax: HyprlandConfig.quickshellBlurMax
-                    }
-                }
-            }
-
-            // Capa 2 — color semitransparente
-            Rectangle {
-                anchors.fill: parent
-                radius: 20
-                color: Qt.hsva(Theme.surface.hsvHue,
-                               Math.min(1, Theme.surface.hsvSaturation),
-                               Theme.surface.hsvValue + 0.1,
-                               0.5)
-            }
-
-            // Reloj en el tercio superior
-            LockClock {
-                id: clockComponent
-                anchors.top: parent.top
-                anchors.topMargin: parent.height * 0.08
-                anchors.horizontalCenter: parent.horizontalCenter
-                width: parent.width
-                scaleFactor: root.scaleFactor
-            }
-
-            // Área de contraseña anclada abajo
-            LockPasswordArea {
-                id: passwordArea
-                anchors.horizontalCenter: parent.horizontalCenter
-                anchors.bottom: parent.bottom
-                anchors.bottomMargin: parent.height * 0.05
-                context: root.context
-                scaleFactor: root.scaleFactor
-                onTypingStarted: {
-                    if (mediaPlayer.mediaExpanded) {
-                        mediaPlayer.mediaExpanded = false
-                    }
-                }
-            }
-        }
-
-        // ── REPRODUCTOR MPRIS (Compacto / Expandido) ──
-        LockMediaPlayer {
-            id: mediaPlayer
-            anchors.fill: parent
-            boxRef: mainCard
-            scaleFactor: root.scaleFactor
-            wallpaperPath: root.context.wallpaperPath
-            wallpaperRef: wallpaper
-        }
-
-        // ── BOTONES DE ENERGÍA (Esquina inferior derecha) ──
-        LockPowerButtons {
-            id: powerButtons
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.rightMargin: 24
-            anchors.bottomMargin: 24
-            scaleFactor: root.scaleFactor
-            wallpaperPath: root.context.wallpaperPath
-            wallpaperRef: wallpaper
-            opacity: mediaPlayer.mediaExpanded ? 0 : 1
-            visible: opacity > 0
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
-            }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
         }
     }
 
@@ -312,7 +265,7 @@ Rectangle {
     Image {
         id: screenshotOverlay
         anchors.fill: parent
-        source: root.context.screenshotPath
+        source: root.context.getScreenshotPath(root.screen ? root.screen.name : "")
         fillMode: Image.PreserveAspectCrop
         smooth: true
         z: 100
@@ -339,7 +292,7 @@ Rectangle {
             target: root.context
             function onUnlockReady() {
                 if (screenshotOverlay.source === "") {
-                    screenshotOverlay.source = root.context.screenshotPath
+                    screenshotOverlay.source = root.context.getScreenshotPath(root.screen ? root.screen.name : "")
                 }
                 snapFadeIn.start()
             }
