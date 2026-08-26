@@ -99,7 +99,14 @@ Variants {
     property real _progress: 1.0
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
-    property real hotplugZoom: 1.0
+    property real hotplugScale: 1.0
+    readonly property bool isHotplugAnimating: hotplugPulseAnim.running || firstLoadEntryAnim.running || (hotplugScale < 0.999)
+
+    // Radio de esquinas sincronizado con HyprlandConfig.rounding
+    readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
+    readonly property real currentRounding: (Theme.animationsEnabled && !GamemodeService.gamemodeActive && hotplugScale < 0.999)
+        ? Math.round(Math.min(1.0, (1.0 - hotplugScale) / 0.08) * maxRounding)
+        : 0.0
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
@@ -144,14 +151,14 @@ Variants {
         }
     }
 
-    // Animación de Zoom-Out y Zoom-In interno (cámara / overscan) sin bordes negros
+    // Animación de Zoom-Out y Zoom-In estilo Windows con esquinas redondeadas
     SequentialAnimation {
         id: hotplugPulseAnim
         NumberAnimation {
             target: bgScope
-            property: "hotplugZoom"
-            to: 0.90
-            duration: 250
+            property: "hotplugScale"
+            to: 0.92
+            duration: 240
             easing.type: Easing.OutCubic
         }
         PauseAnimation {
@@ -159,11 +166,12 @@ Variants {
         }
         NumberAnimation {
             target: bgScope
-            property: "hotplugZoom"
+            property: "hotplugScale"
             to: 1.0
-            duration: 350
+            duration: 340
             easing.type: Easing.OutCubic
         }
+        onFinished: bgScope.hotplugScale = 1.0
     }
 
     // Animación de entrada exclusiva para el primer load (pantalla recién conectada o reload de QS)
@@ -179,15 +187,15 @@ Variants {
         }
         NumberAnimation {
             target: bgScope
-            property: "hotplugZoom"
-            from: 0.90
+            property: "hotplugScale"
+            from: 0.92
             to: 1.0
             duration: Math.max(WallpaperConfig.transitionDuration, 350)
             easing.type: Easing.OutCubic
         }
         onFinished: {
             bgScope._isFirstLoad = false
-            bgScope.hotplugZoom = 1.0
+            bgScope.hotplugScale = 1.0
         }
     }
 
@@ -317,19 +325,18 @@ Variants {
         readonly property real _zoomMul: bgScope.isParallaxEnabled
             ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
-        readonly property real _hotplugMul: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugZoom : 1.0
-        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor * _hotplugMul
+        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
         width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1
         height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
 
         Behavior on width {
-            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0 || bgScope._isFirstLoad)
-            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0 || bgScope._isFirstLoad)
-            NumberAnimation { duration: 320; easing.type: Easing.OutCubic }
+            enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
         property bool useVertical: {
@@ -432,11 +439,83 @@ Variants {
         visible: Theme.animationsEnabled
         anchors { top: true; bottom: true; left: true; right: true }
 
+        // ── CAPA 0: Fondo Duplicado con Blur Ambiental ─────────────────────
+        Item {
+            id: ambientBlurLayer
+            anchors.fill: parent
+            visible: bgScope.isHotplugAnimating && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            opacity: bgScope.isHotplugAnimating ? Math.min(1.0, (1.0 - bgScope.hotplugScale) * 12.5) : 0.0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+            }
+
+            Image {
+                id: blurWallpaperImg
+                anchors.fill: parent
+                fillMode: Image.PreserveAspectCrop
+                source: bgScope._newPath !== "" ? bgScope._newPath : bgScope._currentPath
+                asynchronous: false
+                cache: true
+                smooth: true
+
+                layer.enabled: ambientBlurLayer.visible && HyprlandConfig.blurEnabled
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 1.0
+                    blurMax: HyprlandConfig.quickshellBlurMax
+                }
+            }
+
+            // Tinte oscuro de superficie para dar contraste al lienzo frontal
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0, 0, 0, 0.40)
+            }
+        }
+
+        // ── Máscara de recorte con radio dinámico (HyprlandConfig.rounding) ─
+        Rectangle {
+            id: bgClipperMask
+            width: bgClipper.width
+            height: bgClipper.height
+            radius: bgScope.currentRounding
+            color: "black"
+            visible: false
+        }
+
+        // ── CAPA 1: Lienzo Frontal con Zoom y Redondeo ─────────────────────
         Item {
             id: bgClipper
             anchors.fill: parent
-            clip: true
+            clip: bgScope.currentRounding <= 0.5
             opacity: bgScope._isFirstLoad ? bgScope._firstLoadOpacity : 1.0
+            scale: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? bgScope.hotplugScale : 1.0
+            transformOrigin: Item.Center
+
+            layer.enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (bgScope.currentRounding > 0.5)
+            layer.effect: MultiEffect {
+                maskEnabled: true
+                maskSource: bgClipperMask
+            }
+
+            // ── Borde sutil del lienzo con radio de Hyprland ────────────────
+            Rectangle {
+                id: cardBorder
+                anchors.fill: parent
+                color: "transparent"
+                radius: bgScope.currentRounding
+                border.width: 1.5
+                border.color: Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.45)
+                opacity: bgScope.currentRounding > 1.0 ? 1.0 : 0.0
+                visible: opacity > 0.0
+                z: 99
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
+                }
+            }
 
             // ── OLD WALLPAPER LAYER ────────────────────────────────────────
             Item {
