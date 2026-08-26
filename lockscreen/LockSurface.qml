@@ -40,6 +40,16 @@ Rectangle {
     color: "transparent"
     opacity: 1
 
+    // Cambio automático de pantalla activa al pasar el puntero del mouse
+    HoverHandler {
+        id: surfaceHover
+        onHoveredChanged: {
+            if (hovered && root.screen && root.context.activeScreen !== root.screen) {
+                root.context.setActiveScreen(root.screen)
+            }
+        }
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // WALLPAPER BASE
     // ─────────────────────────────────────────────────────────────────────────
@@ -159,9 +169,23 @@ Rectangle {
             }
         }
 
+        HoverHandler {
+            onHoveredChanged: {
+                if (hovered && root.screen && root.context.activeScreen !== root.screen) {
+                    root.context.setActiveScreen(root.screen)
+                }
+            }
+        }
+
         MouseArea {
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
+            hoverEnabled: true
+            onEntered: {
+                if (root.screen && root.context.activeScreen !== root.screen) {
+                    root.context.setActiveScreen(root.screen)
+                }
+            }
             onClicked: {
                 root.context.setActiveScreen(root.screen)
             }
