@@ -104,6 +104,13 @@ ColumnLayout {
                             passwordBox.text = root.context.currentText
                         }
                     }
+                    function onActiveScreenChanged() {
+                        Qt.callLater(function() {
+                            if (passwordBox.enabled && root.visible) {
+                                passwordBox.forceActiveFocus()
+                            }
+                        })
+                    }
                 }
             }
 
