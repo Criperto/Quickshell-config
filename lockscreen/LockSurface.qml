@@ -256,9 +256,8 @@ Rectangle {
         // ── REPRODUCTOR MPRIS (Compacto / Expandido) ──
         LockMediaPlayer {
             id: mediaPlayer
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.top: mainCard.bottom
-            anchors.topMargin: Math.min(root.height * 0.12, Math.round(100 * root.scaleFactor))
+            anchors.fill: parent
+            boxRef: mainCard
             scaleFactor: root.scaleFactor
             wallpaperPath: root.context.wallpaperPath
             wallpaperRef: wallpaper
