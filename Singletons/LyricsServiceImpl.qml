@@ -7,7 +7,7 @@ Item {
     id: impl
 
     // ── Propiedades de control del Singleton principal ──────────────────
-    readonly property bool enabled: LyricsService.enabled
+    readonly property bool enabled: LyricsService.enabled && !GamemodeService.gamemodeActive
     readonly property string cachePath: LyricsService.cachePath
 
     // ── Estado público (expuesto al wrapper LyricsService.qml) ─────────
