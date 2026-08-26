@@ -157,8 +157,8 @@ Item {
     // ── 1. WIDGET COMPACTO (En reposo) ──
     Item {
         id: compactBox
-        anchors.horizontalCenter: parent.horizontalCenter
-        y: root.boxRef ? (root.boxRef.y + root.boxRef.height + Math.min(parent.height * 0.12, Math.round(100 * root.scaleFactor))) : (parent.height * 0.65)
+        x: (parent.width - width) / 2
+        y: (parent.height - Math.round(370 * root.scaleFactor)) / 2 + Math.round(370 * root.scaleFactor) + Math.round(100 * root.scaleFactor)
         width: root.compactWidth
         height: root.compactHeight
         visible: root.hasPlayer && opacity > 0
@@ -179,8 +179,8 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 visible: root.wallpaperRef !== null
-                x: root.wallpaperRef ? (root.wallpaperRef.x - compactBox.mapToItem(root.wallpaperRef.parent, 0, 0).x) : 0
-                y: root.wallpaperRef ? (root.wallpaperRef.y - compactBox.mapToItem(root.wallpaperRef.parent, 0, 0).y) : 0
+                x: root.wallpaperRef ? (root.wallpaperRef.x - compactBox.x) : 0
+                y: root.wallpaperRef ? (root.wallpaperRef.y - compactBox.y) : 0
                 width:  root.wallpaperRef ? root.wallpaperRef.width : parent.width
                 height: root.wallpaperRef ? root.wallpaperRef.height : parent.height
                 layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -394,16 +394,13 @@ Item {
         id: expandedPanel
         z: 6
 
-        readonly property real compactX: (parent.width - width) / 2
-        readonly property real compactY: compactBox.y
-
         readonly property real expandedX: (parent.width - width) / 2
         readonly property real expandedY: (parent.height - height) / 2 - Math.round(30 * root.scaleFactor)
 
-        x: root.mediaExpanded ? expandedX : compactX
-        y: root.mediaExpanded ? expandedY : compactY
+        x: expandedX
+        y: expandedY
         width: root.expandedWidth
-        height: root.mediaExpanded ? root.expandedHeight : root.compactHeight
+        height: root.expandedHeight
         visible: opacity > 0
         opacity: root.mediaExpanded ? 1 : 0
 
@@ -412,7 +409,7 @@ Item {
             NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
         }
 
-        // Fondo blur
+        // Fondo blur a tamaño completo del panel expandido
         ClippingRectangle {
             anchors.fill: parent
             radius: 20
@@ -422,8 +419,8 @@ Item {
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
                 visible: root.wallpaperRef !== null
-                x: root.wallpaperRef ? (root.wallpaperRef.x - expandedPanel.mapToItem(root.wallpaperRef.parent, 0, 0).x) : 0
-                y: root.wallpaperRef ? (root.wallpaperRef.y - expandedPanel.mapToItem(root.wallpaperRef.parent, 0, 0).y) : 0
+                x: root.wallpaperRef ? (root.wallpaperRef.x - expandedPanel.x) : 0
+                y: root.wallpaperRef ? (root.wallpaperRef.y - expandedPanel.y) : 0
                 width:  root.wallpaperRef ? root.wallpaperRef.width : parent.width
                 height: root.wallpaperRef ? root.wallpaperRef.height : parent.height
                 layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -806,19 +803,34 @@ Item {
 
         readonly property real eS: root.expandedCoverSize
         readonly property real eX: expandedPanel.x + (expandedPanel.width - eS) / 2
-        readonly property real eY: {
-            var _ = expandedPanel.y
-            var pt = coverPlaceholder.mapToItem(root, 0, 0)
-            return pt ? pt.y : 0
-        }
+        readonly property real eY: expandedPanel.y + Math.round(28 * root.scaleFactor)
 
         x: root.mediaExpanded ? eX : cX
         y: root.mediaExpanded ? eY : cY
         width: root.mediaExpanded ? eS : cS
         height: root.mediaExpanded ? eS : cS
+        opacity: 0
 
         property bool skipAnim: true
-        Component.onCompleted: Qt.callLater(function() { skipAnim = false })
+
+        Timer {
+            id: coverInitTimer
+            interval: 200
+            running: true
+            repeat: false
+            onTriggered: {
+                floatingCover.skipAnim = false
+                coverFadeIn.start()
+            }
+        }
+
+        NumberAnimation on opacity {
+            id: coverFadeIn
+            running: false
+            from: 0; to: 1
+            duration: 200
+            easing.type: Easing.OutCubic
+        }
 
         Behavior on x { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
         Behavior on y { enabled: Theme.animationsEnabled && !floatingCover.skipAnim; NumberAnimation { duration: 450; easing.type: Easing.OutCubic } }
