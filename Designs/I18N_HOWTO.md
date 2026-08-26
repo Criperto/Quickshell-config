@@ -42,7 +42,7 @@ ln -sf ../Singletons/I18n.qml <tu_carpeta>/I18n.qml
 Si tu carpeta no tiene `qmldir`, alcanza con eso (auto-discovery vía
 `import "."` desde el `.qml` standalone — mismo patrón que `Theme.qml`).
 
-Si tu carpeta **sí tiene** `qmldir` (`lockscreen/`, `modules/game_overlay/`),
+Si tu carpeta **sí tiene** `qmldir` (`modules/lockscreen/`, `modules/game_overlay/`),
 agregale la línea:
 
 ```
