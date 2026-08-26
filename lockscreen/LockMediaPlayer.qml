@@ -15,6 +15,7 @@ Item {
     property real scaleFactor: 1.0
     property string wallpaperPath: ""
     property Item wallpaperRef: null
+    property Item boxRef: null
     property bool mediaExpanded: false
 
     property MprisPlayer player: MediaPrefs.pick(Mpris.players.values)
@@ -25,16 +26,13 @@ Item {
     readonly property color mediaIconText: MediaColors.textOn(mediaAccent)
     readonly property color compactIconText: MediaColors.textOn(Theme.color2)
 
-    implicitWidth: compactBox.width
-    implicitHeight: compactBox.height
-
     readonly property real compactWidth: Math.min(parent ? parent.width * 0.95 : 600, Math.round(600 * root.scaleFactor))
     readonly property real compactHeight: Math.round(90 * root.scaleFactor)
     readonly property real compactCoverSize: Math.round(60 * root.scaleFactor)
 
     readonly property real expandedWidth: Math.min(parent ? parent.width * 0.95 : 600, Math.round(600 * root.scaleFactor))
-    readonly property real expandedHeight: Math.min(parent ? parent.height * 0.84 : 810, Math.round(810 * root.scaleFactor))
-    readonly property real expandedCoverSize: Math.round(Math.min(expandedWidth - 56, expandedHeight * 0.55))
+    readonly property real expandedHeight: Math.min(parent ? parent.height * 0.88 : 810, Math.round(810 * root.scaleFactor))
+    readonly property real expandedCoverSize: Math.round(Math.min(expandedWidth - 56 * root.scaleFactor, 544 * root.scaleFactor))
 
     // ── Extractor de Color de Portada (Canvas) ──
     Canvas {
@@ -160,6 +158,7 @@ Item {
     Item {
         id: compactBox
         anchors.horizontalCenter: parent.horizontalCenter
+        y: root.boxRef ? (root.boxRef.y + root.boxRef.height + Math.min(parent.height * 0.12, Math.round(100 * root.scaleFactor))) : (parent.height * 0.65)
         width: root.compactWidth
         height: root.compactHeight
         visible: root.hasPlayer && opacity > 0
@@ -224,6 +223,7 @@ Item {
             // Título y artista con marquee
             ColumnLayout {
                 Layout.fillWidth: true
+                Layout.minimumWidth: 50
                 Layout.alignment: Qt.AlignVCenter
                 spacing: 2
 
@@ -393,10 +393,17 @@ Item {
     Item {
         id: expandedPanel
         z: 6
-        anchors.centerIn: parent
-        anchors.verticalCenterOffset: -30
+
+        readonly property real compactX: (parent.width - width) / 2
+        readonly property real compactY: compactBox.y
+
+        readonly property real expandedX: (parent.width - width) / 2
+        readonly property real expandedY: (parent.height - height) / 2 - Math.round(30 * root.scaleFactor)
+
+        x: root.mediaExpanded ? expandedX : compactX
+        y: root.mediaExpanded ? expandedY : compactY
         width: root.expandedWidth
-        height: root.expandedHeight
+        height: root.mediaExpanded ? root.expandedHeight : root.compactHeight
         visible: opacity > 0
         opacity: root.mediaExpanded ? 1 : 0
 
@@ -451,6 +458,11 @@ Item {
                 rightMargin: Math.round(28 * root.scaleFactor)
             }
             spacing: 4
+            opacity: root.mediaExpanded ? 1 : 0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 180 }
+            }
 
             // Espacio reservado para la portada flotante
             Item {
@@ -493,6 +505,7 @@ Item {
                         bold: true
                         family: Theme.fontFamilyRounded
                     }
+                    onTextChanged: expandedTitleClip.offset = 0
                 }
                 Text {
                     x: expandedTitleClip.overflows ? expandedTitleClip.offset : (expandedTitleClip.width - implicitWidth) / 2 + expandedTitleClip.stride
@@ -544,7 +557,10 @@ Item {
                         interval: 500
                         repeat: true
                         onTriggered: progressBar.updateProgress()
+                        onRunningChanged: if (running) Qt.callLater(progressBar.updateProgress)
                     }
+                    onVisibleChanged: if (visible) updateProgress()
+                    Component.onCompleted: updateProgress()
 
                     Rectangle {
                         x: progressBar.prog * parent.width
@@ -784,17 +800,22 @@ Item {
         z: 7
         visible: root.hasPlayer
 
-        readonly property var cPos: compactCoverPlaceholder.mapToItem(root, 0, 0)
-        readonly property var ePos: coverPlaceholder.mapToItem(root, 0, 0)
+        readonly property real cX: compactBox.x + Math.round(14 * root.scaleFactor)
+        readonly property real cY: compactBox.y + (compactBox.height - cS) / 2
+        readonly property real cS: root.compactCoverSize
 
-        readonly property real targetX: root.mediaExpanded ? (ePos ? ePos.x : 0) : (cPos ? cPos.x : 0)
-        readonly property real targetY: root.mediaExpanded ? (ePos ? ePos.y : 0) : (cPos ? cPos.y : 0)
-        readonly property real targetSize: root.mediaExpanded ? root.expandedCoverSize : root.compactCoverSize
+        readonly property real eS: root.expandedCoverSize
+        readonly property real eX: expandedPanel.x + (expandedPanel.width - eS) / 2
+        readonly property real eY: {
+            var _ = expandedPanel.y
+            var pt = coverPlaceholder.mapToItem(root, 0, 0)
+            return pt ? pt.y : 0
+        }
 
-        x: targetX
-        y: targetY
-        width: targetSize
-        height: targetSize
+        x: root.mediaExpanded ? eX : cX
+        y: root.mediaExpanded ? eY : cY
+        width: root.mediaExpanded ? eS : cS
+        height: root.mediaExpanded ? eS : cS
 
         property bool skipAnim: true
         Component.onCompleted: Qt.callLater(function() { skipAnim = false })
