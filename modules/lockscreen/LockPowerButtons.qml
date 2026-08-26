@@ -99,6 +99,7 @@ Item {
                     Image {
                         source: root.wallpaperPath
                         fillMode: Image.PreserveAspectCrop
+                        sourceSize: root.wallpaperRef ? root.wallpaperRef.sourceSize : undefined
                         smooth: true
                         visible: root.wallpaperRef !== null
                         x: root.wallpaperRef ? (root.wallpaperRef.x - btn.mapToItem(root.wallpaperRef.parent, 0, 0).x) : 0
