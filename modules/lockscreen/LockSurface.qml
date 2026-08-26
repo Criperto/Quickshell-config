@@ -273,6 +273,8 @@ Rectangle {
         anchors.bottom: parent.bottom
         anchors.rightMargin: 24
         anchors.bottomMargin: 24
+        width: implicitWidth
+        height: implicitHeight
         scaleFactor: root.scaleFactor
         wallpaperPath: root.context.wallpaperPath
         wallpaperRef: wallpaper

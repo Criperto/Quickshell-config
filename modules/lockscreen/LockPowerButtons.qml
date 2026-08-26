@@ -83,6 +83,9 @@ Item {
                 width: root.btnSize
                 height: root.btnSize
 
+                readonly property real absX: root.x + buttonsRow.x + btn.x
+                readonly property real absY: root.y + buttonsRow.y + btn.y
+
                 HoverHandler { id: powerHov }
                 scale: powerHov.hovered ? 1.08 : 1.0
                 Behavior on scale {
@@ -102,8 +105,8 @@ Item {
                         sourceSize: root.wallpaperRef ? root.wallpaperRef.sourceSize : undefined
                         smooth: true
                         visible: root.wallpaperRef !== null
-                        x: root.wallpaperRef ? (root.wallpaperRef.x - btn.mapToItem(root.wallpaperRef.parent, 0, 0).x) : 0
-                        y: root.wallpaperRef ? (root.wallpaperRef.y - btn.mapToItem(root.wallpaperRef.parent, 0, 0).y) : 0
+                        x: root.wallpaperRef ? (root.wallpaperRef.x - btn.absX) : 0
+                        y: root.wallpaperRef ? (root.wallpaperRef.y - btn.absY) : 0
                         width:  root.wallpaperRef ? root.wallpaperRef.width : parent.width
                         height: root.wallpaperRef ? root.wallpaperRef.height : parent.height
                         layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -300,6 +303,9 @@ Item {
             SpringAnimation { spring: 16; damping: 0.90; mass: 0.6 }
         }
 
+        readonly property real absX: root.x + confirmPopup.x
+        readonly property real absY: root.y + confirmPopup.y
+
         // Fondo blur
         ClippingRectangle {
             anchors.fill: parent
@@ -308,10 +314,11 @@ Item {
             Image {
                 source: root.wallpaperPath
                 fillMode: Image.PreserveAspectCrop
+                sourceSize: root.wallpaperRef ? root.wallpaperRef.sourceSize : undefined
                 smooth: true
                 visible: root.wallpaperRef !== null
-                x: root.wallpaperRef ? (root.wallpaperRef.x - confirmPopup.mapToItem(root.wallpaperRef.parent, 0, 0).x) : 0
-                y: root.wallpaperRef ? (root.wallpaperRef.y - confirmPopup.mapToItem(root.wallpaperRef.parent, 0, 0).y) : 0
+                x: root.wallpaperRef ? (root.wallpaperRef.x - confirmPopup.absX) : 0
+                y: root.wallpaperRef ? (root.wallpaperRef.y - confirmPopup.absY) : 0
                 width:  root.wallpaperRef ? root.wallpaperRef.width : parent.width
                 height: root.wallpaperRef ? root.wallpaperRef.height : parent.height
                 layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
