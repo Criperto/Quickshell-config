@@ -294,17 +294,18 @@ Rectangle {
     Image {
         id: screenshotOverlay
         anchors.fill: parent
-        source: root.context.getScreenshotPath(root.screen ? root.screen.name : "")
+        source: root.context._shotDone ? root.context.getScreenshotPath(root.screen ? root.screen.name : "") : ""
         fillMode: Image.PreserveAspectCrop
         smooth: true
         z: 100
-        opacity: (source !== "" && !root.context.isSuspendLock) ? 1 : 0
+        opacity: (source !== "" && status === Image.Ready && !root.context.isSuspendLock) ? 1 : 0
+        visible: opacity > 0
 
         Timer {
             id: snapFadeTimer
             interval: 15
             repeat: false
-            running: screenshotOverlay.source !== "" && !root.context.isSuspendLock
+            running: screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && !root.context.isSuspendLock
             onTriggered: snapFadeOut.start()
         }
 
