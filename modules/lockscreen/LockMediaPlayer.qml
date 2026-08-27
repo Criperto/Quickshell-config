@@ -612,26 +612,36 @@ Item {
             id: mediaButtonsBlock
             z: 7
 
-            readonly property real cX: root.compactWidth - width - Math.round(14 * root.scaleFactor)
-            readonly property real cY: (root.compactHeight - height) / 2
+            readonly property real compactBtnsW: 3 * Math.round(40 * root.scaleFactor) + 2 * Math.round(6 * root.scaleFactor)
+            readonly property real expandedBtnsW: 3 * Math.round(56 * root.scaleFactor)
+                + (root.player && root.player.shuffleSupported ? Math.round(44 * root.scaleFactor) + Math.round(16 * root.scaleFactor) : 0)
+                + (root.player && root.player.loopSupported ? Math.round(44 * root.scaleFactor) + Math.round(16 * root.scaleFactor) : 0)
+                + 2 * Math.round(16 * root.scaleFactor)
+
+            readonly property real cX: root.compactWidth - compactBtnsW - Math.round(14 * root.scaleFactor)
+            readonly property real cY: (root.compactHeight - cH) / 2
             readonly property real cH: Math.round(40 * root.scaleFactor)
 
-            readonly property real eX: (root.expandedWidth - width) / 2
-            readonly property real eY: root.expandedHeight - height - Math.round(24 * root.scaleFactor)
+            readonly property real eX: (root.expandedWidth - expandedBtnsW) / 2
+            readonly property real eY: root.expandedHeight - eH - Math.round(24 * root.scaleFactor)
             readonly property real eH: Math.round(56 * root.scaleFactor)
 
             x: root.mediaExpanded ? eX : cX
             y: root.mediaExpanded ? eY : cY
-            width: buttonsRow.implicitWidth
+            width: root.mediaExpanded ? expandedBtnsW : compactBtnsW
             height: root.mediaExpanded ? eH : cH
 
             Behavior on x {
                 enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
             }
             Behavior on y {
                 enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
+                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+            }
+            Behavior on width {
+                enabled: Theme.animationsEnabled && !playerCard.skipAnim
+                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
             }
 
             RowLayout {
@@ -654,7 +664,7 @@ Item {
 
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
@@ -690,11 +700,11 @@ Item {
 
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
@@ -732,11 +742,11 @@ Item {
 
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
@@ -773,11 +783,11 @@ Item {
 
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
@@ -818,7 +828,7 @@ Item {
 
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
+                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
                     }
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
