@@ -1573,11 +1573,20 @@ ShellRoot {
                                 readonly property real effectiveSpring: 8.5 + Math.min(1.0, distY / 320) * 2.5
                                 readonly property real effectiveDamping: 0.65 + Math.min(1.0, distY / 320) * 0.08
                                 readonly property real effectiveMass: 0.75
+                                readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
+                                readonly property real baseRadius: root.effectiveHighlightRadius
+                                readonly property real targetBottomRadius: (isAtBottom && baseRadius < root.effectiveExpandedRadius)
+                                    ? root.effectiveExpandedRadius
+                                    : baseRadius
+                                property real currentBottomRadius: targetBottomRadius
 
                                 y: targetY
                                 width: targetW
                                 height: targetH
-                                radius: root.effectiveHighlightRadius
+                                topLeftRadius: baseRadius
+                                topRightRadius: baseRadius
+                                bottomLeftRadius: currentBottomRadius
+                                bottomRightRadius: currentBottomRadius
                                 color: Qt.hsva(Theme.accent.hsvHue,
                                                Math.min(1, Theme.accent.hsvSaturation),
                                                Math.min(1, Theme.accent.hsvValue), 0.18)
@@ -1610,10 +1619,20 @@ ShellRoot {
                                         epsilon: 0.50
                                     }
                                 }
+                                Behavior on currentBottomRadius {
+                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
+                                    SpringAnimation {
+                                        spring: 12.0
+                                        damping: 0.70
+                                        mass: 0.60
+                                        epsilon: 0.25
+                                    }
+                                }
 
                                 Rectangle {
                                     visible: root.showHighlightIndicator
-                                    width: 3; height: 22; radius: 2
+                                    width: 3; height: 22
+                                    radius: Math.min(2, root.effectiveHighlightRadius)
                                     color: Theme.accent
                                     anchors {
                                         left: parent.left
@@ -1676,9 +1695,18 @@ ShellRoot {
                             readonly property color highlightColor: modelData.iconColor ? modelData.iconColor : Theme.accent
                             readonly property bool shouldColorizeIcon: Boolean(modelData.iconColor) || isSel
 
+                            readonly property bool isLastItem: index === resultsList.count - 1
+
                             width:  resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                             height: isImage ? card.rowImageH : card.itemH
-                            radius: root.effectiveHighlightRadius
+                            topLeftRadius: root.effectiveHighlightRadius
+                            topRightRadius: root.effectiveHighlightRadius
+                            bottomLeftRadius: (isLastItem && root.effectiveHighlightRadius < root.effectiveExpandedRadius)
+                                ? root.effectiveExpandedRadius
+                                : root.effectiveHighlightRadius
+                            bottomRightRadius: (isLastItem && root.effectiveHighlightRadius < root.effectiveExpandedRadius)
+                                ? root.effectiveExpandedRadius
+                                : root.effectiveHighlightRadius
 
                             color: rowHov.containsMouse
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
