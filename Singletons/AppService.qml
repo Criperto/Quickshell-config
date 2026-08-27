@@ -158,6 +158,18 @@ done
         { header: I18n.t("config.applauncher.header_appearance"),
           key: "bgOpacity",           type: "real", min: 0.10, max: 1.0, default: 0.75,
           label: I18n.t("config.applauncher.bg_opacity") },
+        { key: "compactRadius",       type: "int", min: -1, max: 36, default: 28,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.applauncher.compact_radius"),
+          comment: I18n.t("config.applauncher.compact_radius_comment") },
+        { key: "expandedRadius",      type: "int", min: -1, max: 36, default: 20,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.applauncher.expanded_radius"),
+          comment: I18n.t("config.applauncher.expanded_radius_comment") },
+        { key: "highlightRadius",     type: "int", min: -1, max: 36, default: 10,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.applauncher.highlight_radius"),
+          comment: I18n.t("config.applauncher.highlight_radius_comment") },
 
         { header: I18n.t("config.applauncher.header_bangs"),
           key: "enable_bangs",        type: "bool", default: true,
@@ -179,6 +191,9 @@ done
     property int    preview_height:      180
     property bool   show_shortcut_hint:  true
     property real   bgOpacity:           0.75
+    property int    compactRadius:       28
+    property int    expandedRadius:      20
+    property int    highlightRadius:     10
     property string bangsJson:           JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}])
 
     // ── Bangs: lista reactiva parseada desde bangsJson ─────────────────────────
@@ -349,6 +364,9 @@ done
     }
 
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
+    readonly property int effectiveCompactRadius: compactRadius === -1 ? HyprlandConfig.rounding : Math.max(0, compactRadius)
+    readonly property int effectiveExpandedRadius: expandedRadius === -1 ? HyprlandConfig.rounding : Math.max(0, expandedRadius)
+    readonly property int effectiveHighlightRadius: highlightRadius === -1 ? HyprlandConfig.rounding : Math.max(0, highlightRadius)
 
     ConfigBinder { target: root; configName: "applauncher" }
 
