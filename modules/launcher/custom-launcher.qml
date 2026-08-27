@@ -1131,10 +1131,12 @@ ShellRoot {
                         Keys.onEnterPressed:  launchSelected()
                         Keys.onEscapePressed: closeLauncher()
                         Keys.onUpPressed: {
+                            resultsList.registerNavKey()
                             if (filteredItems.length > 0)
                                 selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
                         }
                         Keys.onDownPressed: {
+                            resultsList.registerNavKey()
                             if (filteredItems.length > 0)
                                 selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
                         }
@@ -1165,6 +1167,7 @@ ShellRoot {
 
                             // Ctrl+n / Ctrl+j (Navegación Abajo)
                             if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_N || event.key === Qt.Key_J)) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
                                 }
@@ -1173,6 +1176,7 @@ ShellRoot {
                             }
                             // Ctrl+p / Ctrl+k (Navegación Arriba)
                             if ((event.modifiers & Qt.ControlModifier) && (event.key === Qt.Key_P || event.key === Qt.Key_K)) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
                                 }
@@ -1522,6 +1526,7 @@ ShellRoot {
                         currentIndex: selectedIndex
                         interactive:  false
 
+                        property real targetContentY: 0
                         property int  _prevIndex: 0
                         property bool _isWrapJump: false
                         property bool _modelResetting: false
@@ -1529,19 +1534,90 @@ ShellRoot {
                         property real _lastWheelTime: 0
                         property int  _wheelBurstCount: 0
 
+                        function registerNavKey() {
+                            const now = Date.now()
+                            const dt = now - resultsList._lastWheelTime
+                            resultsList._lastWheelTime = now
+                            if (dt < 90) {
+                                resultsList._wheelBurstCount++
+                                if (resultsList._wheelBurstCount >= 3) {
+                                    resultsList._rapidScrolling = true
+                                    rapidScrollTimer.restart()
+                                }
+                            } else {
+                                resultsList._wheelBurstCount = 0
+                            }
+                        }
+
+                        function getItemTop(idx) {
+                            var top = 0
+                            for (var i = 0; i < idx && i < filteredItems.length; i++) {
+                                top += filteredItems[i].isImage ? card.rowImageH : card.itemH
+                            }
+                            return top
+                        }
+
+                        function getItemHeight(idx) {
+                            if (idx >= 0 && idx < filteredItems.length) {
+                                return filteredItems[idx].isImage ? card.rowImageH : card.itemH
+                            }
+                            return card.itemH
+                        }
+
+                        function ensureIndexVisible(idx, immediate) {
+                            if (count <= 0 || idx < 0) {
+                                targetContentY = 0
+                                if (immediate) contentY = 0
+                                return
+                            }
+                            const itemTop = getItemTop(idx)
+                            const itemH = getItemHeight(idx)
+                            const itemBottom = itemTop + itemH
+                            const viewH = resultsList.height
+                            const maxScroll = Math.max(0, resultsList.contentHeight - viewH)
+
+                            var newY = targetContentY
+                            if (itemBottom > targetContentY + viewH) {
+                                newY = itemBottom - viewH
+                            } else if (itemTop < targetContentY) {
+                                newY = itemTop
+                            }
+                            newY = Math.max(0, Math.min(maxScroll, newY))
+
+                            targetContentY = newY
+                            if (immediate || !Theme.animationsEnabled || _isWrapJump) {
+                                contentY = newY
+                            } else {
+                                contentY = newY
+                            }
+                        }
+
                         onCurrentIndexChanged: {
-                            positionViewAtIndex(currentIndex, ListView.Contain)
                             if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
                                 _isWrapJump = true
+                                ensureIndexVisible(currentIndex, true)
                                 Qt.callLater(() => { _isWrapJump = false })
+                            } else {
+                                ensureIndexVisible(currentIndex, false)
                             }
                             _prevIndex = currentIndex
                         }
                         onModelChanged: {
                             _modelResetting = true
                             _prevIndex = 0
-                            positionViewAtBeginning()
+                            targetContentY = 0
+                            contentY = 0
                             Qt.callLater(() => { _modelResetting = false })
+                        }
+
+                        Behavior on contentY {
+                            enabled: Theme.animationsEnabled && !resultsList._modelResetting && !resultsList._isWrapJump
+                            SpringAnimation {
+                                spring: resultsList._rapidScrolling ? 18.0 : 9.5
+                                damping: resultsList._rapidScrolling ? 0.85 : 0.70
+                                mass: 0.65
+                                epsilon: 0.50
+                            }
                         }
 
                         Timer {
@@ -1877,6 +1953,50 @@ ShellRoot {
                                     launchSelected()
                                 }
                             }
+                        }
+                    }
+
+                    // ── Degradados sutiles en bordes superior/inferior ───────────
+                    Rectangle {
+                        id: topEdgeFade
+                        visible: resultsClipping.visible && resultsList.contentHeight > resultsList.height
+                        anchors {
+                            top: resultsClipping.top
+                            left: resultsClipping.left
+                            right: resultsClipping.right
+                        }
+                        height: 14
+                        z: 10
+                        opacity: Math.max(0, Math.min(1.0, resultsList.contentY / 14))
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: card.color }
+                            GradientStop { position: 1.0; color: "transparent" }
+                        }
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 120 }
+                        }
+                    }
+
+                    Rectangle {
+                        id: bottomEdgeFade
+                        readonly property real maxScroll: Math.max(0, resultsList.contentHeight - resultsList.height)
+                        visible: resultsClipping.visible && resultsList.contentHeight > resultsList.height
+                        anchors {
+                            bottom: resultsClipping.bottom
+                            left: resultsClipping.left
+                            right: resultsClipping.right
+                        }
+                        height: 14
+                        z: 10
+                        opacity: Math.max(0, Math.min(1.0, (maxScroll - resultsList.contentY) / 14))
+                        gradient: Gradient {
+                            GradientStop { position: 0.0; color: "transparent" }
+                            GradientStop { position: 1.0; color: card.color }
+                        }
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled
+                            NumberAnimation { duration: 120 }
                         }
                     }
                 }
