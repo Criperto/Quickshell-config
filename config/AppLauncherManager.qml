@@ -136,10 +136,13 @@ Item {
     component FormSlider: ColumnLayout {
         id: sl
         property string label: ""
+        property string help: ""
         property real value: 0
         property real minV: 0
         property real maxV: 100
         property bool isInt: false
+        property string syncFrom: ""
+        property string suffix: ""
         signal moved(real v)
 
         width: parent ? parent.width : implicitWidth
@@ -148,15 +151,43 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
+            ColumnLayout {
                 Layout.fillWidth: true
-                text: sl.label
-                color: Theme.text
-                font { pixelSize: 13; family: Theme.fontFamily }
+                spacing: 2
+
+                Text {
+                    text: sl.label
+                    color: Theme.text
+                    font { pixelSize: 13; family: Theme.fontFamily }
+                }
+
+                Text {
+                    visible: sl.help !== ""
+                    text: sl.help
+                    color: Theme.muted
+                    elide: Text.ElideRight
+                    Layout.fillWidth: true
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
             }
 
             Text {
-                text: sl.isInt ? Math.round(sl.value).toString() : sl.value.toFixed(2)
+                text: {
+                    var currentVal = sl.isInt ? Math.round(sl.value) : sl.value
+                    if (currentVal === -1 && sl.syncFrom) {
+                        var sourceName = sl.syncFrom
+                        var resolvedVal = ""
+                        if (sourceName === "MainPanel") {
+                            var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+                            resolvedVal = mainMargin + " px"
+                        } else if (sourceName === "Hyprland") {
+                            resolvedVal = HyprlandConfig.rounding + " px"
+                        }
+                        return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
+                    }
+                    var formatted = sl.isInt ? currentVal.toString() : sl.value.toFixed(2)
+                    return formatted + (sl.suffix || "")
+                }
                 color: Theme.accent
                 font { pixelSize: 12; bold: true; family: Theme.fontFamily }
             }
@@ -565,6 +596,42 @@ Item {
                 maxV: 1.0
                 isInt: false
                 onMoved: (v) => { AppService.bgOpacity = v }
+            }
+
+            FormSlider {
+                label: I18n.t("config.applauncher.compact_radius")
+                help: I18n.t("config.applauncher.compact_radius_comment")
+                value: AppService.compactRadius
+                minV: -1
+                maxV: 36
+                isInt: true
+                syncFrom: "Hyprland"
+                suffix: " px"
+                onMoved: (v) => { AppService.compactRadius = v }
+            }
+
+            FormSlider {
+                label: I18n.t("config.applauncher.expanded_radius")
+                help: I18n.t("config.applauncher.expanded_radius_comment")
+                value: AppService.expandedRadius
+                minV: -1
+                maxV: 36
+                isInt: true
+                syncFrom: "Hyprland"
+                suffix: " px"
+                onMoved: (v) => { AppService.expandedRadius = v }
+            }
+
+            FormSlider {
+                label: I18n.t("config.applauncher.highlight_radius")
+                help: I18n.t("config.applauncher.highlight_radius_comment")
+                value: AppService.highlightRadius
+                minV: -1
+                maxV: 36
+                isInt: true
+                syncFrom: "Hyprland"
+                suffix: " px"
+                onMoved: (v) => { AppService.highlightRadius = v }
             }
 
             // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
