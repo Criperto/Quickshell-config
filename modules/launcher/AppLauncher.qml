@@ -897,8 +897,8 @@ done
                 }
 
                 Rectangle {
-                    visible: card.activeLen > 0
-                    opacity: card.activeLen > 0 ? 1 : 0
+                    visible: card.activeLen > 0 && AppService.show_separator
+                    opacity: (card.activeLen > 0 && AppService.show_separator) ? 1 : 0
                     height: 1
                     color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                     anchors { top: searchRow.bottom; left: parent.left; leftMargin: 16; right: parent.right; rightMargin: 16 }
@@ -1015,8 +1015,16 @@ done
                             }
 
                             Rectangle {
-                                width: 3; height: 22; radius: 2; color: Theme.accent
-                                anchors { left: parent.left; leftMargin: 3; verticalCenter: parent.verticalCenter }
+                                visible: AppService.show_highlight_indicator
+                                width: 3
+                                height: 22
+                                radius: 2
+                                color: Theme.accent
+                                anchors {
+                                    left: parent.left
+                                    leftMargin: Math.round(3 + Math.max(0, AppService.effectiveHighlightRadius - 6) * 0.25)
+                                    verticalCenter: parent.verticalCenter
+                                }
                             }
                         }
                     }
