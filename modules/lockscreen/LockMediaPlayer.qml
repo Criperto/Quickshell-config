@@ -651,6 +651,7 @@ Item {
 
                 // BOTÓN SHUFFLE (Solo expandido)
                 Rectangle {
+                    id: shuffleBtn
                     readonly property bool active: root.player && root.player.shuffle
                     visible: opacity > 0
                     opacity: (root.mediaExpanded && root.player && root.player.shuffleSupported) ? 1 : 0
@@ -662,14 +663,33 @@ Item {
                     border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                     border.width: 1.5
 
+                    scale: shuffleMA.pressed ? 0.92 : (shuffleHov.hovered ? 1.06 : 1.0)
+
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
                         NumberAnimation { duration: 180 }
                     }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on border.color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
+
+                    HoverHandler { id: shuffleHov }
+
+                    readonly property color iconCol: active ? root.mediaIconText : root.mediaAccent
+                    Behavior on iconCol { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
 
                     Image {
                         anchors.centerIn: parent
@@ -679,10 +699,11 @@ Item {
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1
-                            colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
+                            colorizationColor: shuffleBtn.iconCol
                         }
                     }
                     MouseArea {
+                        id: shuffleMA
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (root.player && root.player.shuffleSupported) root.player.shuffle = !root.player.shuffle
                     }
@@ -698,18 +719,26 @@ Item {
                     color: root.mediaExpanded ? root.mediaAccent : Theme.color2
                     Layout.alignment: Qt.AlignVCenter
 
+                    scale: prevMA.pressed ? 0.92 : (prevHov.hovered ? 1.06 : 1.0)
+
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
                         ColorAnimation { duration: 200 }
                     }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
+
+                    HoverHandler { id: prevHov }
 
                     Image {
                         anchors.centerIn: parent
@@ -724,6 +753,7 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: prevMA
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (root.player && root.player.canGoPrevious) root.player.previous()
                     }
@@ -740,18 +770,26 @@ Item {
                     color: root.mediaExpanded ? root.mediaAccent : Theme.color2
                     Layout.alignment: Qt.AlignVCenter
 
+                    scale: playMA.pressed ? 0.92 : (playHov.hovered ? 1.06 : 1.0)
+
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
                         ColorAnimation { duration: 200 }
                     }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
+
+                    HoverHandler { id: playHov }
 
                     Image {
                         anchors.centerIn: parent
@@ -766,6 +804,7 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: playMA
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (root.player && root.player.canTogglePlaying) root.player.togglePlaying()
                     }
@@ -781,18 +820,26 @@ Item {
                     color: root.mediaExpanded ? root.mediaAccent : Theme.color2
                     Layout.alignment: Qt.AlignVCenter
 
+                    scale: nextMA.pressed ? 0.92 : (nextHov.hovered ? 1.06 : 1.0)
+
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on Layout.preferredHeight {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on color {
                         enabled: Theme.animationsEnabled
                         ColorAnimation { duration: 200 }
                     }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
+
+                    HoverHandler { id: nextHov }
 
                     Image {
                         anchors.centerIn: parent
@@ -807,6 +854,7 @@ Item {
                         }
                     }
                     MouseArea {
+                        id: nextMA
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: if (root.player && root.player.canGoNext) root.player.next()
                     }
@@ -814,6 +862,7 @@ Item {
 
                 // BOTÓN REPEAT (Solo expandido)
                 Rectangle {
+                    id: repeatBtn
                     readonly property bool active: root.player && root.player.loopState !== MprisLoopState.None
                     readonly property bool isTrack: root.player && root.player.loopState === MprisLoopState.Track
                     visible: opacity > 0
@@ -826,27 +875,70 @@ Item {
                     border.color: active ? root.mediaAccent : Qt.rgba(root.mediaAccent.r, root.mediaAccent.g, root.mediaAccent.b, 0.35)
                     border.width: 1.5
 
+                    scale: repeatMA.pressed ? 0.92 : (repeatHov.hovered ? 1.06 : 1.0)
+
                     Behavior on Layout.preferredWidth {
                         enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                        SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                        SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
                     }
                     Behavior on opacity {
                         enabled: Theme.animationsEnabled
                         NumberAnimation { duration: 180 }
                     }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on border.color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 200; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                    }
 
+                    HoverHandler { id: repeatHov }
+
+                    readonly property color iconCol: active ? root.mediaIconText : root.mediaAccent
+                    Behavior on iconCol { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
+
+                    // Icono Repeat estándar (fade + scale cross-dissolve)
                     Image {
                         anchors.centerIn: parent
-                        source: parent.isTrack ? Theme.iconsPath + "repeat-one.svg" : Theme.iconsPath + "repeat.svg"
+                        source: Theme.iconsPath + "repeat.svg"
                         sourceSize: Qt.size(20, 20)
                         width: 20; height: 20
+                        opacity: !repeatBtn.isTrack ? 1 : 0
+                        scale: !repeatBtn.isTrack ? 1.0 : 0.65
+                        Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
                         layer.enabled: true
                         layer.effect: MultiEffect {
                             colorization: 1
-                            colorizationColor: parent.active ? root.mediaIconText : root.mediaAccent
+                            colorizationColor: repeatBtn.iconCol
                         }
                     }
+
+                    // Icono Repeat One (fade + scale cross-dissolve)
+                    Image {
+                        anchors.centerIn: parent
+                        source: Theme.iconsPath + "repeat-one.svg"
+                        sourceSize: Qt.size(20, 20)
+                        width: 20; height: 20
+                        opacity: repeatBtn.isTrack ? 1 : 0
+                        scale: repeatBtn.isTrack ? 1.0 : 0.65
+                        Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        Behavior on scale { enabled: Theme.animationsEnabled; NumberAnimation { duration: 180; easing.type: Easing.OutCubic } }
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: repeatBtn.iconCol
+                        }
+                    }
+
                     MouseArea {
+                        id: repeatMA
                         anchors.fill: parent; cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             if (!root.player || !root.player.loopSupported) return
