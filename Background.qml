@@ -444,18 +444,13 @@ Variants {
             id: ambientBlurLayer
             anchors.fill: parent
             visible: bgScope.isHotplugAnimating && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            opacity: bgScope.isHotplugAnimating ? Math.min(1.0, (1.0 - bgScope.hotplugScale) * 12.5) : 0.0
-
-            Behavior on opacity {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 180; easing.type: Easing.InOutQuad }
-            }
+            opacity: visible ? 1.0 : 0.0
 
             Image {
                 id: blurWallpaperImg
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
-                source: bgScope._newPath !== "" ? bgScope._newPath : bgScope._currentPath
+                source: bgScope._newPath !== "" ? bgScope._newPath : (bgScope.currentPath !== "" ? bgScope.currentPath : bgScope._resolvePath())
                 asynchronous: false
                 cache: true
                 smooth: true
