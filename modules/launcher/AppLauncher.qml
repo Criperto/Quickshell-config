@@ -977,12 +977,20 @@ done
                             readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
                             readonly property real effectiveSpring: 8.5 + Math.min(1.0, distY / 320) * 2.5
                             readonly property real effectiveDamping: 0.65 + Math.min(1.0, distY / 320) * 0.08
-                            readonly property real effectiveMass: 0.75
+                            readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
+                            readonly property real baseRadius: AppService.effectiveHighlightRadius
+                            readonly property real targetBottomRadius: (isAtBottom && baseRadius < AppService.effectiveExpandedRadius)
+                                ? AppService.effectiveExpandedRadius
+                                : baseRadius
+                            property real currentBottomRadius: targetBottomRadius
 
                             y: targetY
                             width: targetW
                             height: targetH
-                            radius: AppService.effectiveHighlightRadius
+                            topLeftRadius: baseRadius
+                            topRightRadius: baseRadius
+                            bottomLeftRadius: currentBottomRadius
+                            bottomRightRadius: currentBottomRadius
                             color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
                             visible: resultsList.count > 0 && resultsList.currentIndex >= 0
 
@@ -1013,12 +1021,21 @@ done
                                     epsilon: 0.50
                                 }
                             }
+                            Behavior on currentBottomRadius {
+                                enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
+                                SpringAnimation {
+                                    spring: 12.0
+                                    damping: 0.70
+                                    mass: 0.60
+                                    epsilon: 0.25
+                                }
+                            }
 
                             Rectangle {
                                 visible: AppService.show_highlight_indicator
                                 width: 3
                                 height: 22
-                                radius: 2
+                                radius: Math.min(2, AppService.effectiveHighlightRadius)
                                 color: Theme.accent
                                 anchors {
                                     left: parent.left
@@ -1097,10 +1114,17 @@ done
                         required property var modelData
                         required property int index
                         readonly property bool isSel: clipMode ? (index === clipSelectedIndex) : (index === selectedIndex)
-                        property var appData: modelData
+                        readonly property bool isLastItem: index === resultsList.count - 1
                         width: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                         height: clipMode ? clipRowH : card.itemH
-                        radius: AppService.effectiveHighlightRadius
+                        topLeftRadius: AppService.effectiveHighlightRadius
+                        topRightRadius: AppService.effectiveHighlightRadius
+                        bottomLeftRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
+                            ? AppService.effectiveExpandedRadius
+                            : AppService.effectiveHighlightRadius
+                        bottomRightRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
+                            ? AppService.effectiveExpandedRadius
+                            : AppService.effectiveHighlightRadius
                         color: rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
