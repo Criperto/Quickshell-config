@@ -266,7 +266,7 @@ Item {
             readonly property real cS: root.compactCoverSize
 
             readonly property real eS: root.expandedCoverSize
-            readonly property real eX: (playerCard.width - eS) / 2
+            readonly property real eX: (root.expandedWidth - eS) / 2
             readonly property real eY: Math.round(28 * root.scaleFactor)
 
             x: root.mediaExpanded ? eX : cX
@@ -346,11 +346,11 @@ Item {
 
             readonly property real cX: Math.round(14 * root.scaleFactor) + root.compactCoverSize + Math.round(14 * root.scaleFactor)
             readonly property real cY: (root.compactHeight - height) / 2
-            readonly property real cW: Math.max(50, playerCard.width - cX - mediaButtonsBlock.width - Math.round(24 * root.scaleFactor))
+            readonly property real cW: Math.max(50, root.compactWidth - cX - 140 * root.scaleFactor - Math.round(24 * root.scaleFactor))
 
             readonly property real eX: Math.round(28 * root.scaleFactor)
             readonly property real eY: floatingCover.eY + floatingCover.eS + Math.round(16 * root.scaleFactor)
-            readonly property real eW: playerCard.width - Math.round(56 * root.scaleFactor)
+            readonly property real eW: root.expandedWidth - Math.round(56 * root.scaleFactor)
 
             x: root.mediaExpanded ? eX : cX
             y: root.mediaExpanded ? eY : cY
@@ -467,7 +467,7 @@ Item {
             z: 7
             x: Math.round(28 * root.scaleFactor)
             y: titleArtistBlock.eY + titleArtistBlock.height + Math.round(16 * root.scaleFactor)
-            width: playerCard.width - Math.round(56 * root.scaleFactor)
+            width: root.expandedWidth - Math.round(56 * root.scaleFactor)
             height: progressCol.implicitHeight
 
             opacity: root.mediaExpanded ? 1 : 0
@@ -612,12 +612,12 @@ Item {
             id: mediaButtonsBlock
             z: 7
 
-            readonly property real cX: playerCard.width - width - Math.round(14 * root.scaleFactor)
+            readonly property real cX: root.compactWidth - width - Math.round(14 * root.scaleFactor)
             readonly property real cY: (root.compactHeight - height) / 2
             readonly property real cH: Math.round(40 * root.scaleFactor)
 
-            readonly property real eX: (playerCard.width - width) / 2
-            readonly property real eY: playerCard.height - height - Math.round(24 * root.scaleFactor)
+            readonly property real eX: (root.expandedWidth - width) / 2
+            readonly property real eY: root.expandedHeight - height - Math.round(24 * root.scaleFactor)
             readonly property real eH: Math.round(56 * root.scaleFactor)
 
             x: root.mediaExpanded ? eX : cX
