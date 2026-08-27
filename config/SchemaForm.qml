@@ -915,7 +915,7 @@ Item {
                             } else if (sourceName === "Hyprland") {
                                 resolvedVal = HyprlandConfig.rounding + " px"
                             }
-                            return "sincronizando valor desde " + sourceName + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
+                            return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
                         }
                         var formatted = nf.isInt ? currentVal.toString() : nf.val.toFixed(2)
                         return formatted + (nf.entry.suffix || "")

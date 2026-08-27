@@ -693,13 +693,13 @@ done
                 readonly property int itemH: 48
                 readonly property int activeLen: clipMode ? clipFilteredItems.length : filteredApps.length
                 readonly property int activeRowH: clipMode ? clipRowH : itemH
-                readonly property int resultsH: activeLen > 0 ? Math.min(activeLen, clipMode ? clipMaxVisible : maxVisible) * activeRowH + (clipMode && _clipConf.showShortcutHint ? 30 : 8) : 0
+                readonly property int resultsH: activeLen > 0 ? Math.min(activeLen, clipMode ? clipMaxVisible : maxVisible) * activeRowH + (clipMode && _clipConf.showShortcutHint ? 38 : 16) : 0
                 readonly property int verticalGap: Math.round(win.height / 8)
                 readonly property int maxCardH: Math.max(200, win.height - 2 * verticalGap)
 
                 width: parent.width
                 height: Math.min(pillH + resultsH, maxCardH)
-                radius: card.activeLen > 0 ? 20 : pillH / 2
+                radius: card.activeLen > 0 ? AppService.effectiveExpandedRadius : AppService.effectiveCompactRadius
                 color: Qt.hsva(Theme.surface.hsvHue,
                                Math.min(1, Theme.surface.hsvSaturation),
                                Math.min(1, Theme.surface.hsvValue + 0.07),
@@ -982,7 +982,7 @@ done
                             y: targetY
                             width: targetW
                             height: targetH
-                            radius: 10
+                            radius: AppService.effectiveHighlightRadius
                             color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
                             visible: resultsList.count > 0 && resultsList.currentIndex >= 0
 
@@ -1022,10 +1022,10 @@ done
                     }
                     anchors {
                         top: (clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom
-                        topMargin: 4
+                        topMargin: 8
                         left: parent.left;   leftMargin:   8
                         right: parent.right; rightMargin:  8
-                        bottom: parent.bottom; bottomMargin: 4
+                        bottom: parent.bottom; bottomMargin: 8
                     }
                     MouseArea {
                         anchors.fill: parent
@@ -1092,7 +1092,7 @@ done
                         property var appData: modelData
                         width: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                         height: clipMode ? clipRowH : card.itemH
-                        radius: 10
+                        radius: AppService.effectiveHighlightRadius
                         color: rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled

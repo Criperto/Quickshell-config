@@ -492,6 +492,31 @@ ShellRoot {
     property real   _bgOpacity:   0.75
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : _bgOpacity
 
+    property int _compactRadius: 28
+    property int _expandedRadius: 20
+    property int _highlightRadius: 10
+
+    readonly property int effectiveCompactRadius: {
+        var envV = Quickshell.env("CUSTOM_COMPACT_RADIUS");
+        var val = (envV !== null && envV !== "" && !isNaN(parseInt(envV))) ? parseInt(envV) : _compactRadius;
+        if (val === -1) return HyprlandConfig.rounding;
+        return Math.max(0, val);
+    }
+
+    readonly property int effectiveExpandedRadius: {
+        var envV = Quickshell.env("CUSTOM_EXPANDED_RADIUS");
+        var val = (envV !== null && envV !== "" && !isNaN(parseInt(envV))) ? parseInt(envV) : _expandedRadius;
+        if (val === -1) return HyprlandConfig.rounding;
+        return Math.max(0, val);
+    }
+
+    readonly property int effectiveHighlightRadius: {
+        var envV = Quickshell.env("CUSTOM_HIGHLIGHT_RADIUS");
+        var val = (envV !== null && envV !== "" && !isNaN(parseInt(envV))) ? parseInt(envV) : _highlightRadius;
+        if (val === -1) return HyprlandConfig.rounding;
+        return Math.max(0, val);
+    }
+
     FileView {
         id: _appConf
         path: (Quickshell.env("HOME") || "") + "/.config/quickshell/config/applauncher.conf"
@@ -510,6 +535,15 @@ ShellRoot {
                 if (k === "bgOpacity") {
                     var n = parseFloat(v)
                     if (!isNaN(n)) _bgOpacity = n
+                } else if (k === "compactRadius") {
+                    var cr = parseInt(v)
+                    if (!isNaN(cr)) _compactRadius = cr
+                } else if (k === "expandedRadius") {
+                    var er = parseInt(v)
+                    if (!isNaN(er)) _expandedRadius = er
+                } else if (k === "highlightRadius") {
+                    var hr = parseInt(v)
+                    if (!isNaN(hr)) _highlightRadius = hr
                 }
             }
         }
@@ -909,7 +943,7 @@ ShellRoot {
                     for (var i = 0; i < n; i++) {
                         h += items[i].isImage ? rowImageH : itemH
                     }
-                    return h + 8
+                    return h + 16
                 }
 
                 readonly property int verticalGap: Math.round(win.height / 8)
@@ -928,7 +962,7 @@ ShellRoot {
                     }
                 }
 
-                radius: root.resultsHeight > 0 ? 20 : pillH / 2
+                radius: root.resultsHeight > 0 ? root.effectiveExpandedRadius : root.effectiveCompactRadius
                 Behavior on radius {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
@@ -1454,10 +1488,10 @@ ShellRoot {
 
                     anchors {
                         top:          mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
-                        topMargin:    4
+                        topMargin:    8
                         left:         parent.left;      leftMargin:   8
                         right:        parent.right;     rightMargin:  8
-                        bottom:       parent.bottom;    bottomMargin: 4
+                        bottom:       parent.bottom;    bottomMargin: 8
                     }
 
                     ListView {
@@ -1524,7 +1558,7 @@ ShellRoot {
                                 y: targetY
                                 width: targetW
                                 height: targetH
-                                radius: 10
+                                radius: root.effectiveHighlightRadius
                                 color: Qt.hsva(Theme.accent.hsvHue,
                                                Math.min(1, Theme.accent.hsvSaturation),
                                                Math.min(1, Theme.accent.hsvValue), 0.18)
@@ -1621,7 +1655,7 @@ ShellRoot {
 
                             width:  resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
                             height: isImage ? card.rowImageH : card.itemH
-                            radius: 10
+                            radius: root.effectiveHighlightRadius
 
                             color: rowHov.containsMouse
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
