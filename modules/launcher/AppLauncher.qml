@@ -1419,7 +1419,7 @@ done
 
                                         height: 24
                                         width: isActive ? Math.min(220, 24 + actionNameText.implicitWidth + 14) : 24
-                                        radius: 12
+                                        radius: Math.min(12, AppService.effectiveHighlightRadius)
                                         color: isActive ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                         clip: true
 
