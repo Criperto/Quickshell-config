@@ -213,6 +213,9 @@ Item {
             SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
         }
 
+        // ── CONTENEDOR ÚNICO MORFABLE CON EXPANSIÓN HACIA ARRIBA (playerCard) ──
+        clip: true
+
         // ── 1. FONDO BLUR ÚNICO CONTINUO ──
         ClippingRectangle {
             anchors.fill: parent
@@ -476,7 +479,10 @@ Item {
 
             Behavior on opacity {
                 enabled: Theme.animationsEnabled
-                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+                NumberAnimation {
+                    duration: root.mediaExpanded ? 240 : 100
+                    easing.type: root.mediaExpanded ? Easing.OutCubic : Easing.InCubic
+                }
             }
 
             ColumnLayout {
@@ -619,29 +625,23 @@ Item {
                 + 2 * Math.round(16 * root.scaleFactor)
 
             readonly property real cX: root.compactWidth - compactBtnsW - Math.round(14 * root.scaleFactor)
-            readonly property real cY: (root.compactHeight - cH) / 2
             readonly property real cH: Math.round(40 * root.scaleFactor)
 
             readonly property real eX: (root.expandedWidth - expandedBtnsW) / 2
-            readonly property real eY: root.expandedHeight - eH - Math.round(24 * root.scaleFactor)
             readonly property real eH: Math.round(56 * root.scaleFactor)
 
             x: root.mediaExpanded ? eX : cX
-            y: root.mediaExpanded ? eY : cY
+            y: playerCard.height - height - (root.mediaExpanded ? Math.round(24 * root.scaleFactor) : Math.round(25 * root.scaleFactor))
             width: root.mediaExpanded ? expandedBtnsW : compactBtnsW
             height: root.mediaExpanded ? eH : cH
 
             Behavior on x {
                 enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
-            }
-            Behavior on y {
-                enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 2.0 }
             }
             Behavior on width {
                 enabled: Theme.animationsEnabled && !playerCard.skipAnim
-                SpringAnimation { spring: 12.0; damping: 0.70; mass: 0.8; epsilon: 1.0 }
+                SpringAnimation { spring: 10.0; damping: 0.65; mass: 1.0; epsilon: 1.0 }
             }
 
             RowLayout {
