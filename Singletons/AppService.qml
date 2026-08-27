@@ -170,6 +170,12 @@ done
           syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.applauncher.highlight_radius"),
           comment: I18n.t("config.applauncher.highlight_radius_comment") },
+        { key: "show_separator",      type: "bool", default: true,
+          label: I18n.t("config.applauncher.show_separator"),
+          comment: I18n.t("config.applauncher.show_separator_comment") },
+        { key: "show_highlight_indicator", type: "bool", default: true,
+          label: I18n.t("config.applauncher.show_highlight_indicator"),
+          comment: I18n.t("config.applauncher.show_highlight_indicator_comment") },
 
         { header: I18n.t("config.applauncher.header_bangs"),
           key: "enable_bangs",        type: "bool", default: true,
@@ -194,6 +200,8 @@ done
     property int    compactRadius:       28
     property int    expandedRadius:      20
     property int    highlightRadius:     10
+    property bool   show_separator:           true
+    property bool   show_highlight_indicator: true
     property string bangsJson:           JSON.stringify([{name:"YouTube",prefix:"!yt",url:"https://www.youtube.com/results?search_query={query}",icon:""}])
 
     // ── Bangs: lista reactiva parseada desde bangsJson ─────────────────────────

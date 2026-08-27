@@ -517,6 +517,21 @@ ShellRoot {
         return Math.max(0, val);
     }
 
+    property bool _showSeparator: true
+    property bool _showHighlightIndicator: true
+
+    readonly property bool showSeparator: {
+        var envV = Quickshell.env("CUSTOM_SHOW_SEPARATOR");
+        if (envV !== null && envV !== "") return envV === "1" || envV === "true";
+        return _showSeparator;
+    }
+
+    readonly property bool showHighlightIndicator: {
+        var envV = Quickshell.env("CUSTOM_SHOW_HIGHLIGHT_INDICATOR");
+        if (envV !== null && envV !== "") return envV === "1" || envV === "true";
+        return _showHighlightIndicator;
+    }
+
     FileView {
         id: _appConf
         path: (Quickshell.env("HOME") || "") + "/.config/quickshell/config/applauncher.conf"
@@ -544,6 +559,10 @@ ShellRoot {
                 } else if (k === "highlightRadius") {
                     var hr = parseInt(v)
                     if (!isNaN(hr)) _highlightRadius = hr
+                } else if (k === "show_separator") {
+                    _showSeparator = v === "true"
+                } else if (k === "show_highlight_indicator") {
+                    _showHighlightIndicator = v === "true"
                 }
             }
         }
@@ -1376,8 +1395,8 @@ ShellRoot {
                 // ── Separador ──────────────────────────────────────────────
                 Rectangle {
                     id: separator
-                    visible: filteredItems.length > 0
-                    opacity: filteredItems.length > 0 ? 1 : 0
+                    visible: filteredItems.length > 0 && root.showSeparator
+                    opacity: (filteredItems.length > 0 && root.showSeparator) ? 1 : 0
                     anchors {
                         top:         mesgLabel.visible ? mesgLabel.bottom : searchRow.bottom
                         left:        parent.left;  leftMargin:  16
@@ -1593,10 +1612,14 @@ ShellRoot {
                                 }
 
                                 Rectangle {
+                                    visible: root.showHighlightIndicator
                                     width: 3; height: 22; radius: 2
                                     color: Theme.accent
-                                    anchors { left: parent.left; leftMargin: 3
-                                              verticalCenter: parent.verticalCenter }
+                                    anchors {
+                                        left: parent.left
+                                        leftMargin: Math.round(3 + Math.max(0, root.effectiveHighlightRadius - 6) * 0.25)
+                                        verticalCenter: parent.verticalCenter
+                                    }
                                 }
                             }
                         }

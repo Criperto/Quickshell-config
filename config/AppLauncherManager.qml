@@ -634,6 +634,20 @@ Item {
                 onMoved: (v) => { AppService.highlightRadius = v }
             }
 
+            FormSwitch {
+                checked: AppService.show_separator
+                label: I18n.t("config.applauncher.show_separator")
+                help: I18n.t("config.applauncher.show_separator_comment")
+                onToggled: AppService.show_separator = !AppService.show_separator
+            }
+
+            FormSwitch {
+                checked: AppService.show_highlight_indicator
+                label: I18n.t("config.applauncher.show_highlight_indicator")
+                help: I18n.t("config.applauncher.show_highlight_indicator_comment")
+                onToggled: AppService.show_highlight_indicator = !AppService.show_highlight_indicator
+            }
+
             // ── Bangs: Búsquedas Rápidas ───────────────────────────────────────────
             FormHeader {
                 title: I18n.t("config.applauncher.header_bangs")
