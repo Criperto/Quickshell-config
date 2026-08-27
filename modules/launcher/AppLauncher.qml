@@ -816,6 +816,7 @@ done
                         }
                         Keys.onEscapePressed: root.hide()
                         Keys.onUpPressed: {
+                            resultsList.registerNavKey()
                             if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
@@ -827,6 +828,7 @@ done
                             }
                         }
                         Keys.onDownPressed: {
+                            resultsList.registerNavKey()
                             if (clipMode) {
                                 if (clipFilteredItems.length > 0)
                                     clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
@@ -927,6 +929,7 @@ done
                     currentIndex: clipMode ? clipSelectedIndex : selectedIndex
                     interactive: false
 
+                    property real targetContentY: 0
                     property int  _prevIndex: 0
                     property bool _isWrapJump: false
                     property bool _modelResetting: false
@@ -934,19 +937,75 @@ done
                     property real _lastWheelTime: 0
                     property int  _wheelBurstCount: 0
 
+                    function registerNavKey() {
+                        const now = Date.now()
+                        const dt = now - resultsList._lastWheelTime
+                        resultsList._lastWheelTime = now
+                        if (dt < 90) {
+                            resultsList._wheelBurstCount++
+                            if (resultsList._wheelBurstCount >= 3) {
+                                resultsList._rapidScrolling = true
+                                rapidScrollTimer.restart()
+                            }
+                        } else {
+                            resultsList._wheelBurstCount = 0
+                        }
+                    }
+
+                    function ensureIndexVisible(idx, immediate) {
+                        if (count <= 0 || idx < 0) {
+                            targetContentY = 0
+                            if (immediate) contentY = 0
+                            return
+                        }
+                        const rowH = clipMode ? clipRowH : card.itemH
+                        const itemTop = idx * rowH
+                        const itemBottom = itemTop + rowH
+                        const viewH = resultsList.height
+                        const maxScroll = Math.max(0, count * rowH - viewH)
+
+                        var newY = targetContentY
+                        if (itemBottom > targetContentY + viewH) {
+                            newY = itemBottom - viewH
+                        } else if (itemTop < targetContentY) {
+                            newY = itemTop
+                        }
+                        newY = Math.max(0, Math.min(maxScroll, newY))
+
+                        targetContentY = newY
+                        if (immediate || !Theme.animationsEnabled || _isWrapJump) {
+                            contentY = newY
+                        } else {
+                            contentY = newY
+                        }
+                    }
+
                     onCurrentIndexChanged: {
-                        positionViewAtIndex(currentIndex, ListView.Contain)
                         if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
                             _isWrapJump = true
+                            ensureIndexVisible(currentIndex, true)
                             Qt.callLater(() => { _isWrapJump = false })
+                        } else {
+                            ensureIndexVisible(currentIndex, false)
                         }
                         _prevIndex = currentIndex
                     }
                     onModelChanged: {
                         _modelResetting = true
                         _prevIndex = 0
-                        positionViewAtBeginning()
+                        targetContentY = 0
+                        contentY = 0
                         Qt.callLater(() => { _modelResetting = false })
+                    }
+
+                    Behavior on contentY {
+                        enabled: Theme.animationsEnabled && !resultsList._modelResetting && !resultsList._isWrapJump
+                        SpringAnimation {
+                            spring: resultsList._rapidScrolling ? 18.0 : 9.5
+                            damping: resultsList._rapidScrolling ? 0.85 : 0.70
+                            mass: 0.65
+                            epsilon: 0.50
+                        }
                     }
 
                     Timer {
@@ -1510,6 +1569,50 @@ done
 
                     }
 
+                }
+
+                // ── Degradados sutiles en bordes superior/inferior ───────────
+                Rectangle {
+                    id: topEdgeFade
+                    visible: resultsList.visible && resultsList.count > (clipMode ? clipMaxVisible : maxVisible)
+                    anchors {
+                        top: resultsList.top
+                        left: resultsList.left
+                        right: resultsList.right
+                    }
+                    height: 14
+                    z: 10
+                    opacity: Math.max(0, Math.min(1.0, resultsList.contentY / 14))
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: card.color }
+                        GradientStop { position: 1.0; color: "transparent" }
+                    }
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120 }
+                    }
+                }
+
+                Rectangle {
+                    id: bottomEdgeFade
+                    readonly property real maxScroll: Math.max(0, resultsList.contentHeight - resultsList.height)
+                    visible: resultsList.visible && resultsList.count > (clipMode ? clipMaxVisible : maxVisible)
+                    anchors {
+                        bottom: resultsList.bottom
+                        left: resultsList.left
+                        right: resultsList.right
+                    }
+                    height: 14
+                    z: 10
+                    opacity: Math.max(0, Math.min(1.0, (maxScroll - resultsList.contentY) / 14))
+                    gradient: Gradient {
+                        GradientStop { position: 0.0; color: "transparent" }
+                        GradientStop { position: 1.0; color: card.color }
+                    }
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 120 }
+                    }
                 }
 
                 Behavior on height {
