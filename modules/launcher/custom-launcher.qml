@@ -2073,7 +2073,7 @@ ShellRoot {
         for (var i = 0; i < n; i++) {
             h += items[i].isImage ? 132 : 44
         }
-        return h + 8
+        return h + 16
     }
 
     onFilteredItemsChanged: {
