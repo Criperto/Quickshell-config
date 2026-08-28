@@ -422,6 +422,9 @@
     "select_module": "Seleccioná un módulo en la barra lateral"
   },
   "wallpaper": {
+    "all_monitors": "Todas las pantallas",
+    "all_monitors_comment": "Aplica cambios a todas las pantallas simultáneamente",
+    "apply_to": "Aplicar a",
     "header_parallax": "Parallax",
     "enable_parallax": "Activar parallax",
     "enable_parallax_comment": "Desplaza y zoomea el fondo según el workspace activo. Se desvanece al apagar.",

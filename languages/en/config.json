@@ -422,6 +422,9 @@
     "select_module": "Select a module from the sidebar"
   },
   "wallpaper": {
+    "all_monitors": "All displays",
+    "all_monitors_comment": "Apply changes to all displays simultaneously",
+    "apply_to": "Apply to",
     "header_parallax": "Parallax",
     "enable_parallax": "Enable parallax",
     "enable_parallax_comment": "Shifts and zooms the background based on the active workspace. Fades out when disabled.",

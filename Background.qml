@@ -35,43 +35,58 @@ Variants {
         id: bgScope
         required property ShellScreen modelData
 
-    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
+        readonly property string screenName: modelData ? modelData.name : ""
 
-    readonly property string _cachePath:
-        Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+        readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(screenName)
+        readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(screenName)
 
-    readonly property string _typePath:
-        Quickshell.env("HOME") + "/.cache/qs-wallpaper/type"
+        readonly property string _cachePath:
+            Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
 
-    property string _currentPath: ""
+        readonly property string _monitorCachePath:
+            (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : _cachePath
 
-    // ¿Es esta la instancia del monitor primario?
-    // Solo el monitor con screens[0] publica _useVertical al singleton,
-    // para evitar race conditions multi-monitor al escribir theme.lua.
-    readonly property bool _isPrimary: {
-        var screens = Quickshell.screens ?? []
-        return screens.length > 0 && screens[0] === modelData
-    }
+        readonly property string _typePath:
+            Quickshell.env("HOME") + "/.cache/qs-wallpaper/type"
 
-    // Resolver la ruta actual: si es video, usar el frame en /dev/shm.
-    // Si no existe archivo → vacío.
-    function _resolvePath() {
-        var t = ""
-        try {
-            t = typeFile.text().trim()
-        } catch (e) {}
-        if (t === "video") {
-            var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
-            var f = runtimeDir + "/qs_video_frame.png"
-            // Fallback: la ruta cacheada
-            var cur = ""
-            try { cur = cacheFile.text().trim() } catch (e) {}
-            return "file://" + (cur !== "" ? cur : f)
+        property string _currentPath: ""
+
+        // ¿Es esta la instancia del monitor primario?
+        // Solo el monitor con screens[0] publica _useVertical al singleton,
+        // para evitar race conditions multi-monitor al escribir theme.lua.
+        readonly property bool _isPrimary: {
+            var screens = Quickshell.screens ?? []
+            return screens.length > 0 && screens[0] === modelData
         }
-        var p = ""
-        try { p = cacheFile.text().trim() } catch (e) {}
-        return p !== "" ? "file://" + p : ""
-    }
+
+        // Resolver la ruta actual: si es video, usar el frame en /dev/shm.
+        // Si no existe archivo → vacío.
+        function _resolvePath() {
+            var t = ""
+            try {
+                t = typeFile.text().trim()
+            } catch (e) {}
+            if (t === "video") {
+                var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
+                var monFrame = runtimeDir + "/qs_video_frame_" + screenName + ".png"
+                var f = runtimeDir + "/qs_video_frame.png"
+                var cur = ""
+                try { cur = monitorCacheFile.text().trim() } catch(e) {}
+                if (!cur) {
+                    try { cur = cacheFile.text().trim() } catch(e) {}
+                }
+                return "file://" + (cur !== "" ? cur : f)
+            }
+            var p = ""
+            try { p = monitorCacheFile.text().trim() } catch (e) {}
+            if (!p) {
+                try { p = cacheFile.text().trim() } catch (e) {}
+            }
+            if (!p) {
+                p = WallpaperConfig.getWallpaperForMonitor(screenName)
+            }
+            return p !== "" ? "file://" + p : ""
+        }
 
     // ── Monitor y workspace del scope (este monitor) ───────────────────────
     readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
@@ -323,7 +338,7 @@ Variants {
             return Math.max(parent.parent.width / _imgW, parent.parent.height / _imgH)
         }
         readonly property real _zoomMul: bgScope.isParallaxEnabled
-            ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
+            ? (bgScope.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
@@ -684,6 +699,16 @@ Variants {
                 }
             }
         }
+    }
+
+    // ── FileView: wallpaper específico de este monitor (watch) ─────────────
+    FileView {
+        id: monitorCacheFile
+        path: bgScope._monitorCachePath
+        watchChanges: true
+        printErrors: false
+        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onFileChanged: reload()
     }
 
     // ── FileView: wallpaper actual (watch) ─────────────────────────────────
