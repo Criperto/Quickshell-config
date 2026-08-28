@@ -37,6 +37,7 @@ Singleton {
     signal workspaceChanged()
     signal focusedMonChanged()
     signal monitorChanged()
+    signal configReloaded()
     signal windowChanged()
     signal activelayout(string keyboard, string layout)
 
@@ -124,7 +125,8 @@ Singleton {
             if (name === "fullscreen") root.fullscreenChanged()
             else if (name === "workspace" || name === "workspacev2") root.workspaceChanged()
             else if (name === "focusedmon") root.focusedMonChanged()
-            else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved" || name === "configreloaded") root.monitorChanged()
+            else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved") root.monitorChanged()
+            else if (name === "configreloaded") root.configReloaded()
             else if (name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
