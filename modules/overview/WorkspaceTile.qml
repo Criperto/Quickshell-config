@@ -41,8 +41,14 @@ Rectangle {
     // Número workspace (background, debajo de las ventanas en z)
     Text {
         anchors.centerIn: parent
-        text: root.wsId.toString()
+        width: parent.width * 0.85
+        height: parent.height * 0.7
+        text: BarStyleConfig.formatWorkspaceLabel(root.wsId)
         color: Qt.rgba(Theme.color15.r, Theme.color15.g, Theme.color15.b, 0.18)
+        fontSizeMode: Text.Fit
+        minimumPixelSize: 16
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
         font {
             family: Theme.fontFamilyDisplay
             pixelSize: Math.min(parent.width, parent.height) * 0.5
