@@ -57,6 +57,13 @@ Singleton {
             "default": "matugen",
             "label": "Pywal Color Backend",
             "comment": "Which color generation backend to use"
+        },
+        {
+            "key": "wallpaperColorSource",
+            "type": "string",
+            "default": "primary",
+            "label": I18n.t("config.theme.wallpaper_color_source", "Fuente de color del tema"),
+            "comment": I18n.t("config.theme.wallpaper_color_source_comment", "Elige qué pantalla provee el wallpaper para generar la paleta de colores")
         }
     ]
 
@@ -65,6 +72,7 @@ Singleton {
     property bool lightMode: false
     property string activePreset: ""
     property string pywalBackend: "matugen"
+    property string wallpaperColorSource: "primary"
 
     readonly property bool applying: walProcess.running || wallpaperProcess.running
 
@@ -448,8 +456,40 @@ Singleton {
         walProcess.running = true;
     }
 
+    function getThemeWallpaperPath() {
+        var src = root.wallpaperColorSource;
+        if (src === "primary" || !src) {
+            var pMon = (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].name : "";
+            var wpP = WallpaperConfig.getWallpaperForMonitor(pMon);
+            if (wpP) return wpP;
+            try {
+                var pCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + pMon);
+                if (pCur && pCur.trim() !== "") return pCur.trim();
+            } catch(e) {}
+            return currentWallpaperFile.currentPath;
+        }
+        if (src === "focused") {
+            var fMon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor) ? Hyprland.focusedMonitor.name : "";
+            var wpF = WallpaperConfig.getWallpaperForMonitor(fMon);
+            if (wpF) return wpF;
+            try {
+                var fCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + fMon);
+                if (fCur && fCur.trim() !== "") return fCur.trim();
+            } catch(e) {}
+            return currentWallpaperFile.currentPath;
+        }
+        // Monitor específico (ej. "HDMI-A-1")
+        var wpS = WallpaperConfig.getWallpaperForMonitor(src);
+        if (wpS) return wpS;
+        try {
+            var sCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + src);
+            if (sCur && sCur.trim() !== "") return sCur.trim();
+        } catch(e) {}
+        return currentWallpaperFile.currentPath;
+    }
+
     function applyCurrentWallpaperColor() {
-        var path = currentWallpaperFile.currentPath;
+        var path = getThemeWallpaperPath();
         if (path) {
             wallpaperProcess.command = [
                 "env",
@@ -538,6 +578,13 @@ Singleton {
             } else {
                 loadAndApplyTheme(root.customThemeName);
             }
+        }
+    }
+
+    onWallpaperColorSourceChanged: {
+        if (binder._loading) return;
+        if (useWallpaperColor) {
+            applyCurrentWallpaperColor();
         }
     }
 

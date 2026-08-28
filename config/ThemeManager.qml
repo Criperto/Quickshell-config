@@ -872,6 +872,175 @@ Item {
 
             }
 
+            // ── SELECCIÓN DE PANTALLA FUENTE DE COLOR ─────────────────────
+            ColumnLayout {
+                visible: ThemeConfig.useWallpaperColor
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text {
+                    text: I18n.t("config.theme.wallpaper_color_source", "Fuente de color del fondo")
+                    color: Theme.text
+                    font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                }
+
+                Text {
+                    text: I18n.t("config.theme.wallpaper_color_source_comment", "Elige qué pantalla provee el wallpaper para generar la paleta de colores")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    // Tarjeta: Monitor Enfocado dinámico
+                    Rectangle {
+                        id: focusedCard
+                        readonly property bool isSelected: ThemeConfig.wallpaperColorSource === "focused"
+
+                        width: 140
+                        height: 90
+                        radius: 8
+                        color: isSelected
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                            : focusedMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                        border.color: isSelected ? Theme.accent : "transparent"
+                        border.width: isSelected ? 1 : 0
+
+                        Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+                        Behavior on border.color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 4
+
+                            Image {
+                                Layout.alignment: Qt.AlignHCenter
+                                width: 24
+                                height: 24
+                                source: Theme.iconsPath + "monitor.svg"
+                                sourceSize: Qt.size(24, 24)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1
+                                    colorizationColor: focusedCard.isSelected ? Theme.accent : Theme.text
+                                }
+                            }
+
+                            Text {
+                                text: I18n.t("config.theme.source_focused", "Monitor enfocado")
+                                color: Theme.text
+                                font { pixelSize: 11; bold: isSelected; family: Theme.fontFamily }
+                                horizontalAlignment: Text.AlignHCenter
+                                Layout.fillWidth: true
+                                elide: Text.ElideRight
+                            }
+
+                            Text {
+                                text: I18n.t("config.theme.source_auto", "Automático")
+                                color: Theme.muted
+                                font { pixelSize: 9; family: Theme.fontFamily }
+                                horizontalAlignment: Text.AlignHCenter
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        MouseArea {
+                            id: focusedMA
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: ThemeConfig.wallpaperColorSource = "focused"
+                        }
+                    }
+
+                    // Tarjetas por cada monitor conectado
+                    Repeater {
+                        model: (typeof DisplaysState !== "undefined" && DisplaysState.monitors) ? DisplaysState.monitors : (Quickshell.screens || [])
+
+                        delegate: Rectangle {
+                            id: monSrcCard
+                            required property var modelData
+                            readonly property string mName: modelData.name || ""
+                            readonly property bool isSelected: (ThemeConfig.wallpaperColorSource === mName) || (ThemeConfig.wallpaperColorSource === "primary" && (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].name === mName))
+
+                            // Resuelve el wallpaper para la miniatura
+                            readonly property string wallPath: {
+                                var wp = WallpaperConfig.getWallpaperForMonitor(mName);
+                                if (wp) return "file://" + wp;
+                                return "file://" + Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + mName;
+                            }
+
+                            width: 140
+                            height: 90
+                            radius: 8
+                            color: isSelected
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                : monSrcMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                            border.color: isSelected ? Theme.accent : "transparent"
+                            border.width: isSelected ? 1 : 0
+
+                            Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+                            Behavior on border.color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 120 } }
+
+                            ColumnLayout {
+                                anchors.fill: parent
+                                anchors.margins: 6
+                                spacing: 4
+
+                                ClippingRectangle {
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    radius: 4
+                                    clip: true
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.5)
+
+                                    Image {
+                                        anchors.fill: parent
+                                        source: monSrcCard.wallPath
+                                        fillMode: Image.PreserveAspectCrop
+                                        smooth: true
+                                        asynchronous: true
+                                    }
+                                }
+
+                                RowLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 4
+
+                                    Image {
+                                        width: 12; height: 12
+                                        source: Theme.iconsPath + "monitor.svg"
+                                        sourceSize: Qt.size(12, 12)
+                                        layer.enabled: true
+                                        layer.effect: MultiEffect {
+                                            colorization: 1
+                                            colorizationColor: monSrcCard.isSelected ? Theme.accent : Theme.text
+                                        }
+                                    }
+
+                                    Text {
+                                        text: monSrcCard.mName + (modelData.focused ? " •" : "")
+                                        color: Theme.text
+                                        font { pixelSize: 10; bold: isSelected; family: Theme.fontFamily }
+                                        elide: Text.ElideRight
+                                        Layout.fillWidth: true
+                                    }
+                                }
+                            }
+
+                            MouseArea {
+                                id: monSrcMA
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: ThemeConfig.wallpaperColorSource = monSrcCard.mName
+                            }
+                        }
+                    }
+                }
+            }
+
             ColumnLayout {
                 visible: ThemeConfig.useWallpaperColor
                 Layout.fillWidth: true
