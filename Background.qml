@@ -62,6 +62,11 @@ Variants {
         // Resolver la ruta actual: si es video, usar el frame en /dev/shm.
         // Si no existe archivo → vacío.
         function _resolvePath() {
+            var sName = screenName
+            if (!sName && modelData) {
+                sName = modelData.name || ""
+            }
+            var monCache = (sName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName) : _cachePath
             var t = ""
             try {
                 t = typeFile.text().trim()
@@ -74,13 +79,13 @@ Variants {
             }
             if (t === "video") {
                 var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
-                var monFrame = runtimeDir + "/qs_video_frame_" + screenName + ".png"
+                var monFrame = runtimeDir + "/qs_video_frame_" + sName + ".png"
                 var f = runtimeDir + "/qs_video_frame.png"
                 var cur = ""
                 try { cur = monitorCacheFile.text().trim() } catch(e) {}
-                if (!cur && screenName !== "") {
+                if (!cur && sName !== "") {
                     try {
-                        var pMonSync = Quickshell.readFile(_monitorCachePath)
+                        var pMonSync = Quickshell.readFile(monCache)
                         if (pMonSync && pMonSync.trim() !== "") cur = pMonSync.trim()
                     } catch(e) {}
                 }
@@ -93,18 +98,18 @@ Variants {
                         if (pDefSync && pDefSync.trim() !== "") cur = pDefSync.trim()
                     } catch(e) {}
                 }
-                return "file://" + (cur !== "" ? cur : (screenName !== "" ? monFrame : f))
+                return "file://" + (cur !== "" ? cur : (sName !== "" ? monFrame : f))
             }
             var p = ""
             try { p = monitorCacheFile.text().trim() } catch (e) {}
-            if (!p && screenName !== "") {
+            if (!p && sName !== "") {
                 try {
-                    var pSync = Quickshell.readFile(_monitorCachePath)
+                    var pSync = Quickshell.readFile(monCache)
                     if (pSync && pSync.trim() !== "") p = pSync.trim()
                 } catch(e) {}
             }
-            if (!p && screenName !== "") {
-                p = WallpaperConfig.getWallpaperForMonitor(screenName)
+            if (!p && sName !== "") {
+                p = WallpaperConfig.getWallpaperForMonitor(sName)
             }
             if (!p) {
                 try { p = cacheFile.text().trim() } catch (e) {}
@@ -145,7 +150,7 @@ Variants {
     property bool _isFirstLoad: true
     property real _firstLoadOpacity: 0.0
     property real hotplugScale: 1.0
-    readonly property bool isHotplugAnimating: hotplugPulseAnim.running || firstLoadEntryAnim.running || (hotplugScale < 0.999)
+    readonly property bool isHotplugAnimating: hotplugPulseAnim.running || (hotplugScale < 0.999)
 
     // Radio de esquinas sincronizado con HyprlandConfig.rounding
     readonly property real maxRounding: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding > 0) ? HyprlandConfig.rounding : 12
@@ -168,6 +173,23 @@ Variants {
         }
     }
 
+    onScreenNameChanged: {
+        if (screenName !== "") {
+            var p = _resolvePath()
+            if (p !== "" && p !== currentPath) {
+                currentPath = p
+            }
+        }
+    }
+
+    on_MonitorCachePathChanged: {
+        monitorCacheFile.reload()
+        var p = _resolvePath()
+        if (p !== "" && p !== currentPath) {
+            currentPath = p
+        }
+    }
+
     Component.onCompleted: {
         var p = _resolvePath()
         if (p !== "" && p !== currentPath) {
@@ -186,6 +208,7 @@ Variants {
     }
 
     // ── Detección de cambios de pantalla para efecto Zoom Hotplug ──────────
+    // Solo se ejecuta en pantallas existentes (!bgScope._isFirstLoad)
     readonly property int _screenCount: Quickshell.screens?.length ?? 1
     on_ScreenCountChanged: {
         if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
@@ -213,7 +236,7 @@ Variants {
         }
     }
 
-    // Animación de Zoom-Out y Zoom-In estilo Windows con esquinas redondeadas
+    // Animación de Zoom-Out y Zoom-In estilo Windows para pantalla existente
     SequentialAnimation {
         id: hotplugPulseAnim
         NumberAnimation {
@@ -236,7 +259,7 @@ Variants {
         onFinished: bgScope.hotplugScale = 1.0
     }
 
-    // Animación de entrada exclusiva para el primer load (pantalla recién conectada o reload de QS)
+    // Animación de entrada para pantalla recién agregada (fade-in puro sin escala)
     ParallelAnimation {
         id: firstLoadEntryAnim
         NumberAnimation {
@@ -244,16 +267,8 @@ Variants {
             property: "_firstLoadOpacity"
             from: 0.0
             to: 1.0
-            duration: Math.max(WallpaperConfig.transitionDuration, 320)
+            duration: Math.max(WallpaperConfig.transitionDuration, 240)
             easing.type: Easing.InOutQuad
-        }
-        NumberAnimation {
-            target: bgScope
-            property: "hotplugScale"
-            from: 0.92
-            to: 1.0
-            duration: Math.max(WallpaperConfig.transitionDuration, 350)
-            easing.type: Easing.OutCubic
         }
         onFinished: {
             bgScope._isFirstLoad = false
