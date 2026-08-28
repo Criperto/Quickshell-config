@@ -230,45 +230,25 @@ Singleton {
     }
 
     function _parseWorkspacesLua(luaText, isMissing) {
-        var rules = [];
         var numMons = root.monitors.length;
+        var rulesById = {};
+        var maxWsId = 0;
 
         if (isMissing && numMons > 0) {
-            var totalWs = 10;
-            var basePerMon = Math.floor(totalWs / numMons);
-            var remainder = totalWs % numMons;
-            var currentWsId = 1;
-
             for (var m = 0; m < numMons; m++) {
-                var count = basePerMon + (m < remainder ? 1 : 0);
                 var monName = root.monitors[m].name;
-                for (var w = 0; w < count; w++) {
-                    rules.push({
-                        "id": currentWsId,
+                var startId = m * 10 + 1;
+                for (var w = 0; w < 10; w++) {
+                    var curId = startId + w;
+                    rulesById[curId] = {
+                        "id": curId,
                         "monitor": monName,
                         "isDefault": (w === 0)
-                    });
-                    currentWsId++;
+                    };
                 }
             }
-            while (rules.length < 10) {
-                var nextId = rules.length + 1;
-                rules.push({
-                    "id": nextId,
-                    "monitor": root.monitors[0].name,
-                    "isDefault": false
-                });
-            }
-        } else {
-            for (var i = 1; i <= 10; i++) {
-                rules.push({
-                    "id": i,
-                    "monitor": "",
-                    "isDefault": false
-                });
-            }
-        }
-        if (luaText) {
+            maxWsId = numMons * 10;
+        } else if (luaText) {
             var blocks = luaText.split("hl.workspace_rule");
             for (var b = 1; b < blocks.length; b++) {
                 var blk = blocks[b];
@@ -283,28 +263,28 @@ Singleton {
                 var wsMatch = body.match(/workspace\s*=\s*["']([0-9]+)["']/);
                 if (wsMatch) {
                     var wsId = parseInt(wsMatch[1], 10);
-                    if (isNaN(wsId) || wsId < 1 || wsId > 10)
-                        continue;
-
-                    rules[wsId - 1] = {
-                        "id": wsId,
-                        "monitor": monMatch ? monMatch[1] : "",
-                        "isDefault": !!defMatch && defMatch[1] === "true"
-                    };
+                    if (!isNaN(wsId) && wsId >= 1) {
+                        rulesById[wsId] = {
+                            "id": wsId,
+                            "monitor": monMatch ? monMatch[1] : "",
+                            "isDefault": !!defMatch && defMatch[1] === "true"
+                        };
+                        if (wsId > maxWsId) maxWsId = wsId;
+                    }
                     continue;
                 }
                 // tostring(N) literal: workspace = tostring(5)
                 var tsNumMatch = body.match(/workspace\s*=\s*tostring\(\s*([0-9]+)\s*\)/);
                 if (tsNumMatch) {
                     var wsId2 = parseInt(tsNumMatch[1], 10);
-                    if (isNaN(wsId2) || wsId2 < 1 || wsId2 > 10)
-                        continue;
-
-                    rules[wsId2 - 1] = {
-                        "id": wsId2,
-                        "monitor": monMatch ? monMatch[1] : "",
-                        "isDefault": !!defMatch && defMatch[1] === "true"
-                    };
+                    if (!isNaN(wsId2) && wsId2 >= 1) {
+                        rulesById[wsId2] = {
+                            "id": wsId2,
+                            "monitor": monMatch ? monMatch[1] : "",
+                            "isDefault": !!defMatch && defMatch[1] === "true"
+                        };
+                        if (wsId2 > maxWsId) maxWsId = wsId2;
+                    }
                     continue;
                 }
                 // tostring(var) — for-loop con variable: expandir el rango del for
@@ -315,19 +295,62 @@ Singleton {
 
                     var from = parseInt(forMatch[1]), to = parseInt(forMatch[2]);
                     for (var k = from; k <= to; k++) {
-                        if (k < 1 || k > 10)
+                        if (k < 1)
                             continue;
 
                         var isDef = defMatch && (defMatch[1] === "true" || (defMatch[0].indexOf("== 1") >= 0 && k === 1));
-                        rules[k - 1] = {
+                        rulesById[k] = {
                             "id": k,
                             "monitor": monMatch ? monMatch[1] : "",
                             "isDefault": !!isDef
                         };
+                        if (k > maxWsId) maxWsId = k;
                     }
                 }
             }
+
+            // Autoasignar 10 workspaces a cualquier monitor conectado que NO tenga reglas definidas
+            var configuredMonitors = {};
+            for (var idStr in rulesById) {
+                var mName = rulesById[idStr].monitor;
+                if (mName) configuredMonitors[mName] = true;
+            }
+
+            for (var m = 0; m < root.monitors.length; m++) {
+                var monName = root.monitors[m].name;
+                if (!monName || configuredMonitors[monName])
+                    continue;
+
+                var startId = Math.floor(maxWsId / 10) * 10 + 1;
+                if (startId <= maxWsId) startId += 10;
+                if (startId < 1) startId = 1;
+
+                for (var w = 0; w < 10; w++) {
+                    var curId = startId + w;
+                    rulesById[curId] = {
+                        "id": curId,
+                        "monitor": monName,
+                        "isDefault": (w === 0)
+                    };
+                    var defStr = (w === 0) ? ",default:true" : "";
+                    applyKeywordProc.command = ["/bin/sh", "-c", "hyprctl keyword workspace " + curId + ",monitor:" + monName + defStr];
+                    applyKeywordProc.running = true;
+                }
+                maxWsId = startId + 9;
+                configuredMonitors[monName] = true;
+            }
         }
+
+        var totalCount = Math.max(10, maxWsId);
+        var rules = [];
+        for (var i = 1; i <= totalCount; i++) {
+            rules.push(rulesById[i] || {
+                "id": i,
+                "monitor": "",
+                "isDefault": false
+            });
+        }
+
         root.workspaceRules = rules;
         root.workspacesVersion++;
     }
@@ -793,6 +816,34 @@ Singleton {
         };
         obj[key] = value;
         rules[idx] = obj;
+        root.workspaceRules = rules;
+        root.workspacesVersion++;
+    }
+
+    function addWorkspace(monitorName, isDefault) {
+        var rules = root.workspaceRules.slice();
+        var nextId = rules.length + 1;
+        var defaultMon = monitorName || ((root.monitors.length > 0) ? root.monitors[0].name : "");
+        rules.push({
+            "id": nextId,
+            "monitor": defaultMon,
+            "isDefault": !!isDefault
+        });
+        root.workspaceRules = rules;
+        root.workspacesVersion++;
+    }
+
+    function removeWorkspace(idx) {
+        if (root.workspaceRules.length <= 1)
+            return ;
+        var targetIdx = (typeof idx === "number" && idx >= 0 && idx < root.workspaceRules.length)
+            ? idx
+            : (root.workspaceRules.length - 1);
+        var rules = root.workspaceRules.slice();
+        rules.splice(targetIdx, 1);
+        for (var i = 0; i < rules.length; i++) {
+            rules[i].id = i + 1;
+        }
         root.workspaceRules = rules;
         root.workspacesVersion++;
     }
