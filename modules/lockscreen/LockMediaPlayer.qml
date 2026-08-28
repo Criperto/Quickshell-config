@@ -688,7 +688,7 @@ Item {
 
                     HoverHandler { id: shuffleHov }
 
-                    readonly property color iconCol: active ? root.mediaIconText : root.mediaAccent
+                    property color iconCol: active ? root.mediaIconText : root.mediaAccent
                     Behavior on iconCol { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
 
                     Image {
@@ -900,7 +900,7 @@ Item {
 
                     HoverHandler { id: repeatHov }
 
-                    readonly property color iconCol: active ? root.mediaIconText : root.mediaAccent
+                    property color iconCol: active ? root.mediaIconText : root.mediaAccent
                     Behavior on iconCol { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
 
                     // Icono Repeat estándar (fade + scale cross-dissolve)
