@@ -495,6 +495,7 @@ Singleton {
                 "env",
                 "FORCE_WALLPAPER_COLOR=true",
                 Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                "--theme-only",
                 "-b", pywalBackend,
                 path
             ];
