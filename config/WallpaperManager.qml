@@ -1301,7 +1301,7 @@ Item {
 
                         Image {
                             width: 14; height: 14
-                            source: Theme.iconsPath + "color.svg"
+                            source: Theme.iconsPath + "photo.svg"
                             sourceSize: Qt.size(14, 14)
                             layer.enabled: true
                             layer.effect: MultiEffect {
