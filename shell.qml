@@ -295,7 +295,7 @@ ShellRoot {
     UnifiedOsd {
     }
 
-    // Capa de wallpaper con parallax opcional. Pinta sobre awww en WlrLayer.Bottom.
+    // Capa de wallpaper con parallax opcional en WlrLayer.Bottom.
     Background {
     }
 

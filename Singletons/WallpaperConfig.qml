@@ -1,6 +1,5 @@
 // WallpaperConfig.qml — Configuración persistente del wallpaper y parallax.
-// Capa Quickshell de "Background.qml":
-//   • enableParallax:  activa/desactiva el efecto (fade del shell sobre awww)
+//   • enableParallax:  activa/desactiva el efecto de desplazamiento
 //   • zoomPercent:     multiplicador de zoom adicional sobre el ajuste mínimo
 //   • direction:       eje del desplazamiento entre workspaces
 //   • autoVertical:    detecta imagen vertical y usa el eje Y automáticamente

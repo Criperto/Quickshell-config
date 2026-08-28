@@ -1,8 +1,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // Background.qml  —  Capa de wallpaper del shell con parallax opcional.
 //
-// Capa transparente en WlrLayer.Bottom que pinta una copia del wallpaper
-// actual de awww escalada y desplazada según el workspace activo.
+// Capa en WlrLayer.Bottom que pinta el wallpaper actual
+// escalado y desplazado según el workspace activo.
 //
 // Comportamiento:
 //   • enableParallax = true  → la imagen se zoomea y desplaza; opacity = 1
