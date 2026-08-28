@@ -1036,6 +1036,7 @@ done
                             readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
                             readonly property real effectiveSpring: 8.5 + Math.min(1.0, distY / 320) * 2.5
                             readonly property real effectiveDamping: 0.65 + Math.min(1.0, distY / 320) * 0.08
+                            readonly property real effectiveMass: 0.75
                             readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
                             readonly property real baseRadius: AppService.effectiveHighlightRadius
                             readonly property real targetBottomRadius: (isAtBottom && baseRadius < AppService.effectiveExpandedRadius)
@@ -1161,7 +1162,7 @@ done
                     }
                     ScrollBar.vertical: ScrollBar {
                         visible: !Theme.hideScrollbars
-                        policy: card.activeLen > (clipMode ? clipMaxVisible : card.maxVisible) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
+                        policy: card.activeLen > (clipMode ? card.clipMaxVisible : card.maxVisible) ? ScrollBar.AsNeeded : ScrollBar.AlwaysOff
                         interactive: false
                         contentItem: Rectangle {
                             implicitWidth: 3; implicitHeight: 40; radius: 1.5
@@ -1574,7 +1575,7 @@ done
                 // ── Degradados sutiles en bordes superior/inferior ───────────
                 Rectangle {
                     id: topEdgeFade
-                    visible: resultsList.visible && resultsList.count > (clipMode ? clipMaxVisible : maxVisible)
+                    visible: resultsList.visible && resultsList.contentHeight > resultsList.height
                     anchors {
                         top: resultsList.top
                         left: resultsList.left
@@ -1596,7 +1597,7 @@ done
                 Rectangle {
                     id: bottomEdgeFade
                     readonly property real maxScroll: Math.max(0, resultsList.contentHeight - resultsList.height)
-                    visible: resultsList.visible && resultsList.count > (clipMode ? clipMaxVisible : maxVisible)
+                    visible: resultsList.visible && resultsList.contentHeight > resultsList.height
                     anchors {
                         bottom: resultsList.bottom
                         left: resultsList.left
