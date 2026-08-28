@@ -2459,7 +2459,7 @@ Item {
                     spacing: 4
 
                     Repeater {
-                        model: 10
+                        model: DisplaysState.workspaceRules.length
 
                         delegate: RowLayout {
                             id: wsRow
@@ -2693,6 +2693,65 @@ Item {
 
                         }
 
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 6
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.preferredHeight: 28
+                            Layout.fillWidth: true
+                            radius: 8
+                            color: addWsMA.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
+                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "+ " + I18n.t("config.displays.add_workspace", "Agregar Workspace")
+                                color: Theme.accent
+                                font.pixelSize: 11
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+
+                            MouseArea {
+                                id: addWsMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: DisplaysState.addWorkspace(root.selectedName || "")
+                            }
+                        }
+
+                        Rectangle {
+                            Layout.preferredHeight: 28
+                            Layout.preferredWidth: 140
+                            radius: 8
+                            visible: DisplaysState.workspaceRules.length > 1
+                            color: removeWsMA.containsMouse ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
+                            border.color: Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.3)
+                            border.width: 1
+
+                            Text {
+                                anchors.centerIn: parent
+                                text: "- " + I18n.t("config.displays.remove_workspace", "Quitar último")
+                                color: Theme.danger
+                                font.pixelSize: 11
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+
+                            MouseArea {
+                                id: removeWsMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: DisplaysState.removeWorkspace()
+                            }
+                        }
                     }
                     // ColumnLayout wsContent
 

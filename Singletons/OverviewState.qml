@@ -8,6 +8,7 @@ pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
+import Quickshell.Hyprland
 import quickshell 1.0
 
 Singleton {
@@ -172,6 +173,15 @@ Singleton {
         for (var wsId in root.workspaceMonitors) {
             if (root.workspaceMonitors[wsId] === monName) {
                 res.push(parseInt(wsId, 10))
+            }
+        }
+        if (res.length === 0 && monName) {
+            var hyprMons = Hyprland.monitors?.values ?? []
+            for (var i = 0; i < hyprMons.length; i++) {
+                if (hyprMons[i].name === monName && hyprMons[i].activeWorkspace?.id) {
+                    res.push(hyprMons[i].activeWorkspace.id)
+                    break
+                }
             }
         }
         return res.sort(function(a,b){return a-b})
