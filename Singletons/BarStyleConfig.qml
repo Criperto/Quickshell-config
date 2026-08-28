@@ -177,6 +177,42 @@ Singleton {
         }
     }
 
+    function toRoman(num) {
+        if (num <= 0) return num.toString();
+        var val = [1000, 900, 500, 400, 100, 90, 50, 40, 10, 9, 5, 4, 1];
+        var syb = ["M", "CM", "D", "CD", "C", "XC", "L", "XL", "X", "IX", "V", "IV", "I"];
+        var roman = "";
+        for (var i = 0; i < val.length; i++) {
+            while (num >= val[i]) {
+                roman += syb[i];
+                num -= val[i];
+            }
+        }
+        return roman;
+    }
+
+    function toJapanese(num) {
+        if (num < 0) return num.toString();
+        if (num === 0) return "〇";
+        var kanji = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"];
+        if (num < 10) return kanji[num];
+        if (num === 10) return "十";
+        if (num < 20) return "十" + kanji[num % 10];
+        if (num < 100) {
+            var tens = Math.floor(num / 10);
+            var ones = num % 10;
+            return kanji[tens] + "十" + kanji[ones];
+        }
+        return num.toString();
+    }
+
+    function formatWorkspaceLabel(wsId) {
+        var style = root.workspaceLabelStyle;
+        if (style === "roman") return toRoman(wsId);
+        if (style === "japanese") return toJapanese(wsId);
+        return wsId.toString();
+    }
+
     onShowWorkspaceLabelsOnSuperChanged: _updateSuperKeybinds()
     Component.onCompleted: _updateSuperKeybinds()
 
