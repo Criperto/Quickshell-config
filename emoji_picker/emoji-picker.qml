@@ -331,8 +331,11 @@ ShellRoot {
                 Hyprland.dispatch("hl.dsp.window.alwaysontop({window=\"" + addr + "\"})")
                 var mon = Hyprland.focusedMonitor
                 if (mon) {
-                    var cx = Math.round((mon.width  - shellRoot.winSize) / 2)
-                    var cy = Math.round((mon.height - shellRoot.winSize) / 2)
+                    var scale = (mon.scale && mon.scale > 0) ? mon.scale : 1.0
+                    var logW  = mon.width / scale
+                    var logH  = mon.height / scale
+                    var cx    = Math.round((logW - shellRoot.winSize) / 2) + mon.x
+                    var cy    = Math.round((logH - shellRoot.winSize) / 2) + mon.y
                     Hyprland.dispatch("hl.dsp.window.move({x=" + cx + ",y=" + cy + ",window=\"" + addr + "\"})")
                 }
                 running = false

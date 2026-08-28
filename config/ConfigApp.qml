@@ -325,9 +325,15 @@ Scope {
         FloatingWindow {
             id: win
             title: "qs-config"
-            implicitWidth:  920
-            implicitHeight: 620
-            minimumSize:    Qt.size(697, 294)
+
+            readonly property var  _mon:       Hyprland.focusedMonitor
+            readonly property real _monScale:  (_mon && _mon.scale > 0) ? _mon.scale : 1.0
+            readonly property real _monW:      _mon ? (_mon.width / _monScale) : 1920
+            readonly property real _monH:      _mon ? (_mon.height / _monScale) : 1080
+
+            implicitWidth:  Math.min(920, Math.round(_monW * 0.92))
+            implicitHeight: Math.min(620, Math.round(_monH * 0.90))
+            minimumSize:    Qt.size(Math.min(697, Math.round(_monW * 0.60)), Math.min(294, Math.round(_monH * 0.40)))
             color: "transparent"
             visible: ConfigAppState.visible
 
