@@ -20,9 +20,25 @@ import Quickshell.Wayland
 import QtQuick
 import QtQuick.Effects
 
-Variants {
-    id: bgVariants
-    model: Quickshell.screens
+Scope {
+    id: bgRoot
+
+    property bool _ready: false
+
+    // Timer de estabilización inicial (permite a Hyprland, Quickshell y WallpaperConfig asentar todos los monitores)
+    Timer {
+        id: startupDelayTimer
+        interval: 200
+        running: true
+        repeat: false
+        onTriggered: {
+            bgRoot._ready = true
+        }
+    }
+
+    Variants {
+        id: bgVariants
+        model: bgRoot._ready ? Quickshell.screens : []
 
     // ── Flag de debug para logs de transición de wallpaper ──────────────────
     // En producción: false (silencio). Setear a true solo para depurar
@@ -810,5 +826,6 @@ Variants {
         }
         onFileChanged: reload()
     }
+}
 }
 }
