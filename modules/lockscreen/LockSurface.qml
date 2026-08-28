@@ -257,7 +257,7 @@ Rectangle {
         anchors.fill: parent
         boxRef: cardBox
         scaleFactor: root.scaleFactor
-        wallpaperPath: root.context.wallpaperPath
+        wallpaperPath: root.monitorWallpaperPath
         wallpaperRef: wallpaper
         visible: root.isActiveScreen && opacity > 0
         opacity: root.isActiveScreen ? 1 : 0
@@ -280,7 +280,7 @@ Rectangle {
         width: implicitWidth
         height: implicitHeight
         scaleFactor: root.scaleFactor
-        wallpaperPath: root.context.wallpaperPath
+        wallpaperPath: root.monitorWallpaperPath
         wallpaperRef: wallpaper
 
         opacity: (root.isActiveScreen && !mediaPlayer.mediaExpanded) ? 1 : 0
