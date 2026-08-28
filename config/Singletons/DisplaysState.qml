@@ -230,13 +230,44 @@ Singleton {
     }
 
     function _parseWorkspacesLua(luaText, isMissing) {
-        var defaultMon = (root.monitors.length > 0) ? root.monitors[0].name : "";
         var rules = [];
-        for (var i = 1; i <= 10; i++) rules.push({
-            "id": i,
-            "monitor": isMissing ? defaultMon : "",
-            "isDefault": isMissing ? (i === 1) : false
-        })
+        var numMons = root.monitors.length;
+
+        if (isMissing && numMons > 0) {
+            var totalWs = 10;
+            var basePerMon = Math.floor(totalWs / numMons);
+            var remainder = totalWs % numMons;
+            var currentWsId = 1;
+
+            for (var m = 0; m < numMons; m++) {
+                var count = basePerMon + (m < remainder ? 1 : 0);
+                var monName = root.monitors[m].name;
+                for (var w = 0; w < count; w++) {
+                    rules.push({
+                        "id": currentWsId,
+                        "monitor": monName,
+                        "isDefault": (w === 0)
+                    });
+                    currentWsId++;
+                }
+            }
+            while (rules.length < 10) {
+                var nextId = rules.length + 1;
+                rules.push({
+                    "id": nextId,
+                    "monitor": root.monitors[0].name,
+                    "isDefault": false
+                });
+            }
+        } else {
+            for (var i = 1; i <= 10; i++) {
+                rules.push({
+                    "id": i,
+                    "monitor": "",
+                    "isDefault": false
+                });
+            }
+        }
         if (luaText) {
             var blocks = luaText.split("hl.workspace_rule");
             for (var b = 1; b < blocks.length; b++) {
