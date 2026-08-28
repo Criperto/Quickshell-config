@@ -1635,7 +1635,7 @@ ShellRoot {
                                 id: hlRect
                                 readonly property real targetY: (resultsList.currentItem && resultsList.currentIndex >= 0)
                                     ? resultsList.currentItem.y
-                                    : y
+                                    : 0
                                 readonly property real targetW: (resultsList.currentItem && resultsList.currentIndex >= 0)
                                     ? resultsList.currentItem.width
                                     : (width > 0 ? width : resultsList.width)
@@ -1646,9 +1646,8 @@ ShellRoot {
                                 readonly property real distY: Math.abs(targetY - y)
                                 readonly property real maxAnimatedDist: card.itemH * 8
                                 readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
-                                readonly property real effectiveSpring: 8.5 + Math.min(1.0, distY / 320) * 2.5
-                                readonly property real effectiveDamping: 0.65 + Math.min(1.0, distY / 320) * 0.08
-                                readonly property real effectiveMass: 0.75
+                                readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
+                                readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
                                 readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
                                 readonly property real baseRadius: root.effectiveHighlightRadius
                                 readonly property real targetBottomRadius: (isAtBottom && baseRadius < root.effectiveExpandedRadius)
@@ -1671,9 +1670,9 @@ ShellRoot {
                                 Behavior on y {
                                     enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
                                     SpringAnimation {
-                                        spring: hlRect.effectiveSpring
-                                        damping: hlRect.effectiveDamping
-                                        mass: hlRect.effectiveMass
+                                        spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
+                                        damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
+                                        mass: 0.75
                                         epsilon: 0.50
                                     }
                                 }
