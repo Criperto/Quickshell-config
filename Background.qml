@@ -289,23 +289,6 @@ Scope {
         _progress = 0.0
         bgVariants._log("Transition prepared. _oldPath: " + _oldPath + " _newPath: " + _newPath)
 
-        // Snap del parallax del oldWp para que no tenga posición residual
-        if (typeof oldWp !== "undefined") {
-            var sign = WallpaperConfig.reverseDirection ? 1 : -1
-            var v = sign * workspaceFrac
-            if (oldWp.useVertical) {
-                oldWp._parYTarget = v
-                oldWp._parYCurrent = v
-                oldWp._parXTarget = 0
-                oldWp._parXCurrent = 0
-            } else {
-                oldWp._parXTarget = v
-                oldWp._parXCurrent = v
-                oldWp._parYTarget = 0
-                oldWp._parYCurrent = 0
-            }
-        }
-
         if (newWp.status === Image.Ready) {
             bgVariants._log("newWp already ready, starting transition immediately")
             startTransition()
@@ -674,21 +657,6 @@ Scope {
                         onStatusChanged: {
                             bgVariants._log("newWp status changed to: " + status + " for source: " + source)
                             if (status === Image.Ready) {
-                                // Snap parallax positions immediately to avoid sliding during transition
-                                var sign = WallpaperConfig.reverseDirection ? 1 : -1
-                                var v = sign * workspaceFrac
-                                if (useVertical) {
-                                    _parYTarget = v
-                                    _parYCurrent = v
-                                    _parXTarget = 0
-                                    _parXCurrent = 0
-                                } else {
-                                    _parXTarget = v
-                                    _parXCurrent = v
-                                    _parYTarget = 0
-                                    _parYCurrent = 0
-                                }
-
                                 if (bgScope._isFirstLoad) {
                                     bgVariants._log("First load: starting entry animation (fade-in & zoom)")
                                     firstLoadEntryAnim.start()
