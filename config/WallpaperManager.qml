@@ -1175,6 +1175,8 @@ Item {
                         required property var modelData
                         readonly property bool isSelected: modelData.name === root.selectedMonitorName
 
+                        readonly property bool isThemeSource: (typeof ThemeConfig !== "undefined") && (ThemeConfig.wallpaperColorSource === modelData.name || (ThemeConfig.wallpaperColorSource === "primary" && Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].name === modelData.name))
+
                         Layout.fillWidth: true
                         implicitHeight: 50
                         radius: 10
@@ -1216,14 +1218,38 @@ Item {
                                 Layout.fillWidth: true
                                 spacing: 1
 
-                                Text {
-                                    text: modelData.name + (modelData.focused ? "  •  " + I18n.t("config.displays.focused", "enfocada") : "")
-                                    color: modelData.disabled ? Theme.muted : Theme.text
-                                    font.pixelSize: 13
-                                    font.bold: true
-                                    font.family: Theme.fontFamily
-                                    elide: Text.ElideRight
+                                RowLayout {
                                     Layout.fillWidth: true
+                                    spacing: 6
+
+                                    Text {
+                                        text: modelData.name + (modelData.focused ? "  •  " + I18n.t("config.displays.focused", "enfocada") : "")
+                                        color: modelData.disabled ? Theme.muted : Theme.text
+                                        font.pixelSize: 13
+                                        font.bold: true
+                                        font.family: Theme.fontFamily
+                                        elide: Text.ElideRight
+                                    }
+
+                                    Rectangle {
+                                        visible: monCard.isThemeSource
+                                        implicitHeight: 16
+                                        implicitWidth: themeSrcLabel.implicitWidth + 8
+                                        radius: 4
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                        border.color: Theme.accent
+                                        border.width: 1
+
+                                        Text {
+                                            id: themeSrcLabel
+                                            anchors.centerIn: parent
+                                            text: "🎨 " + I18n.t("config.theme.theme_palette", "Paleta del tema")
+                                            color: Theme.accent
+                                            font { pixelSize: 9; bold: true; family: Theme.fontFamily }
+                                        }
+                                    }
+
+                                    Item { Layout.fillWidth: true }
                                 }
 
                                 Text {
@@ -1251,6 +1277,53 @@ Item {
                             hoverEnabled: true
                             cursorShape: Qt.PointingHandCursor
                             onClicked: root.selectedMonitorName = modelData.name
+                        }
+                    }
+                }
+
+                // Botón de acción rápida: Establecer como fuente de tema
+                Rectangle {
+                    visible: root.selectedMonitorName !== "all" && (typeof ThemeConfig !== "undefined") && ThemeConfig.useWallpaperColor && (ThemeConfig.wallpaperColorSource !== root.selectedMonitorName)
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 8
+                    color: setSrcHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                    border.color: Theme.accent
+                    border.width: 1
+
+                    Behavior on color { enabled: Theme.animationsEnabled; ColorAnimation { duration: 100 } }
+
+                    HoverHandler { id: setSrcHov }
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 6
+
+                        Image {
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "color.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: Theme.accent
+                            }
+                        }
+
+                        Text {
+                            text: I18n.t("config.theme.set_as_color_source", "Generar colores del tema desde esta pantalla") + " (" + root.selectedMonitorName + ")"
+                            color: Theme.accent
+                            font { pixelSize: 11; bold: true; family: Theme.fontFamily }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (typeof ThemeConfig !== "undefined") {
+                                ThemeConfig.wallpaperColorSource = root.selectedMonitorName
+                            }
                         }
                     }
                 }
