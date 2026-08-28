@@ -140,6 +140,105 @@ Singleton {
     property int transitionDuration: 250
     property int transitionFps: 0
     property var recents: []
+
+    // ── Configuraciones por monitor ───────────────────────────────────────
+    property var monitorWallpapers: ({})
+    property var monitorParallax: ({})
+    property var monitorZoom: ({})
+
+    function getWallpaperForMonitor(monName) {
+        if (monName && monitorWallpapers && (monName in monitorWallpapers) && monitorWallpapers[monName] !== "") {
+            return monitorWallpapers[monName];
+        }
+        return "";
+    }
+
+    function isParallaxEnabledFor(monName) {
+        if (!enableParallax) return false;
+        if (monName && monitorParallax && (monName in monitorParallax)) {
+            return monitorParallax[monName];
+        }
+        return enableParallax;
+    }
+
+    function getZoomForMonitor(monName) {
+        if (monName && monitorZoom && (monName in monitorZoom)) {
+            return monitorZoom[monName];
+        }
+        return zoomPercent;
+    }
+
+    function setMonitorWallpaper(monName, path) {
+        if (!monName) return;
+        var map = Object.assign({}, root.monitorWallpapers);
+        map[monName] = path;
+        root.monitorWallpapers = map;
+        _persistMonitorKey("monitor." + monName + ".wallpaper", path);
+    }
+
+    function setMonitorParallax(monName, enabled) {
+        if (!monName) return;
+        var map = Object.assign({}, root.monitorParallax);
+        map[monName] = enabled;
+        root.monitorParallax = map;
+        _persistMonitorKey("monitor." + monName + ".enableParallax", enabled ? "true" : "false");
+    }
+
+    function setMonitorZoom(monName, zoom) {
+        if (!monName) return;
+        var map = Object.assign({}, root.monitorZoom);
+        map[monName] = zoom;
+        root.monitorZoom = map;
+        _persistMonitorKey("monitor." + monName + ".zoomPercent", zoom.toString());
+    }
+
+    function _persistMonitorKey(key, value) {
+        saveMonitorKeyProc.keyToSave = key;
+        saveMonitorKeyProc.valToSave = value;
+        saveMonitorKeyProc.running = false;
+        saveMonitorKeyProc.running = true;
+    }
+
+    function postApply(raw) {
+        if (!raw) return;
+        var mWp = {};
+        var mPar = {};
+        var mZoom = {};
+        for (var k in raw) {
+            var match = k.match(/^monitor\.([^.]+)\.(.+)$/);
+            if (match) {
+                var mon = match[1];
+                var prop = match[2];
+                if (prop === "wallpaper") {
+                    mWp[mon] = raw[k];
+                } else if (prop === "enableParallax") {
+                    mPar[mon] = (raw[k] === "true" || raw[k] === true);
+                } else if (prop === "zoomPercent") {
+                    mZoom[mon] = parseInt(raw[k], 10) || 110;
+                }
+            }
+        }
+        root.monitorWallpapers = mWp;
+        root.monitorParallax = mPar;
+        root.monitorZoom = mZoom;
+    }
+
+    Process {
+        id: saveMonitorKeyProc
+        property string keyToSave: ""
+        property string valToSave: ""
+        command: ["python3", "-c", "import os, sys, re\n" +
+            "conf = os.path.expanduser('~/.config/quickshell/config/wallpaper.conf')\n" +
+            "if len(sys.argv) >= 3 and os.path.exists(conf):\n" +
+            "    k = sys.argv[1]\n    v = sys.argv[2]\n" +
+            "    with open(conf, 'r', encoding='utf-8') as f: content = f.read()\n" +
+            "    pat = rf'^{re.escape(k)}\\s*=.*$'\n" +
+            "    if re.search(pat, content, re.M): content = re.sub(pat, f'{k} = {v}', content, flags=re.M)\n" +
+            "    else: content = content.rstrip() + f'\\n{k} = {v}\\n'\n" +
+            "    with open(conf, 'w', encoding='utf-8') as f: f.write(content)", keyToSave, valToSave]
+        running: false
+    }
+
     // Eje efectivo del parallax en el monitor primario.
     // "horizontal" | "vertical". Lo actualiza Background.qml (monitor primario).
     property string effectiveAxis: "horizontal"

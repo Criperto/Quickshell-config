@@ -15,17 +15,20 @@ import quickshell 1.0
 Item {
     id: root
 
+    property string selectedMonitorName: "all"
+
     // ── Processes and State ──────────────────────────────────────────────
     Process {
         id: applyProcess
-        property string targetPath: ""
-        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh", targetPath]
+        command: [Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh"]
         running: false
     }
 
     FileView {
         id: currentWallpaperFile
-        path: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+        path: root.selectedMonitorName !== "all"
+            ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + root.selectedMonitorName)
+            : (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current")
         preload: true
         watchChanges: true
         printErrors: false
@@ -44,7 +47,21 @@ Item {
     }
 
     function applyRecentWallpaper(path) {
-        applyProcess.targetPath = path
+        if (root.selectedMonitorName && root.selectedMonitorName !== "all") {
+            applyProcess.command = [
+                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                "-m", root.selectedMonitorName,
+                path
+            ]
+            WallpaperConfig.setMonitorWallpaper(root.selectedMonitorName, path)
+        } else {
+            applyProcess.command = [
+                Quickshell.env("HOME") + "/.config/hypr/scripts/wallpaper.sh",
+                "--all",
+                path
+            ]
+        }
+        applyProcess.running = false
         applyProcess.running = true
 
         // Move to the beginning of the list, limit to 10
@@ -1066,24 +1083,224 @@ Item {
                 }
             }
 
+            // ── MONITORES SECTION ──────────────────────────────────────────
+            SectionLabel { label: I18n.t("config.displays.monitors", "MONITORES") }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Tarjeta: Todas las pantallas
+                Rectangle {
+                    id: allMonCard
+                    readonly property bool isSelected: root.selectedMonitorName === "all"
+
+                    Layout.fillWidth: true
+                    implicitHeight: 46
+                    radius: 10
+                    color: isSelected
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        : allMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                    border.color: isSelected ? Theme.accent : "transparent"
+                    border.width: isSelected ? 1 : 0
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 120 }
+                    }
+                    Behavior on border.color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 120 }
+                    }
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+                        spacing: 10
+
+                        Image {
+                            Layout.alignment: Qt.AlignVCenter
+                            width: 20
+                            height: 20
+                            source: Theme.iconsPath + "monitor.svg"
+                            sourceSize: Qt.size(20, 20)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: allMonCard.isSelected ? Theme.accent : Theme.text
+                            }
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                text: I18n.t("config.wallpaper.all_monitors", "Todas las pantallas")
+                                color: Theme.text
+                                font.pixelSize: 13
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+
+                            Text {
+                                text: I18n.t("config.wallpaper.all_monitors_comment", "Aplica cambios a todas las pantallas simultáneamente")
+                                color: Theme.muted
+                                font.pixelSize: 10
+                                font.family: Theme.fontFamily
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: allMA
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.selectedMonitorName = "all"
+                    }
+                }
+
+                // Tarjetas de monitores individuales
+                Repeater {
+                    model: (typeof DisplaysState !== "undefined" && DisplaysState.monitors) ? DisplaysState.monitors : []
+
+                    delegate: Rectangle {
+                        id: monCard
+                        required property var modelData
+                        readonly property bool isSelected: modelData.name === root.selectedMonitorName
+
+                        Layout.fillWidth: true
+                        implicitHeight: 50
+                        radius: 10
+                        color: isSelected
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                            : itemMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                        border.color: isSelected ? Theme.accent : "transparent"
+                        border.width: isSelected ? 1 : 0
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 120 }
+                        }
+                        Behavior on border.color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 12
+                            anchors.rightMargin: 12
+                            spacing: 10
+
+                            Image {
+                                Layout.alignment: Qt.AlignVCenter
+                                width: 20
+                                height: 20
+                                source: Theme.iconsPath + "monitor.svg"
+                                sourceSize: Qt.size(20, 20)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1
+                                    colorizationColor: modelData.disabled ? Theme.muted : (modelData.focused ? Theme.success : (monCard.isSelected ? Theme.accent : Theme.text))
+                                }
+                            }
+
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 1
+
+                                Text {
+                                    text: modelData.name + (modelData.focused ? "  •  " + I18n.t("config.displays.focused", "enfocada") : "")
+                                    color: modelData.disabled ? Theme.muted : Theme.text
+                                    font.pixelSize: 13
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+
+                                Text {
+                                    text: modelData.description || (modelData.make + " " + modelData.model)
+                                    color: Theme.muted
+                                    font.pixelSize: 10
+                                    font.family: Theme.fontFamily
+                                    elide: Text.ElideRight
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            Text {
+                                text: modelData.width + "x" + modelData.height + " @ " + (Math.round(modelData.refresh * 100) / 100) + "Hz"
+                                color: Theme.muted
+                                font.pixelSize: 11
+                                font.family: Theme.fontFamily
+                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                            }
+                        }
+
+                        MouseArea {
+                            id: itemMA
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.selectedMonitorName = modelData.name
+                        }
+                    }
+                }
+            }
+
             // ── PARALLAX SECTION ──────────────────────────────────────────
-            SectionLabel { label: I18n.t("config.wallpaper.header_parallax") }
+            SectionLabel {
+                label: root.selectedMonitorName === "all"
+                    ? I18n.t("config.wallpaper.header_parallax")
+                    : (I18n.t("config.wallpaper.header_parallax") + " — " + root.selectedMonitorName)
+            }
 
             FormRow {
-                title: I18n.t("config.wallpaper.enable_parallax")
+                title: root.selectedMonitorName === "all"
+                    ? I18n.t("config.wallpaper.enable_parallax")
+                    : (I18n.t("config.wallpaper.enable_parallax") + " (" + root.selectedMonitorName + ")")
                 comment: I18n.t("config.wallpaper.enable_parallax_comment")
                 FormSwitch {
-                    checked: WallpaperConfig.enableParallax
-                    onToggled: WallpaperConfig.enableParallax = !WallpaperConfig.enableParallax
+                    checked: root.selectedMonitorName === "all"
+                        ? WallpaperConfig.enableParallax
+                        : WallpaperConfig.isParallaxEnabledFor(root.selectedMonitorName)
+                    onToggled: {
+                        if (root.selectedMonitorName === "all") {
+                            WallpaperConfig.enableParallax = !WallpaperConfig.enableParallax
+                        } else {
+                            var cur = WallpaperConfig.isParallaxEnabledFor(root.selectedMonitorName)
+                            WallpaperConfig.setMonitorParallax(root.selectedMonitorName, !cur)
+                        }
+                    }
                 }
             }
 
             FormSlider {
-                title: I18n.t("config.wallpaper.zoom_percent")
+                title: root.selectedMonitorName === "all"
+                    ? I18n.t("config.wallpaper.zoom_percent")
+                    : (I18n.t("config.wallpaper.zoom_percent") + " (" + root.selectedMonitorName + ")")
                 comment: I18n.t("config.wallpaper.zoom_percent_comment")
-                active: WallpaperConfig.enableParallax
-                value: WallpaperConfig.zoomPercent
-                onValChanged: newVal => WallpaperConfig.zoomPercent = newVal
+                active: root.selectedMonitorName === "all"
+                    ? WallpaperConfig.enableParallax
+                    : WallpaperConfig.isParallaxEnabledFor(root.selectedMonitorName)
+                value: root.selectedMonitorName === "all"
+                    ? WallpaperConfig.zoomPercent
+                    : WallpaperConfig.getZoomForMonitor(root.selectedMonitorName)
+                onValChanged: newVal => {
+                    if (root.selectedMonitorName === "all") {
+                        WallpaperConfig.zoomPercent = newVal
+                    } else {
+                        WallpaperConfig.setMonitorZoom(root.selectedMonitorName, newVal)
+                    }
+                }
             }
 
             ColumnLayout {
@@ -1250,7 +1467,11 @@ Item {
             }
 
             // ── RECENT WALLPAPERS SECTION ─────────────────────────────────
-            SectionLabel { label: I18n.t("config.wallpaper.header_recents", "Recientes") }
+            SectionLabel {
+                label: root.selectedMonitorName === "all"
+                    ? I18n.t("config.wallpaper.header_recents", "Recientes")
+                    : (I18n.t("config.wallpaper.header_recents", "Recientes") + " — " + I18n.t("config.wallpaper.apply_to", "Aplicar a") + " " + root.selectedMonitorName)
+            }
 
             Text {
                 visible: WallpaperConfig.recents.length === 0

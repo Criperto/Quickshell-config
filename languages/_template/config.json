@@ -422,6 +422,9 @@
     "select_module": ""
   },
   "wallpaper": {
+    "all_monitors": "All displays",
+    "all_monitors_comment": "Apply changes to all displays simultaneously",
+    "apply_to": "Apply to",
     "header_parallax": "",
     "enable_parallax": "",
     "enable_parallax_comment": "",

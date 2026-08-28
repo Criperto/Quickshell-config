@@ -114,6 +114,9 @@ ShellRoot {
     // currentTransition binding sobre _loadedTransitionType.
     property string currentTransition: _loadedTransitionType
     property bool   transitionMenuOpen: false
+    // Monitor objetivo para aplicar el wallpaper
+    property string selectedTargetMonitor: (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : "all"
+    property bool   monitorMenuOpen:    false
     // Diferir thumbnails para que la UI cargue y anime de una sin lectura de disco.
     property bool   _showThumbs: false
 
@@ -333,7 +336,16 @@ ShellRoot {
         id: wallpaperProc
         property string targetPath: ""
         property bool   wasStarted: false
-        command: [homeDir + "/.config/hypr/scripts/wallpaper.sh", targetPath]
+        command: {
+            var args = [homeDir + "/.config/hypr/scripts/wallpaper.sh"]
+            if (root.selectedTargetMonitor === "all") {
+                args.push("--all")
+            } else if (root.selectedTargetMonitor !== "") {
+                args.push("-m", root.selectedTargetMonitor)
+            }
+            args.push(targetPath)
+            return args
+        }
         running: false
         onRunningChanged: {
             if (!running && wasStarted)
@@ -439,13 +451,15 @@ ShellRoot {
                 anchors.fill: parent
                 z: -1
                 onClicked: {
+                    monitorMenuOpen = false
                     sortMenuOpen = false
                     transitionMenuOpen = false
                 }
             }
 
             Keys.onEscapePressed: {
-                if (sortMenuOpen) sortMenuOpen = false
+                if (monitorMenuOpen) monitorMenuOpen = false
+                else if (sortMenuOpen) sortMenuOpen = false
                 else if (transitionMenuOpen) transitionMenuOpen = false
                 else closePicker()
             }
@@ -510,6 +524,52 @@ ShellRoot {
                         color:   Theme.text
                         opacity: 0.45
                         font { pixelSize: 12; family: Theme.fontFamily }
+                    }
+
+                    // ── Botón de monitor objetivo ─────────────────────────────────
+                    Rectangle {
+                        id: monitorBtn
+                        implicitHeight: 26
+                        implicitWidth:  monitorBtnRow.implicitWidth + 16
+                        radius: 6
+                        color: monitorMenuOpen
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                            : monitorBtnHov.containsMouse
+                              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.09)
+                              : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        HoverHandler { id: monitorBtnHov }
+
+                        RowLayout {
+                            id: monitorBtnRow
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                text:  root.selectedTargetMonitor === "all" ? I18n.t("config.wallpaper.all_monitors", "Todos") : root.selectedTargetMonitor
+                                color: monitorMenuOpen ? Theme.accent : Theme.text
+                                font { pixelSize: 11; family: Theme.fontFamily }
+                                Behavior on color { ColorAnimation { duration: 100 } }
+                            }
+                            Text {
+                                text:    monitorMenuOpen ? "▲" : "▼"
+                                color:   monitorMenuOpen ? Theme.accent : Theme.text
+                                opacity: 0.55
+                                font { family: Theme.fontFamily; pixelSize: 8 }
+                                Behavior on color { ColorAnimation { duration: 100 } }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape:  Qt.PointingHandCursor
+                            onClicked: {
+                                sortMenuOpen = false
+                                transitionMenuOpen = false
+                                monitorMenuOpen = !monitorMenuOpen
+                            }
+                        }
                     }
 
                     // ── Botón de ordenamiento ─────────────────────────────────────
@@ -942,6 +1002,132 @@ ShellRoot {
                 //     font { pixelSize: 11; family: Theme.fontFamily }
                 //     Layout.alignment: Qt.AlignHCenter
                 // }
+            }
+
+            // ── Menú desplegable de monitores ─────────────────────────────────────
+            Rectangle {
+                id: monitorDropdown
+                visible: monitorMenuOpen
+                z: 20
+                anchors {
+                    top:         parent.top
+                    topMargin:   54
+                    right:       parent.right
+                    rightMargin: 16 + transitionBtn.width + 8 + sortBtn.width + 8
+                }
+                width:  220
+                height: monitorOptCol.implicitHeight + 16
+                radius: 10
+                color: Qt.hsva(
+                    Theme.surface.hsvHue,
+                    Math.min(1, Theme.surface.hsvSaturation),
+                    Math.min(1, Theme.surface.hsvValue + 0.13),
+                    0.98)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.13)
+                border.width: 1
+
+                ColumnLayout {
+                    id: monitorOptCol
+                    anchors { top: parent.top; left: parent.left; right: parent.right; margins: 8 }
+                    spacing: 2
+
+                    // Opción: Todos los monitores
+                    Rectangle {
+                        readonly property bool isSelected: root.selectedTargetMonitor === "all"
+
+                        Layout.fillWidth: true
+                        implicitHeight:   30
+                        radius: 6
+                        color: isSelected
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                            : allMonHov.containsMouse
+                              ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                              : "transparent"
+                        Behavior on color { ColorAnimation { duration: 100 } }
+
+                        HoverHandler { id: allMonHov }
+
+                        RowLayout {
+                            anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                            spacing: 8
+
+                            Rectangle {
+                                width: 6; height: 6; radius: 3
+                                color: isSelected ? Theme.accent : "transparent"
+                                border.color: isSelected ? "transparent"
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                                border.width: 1
+                            }
+
+                            Text {
+                                text:  I18n.t("config.wallpaper.all_monitors", "Todos los monitores")
+                                color: isSelected ? Theme.accent : Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily; bold: isSelected }
+                                Layout.fillWidth: true
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape:  Qt.PointingHandCursor
+                            onClicked: {
+                                root.selectedTargetMonitor = "all"
+                                root.monitorMenuOpen = false
+                            }
+                        }
+                    }
+
+                    // Opciones por cada monitor conectado
+                    Repeater {
+                        model: Quickshell.screens || []
+
+                        delegate: Rectangle {
+                            required property var modelData
+                            readonly property bool isSelected: modelData.name === root.selectedTargetMonitor
+
+                            Layout.fillWidth: true
+                            implicitHeight:   30
+                            radius: 6
+                            color: isSelected
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                : itemMonHov.containsMouse
+                                  ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                  : "transparent"
+                            Behavior on color { ColorAnimation { duration: 100 } }
+
+                            HoverHandler { id: itemMonHov }
+
+                            RowLayout {
+                                anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
+                                spacing: 8
+
+                                Rectangle {
+                                    width: 6; height: 6; radius: 3
+                                    color: isSelected ? Theme.accent : "transparent"
+                                    border.color: isSelected ? "transparent"
+                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                                    border.width: 1
+                                }
+
+                                Text {
+                                    text:  modelData.name + (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === modelData.name ? " (" + I18n.t("config.displays.focused", "enfocada") + ")" : "")
+                                    color: isSelected ? Theme.accent : Theme.text
+                                    font { pixelSize: 12; family: Theme.fontFamily; bold: isSelected }
+                                    Layout.fillWidth: true
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape:  Qt.PointingHandCursor
+                                onClicked: {
+                                    root.selectedTargetMonitor = modelData.name
+                                    root.monitorMenuOpen = false
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
             // ── Menú desplegable de orden ─────────────────────────────────────────

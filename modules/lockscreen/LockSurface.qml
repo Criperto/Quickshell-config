@@ -33,7 +33,11 @@ Rectangle {
         return HyprlandEvents.getTotalWorkspaces(10)
     }
 
-    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.enableParallax
+    readonly property string screenName: root.screen ? root.screen.name : ""
+    readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
+    readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
+    readonly property string monitorWallpaperPath: root.context.getWallpaperPath(root.screenName)
+
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
         if (!isParallaxEnabled) return 0
@@ -72,7 +76,7 @@ Rectangle {
     // ─────────────────────────────────────────────────────────────────────────
     Image {
         id: wallpaper
-        source: root.context.wallpaperPath
+        source: root.monitorWallpaperPath
         fillMode: Image.PreserveAspectCrop
         sourceSize: Qt.size(Math.ceil(root.sWidth * 1.15), Math.ceil(root.sHeight * 1.15))
         smooth: true
@@ -85,7 +89,7 @@ Rectangle {
             if (_imgW <= 0 || _imgH <= 0) return 1
             return Math.max(root.sWidth / _imgW, root.sHeight / _imgH)
         }
-        readonly property real _zoomMul: root.isParallaxEnabled ? (WallpaperConfig.zoomPercent / 100.0) : 1.0
+        readonly property real _zoomMul: root.isParallaxEnabled ? (root.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: root.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
@@ -160,7 +164,7 @@ Rectangle {
             radius: 20
             color: "transparent"
             Image {
-                source: root.context.wallpaperPath
+                source: root.monitorWallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 sourceSize: wallpaper.sourceSize
                 smooth: true

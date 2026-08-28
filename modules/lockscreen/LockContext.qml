@@ -77,6 +77,27 @@ Scope {
 		return p !== "" ? "file://" + p : ""
 	}
 
+	// Retorna la ruta al wallpaper independiente para cada monitor
+	function getWallpaperPath(screenName) {
+		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
+		var t = ""
+		try { t = typeFile.text().trim() } catch(e) {}
+		if (t === "video") {
+			var monFrame = root._xdgDir + "/qs_video_frame_" + sName + ".png"
+			var f = root._xdgDir + "/qs_video_frame.png"
+			return "file://" + (sName !== "" ? monFrame : f)
+		}
+		if (sName !== "") {
+			try {
+				var pMon = Quickshell.readFile(root._homeDir + "/.cache/qs-wallpaper/current_" + sName)
+				if (pMon && pMon.trim() !== "") return "file://" + pMon.trim()
+			} catch(e) {}
+			var wpMon = WallpaperConfig.getWallpaperForMonitor(sName)
+			if (wpMon && wpMon !== "") return "file://" + wpMon
+		}
+		return root.wallpaperPath
+	}
+
 	// Lectura nativa directa sin subshells (0ms)
 	FileView {
 		id: cacheFile
