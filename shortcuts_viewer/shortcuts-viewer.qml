@@ -24,8 +24,11 @@ ShellRoot {
 
     readonly property string shellRootPath: Quickshell.env("HOME") + "/.config/quickshell"
 
-    // Monitor activo
-    readonly property var activeMonitor: Hyprland.focusedMonitor ?? null
+    // Monitor activo y dimensiones lógicas escaladas
+    readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null
+    readonly property real monScale:         (activeMonitor && activeMonitor.scale > 0) ? activeMonitor.scale : 1.0
+    readonly property real monLogicalWidth:  activeMonitor ? (activeMonitor.width / monScale) : 1280
+    readonly property real monLogicalHeight: activeMonitor ? (activeMonitor.height / monScale) : 720
 
     // LÓGICA DE INSTANCIA ÚNICA (Copiada idéntica de emoji-picker)
     Process {
@@ -91,8 +94,8 @@ ShellRoot {
                 
                 var mon = shellRoot.activeMonitor
                 if (mon) {
-                    var cx = Math.round((mon.width  - win.width) / 2) + mon.x
-                    var cy = Math.round((mon.height - win.height) / 2) + mon.y
+                    var cx = Math.round((shellRoot.monLogicalWidth  - win.width) / 2) + mon.x
+                    var cy = Math.round((shellRoot.monLogicalHeight - win.height) / 2) + mon.y
                     Hyprland.dispatch("hl.dsp.window.move({x=" + cx + ",y=" + cy + ",window=\"" + addr + "\"})")
                 }
                 running = false
@@ -110,12 +113,13 @@ ShellRoot {
         visible:        false
 
         // Proporciones dinámicas: 80% de la pantalla por defecto, mínimo 60%
-        implicitWidth:  shellRoot.activeMonitor ? Math.round(shellRoot.activeMonitor.width * 0.80) : 1000
-        implicitHeight: shellRoot.activeMonitor ? Math.round(shellRoot.activeMonitor.height * 0.80) : 750
+        implicitWidth:  Math.round(shellRoot.monLogicalWidth * 0.80)
+        implicitHeight: Math.round(shellRoot.monLogicalHeight * 0.80)
         
-        minimumSize:    shellRoot.activeMonitor 
-                        ? Qt.size(Math.round(shellRoot.activeMonitor.width * 0.60), Math.round(shellRoot.activeMonitor.height * 0.60)) 
-                        : Qt.size(750, 550)
+        minimumSize:    Qt.size(
+                            Math.min(750, Math.round(shellRoot.monLogicalWidth * 0.60)),
+                            Math.min(550, Math.round(shellRoot.monLogicalHeight * 0.60))
+                        )
 
         onVisibleChanged: {
             if (visible) {

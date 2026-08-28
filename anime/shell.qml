@@ -12,6 +12,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 
 ShellRoot {
     id: shellRoot
@@ -24,8 +25,15 @@ ShellRoot {
         return "/dev/shm/qs-anime-" + user + ".lock";
     }
     readonly property string winTitle: "qs-anime"
-    readonly property int    cardW:    720
-    readonly property int    cardH:    860
+
+    // Monitor activo y dimensiones lógicas escaladas
+    readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null
+    readonly property real monScale:         (activeMonitor && activeMonitor.scale > 0) ? activeMonitor.scale : 1.0
+    readonly property real monLogicalWidth:  activeMonitor ? (activeMonitor.width / monScale) : 1920
+    readonly property real monLogicalHeight: activeMonitor ? (activeMonitor.height / monScale) : 1080
+
+    readonly property int  cardW:            Math.min(720, Math.round(monLogicalWidth * 0.90))
+    readonly property int  cardH:            Math.min(860, Math.round(monLogicalHeight * 0.88))
 
     // ── Lock + toggle (PID-aware, mode-aware) ────────────────────────────
     Process {
@@ -115,7 +123,10 @@ ShellRoot {
             title:          shellRoot.winTitle
             implicitWidth:  shellRoot.cardW
             implicitHeight: shellRoot.cardH
-            minimumSize:    Qt.size(592, 505)
+            minimumSize:    Qt.size(
+                                Math.min(592, Math.round(shellRoot.monLogicalWidth * 0.50)),
+                                Math.min(505, Math.round(shellRoot.monLogicalHeight * 0.50))
+                            )
             color:          "transparent"
             visible:        true
 
