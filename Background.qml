@@ -82,17 +82,9 @@ Scope {
             if (!sName && modelData) {
                 sName = modelData.name || ""
             }
-            var monCache = (sName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName) : _cachePath
             var t = ""
-            try {
-                t = typeFile.text().trim()
-            } catch (e) {}
-            if (!t) {
-                try {
-                    var tSync = Quickshell.readFile(_typePath)
-                    if (tSync && tSync.trim() !== "") t = tSync.trim()
-                } catch(e) {}
-            }
+            try { t = typeFile.text().trim() } catch (e) {}
+
             if (t === "video") {
                 var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
                 var monFrame = runtimeDir + "/qs_video_frame_" + sName + ".png"
@@ -100,41 +92,21 @@ Scope {
                 var cur = ""
                 try { cur = monitorCacheFile.text().trim() } catch(e) {}
                 if (!cur && sName !== "") {
-                    try {
-                        var pMonSync = Quickshell.readFile(monCache)
-                        if (pMonSync && pMonSync.trim() !== "") cur = pMonSync.trim()
-                    } catch(e) {}
+                    cur = WallpaperConfig.getWallpaperForMonitor(sName) || ""
                 }
                 if (!cur) {
                     try { cur = cacheFile.text().trim() } catch(e) {}
                 }
-                if (!cur) {
-                    try {
-                        var pDefSync = Quickshell.readFile(_cachePath)
-                        if (pDefSync && pDefSync.trim() !== "") cur = pDefSync.trim()
-                    } catch(e) {}
-                }
                 return "file://" + (cur !== "" ? cur : (sName !== "" ? monFrame : f))
             }
+
             var p = ""
             try { p = monitorCacheFile.text().trim() } catch (e) {}
             if (!p && sName !== "") {
-                try {
-                    var pSync = Quickshell.readFile(monCache)
-                    if (pSync && pSync.trim() !== "") p = pSync.trim()
-                } catch(e) {}
-            }
-            if (!p && sName !== "") {
-                p = WallpaperConfig.getWallpaperForMonitor(sName)
+                p = WallpaperConfig.getWallpaperForMonitor(sName) || ""
             }
             if (!p) {
                 try { p = cacheFile.text().trim() } catch (e) {}
-            }
-            if (!p) {
-                try {
-                    var pFallback = Quickshell.readFile(_cachePath)
-                    if (pFallback && pFallback.trim() !== "") p = pFallback.trim()
-                } catch(e) {}
             }
             return p !== "" ? "file://" + p : ""
         }
@@ -392,8 +364,6 @@ Scope {
         property bool isSlide: false
 
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(Math.ceil((bgScope.modelData ? bgScope.modelData.width : 1920) * 1.15),
-                            Math.ceil((bgScope.modelData ? bgScope.modelData.height : 1080) * 1.15))
         asynchronous: true
         smooth: true
         cache: true
@@ -402,26 +372,30 @@ Scope {
         opacity: 1
         Behavior on opacity {
             enabled: Theme.animationsEnabled
-            
             NumberAnimation { duration: 200; easing.type: Easing.InOutQuad }
         }
 
-        readonly property real _imgW: sourceSize.width  > 0
-            ? sourceSize.width  : (implicitWidth  > 0 ? implicitWidth  : 0)
-        readonly property real _imgH: sourceSize.height > 0
-            ? sourceSize.height : (implicitHeight > 0 ? implicitHeight : 0)
+        readonly property real _imgW: implicitWidth > 0 ? implicitWidth : _screenW
+        readonly property real _imgH: implicitHeight > 0 ? implicitHeight : _screenH
+
+        readonly property real _screenW: (parent && parent.parent && parent.parent.width > 0)
+            ? parent.parent.width
+            : (bgScope.modelData ? bgScope.modelData.width : 1920)
+        readonly property real _screenH: (parent && parent.parent && parent.parent.height > 0)
+            ? parent.parent.height
+            : (bgScope.modelData ? bgScope.modelData.height : 1080)
 
         readonly property real _minScale: {
             if (_imgW <= 0 || _imgH <= 0) return 1
-            return Math.max(parent.parent.width / _imgW, parent.parent.height / _imgH)
+            return Math.max(_screenW / _imgW, _screenH / _imgH)
         }
         readonly property real _zoomMul: bgScope.isParallaxEnabled
             ? (bgScope.zoomPercent / 100.0) : 1.0
         readonly property real _parallaxFactor: bgScope.isParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
-        width:  _imgW > 0 ? _imgW * _finalScale : parent.parent.width  * 1.1
-        height: _imgH > 0 ? _imgH * _finalScale : parent.parent.height * 1.1
+        width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : _screenW * 1.1
+        height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : _screenH * 1.1
 
         Behavior on width {
             enabled: Theme.animationsEnabled && (bgScope._progress === 1.0)
@@ -440,84 +414,39 @@ Scope {
             return WallpaperConfig.direction === "vertical"
         }
 
-        readonly property real _totalPxX: Math.max(0, width  - parent.parent.width)
-        readonly property real _totalPxY: Math.max(0, height - parent.parent.height)
+        readonly property real _totalPxX: Math.max(0, width - _screenW)
+        readonly property real _totalPxY: Math.max(0, height - _screenH)
 
-        readonly property real _centerX: -(width - parent.parent.width) / 2
-        readonly property real _centerY: -(height - parent.parent.height) / 2
+        readonly property real _centerX: -(width - _screenW) / 2
+        readonly property real _centerY: -(height - _screenH) / 2
 
-        property real _parX: {
-            if (!bgScope.isParallaxEnabled || useVertical) return 0
-            var sign = WallpaperConfig.reverseDirection ? 1 : -1
-            return sign * workspaceFrac
-        }
-        property real _parY: {
-            if (!bgScope.isParallaxEnabled || !useVertical) return 0
+        readonly property real _effectiveFrac: {
+            if (!bgScope.isParallaxEnabled) return 0
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             return sign * workspaceFrac
         }
 
-        property real _parTau: 0.25
-        property real _lastFrac: 0
+        readonly property real targetX: _centerX + (useVertical ? 0 : (_effectiveFrac * _totalPxX)) - (isSlide ? 0 : (parent ? parent.x : 0))
+        readonly property real targetY: _centerY + (!useVertical ? 0 : (_effectiveFrac * _totalPxY)) - (isSlide ? 0 : (parent ? parent.y : 0))
 
-        property real _parXCurrent: 0
-        property real _parXTarget:  0
-        property real _parYCurrent: 0
-        property real _parYTarget:  0
+        x: targetX
+        y: targetY
 
-        onWorkspaceFracChanged: {
-            var delta = Math.abs(workspaceFrac - _lastFrac)
-            _lastFrac = workspaceFrac
-
-            var sign = WallpaperConfig.reverseDirection ? 1 : -1
-            var v = sign * workspaceFrac
-            if (useVertical) {
-                _parYTarget = v
-                _parXTarget = 0
-            } else {
-                _parXTarget = v
-                _parYTarget = 0
-            }
-
-            if (delta > 0.10)      _parTau = 0.08
-            else if (delta > 0.05) _parTau = 0.15
-            else                   _parTau = 0.25
-        }
-
-        Timer {
-            interval: 16
-            running: bgScope.isParallaxEnabled && (bgScope._progress < 1.0 || (img.useVertical ? Math.abs(img._parYTarget - img._parYCurrent) > 0.0001 : Math.abs(img._parXTarget - img._parXCurrent) > 0.0001))
-            repeat: true
-            onTriggered: {
-                if (bgScope._progress < 1.0) {
-                    img._parXCurrent = img._parXTarget
-                    img._parYCurrent = img._parYTarget
-                    return
-                }
-                var dt = 0.016
-                var alpha = dt / (img._parTau + dt)
-                if (img.useVertical) {
-                    var diffY = img._parYTarget - img._parYCurrent
-                    if (Math.abs(diffY) < 0.0001) {
-                        img._parYCurrent = img._parYTarget
-                    } else {
-                        img._parYCurrent += diffY * alpha
-                    }
-                    img._parXCurrent = 0
-                } else {
-                    var diffX = img._parXTarget - img._parXCurrent
-                    if (Math.abs(diffX) < 0.0001) {
-                        img._parXCurrent = img._parXTarget
-                    } else {
-                        img._parXCurrent += diffX * alpha
-                    }
-                    img._parYCurrent = 0
-                }
+        Behavior on x {
+            enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
+            NumberAnimation {
+                duration: 380
+                easing.type: Easing.OutCubic
             }
         }
 
-        x: _centerX + _parXCurrent * _totalPxX - (isSlide ? 0 : parent.x)
-        y: _centerY + _parYCurrent * _totalPxY - (isSlide ? 0 : parent.y)
+        Behavior on y {
+            enabled: Theme.animationsEnabled && !img.isSlide && (bgScope._progress === 1.0)
+            NumberAnimation {
+                duration: 380
+                easing.type: Easing.OutCubic
+            }
+        }
     }
 
     // ── Panel: capa WlrLayer.Bottom, transparente ──────────────────────────
@@ -543,10 +472,11 @@ Scope {
                 id: blurWallpaperImg
                 anchors.fill: parent
                 fillMode: Image.PreserveAspectCrop
-                source: bgScope._newPath !== "" ? bgScope._newPath : (bgScope.currentPath !== "" ? bgScope.currentPath : bgScope._resolvePath())
-                asynchronous: false
+                source: ambientBlurLayer.visible ? (bgScope._newPath !== "" ? bgScope._newPath : bgScope.currentPath) : ""
+                asynchronous: true
                 cache: true
                 smooth: true
+                visible: ambientBlurLayer.visible
 
                 layer.enabled: ambientBlurLayer.visible && HyprlandConfig.blurEnabled
                 layer.effect: MultiEffect {
@@ -571,7 +501,7 @@ Scope {
             radius: bgScope.currentRounding
             color: "white"
             visible: false
-            layer.enabled: true
+            layer.enabled: bgClipper.layer.enabled
             layer.smooth: true
         }
 
@@ -611,6 +541,7 @@ Scope {
             Item {
                 id: oldWrapper
                 anchors.fill: parent
+                visible: bgScope._progress < 1.0
                 clip: true
 
                 x: {
@@ -665,6 +596,7 @@ Scope {
                     radius: newContainer.radius
                     color: "black"
                     visible: false
+                    layer.enabled: newContainer.layer.enabled
                 }
 
                 Rectangle {
@@ -672,7 +604,7 @@ Scope {
                     color: "transparent"
                     clip: WallpaperConfig.transitionType !== "grow"
 
-                    layer.enabled: WallpaperConfig.transitionType === "grow"
+                    layer.enabled: (WallpaperConfig.transitionType === "grow") && (bgScope._progress < 1.0)
                     layer.effect: MultiEffect {
                         maskEnabled: true
                         maskSource: newContainerMask
