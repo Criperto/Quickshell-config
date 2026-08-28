@@ -233,6 +233,7 @@ Singleton {
         var numMons = root.monitors.length;
         var rulesById = {};
         var maxWsId = 0;
+        var addedNew = false;
 
         if (isMissing && numMons > 0) {
             for (var m = 0; m < numMons; m++) {
