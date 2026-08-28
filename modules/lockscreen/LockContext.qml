@@ -52,10 +52,10 @@ Scope {
 	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
 
 	// ── Sincronización ultra-rápida ──
-	property bool _awwwDone: false
+	property bool _wallpaperDone: false
 	property bool _shotDone: false
 	function _checkReady() {
-		if (_awwwDone && _shotDone) root.ready()
+		if (_wallpaperDone && _shotDone) root.ready()
 	}
 
 	// ── Llamada por LockSurface al terminar su animación de salida ──
@@ -106,7 +106,7 @@ Scope {
 		printErrors: false
 		onLoaded: {
 			root.wallpaperPath = root._resolveWallpaper()
-			root._awwwDone = true
+			root._wallpaperDone = true
 			root._checkReady()
 		}
 	}
@@ -164,7 +164,7 @@ Scope {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
 		if (root.wallpaperPath !== "") {
-			root._awwwDone = true
+			root._wallpaperDone = true
 		}
 		startScreenshot()
 	}
