@@ -66,24 +66,54 @@ Variants {
             try {
                 t = typeFile.text().trim()
             } catch (e) {}
+            if (!t) {
+                try {
+                    var tSync = Quickshell.readFile(_typePath)
+                    if (tSync && tSync.trim() !== "") t = tSync.trim()
+                } catch(e) {}
+            }
             if (t === "video") {
                 var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
                 var monFrame = runtimeDir + "/qs_video_frame_" + screenName + ".png"
                 var f = runtimeDir + "/qs_video_frame.png"
                 var cur = ""
                 try { cur = monitorCacheFile.text().trim() } catch(e) {}
+                if (!cur && screenName !== "") {
+                    try {
+                        var pMonSync = Quickshell.readFile(_monitorCachePath)
+                        if (pMonSync && pMonSync.trim() !== "") cur = pMonSync.trim()
+                    } catch(e) {}
+                }
                 if (!cur) {
                     try { cur = cacheFile.text().trim() } catch(e) {}
                 }
-                return "file://" + (cur !== "" ? cur : f)
+                if (!cur) {
+                    try {
+                        var pDefSync = Quickshell.readFile(_cachePath)
+                        if (pDefSync && pDefSync.trim() !== "") cur = pDefSync.trim()
+                    } catch(e) {}
+                }
+                return "file://" + (cur !== "" ? cur : (screenName !== "" ? monFrame : f))
             }
             var p = ""
             try { p = monitorCacheFile.text().trim() } catch (e) {}
+            if (!p && screenName !== "") {
+                try {
+                    var pSync = Quickshell.readFile(_monitorCachePath)
+                    if (pSync && pSync.trim() !== "") p = pSync.trim()
+                } catch(e) {}
+            }
+            if (!p && screenName !== "") {
+                p = WallpaperConfig.getWallpaperForMonitor(screenName)
+            }
             if (!p) {
                 try { p = cacheFile.text().trim() } catch (e) {}
             }
             if (!p) {
-                p = WallpaperConfig.getWallpaperForMonitor(screenName)
+                try {
+                    var pFallback = Quickshell.readFile(_cachePath)
+                    if (pFallback && pFallback.trim() !== "") p = pFallback.trim()
+                } catch(e) {}
             }
             return p !== "" ? "file://" + p : ""
         }
@@ -108,7 +138,7 @@ Variants {
         return HyprlandEvents.getTotalWorkspaces(10)
     }
 
-    property string currentPath: ""
+    property string currentPath: _resolvePath()
     property string _oldPath: ""
     property string _newPath: ""
     property real _progress: 1.0
@@ -135,6 +165,23 @@ Variants {
     on_ProgressChanged: {
         if (_progress === 1.0 && _oldPath !== _newPath) {
             _oldPath = _newPath
+        }
+    }
+
+    Component.onCompleted: {
+        var p = _resolvePath()
+        if (p !== "" && p !== currentPath) {
+            currentPath = p
+        }
+    }
+
+    Connections {
+        target: WallpaperConfig
+        function onMonitorWallpapersChanged() {
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
+            }
         }
     }
 
@@ -705,9 +752,15 @@ Variants {
     FileView {
         id: monitorCacheFile
         path: bgScope._monitorCachePath
+        preload: true
         watchChanges: true
         printErrors: false
-        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onLoaded: {
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
+            }
+        }
         onFileChanged: reload()
     }
 
@@ -715,9 +768,15 @@ Variants {
     FileView {
         id: cacheFile
         path: bgScope._cachePath
+        preload: true
         watchChanges: true
         printErrors: false
-        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onLoaded: {
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
+            }
+        }
         onFileChanged: reload()
     }
 
@@ -725,9 +784,15 @@ Variants {
     FileView {
         id: typeFile
         path: bgScope._typePath
+        preload: true
         watchChanges: true
         printErrors: false
-        onLoaded:    bgScope.currentPath = bgScope._resolvePath()
+        onLoaded: {
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
+            }
+        }
         onFileChanged: reload()
     }
 }
