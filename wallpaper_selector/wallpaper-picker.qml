@@ -203,6 +203,14 @@ ShellRoot {
     function applyWallpaper(path) {
         if (wallpaperProc.wasStarted) return
         addToRecents(path)
+        var args = [homeDir + "/.config/hypr/scripts/wallpaper.sh"]
+        if (root.selectedTargetMonitor === "all") {
+            args.push("--all")
+        } else if (root.selectedTargetMonitor !== "") {
+            args.push("-m", root.selectedTargetMonitor)
+        }
+        args.push(path)
+        wallpaperProc.command = args
         wallpaperProc.targetPath = path
         wallpaperProc.wasStarted = true
         wallpaperProc.running    = true
