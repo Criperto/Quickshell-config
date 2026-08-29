@@ -19,122 +19,7 @@ Singleton {
     property bool exclusiveFocus: true
     property string searchQuery: ""
     property string interactingAddress: ""
-    readonly property bool anyWindowInteracting: interactingAddress !== "" || isDragging
-
-    // ── Estado de arrastre global (Cross-Monitor / Free Drag) ────────────
-    property string draggingAddress: ""
-    property var    draggingToplevel: null
-    property string draggingAppClass: ""
-    property int    draggingSourceWs: -1
-    property string draggingSourceMon: ""
-    property int    draggingTargetWs: -1
-    property string draggingTargetMon: ""
-    property real   dragGlobalX: 0
-    property real   dragGlobalY: 0
-    readonly property bool isDragging: draggingAddress !== ""
-
-    function startDrag(addr, toplevel, appClass, sourceWs, sourceMon, gx, gy) {
-        draggingAddress = addr || ""
-        draggingToplevel = toplevel || null
-        draggingAppClass = appClass || ""
-        draggingSourceWs = sourceWs !== undefined ? sourceWs : -1
-        draggingSourceMon = sourceMon || ""
-        draggingTargetWs = sourceWs !== undefined ? sourceWs : -1
-        draggingTargetMon = sourceMon || ""
-        dragGlobalX = gx || 0
-        dragGlobalY = gy || 0
-    }
-
-    function updateDragPos(gx, gy) {
-        if (!isDragging) return
-        dragGlobalX = gx
-        dragGlobalY = gy
-        var mon = getMonitorAt(gx, gy)
-        if (mon && mon.name) {
-            draggingTargetMon = mon.name
-        }
-    }
-
-    function resetDragState() {
-        draggingAddress = ""
-        draggingToplevel = null
-        draggingAppClass = ""
-        draggingSourceWs = -1
-        draggingSourceMon = ""
-        draggingTargetWs = -1
-        draggingTargetMon = ""
-        dragGlobalX = 0
-        dragGlobalY = 0
-    }
-
-    function finishDrop(shiftHeld) {
-        if (!isDragging) return
-
-        var a = draggingAddress
-        if (a && !a.startsWith("0x")) a = "0x" + a
-
-        var targetWs = draggingTargetWs
-        var fromWs = draggingSourceWs
-        var gx = dragGlobalX
-        var gy = dragGlobalY
-        var dropMon = getMonitorAt(gx, gy)
-        var fresh = clientsByAddr[a] ?? null
-        var isFloating = !!fresh?.floating
-
-        var keepOpen = dragFollowsWindowByDefault ? !!shiftHeld : !shiftHeld
-
-        exclusiveFocus = false
-
-        if (targetWs !== -1 && targetWs !== fromWs) {
-            // Caso 1: Soltado en un workspace específico (distinto al de origen)
-            var cmds = [
-                "hyprctl dispatch \"hl.dsp.window.move({workspace=" + targetWs + ",window=\\\"address:" + a + "\\\"})\""
-            ]
-            if (!keepOpen) {
-                cmds.push("hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + a + "\\\"})\"")
-            }
-            Quickshell.execDetached(["bash", "-c", cmds.join("; ")])
-            if (!keepOpen) close()
-        } else if (targetWs === -1) {
-            // Caso 2: Soltado en el escritorio libre de cualquier monitor
-            var destWs = dropMon?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
-            var cmds2 = []
-            if (destWs !== fromWs) {
-                cmds2.push("hyprctl dispatch \"hl.dsp.window.move({workspace=" + destWs + ",window=\\\"address:" + a + "\\\"})\"")
-            }
-            if (isFloating) {
-                var winW = fresh?.size?.[0] ?? 400
-                var winH = fresh?.size?.[1] ?? 300
-                var flX = Math.round(gx - winW / 2)
-                var flY = Math.round(gy - winH / 2)
-                cmds2.push("hyprctl dispatch \"hl.dsp.window.move({x=" + flX + ",y=" + flY + ",window=\\\"address:" + a + "\\\"})\"")
-            }
-            if (!keepOpen) {
-                cmds2.push("hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + a + "\\\"})\"")
-            }
-            if (cmds2.length > 0) {
-                Quickshell.execDetached(["bash", "-c", cmds2.join("; ")])
-            }
-            if (!keepOpen) close()
-        }
-
-        resetDragState()
-    }
-
-    function getMonitorAt(gx, gy) {
-        var mons = Hyprland.monitors?.values ?? []
-        for (var i = 0; i < mons.length; i++) {
-            var m = mons[i]
-            if (!m) continue
-            var s = (m.scale > 0) ? m.scale : 1.0
-            var mw = m.width / s
-            var mh = m.height / s
-            if (gx >= m.x && gx < (m.x + mw) && gy >= m.y && gy < (m.y + mh)) {
-                return m
-            }
-        }
-        return (mons.length > 0 ? mons[0] : null)
-    }
+    readonly property bool anyWindowInteracting: interactingAddress !== ""
 
     // Tooltip global (renderizado en PanelWindow, fuera del Flickable)
     property string tooltipText: ""
@@ -215,7 +100,6 @@ Singleton {
     function close()  {
         root.visible = false
         root.searchQuery = ""
-        root.resetDragState()
     }
     function toggle() { if (root.visible) close(); else open() }
 
