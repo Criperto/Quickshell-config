@@ -879,7 +879,7 @@
     "style_mode_normal": "Docked (Normal)",
     "style_mode_floating": "With margins (Floating)",
     "custom_margin_title": "Panel margin",
-    "custom_margin_comment": "Adjusts the margin around the panel. Use -1 to dynamically sync with the floating bar (or 0px to 40px).",
+    "custom_margin_comment": "Adjusts the margin around the panel. Use -1 to dynamically sync with Hyprland window gaps (or 0px to 40px).",
     "bg_opacity": "Background opacity",
     "bg_opacity_comment": "Adjusts the transparency of the sidepanel background (0% to 100%).",
     "header_behavior": "Поведение и анимация",
