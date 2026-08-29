@@ -36,6 +36,22 @@ Scope {
     // ejecute lingerTimer.restart() → destruye el stage antes de animar.
     property bool keepActive: false
     property bool preloadActive: false
+    property ShellScreen targetScreen: null
+
+    Component.onCompleted: {
+        targetScreen = resolveFocusedScreen()
+    }
+
+    function resolveFocusedScreen(): ShellScreen {
+        var scrs = Quickshell.screens
+        if (!scrs || scrs.length === 0) return null
+        if (scrs.length === 1) return scrs[0]
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name)
+            if (found) return found
+        }
+        return scrs[0]
+    }
 
     Timer {
         id: preloadTimer
@@ -64,6 +80,7 @@ Scope {
         target: OverviewState
         function onVisibleChanged() {
             if (OverviewState.visible) {
+                root.targetScreen = root.resolveFocusedScreen()
                 lingerTimer.stop()
                 root.keepActive = true
                 root.preloadActive = true
@@ -81,10 +98,8 @@ Scope {
             id: overviewWindow
             visible: root.keepActive
 
-            screen: Hyprland.focusedMonitor
-                ? Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
-                  ?? Quickshell.screens[0]
-                : Quickshell.screens[0]
+            screen: root.targetScreen ?? root.resolveFocusedScreen()
+
 
             WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
             WlrLayershell.layer: WlrLayer.Overlay
@@ -222,6 +237,7 @@ Scope {
 
                         WorkspaceGrid {
                             id: grid
+                            targetScreen: overviewWindow.screen
                             width: gridScroll.width
                             height: implicitHeight
                         }
