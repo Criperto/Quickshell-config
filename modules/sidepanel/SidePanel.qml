@@ -65,7 +65,7 @@ Scope {
 
     readonly property int bottomMarginVal: (barVisible && BarStyleConfig.barPosition === "bottom")
         ? barBottomGap
-        : sideMarginGap
+        : Math.max(0, sideMarginGap - 1)
 
     property ShellScreen pendingTargetScreen: null
     property string pendingSubmenu: ""
