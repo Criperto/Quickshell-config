@@ -381,9 +381,7 @@ ColumnLayout {
         Layout.fillWidth: true
         height: 52
         radius: 16
-        color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.06)
-        border.width: 1
-        border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.08)
+        color: panelRoot.wifiOffColor
 
         RowLayout {
             anchors.fill: parent
