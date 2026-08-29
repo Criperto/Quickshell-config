@@ -117,6 +117,19 @@ Scope {
         }
     }
 
+    // ── Readiness global para inicialización limpia ───────────────────────
+    // Evita renderizar estados intermedios, iconos fallback o duplicados
+    // durante los primeros milisegundos del boot de Quickshell.
+    property bool _readyForced: false
+    Timer {
+        id: _readyFallbackTimer
+        interval: 1500
+        repeat: false
+        running: true
+        onTriggered: root._readyForced = true
+    }
+    readonly property bool _isReady: _readyForced || (AppService.ready && root._clientsMapLoaded && root._pinnedLoaded)
+
     Process {
         id: _pinnedWriteProc
         running: false
@@ -282,13 +295,18 @@ Scope {
                 repeat: false
                 onTriggered: screenScope._settled = true
             }
-            // FIX: Trackear cambios en _clientsMap para reiniciar el settle timer
-            // si hyprctl clients devuelve datos mientras aún no estamos settled.
+            // FIX: Trackear cambios en _isReady y _clientsMap para reiniciar el settle timer
+            // si los datos terminan de cargar mientras aún no estamos settled.
             // Esto extiende el período de gracia en sistemas lentos.
             Connections {
                 target: root
                 function on_ClientsMapLoadedChanged() {
                     if (root._clientsMapLoaded && !screenScope._settled) {
+                        _settleTimer.restart()
+                    }
+                }
+                function on_IsReadyChanged() {
+                    if (root._isReady && !screenScope._settled) {
                         _settleTimer.restart()
                     }
                 }
@@ -507,6 +525,8 @@ Scope {
 
             // ── Modelo de items (pinned + separator + running) ─────────────
             readonly property var dockItems: {
+                if (!root._isReady) return []
+
                 // Leer _clientsMap aquí garantiza que este binding se re-evalúa
                 // cuando el mapa se actualiza tras hyprctl clients -j.
                 var _map = root._clientsMap
@@ -872,7 +892,7 @@ Scope {
                 }
             }
 
-            readonly property bool _shouldShow: !DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active
+            readonly property bool _shouldShow: root._isReady && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
 
             Timer {
                 id: hideDebounce
@@ -910,7 +930,7 @@ Scope {
             PanelWindow {
                 id: edgeSensor
                 screen: screenScope.modelData
-                visible: DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0
+                visible: root._isReady && DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock-edge"
                 WlrLayershell.exclusiveZone: 0
@@ -959,7 +979,7 @@ Scope {
             PanelWindow {
                 id: dockWin
                 screen: screenScope.modelData
-                visible: screenScope.visibleItems.length > 0
+                visible: root._isReady && screenScope.visibleItems.length > 0
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock"
                 WlrLayershell.layer: WlrLayer.Top
