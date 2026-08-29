@@ -263,7 +263,7 @@
     "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping.",
     "icon_spacing": "Icon spacing (px)",
     "edge_gap": "Screen edge gap (px)",
-    "edge_gap_comment": "Distance in pixels between the dock and the screen edge.",
+    "edge_gap_comment": "Distance in pixels between the dock and the screen edge. Use -1 to dynamically sync with Hyprland outer gaps (or 0px to 32px).",
     "width_mode": "Width mode",
     "width_dynamic": "Dynamic",
     "width_fixed": "Fixed",

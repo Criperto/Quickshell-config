@@ -813,7 +813,7 @@ Scope {
                 var sh = modelData?.height ?? 1080
                 var thick = _itemH + 8
                 var len = screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen
-                var gap = DockConfig.edgeGap
+                var gap = DockConfig.effectiveEdgeGap
                 switch (effectivePosition) {
                     case "top":    return Qt.rect(monX + (sw - len)/2, monY + gap,                len,   thick)
                     case "bottom": return Qt.rect(monX + (sw - len)/2, monY + sh - thick - gap,  len,   thick)
@@ -967,7 +967,7 @@ Scope {
                 WlrLayershell.exclusiveZone: {
                     if (DockConfig.autoHide) return 0
                     if (!screenScope.isHorizontal) return 0
-                    return _thick + DockConfig.edgeGap
+                    return _thick + DockConfig.effectiveEdgeGap
                 }
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -977,7 +977,7 @@ Scope {
                 readonly property int _sideReserve: {
                     if (DockConfig.autoHide) return 0
                     if (screenScope.isHorizontal) return 0
-                    return _thick + DockConfig.edgeGap
+                    return _thick + DockConfig.effectiveEdgeGap
                 }
                 readonly property string _sideMonName: screenScope.modelData?.name ?? ""
                 readonly property string _sidePos: screenScope.effectivePosition
@@ -1028,7 +1028,7 @@ Scope {
                 // Slide-out interruptible: usar real (no int) para que los valores
                 // intermedios de la animacion no se trunquen. El Behavior en QML
                 // anima desde el valor actual incluso si el binding cambia a mitad.
-                readonly property real _hideTarget: -(_thick + DockConfig.edgeGap + 8)
+                readonly property real _hideTarget: -(_thick + DockConfig.effectiveEdgeGap + 8)
                 property real _slide: screenScope._shouldShow ? 0 : _hideTarget
                 Behavior on _slide {
                     enabled: Theme.animationsEnabled
@@ -1039,10 +1039,10 @@ Scope {
                 }
 
                 // margin incluye edgeGap siempre; _slide empuja fuera cuando oculto.
-                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? (DockConfig.edgeGap + _slide) : 0
-                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? (DockConfig.edgeGap + _slide) : 0
-                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.edgeGap + _slide) : 0
-                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.edgeGap + _slide) : 0
+                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? (DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? (DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.effectiveEdgeGap + _slide) : 0
 
                 readonly property bool isHoveredNow: cardHoverHandler.hovered
 
@@ -1481,7 +1481,7 @@ Scope {
                                             }
                                         } else if (mouse.button === Qt.RightButton) {
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                            var off = dockWin._thick + DockConfig.edgeGap
+                                            var off = dockWin._thick + DockConfig.effectiveEdgeGap
                                             previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)
@@ -1502,7 +1502,7 @@ Scope {
                                         if (modelData.closing) return
                                         if (previewMenu.isMenuMode) return
                                         var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                        var off = dockWin._thick + DockConfig.edgeGap
+                                        var off = dockWin._thick + DockConfig.effectiveEdgeGap
                                         previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                             pos.x, pos.y, screenScope.effectivePosition,
                                                             off)
@@ -1524,7 +1524,7 @@ Scope {
                                                 previewMenu.cancelClose()
                                                 previewOpenTimer.stop()
                                                 var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                                var off = dockWin._thick + DockConfig.edgeGap
+                                                var off = dockWin._thick + DockConfig.effectiveEdgeGap
                                                 previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)

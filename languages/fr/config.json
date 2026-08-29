@@ -263,7 +263,7 @@
     "icon_radius_comment": "0 = pas de découpe (carré naturel), 100 = découpe circulaire.",
     "icon_spacing": "Espacement des icônes (px)",
     "edge_gap": "Marge du bord de l'écran (px)",
-    "edge_gap_comment": "Distance en pixels entre le dock et le bord de l'écran.",
+    "edge_gap_comment": "Distance en pixels entre le dock et le bord de l'écran. Utilisez -1 pour synchroniser dynamiquement avec les marges externes de Hyprland (ou 0px à 32px).",
     "width_mode": "Mode de largeur",
     "width_dynamic": "Dynamique",
     "width_fixed": "Fixe",
