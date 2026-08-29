@@ -15,9 +15,8 @@ Rectangle {
     property var gridRef: null
 
     readonly property bool isActive: Hyprland.focusedWorkspace?.id === root.wsId
-    readonly property bool isDragTarget: OverviewState.isDragging
-                                       && OverviewState.draggingTargetWs === root.wsId
-                                       && OverviewState.draggingSourceWs !== root.wsId
+    readonly property bool isDragTarget: gridRef?.draggingTargetWs === root.wsId
+                                      && gridRef?.draggingFromWs !== root.wsId
 
     radius: 10
     color: isDragTarget
@@ -64,7 +63,6 @@ Rectangle {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         z: 0
         onClicked: (mouse) => {
-            if (OverviewState.isDragging) return
             if (root.gridRef?.draggingTargetWs !== -1) return
 
             if (mouse.button === Qt.RightButton) {
@@ -86,15 +84,13 @@ Rectangle {
         z: 5
 
         onEntered: (drag) => {
-            if (root.gridRef) root.gridRef.draggingTargetWs = root.wsId
-            OverviewState.draggingTargetWs = root.wsId
+            if (!root.gridRef) return
+            root.gridRef.draggingTargetWs = root.wsId
         }
         onExited: {
-            if (root.gridRef && root.gridRef.draggingTargetWs === root.wsId) {
+            if (!root.gridRef) return
+            if (root.gridRef.draggingTargetWs === root.wsId) {
                 root.gridRef.draggingTargetWs = -1
-            }
-            if (OverviewState.draggingTargetWs === root.wsId) {
-                OverviewState.draggingTargetWs = -1
             }
         }
     }
