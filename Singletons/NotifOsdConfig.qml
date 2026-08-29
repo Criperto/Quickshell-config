@@ -46,6 +46,17 @@ Singleton {
         { key: "dndWhileRecording", type: "bool", default: false,
           label: I18n.t("config.notifosd.dnd_while_recording"),
           comment: I18n.t("config.notifosd.dnd_while_recording_comment") },
+        { header: I18n.t("config.notifosd.header_multimonitor"),
+          key: "monitorMode", type: "enum",
+          default: "focused",
+          values: ["focused", "all", "primary"],
+          labels: [
+              I18n.t("config.notifosd.monitor_mode_focused"),
+              I18n.t("config.notifosd.monitor_mode_all"),
+              I18n.t("config.notifosd.monitor_mode_primary")
+          ],
+          label: I18n.t("config.notifosd.monitor_mode"),
+          comment: I18n.t("config.notifosd.monitor_mode_comment") },
     ]
 
     // ── Properties tunables (consumers bindean acá) ─────────────────────
@@ -58,6 +69,7 @@ Singleton {
     property int  defaultExpireMs: 7000
     property bool autoDndEnabled:  true
     property bool dndWhileRecording: false
+    property string monitorMode:  "focused"
 
     ConfigBinder { target: root; configName: "notifosd" }
 }

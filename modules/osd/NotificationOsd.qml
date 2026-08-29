@@ -25,12 +25,27 @@ import quickshell 1.0
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
 
 Scope {
     id: root
+
+    // ── Soporte Multi-Monitor Dinámico ────────────────────────────────────────
+    function resolveFocusedScreen(): ShellScreen {
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return null;
+        if (scrs.length === 1) return scrs[0];
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return scrs[0];
+    }
+
+    readonly property ShellScreen currentFocusedScreen: resolveFocusedScreen()
 
     // ── Estado del OSD ────────────────────────────────────────────────────────
     property int expandedId:  -1    // ID de la notif expandida, -1 si ninguna
@@ -91,53 +106,76 @@ Scope {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // VENTANA 1 — Backdrop de dismiss
-    // Clic fuera de la pill expandida la colapsa
+    // INSTANCIAS POR PANTALLA (Multi-Monitor)
     // ─────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        active: root.expandedId !== -1
+    Variants {
+        model: Quickshell.screens
 
-        PanelWindow {
-            WlrLayershell.namespace:     "notif_backdrop"
-            WlrLayershell.layer:         WlrLayer.Top
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
-            exclusiveZone: 0
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
+        Scope {
+            id: screenScope
+            required property ShellScreen modelData
 
-            MouseArea {
-                anchors.fill: parent
-                cursorShape:  Qt.ArrowCursor
-                onClicked:    root.expandedId = -1
+            readonly property bool isTargetScreen: {
+                if (!screenScope.modelData) return false;
+                var mode = NotifOsdConfig.monitorMode;
+                if (mode === "all") return true;
+                if (mode === "primary") {
+                    var scrs = Quickshell.screens;
+                    return (scrs && scrs.length > 0 && scrs[0].name === screenScope.modelData.name);
+                }
+                // mode === "focused"
+                var foc = root.currentFocusedScreen;
+                return foc ? (foc.name === screenScope.modelData.name) : true;
             }
-        }
-    }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // VENTANA 2 — Pills (notificaciones visibles en el OSD)
-    // ─────────────────────────────────────────────────────────────────────────
-    LazyLoader {
-        // Siempre activo: el mask vacío no intercepta input cuando no hay pills,
-        // pero el ListView ya existe para que add/remove Transition funcionen siempre.
-        active: true
+            // ─────────────────────────────────────────────────────────────────
+            // VENTANA 1 — Backdrop de dismiss
+            // Clic fuera de la pill expandida la colapsa
+            // ─────────────────────────────────────────────────────────────────
+            LazyLoader {
+                active: root.expandedId !== -1 && screenScope.isTargetScreen
 
-        PanelWindow {
-            WlrLayershell.namespace:     "notif_osd"
-            WlrLayershell.layer:         WlrLayer.Overlay
-            WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
-            anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
-            exclusiveZone: 0
-            exclusionMode: ExclusionMode.Ignore
-            color: "transparent"
+                PanelWindow {
+                    screen:                      screenScope.modelData
+                    WlrLayershell.namespace:     "notif_backdrop"
+                    WlrLayershell.layer:         WlrLayer.Top
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
+                    exclusiveZone: 0
+                    exclusionMode: ExclusionMode.Ignore
+                    color: "transparent"
 
-            ListView {
-                id: pillList
-                width:       NotifOsdConfig.listWidth
-                height:      contentHeight
-                clip:        false
-                spacing:     NotifOsdConfig.pillSpacing
-                model:       NotificationStore.osdModel
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape:  Qt.ArrowCursor
+                        onClicked:    root.expandedId = -1
+                    }
+                }
+            }
+
+            // ─────────────────────────────────────────────────────────────────
+            // VENTANA 2 — Pills (notificaciones visibles en el OSD)
+            // ─────────────────────────────────────────────────────────────────
+            LazyLoader {
+                active: screenScope.isTargetScreen
+
+                PanelWindow {
+                    screen:                      screenScope.modelData
+                    WlrLayershell.namespace:     "notif_osd"
+                    WlrLayershell.layer:         WlrLayer.Overlay
+                    WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
+                    anchors.top: true; anchors.left: true; anchors.right: true; anchors.bottom: true
+                    exclusiveZone: 0
+                    exclusionMode: ExclusionMode.Ignore
+                    color: "transparent"
+
+                    ListView {
+                        id: pillList
+                        width:       Math.min(NotifOsdConfig.listWidth, screenScope.modelData ? (screenScope.modelData.width - 32) : NotifOsdConfig.listWidth)
+                        height:      contentHeight
+                        clip:        false
+                        spacing:     NotifOsdConfig.pillSpacing
+                        model:       NotificationStore.osdModel
                 anchors.horizontalCenter: parent.horizontalCenter
                 y: BarStyleConfig.barAtBottom
                    ? (parent.height - contentHeight - BarStyleConfig.barBottomOffset - 8)
@@ -679,4 +717,6 @@ Scope {
             mask: Region { item: pillList }
         }
     }
+}
+}
 }

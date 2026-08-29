@@ -3,12 +3,24 @@ import QtQuick.Layouts
 import QtQuick.Effects
 import Qt5Compat.GraphicalEffects
 import Quickshell
+import Quickshell.Hyprland
 import Quickshell.Wayland
 import Quickshell.Widgets
 import quickshell 1.0
 
 Scope {
     id: root
+
+    function resolveFocusedScreen(): ShellScreen {
+        var scrs = Quickshell.screens;
+        if (!scrs || scrs.length === 0) return null;
+        if (scrs.length === 1) return scrs[0];
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name);
+            if (found) return found;
+        }
+        return scrs[0];
+    }
 
     property string lastActiveOsd: "volume"
     readonly property string activeOsd: OsdManager.active !== "" ? OsdManager.active : lastActiveOsd
@@ -42,6 +54,7 @@ Scope {
         active: OsdManager.active !== "" || root.keepAlive
 
         PanelWindow {
+            screen:                  root.resolveFocusedScreen()
             WlrLayershell.namespace: GeneralConfig.osdOpacity < 50 ? "qsf-unified_osd" : "qs-unified_osd"
             WlrLayershell.layer:     WlrLayer.Overlay
 

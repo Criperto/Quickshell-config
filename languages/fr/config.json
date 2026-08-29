@@ -166,6 +166,12 @@
     "auto_dnd_comment": "Activer automatiquement le mode Ne pas déranger lorsqu'une fenêtre en plein écran est active",
     "dnd_while_recording": "Masquer les notifications pendant l'enregistrement",
     "dnd_while_recording_comment": "Masquer les notifications contextuelles et du panneau latéral pendant l'enregistrement d'écran",
+    "header_multimonitor": "Multi-Moniteur",
+    "monitor_mode": "Écran cible",
+    "monitor_mode_comment": "Choisissez si les notifications suivent le moniteur ciblé, s'affichent sur tous les écrans ou uniquement sur l'écran principal",
+    "monitor_mode_focused": "Moniteur actif",
+    "monitor_mode_all": "Tous les écrans",
+    "monitor_mode_primary": "Écran principal",
     "config_header": "OSD de notification — Configuration persistante"
   },
   "applauncher": {
