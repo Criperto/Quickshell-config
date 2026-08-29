@@ -1043,10 +1043,10 @@ Scope {
                 }
 
                 // margin incluye edgeGap siempre; _slide empuja fuera cuando oculto.
-                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? (DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? (DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.effectiveEdgeGap + _slide) : 0
-                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.bottom: screenScope.effectivePosition === "bottom" ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.top:    screenScope.effectivePosition === "top"    ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
+                WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
 
                 readonly property bool isHoveredNow: cardHoverHandler.hovered
 
