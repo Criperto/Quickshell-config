@@ -1697,8 +1697,8 @@ Scope {
                                     anchors.horizontalCenter: itemBg.horizontalCenter
                                     height: 4
                                     y: screenScope.effectivePosition === "top"
-                                       ? itemBg.y - 3
-                                       : itemBg.y + itemBg.height + 3 - height
+                                       ? Math.round((itemBg.y + (itemBg.height - DockConfig.iconSize) / 2) / 2 - height / 2)
+                                       : Math.round(((itemBg.y + (itemBg.height + DockConfig.iconSize) / 2) + dockItem.height) / 2 - height / 2)
 
                                     Repeater {
                                         model: DockConfig.indicators === "single"
@@ -1716,8 +1716,8 @@ Scope {
                                     anchors.verticalCenter: itemBg.verticalCenter
                                     width: 4
                                     x: screenScope.effectivePosition === "right"
-                                       ? itemBg.x + itemBg.width + 3 - width
-                                       : itemBg.x - 3
+                                       ? Math.round(((itemBg.x + (itemBg.width + DockConfig.iconSize) / 2) + dockItem.width) / 2 - width / 2)
+                                       : Math.round((itemBg.x + (itemBg.width - DockConfig.iconSize) / 2) / 2 - width / 2)
 
                                     Repeater {
                                         model: DockConfig.indicators === "single"
