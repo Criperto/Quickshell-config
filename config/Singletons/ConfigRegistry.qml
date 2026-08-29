@@ -157,6 +157,12 @@ QtObject {
                 "singleton": AppService,
                 "view": "AppLauncherManager",
                 "icon": "apps.svg"
+            }, {
+                "id": "weather",
+                "title": I18n.t("config.modules.weather"),
+                "singleton": WeatherConfig,
+                "view": "WeatherManager",
+                "icon": "weather/partly-cloudy-day.svg"
             }]
         }, {
             "id": "about",

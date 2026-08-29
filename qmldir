@@ -49,6 +49,8 @@ singleton TestConfig            1.0 Singletons/TestConfig.qml
 singleton CpuPowerService       1.0 Singletons/CpuPowerService.qml
 singleton GamemodeService       1.0 Singletons/GamemodeService.qml
 singleton HyprlandEvents        1.0 Singletons/HyprlandEvents.qml
+singleton WeatherConfig         1.0 Singletons/WeatherConfig.qml
+singleton WeatherService        1.0 Singletons/WeatherService.qml
 
 
 
@@ -59,6 +61,7 @@ ConfigBinder         1.0 config/Singletons/ConfigBinder.qml
 ShortcutsManager     1.0 config/ShortcutsManager.qml
 StorageManager        1.0 config/StorageManager.qml
 AppLauncherManager    1.0 config/AppLauncherManager.qml
+WeatherManager       1.0 config/WeatherManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 modules/launcher/AppLauncher.qml
