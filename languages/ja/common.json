@@ -124,7 +124,20 @@
       "12月"
     ],
     "date_copied": "日付をコピーしました",
-    "time_copied": "時間をコピーしました"
+    "time_copied": "時間をコピーしました",
+    "weekly_forecast": "週間天気予報",
+    "now": "現在",
+    "feels_like": "体感",
+    "weather_loading": "天気を読み込み中…",
+    "days_medium": [
+      "日",
+      "月",
+      "火",
+      "水",
+      "木",
+      "金",
+      "土"
+    ]
   },
   "system": "システム",
   "categories": {

@@ -169,6 +169,8 @@ Singleton {
             root.cachePath
         ]
         running: false
+        Component.onDestruction: running = false
+        onExited: running = false
     }
 
     function _saveCache(data) {
@@ -395,8 +397,8 @@ Singleton {
         root.hourlyForecast = hList;
 
         // Parsear Días (7 días)
-        var daysShort = I18n.tArr("common.calendar.days_short_mon_first");
-        var dayNames = (daysShort && daysShort.length === 7) ? ["Dom", daysShort[0], daysShort[1], daysShort[2], daysShort[3], daysShort[4], daysShort[5]] : ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
+        var daysMed = I18n.tArr("common.calendar.days_medium");
+        var dayNames = (daysMed && daysMed.length === 7) ? daysMed : ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
         var dList = [];
         if (daily && daily.time) {
             for (var j = 0; j < daily.time.length; j++) {
