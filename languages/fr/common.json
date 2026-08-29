@@ -67,7 +67,7 @@
   },
   "calendar": {
     "of": "de",
-    "today": "AUJOURD'HUI",
+    "today": "Aujourd'hui",
     "days_long": [
       "Dimanche",
       "Lundi",
@@ -124,7 +124,20 @@
       "Décembre"
     ],
     "date_copied": "Date copiée",
-    "time_copied": "Heure copiée"
+    "time_copied": "Heure copiée",
+    "weekly_forecast": "Prévisions hebdomadaires",
+    "now": "Maintenant",
+    "feels_like": "Ressenti",
+    "weather_loading": "Chargement météo…",
+    "days_medium": [
+      "Dim",
+      "Lun",
+      "Mar",
+      "Mer",
+      "Jeu",
+      "Ven",
+      "Sam"
+    ]
   },
   "system": "Système",
   "categories": {

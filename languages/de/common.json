@@ -67,7 +67,7 @@
   },
   "calendar": {
     "of": "von",
-    "today": "HEUTE",
+    "today": "Heute",
     "days_long": [
       "Sonntag",
       "Montag",
@@ -124,7 +124,20 @@
       "Dezember"
     ],
     "date_copied": "Datum kopiert",
-    "time_copied": "Uhrzeit kopiert"
+    "time_copied": "Uhrzeit kopiert",
+    "weekly_forecast": "Wochenvorhersage",
+    "now": "Jetzt",
+    "feels_like": "Gefühlt",
+    "weather_loading": "Wetter wird geladen…",
+    "days_medium": [
+      "So",
+      "Mo",
+      "Di",
+      "Mi",
+      "Do",
+      "Fr",
+      "Sa"
+    ]
   },
   "system": "System",
   "categories": {

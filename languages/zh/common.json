@@ -124,7 +124,20 @@
       "十二月"
     ],
     "date_copied": "日期已复制",
-    "time_copied": "时间已复制"
+    "time_copied": "时间已复制",
+    "weekly_forecast": "一周天气预报",
+    "now": "现在",
+    "feels_like": "体感",
+    "weather_loading": "加载天气中…",
+    "days_medium": [
+      "周日",
+      "周一",
+      "周二",
+      "周三",
+      "周四",
+      "周五",
+      "周六"
+    ]
   },
   "system": "系统",
   "categories": {
