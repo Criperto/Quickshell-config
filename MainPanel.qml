@@ -198,14 +198,14 @@ PanelWindow {
 
     Timer {
         id: entrySettleTimer
-        interval: 90
+        interval: 500
         repeat: false
         onTriggered: mainBar.triggerEntry()
     }
 
     Timer {
         id: entryFallbackTimer
-        interval: 250
+        interval: 650
         repeat: false
         onTriggered: if (!mainBar._entered) mainBar.triggerEntry()
     }
