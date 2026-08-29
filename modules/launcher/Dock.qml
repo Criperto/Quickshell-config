@@ -922,7 +922,7 @@ Scope {
                 implicitWidth:  screenScope.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
                 implicitHeight: screenScope.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
 
-                property bool isHoveredNow: edgeHoverHandler.hovered
+                property bool isHoveredNow: false
 
                 // El HoverHandler no notifica hovered=false cuando la ventana se oculta.
                 // Resetear manualmente para que hideDebounce no quede bloqueado.
@@ -1048,36 +1048,7 @@ Scope {
                 WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.effectiveEdgeGap + _slide) : 0
                 WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.effectiveEdgeGap + _slide) : 0
 
-                mask: Region {
-                    item: dockHoverArea
-                }
-
                 readonly property bool isHoveredNow: cardHoverHandler.hovered
-
-                // Área extendida de detección de hover con margen perimetral
-                Item {
-                    id: dockHoverArea
-                    anchors.centerIn: parent
-                    width:  screenScope.isHorizontal ? (card.width + 24) : parent.width
-                    height: screenScope.isHorizontal ? parent.height : (card.height + 24)
-
-                    HoverHandler {
-                        id: cardHoverHandler
-                        onHoveredChanged: {
-                            if (hovered) {
-                                hideDebounce.stop()
-                                revealGuard.stop()
-                                screenScope._hovered = true
-                            } else {
-                                if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
-                                    hideDebounce.restart()
-
-                                if (previewMenu.active)
-                                    previewMenu.scheduleClose()
-                            }
-                        }
-                    }
-                }
 
                 // ─ Contenedor visual ────────────────────────────────────
                 // Sin layer.enabled ni shadow → permite que el compositor
@@ -1105,6 +1076,25 @@ Scope {
                     // y Qt redondeaba x y width de forma independiente cada frame.
                     // Como en el eje fijo card == parent (ancho o alto), centerIn = y:0 / x:0.
                     anchors.centerIn: parent
+
+                    // El HoverHandler va dentro de card para que la detección cubra
+                    // card y todos sus hijos (iconos, delegates, layout).
+                    HoverHandler {
+                        id: cardHoverHandler
+                        onHoveredChanged: {
+                            if (hovered) {
+                                hideDebounce.stop()
+                                revealGuard.stop()
+                                screenScope._hovered = true
+                            } else {
+                                if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
+                                    hideDebounce.restart()
+
+                                if (previewMenu.active)
+                                    previewMenu.scheduleClose()
+                            }
+                        }
+                    }
 
                     // ── Layout dinámico (Row o Column según orientación) ──
                     // INVISIBLE: solo define celdas para posicionar iconos visuales.
