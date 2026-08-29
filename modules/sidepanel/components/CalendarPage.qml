@@ -41,7 +41,8 @@ Item {
     readonly property bool isSundayFirst: SidePanelConfig.firstDayOfWeek === "sunday"
     property var dayNames: {
         if (root.isSundayFirst) {
-            return ["DO", "LU", "MA", "MI", "JU", "VI", "SA"];
+            var arrSun = I18n.tArr("common.calendar.days_short");
+            return arrSun.length > 0 ? arrSun : ["DO", "LU", "MA", "MI", "JU", "VI", "SA"];
         }
         var arr = I18n.tArr("common.calendar.days_short_mon_first");
         return arr.length > 0 ? arr : ["LU", "MA", "MI", "JU", "VI", "SA", "DO"];
@@ -176,72 +177,147 @@ Item {
         anchors.fill: parent
         spacing: 20
 
-        // ── RELOJ Y FECHA SUPERIOR (ESTILO MAQUETA) ─────────────────────────
-        ColumnLayout {
+        // ── FILA SUPERIOR: RELOJ + CLIMA ACTUAL (ELEMENTOS SUELTOS) ────────
+        RowLayout {
             Layout.fillWidth: true
-            spacing: 2
+            spacing: 12
 
-            // Reloj Gigante: 15:15:45
-            RowLayout {
-                spacing: 0
+            // Reloj Gigante y Fecha
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 2
 
-                Text {
-                    text: root.clockHHMM
-                    color: Theme.text
+                RowLayout {
+                    spacing: 0
 
-                    font {
-                        family: Theme.fontFamilyDisplay
-                        pixelSize: Math.round(56 * Theme.fontSizeScale)
-                        weight: Font.Bold
+                    Text {
+                        text: root.clockHHMM
+                        color: Theme.text
+
+                        font {
+                            family: Theme.fontFamilyDisplay
+                            pixelSize: Math.round(56 * Theme.fontSizeScale)
+                            weight: Font.Bold
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.copyText(root.clockHHMM, I18n.t("common.calendar.time_copied", "Hora copiada"))
+                        }
                     }
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.copyText(root.clockHHMM, I18n.t("common.calendar.time_copied", "Hora copiada"))
-                    }
+                    Text {
+                        text: ":" + root.clockSS
+                        color: Theme.muted
+                        Layout.alignment: Qt.AlignTop
+                        topPadding: 10
 
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Math.round(24 * Theme.fontSizeScale)
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.copyText(root.clockHHMM + ":" + root.clockSS, I18n.t("common.calendar.time_copied", "Hora copiada"))
+                        }
+                    }
                 }
 
                 Text {
-                    text: ":" + root.clockSS
-                    color: Theme.muted
-                    Layout.alignment: Qt.AlignTop
-                    topPadding: 10
+                    text: root.todayFullLabel
+                    color: Theme.text
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
 
                     font {
                         family: Theme.fontFamily
-                        pixelSize: Math.round(24 * Theme.fontSizeScale)
+                        pixelSize: Theme.fontSizeDisplay
                     }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.copyText(root.clockHHMM + ":" + root.clockSS, I18n.t("common.calendar.time_copied", "Hora copiada"))
+                        onClicked: root.copyText(root.todayFullLabel, I18n.t("common.calendar.date_copied", "Fecha copiada"))
                     }
-
                 }
-
             }
 
-            // Fecha Completa: Martes 4 de agosto
-            Text {
-                text: root.todayFullLabel
-                color: Theme.text
+            // Clima Actual (Distribución: Icono + Temp Grande arriba, Condición + Rango abajo)
+            Item {
+                id: curWeatherBox
+                implicitWidth: curWeatherCol.implicitWidth
+                implicitHeight: curWeatherCol.implicitHeight
+                Layout.alignment: Qt.AlignVCenter
 
-                font {
-                    family: Theme.fontFamily
-                    pixelSize: Theme.fontSizeDisplay
+                ColumnLayout {
+                    id: curWeatherCol
+                    anchors.fill: parent
+                    spacing: 2
+
+                    // Fila Superior: Icono + Temperatura Grande
+                    RowLayout {
+                        spacing: 8
+                        Layout.alignment: Qt.AlignLeft
+
+                        Image {
+                            width: Math.round(44 * Theme.fontSizeScale)
+                            height: Math.round(44 * Theme.fontSizeScale)
+                            sourceSize: Qt.size(width, height)
+                            source: WeatherService.iconPath
+                            layer.enabled: !WeatherConfig.useColoredIcons
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: curWeatherHover.hovered ? Theme.accent : Theme.text
+                            }
+                        }
+
+                        Text {
+                            text: Math.round(WeatherService.currentTemp) + "°"
+                            color: Theme.text
+                            font {
+                                family: Theme.fontFamilyDisplay
+                                pixelSize: Math.round(44 * Theme.fontSizeScale)
+                                weight: Font.Bold
+                            }
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                    }
+
+                    // Condición Meteorológica
+                    Text {
+                        text: WeatherService.conditionText
+                        color: Theme.muted
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Theme.fontSizeSmall
+                        }
+                        elide: Text.ElideRight
+                        Layout.maximumWidth: 160
+                    }
+
+                    // Rango Térmico Mín / Máx
+                    Text {
+                        text: Math.round(WeatherService.tempMin) + "°  /  " + Math.round(WeatherService.tempMax) + "°"
+                        color: Theme.accent
+                        font {
+                            family: Theme.fontFamilyMonospace
+                            pixelSize: Theme.fontSizeSmall
+                            bold: true
+                        }
+                    }
                 }
 
                 MouseArea {
+                    id: curWeatherHover
                     anchors.fill: parent
+                    hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: root.copyText(root.todayFullLabel, I18n.t("common.calendar.date_copied", "Fecha copiada"))
+                    onClicked: WeatherService.refresh()
                 }
-
             }
-
         }
 
         // ── SECCIÓN DEL CALENDARIO (SIN FONDO DE TARJETA) ───────────────────
@@ -460,10 +536,171 @@ Item {
 
         }
 
+        // ── SECCIÓN INFERIOR: PRONÓSTICO SEMANAL DE 7 DÍAS (ELEMENTOS SUELTOS) ──
         Item {
+            id: forecastContainer
+            Layout.fillWidth: true
             Layout.fillHeight: true
+            clip: true
+
+            ColumnLayout {
+                anchors.fill: parent
+                spacing: 8
+
+                // Cabecera del Pronóstico
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 20
+                        height: 20
+                        sourceSize: Qt.size(20, 20)
+                        source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + "partly-cloudy-day.svg"
+                        layer.enabled: !WeatherConfig.useColoredIcons
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.accent
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("common.calendar.weekly_forecast", "Pronóstico semanal")
+                        color: Theme.text
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Math.round(15 * Theme.fontSizeScale)
+                            bold: true
+                        }
+                    }
+
+                    Item { Layout.fillWidth: true }
+
+                    Text {
+                        text: WeatherService.cityName || WeatherConfig.cityName
+                        color: Theme.muted
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Math.round(13 * Theme.fontSizeScale)
+                        }
+                        elide: Text.ElideRight
+                        visible: text.length > 0
+                    }
+                }
+
+                // Lista de los 7 días
+                ListView {
+                    id: forecastList
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    boundsBehavior: Flickable.StopAtBounds
+                    model: WeatherService.dailyForecast
+                    spacing: 4
+
+                    delegate: Rectangle {
+                        id: dayRow
+                        width: forecastList.width
+                        height: Math.max(36, Math.min(44, (forecastList.height - (6 * forecastList.spacing)) / 7))
+                        radius: 10
+                        color: rowHover.hovered ? Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.12) : "transparent"
+
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 120 }
+                        }
+
+                        RowLayout {
+                            anchors.fill: parent
+                            anchors.leftMargin: 6
+                            anchors.rightMargin: 6
+                            spacing: 10
+
+                            // Nombre del Día (Hoy, Dom, Lun...)
+                            Text {
+                                Layout.preferredWidth: 48
+                                text: modelData.day
+                                color: index === 0 ? Theme.accent : Theme.text
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Math.round(14 * Theme.fontSizeScale)
+                                    bold: index === 0
+                                }
+                            }
+
+                            // Icono del tiempo
+                            Image {
+                                width: 26
+                                height: 26
+                                sourceSize: Qt.size(26, 26)
+                                source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + modelData.icon
+                                layer.enabled: !WeatherConfig.useColoredIcons
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: index === 0 ? Theme.accent : Theme.text
+                                }
+                            }
+
+                            // Condición Meteorológica en Texto
+                            Text {
+                                Layout.fillWidth: true
+                                text: modelData.desc
+                                color: Theme.muted
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Math.round(13 * Theme.fontSizeScale)
+                                }
+                                elide: Text.ElideRight
+                            }
+
+                            // Rango de Temperatura Mín - Máx
+                            RowLayout {
+                                spacing: 6
+
+                                Text {
+                                    text: modelData.min + "°"
+                                    color: Theme.muted
+                                    font {
+                                        family: Theme.fontFamilyMonospace
+                                        pixelSize: Math.round(13 * Theme.fontSizeScale)
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 40
+                                    height: 5
+                                    radius: 2.5
+                                    color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.3)
+
+                                    Rectangle {
+                                        anchors.right: parent.right
+                                        width: Math.max(8, Math.min(40, ((modelData.max - modelData.min) / 15) * 40))
+                                        height: parent.height
+                                        radius: 2.5
+                                        color: Theme.accent
+                                    }
+                                }
+
+                                Text {
+                                    text: modelData.max + "°"
+                                    color: Theme.text
+                                    font {
+                                        family: Theme.fontFamilyMonospace
+                                        pixelSize: Math.round(13 * Theme.fontSizeScale)
+                                        bold: true
+                                    }
+                                }
+                            }
+                        }
+
+                        MouseArea {
+                            id: rowHover
+                            anchors.fill: parent
+                            hoverEnabled: true
+                        }
+                    }
+                }
+            }
         }
-
     }
-
 }

@@ -118,7 +118,20 @@
       ""
     ],
     "date_copied": "",
-    "time_copied": ""
+    "time_copied": "",
+    "weekly_forecast": "",
+    "now": "",
+    "feels_like": "",
+    "weather_loading": "",
+    "days_medium": [
+      "",
+      "",
+      "",
+      "",
+      "",
+      "",
+      ""
+    ]
   },
   "system": "",
   "categories": {

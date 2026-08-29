@@ -67,7 +67,7 @@
   },
   "calendar": {
     "of": "de",
-    "today": "HOJE",
+    "today": "Hoje",
     "days_long": [
       "Domingo",
       "Segunda-feira",
@@ -124,7 +124,20 @@
       "Dezembro"
     ],
     "date_copied": "Data copiada",
-    "time_copied": "Hora copiada"
+    "time_copied": "Hora copiada",
+    "weekly_forecast": "Previsão semanal",
+    "now": "Agora",
+    "feels_like": "Sensação",
+    "weather_loading": "Carregando clima…",
+    "days_medium": [
+      "Dom",
+      "Seg",
+      "Ter",
+      "Qua",
+      "Qui",
+      "Sex",
+      "Sáb"
+    ]
   },
   "system": "Sistema",
   "categories": {
