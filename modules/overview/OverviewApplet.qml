@@ -94,67 +94,40 @@ Scope {
         id: loader
         active: root.preloadActive || root.keepActive
 
-        Variants {
-            model: Quickshell.screens
+        PanelWindow {
+            id: overviewWindow
+            visible: root.keepActive
 
-            PanelWindow {
-                id: overviewWindow
-                property var modelData
-                screen: modelData
-                visible: root.keepActive
+            screen: root.targetScreen ?? root.resolveFocusedScreen()
 
-                readonly property var myMon: HyprlandEvents.getMonitor(overviewWindow.screen)
-                readonly property real myMonScale: (myMon && myMon.scale > 0) ? myMon.scale : 1.0
-                readonly property real myMonX: myMon?.x ?? 0
-                readonly property real myMonY: myMon?.y ?? 0
-                readonly property real myMonW: (myMon?.width ?? 1920) / myMonScale
-                readonly property real myMonH: (myMon?.height ?? 1080) / myMonScale
 
-                readonly property real cursorLocalX: OverviewState.dragGlobalX - myMonX
-                readonly property real cursorLocalY: OverviewState.dragGlobalY - myMonY
-                readonly property bool isPointerOnThisScreen: cursorLocalX >= -100 && cursorLocalX <= myMonW + 100 && cursorLocalY >= -100 && cursorLocalY <= myMonH + 100
-                readonly property bool isInsideStage: cursorLocalX >= stage.x - 10 && cursorLocalX <= stage.x + stage.width + 10 && cursorLocalY >= stage.y - 10 && cursorLocalY <= stage.y + stage.height + 10
-                readonly property bool isInsideOverview: isInsideStage || (OverviewState.draggingTargetWs !== -1 && OverviewState.draggingTargetMon === overviewWindow.screen?.name)
+            WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
+            WlrLayershell.layer: WlrLayer.Overlay
+            // Exclusive: roba mouse y teclado al juego/ventana de abajo.
+            // Cuando exclusiveFocus = false, suelta el foco temporalmente para que
+            // Hyprland pueda darle foco a la ventana seleccionada con Shift+Click.
+            WlrLayershell.keyboardFocus: OverviewState.exclusiveFocus ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
-                WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
-                WlrLayershell.layer: WlrLayer.Overlay
-                // Exclusive en el monitor que tenga foco activo
-                WlrLayershell.keyboardFocus: (OverviewState.exclusiveFocus && (Hyprland.focusedMonitor?.name === overviewWindow.screen?.name || Quickshell.screens.length <= 1))
-                    ? WlrKeyboardFocus.Exclusive
-                    : WlrKeyboardFocus.None
+            anchors.top:    true
+            anchors.bottom: true
+            anchors.left:   true
+            anchors.right:  true
+            exclusiveZone: 0
+            exclusionMode: ExclusionMode.Ignore
+            color: "transparent"
 
-                anchors.top:    true
-                anchors.bottom: true
-                anchors.left:   true
-                anchors.right:  true
-                exclusiveZone: 0
-                exclusionMode: ExclusionMode.Ignore
-                color: "transparent"
-
-                // ── Drop target para soltar en el fondo / escritorio de este monitor ────
-                DropArea {
-                    anchors.fill: parent
-                    keys: ["overview-window"]
-                    z: -2
-                    onEntered: (drag) => {
-                        OverviewState.draggingTargetWs = -1
-                        OverviewState.draggingTargetMon = overviewWindow.screen?.name ?? ""
+            // ── Click-out catcher (cierra al click fuera del stage) ────
+            MouseArea {
+                anchors.fill: parent
+                propagateComposedEvents: true
+                onClicked: {
+                    if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
+                        searchBar.sharedContextMenu.close()
+                    } else {
+                        OverviewState.close()
                     }
                 }
-
-                // ── Click-out catcher (cierra al click fuera del stage) ────
-                MouseArea {
-                    anchors.fill: parent
-                    z: -1
-                    propagateComposedEvents: true
-                    onClicked: {
-                        if (searchBar.sharedContextMenu && searchBar.sharedContextMenu.visible) {
-                            searchBar.sharedContextMenu.close()
-                        } else {
-                            OverviewState.close()
-                        }
-                    }
-                }
+            }
 
             // ── Stage compacto anclado arriba ──────────────────────────
             // Estilo end-4: franja superior con search + grid, no fullscreen.
@@ -340,73 +313,6 @@ Scope {
                     font { family: Theme.fontFamily; pixelSize: 12 }
                 }
             }
-
-            // ── Floating Drag Ghost con Morphing SpringAnimation ──
-            Item {
-                id: dragGhost
-                visible: OverviewState.isDragging
-                      && OverviewState.draggingSourceMon !== overviewWindow.screen?.name
-                      && overviewWindow.isPointerOnThisScreen
-                z: 99999
-                x: overviewWindow.cursorLocalX - width / 2
-                y: overviewWindow.cursorLocalY - height / 2
-
-                width: overviewWindow.isInsideOverview ? 160 : 64
-                height: overviewWindow.isInsideOverview ? 100 : 64
-
-                Behavior on width {
-                    enabled: Theme.animationsEnabled
-                    SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
-                }
-                Behavior on height {
-                    enabled: Theme.animationsEnabled
-                    SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
-                }
-
-                Rectangle {
-                    id: ghostCard
-                    anchors.fill: parent
-                    radius: overviewWindow.isInsideOverview ? 10 : 32
-                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, overviewWindow.isInsideOverview ? 0.92 : 0.0)
-                    border.color: Theme.accent
-                    border.width: overviewWindow.isInsideOverview ? 2 : 0
-
-                    Behavior on radius {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                    }
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                        ColorAnimation { duration: 150 }
-                    }
-                    Behavior on border.width {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 150 }
-                    }
-
-                    AppIcon {
-                        id: ghostIcon
-                        anchors.centerIn: parent
-                        width: overviewWindow.isInsideOverview ? 44 : 64
-                        height: width
-                        appClass: OverviewState.draggingAppClass
-                        scale: overviewWindow.isInsideOverview ? 1.0 : 1.15
-                        opacity: 0.96
-
-                        Behavior on width {
-                            enabled: Theme.animationsEnabled
-                            SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
-                        }
-                        Behavior on scale {
-                            enabled: Theme.animationsEnabled
-                            SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
-                        }
-                    }
-                }
-            }
         }
     }
 }
-}
-
-
