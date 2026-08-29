@@ -924,7 +924,11 @@ Item {
                                 var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
                                 resolvedVal = mainMargin + " px"
                             } else if (sourceName === "Hyprland") {
-                                resolvedVal = HyprlandConfig.rounding + " px"
+                                if (nf.entry.key === "customMargin") {
+                                    resolvedVal = HyprlandConfig.gapsOut + " px"
+                                } else {
+                                    resolvedVal = HyprlandConfig.rounding + " px"
+                                }
                             }
                             return I18n.t("config.schema.syncing_from", "sincronizando valor desde %1").replace("%1", sourceName) + (resolvedVal !== "" ? " (" + resolvedVal + ")" : "")
                         }
