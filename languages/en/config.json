@@ -416,7 +416,8 @@
     "shortcuts": "Keyboard Shortcuts",
     "storage": "Storage",
     "theme": "Theme or colors",
-    "general": "General"
+    "general": "General",
+    "weather": "Weather"
   },
   "app": {
     "select_module": "Select a module from the sidebar"
@@ -894,5 +895,48 @@
     "hide_scrollbars_comment": "Visually hides scrollbars across the interface without affecting mouse wheel or gesture scrolling",
     "icon_radius": "Icon clipping",
     "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping."
+  },
+  "weather": {
+    "title": "Weather",
+    "subtitle": "Location, meteorological units, and update frequency",
+    "preview_header": "CURRENT STATE",
+    "header_location": "Location",
+    "auto_location": "Automatic location",
+    "auto_location_comment": "Automatically detect your city using network IP geolocation",
+    "city_search": "Search city",
+    "city_search_placeholder": "Type a city name (e.g. New York, London)...",
+    "detect_now": "Detect now",
+    "detecting": "Detecting location...",
+    "detect_success": "Location detected successfully",
+    "detect_error": "Could not detect location",
+    "searching": "Searching cities...",
+    "no_results": "No cities found",
+    "header_units": "Measurement Units",
+    "temp_unit": "Temperature unit",
+    "unit_celsius": "Celsius (°C)",
+    "unit_fahrenheit": "Fahrenheit (°F)",
+    "wind_unit": "Wind speed unit",
+    "header_behavior": "Frequency & Performance",
+    "refresh_interval": "Update interval",
+    "interval_15m": "15 minutes",
+    "interval_30m": "30 minutes (Recommended)",
+    "interval_1h": "1 hour",
+    "interval_2h": "2 hours",
+    "header_display": "System Integration",
+    "show_in_bar": "Show in status bar",
+    "show_in_bar_comment": "Show current temperature and weather icon in the main bar",
+    "show_in_sidepanel": "Show in side panel",
+    "show_in_sidepanel_comment": "Enable full weather and forecast section in the side panel",
+    "show_in_lockscreen": "Show on lockscreen",
+    "show_in_lockscreen_comment": "Display current weather on the lockscreen",
+    "weather_alerts": "Severe weather alerts",
+    "weather_alerts_comment": "Show desktop notifications for storms or extreme cold",
+    "last_sync": "Last updated:",
+    "refresh_now": "Refresh now",
+    "city_label": "City:",
+    "country_label": "Country:",
+    "coords_label": "Coordinates:",
+    "use_colored_icons": "Colored weather icons",
+    "use_colored_icons_comment": "Display full-color illustrated weather icons instead of monochrome theme accent"
   }
 }

@@ -379,7 +379,8 @@
     "shortcuts": "Tastenkombinationen",
     "storage": "Speicher",
     "theme": "Theme oder Farben",
-    "general": "Allgemein"
+    "general": "Allgemein",
+    "weather": "Wetter"
   },
   "users": {
     "title": "Benutzer",
@@ -620,7 +621,10 @@
     "transition_wipe_up": "Nach oben wischen",
     "transition_wipe_down": "Nach unten wischen",
     "transition_grow": "Vergrößern",
-    "no_recents": "Keine kürzlichen Bilder"
+    "no_recents": "Keine kürzlichen Bilder",
+    "all_monitors": "Alle Bildschirme",
+    "all_monitors_comment": "Änderungen gleichzeitig auf alle Bildschirme anwenden",
+    "apply_to": "Anwenden auf"
   },
   "recording": {
     "title": "Bildschirmaufzeichnung",
@@ -690,7 +694,13 @@
     "custom_presets": "Eigene Voreinstellungen",
     "new_preset_placeholder": "Name der neuen Voreinstellung...",
     "save": "Speichern",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "wallpaper_color_source": "Hintergrund-Farbquelle",
+    "wallpaper_color_source_comment": "Wählen Sie, welcher Bildschirm das Hintergrundbild für die Farbpalette bereitstellt",
+    "source_focused": "Fokussierter Monitor",
+    "source_auto": "Automatisch",
+    "theme_palette": "Design-Palette",
+    "set_as_color_source": "Designfarben von diesem Bildschirm generieren"
   },
   "hyprland": {
     "title": "Hyprland",
@@ -885,5 +895,48 @@
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
     "first_day_sunday": "Sunday"
+  },
+  "weather": {
+    "title": "Wetter",
+    "subtitle": "Standort, Einheiten und Aktualisierungsintervall",
+    "preview_header": "AKTUELLER STATUS",
+    "header_location": "Standort",
+    "auto_location": "Automatischer Standort",
+    "auto_location_comment": "Erkennt Ihren Standort automatisch über IP-Geolokalisierung",
+    "city_search": "Stadt suchen",
+    "city_search_placeholder": "Stadt eingeben (z.B. Berlin, Wien)...",
+    "detect_now": "Jetzt erkennen",
+    "detecting": "Standort wird ermittelt...",
+    "detect_success": "Standort erfolgreich erkannt",
+    "detect_error": "Standort konnte nicht ermittelt werden",
+    "searching": "Städte werden gesucht...",
+    "no_results": "Keine Städte gefunden",
+    "header_units": "Maßeinheiten",
+    "temp_unit": "Temperatureinheit",
+    "unit_celsius": "Celsius (°C)",
+    "unit_fahrenheit": "Fahrenheit (°F)",
+    "wind_unit": "Windeinheit",
+    "header_behavior": "Häufigkeit & Leistung",
+    "refresh_interval": "Aktualisierungsintervall",
+    "interval_15m": "15 Minuten",
+    "interval_30m": "30 Minuten (Empfohlen)",
+    "interval_1h": "1 Stunde",
+    "interval_2h": "2 Stunden",
+    "header_display": "Systemintegration",
+    "show_in_bar": "In Statusleiste anzeigen",
+    "show_in_bar_comment": "Temperatur und Wettersymbol in der Leiste anzeigen",
+    "show_in_sidepanel": "Im Seitenpanel anzeigen",
+    "show_in_sidepanel_comment": "Wetter- und Vorhersageabschnitt im Seitenpanel aktivieren",
+    "show_in_lockscreen": "Auf Sperrbildschirm anzeigen",
+    "show_in_lockscreen_comment": "Aktuelles Wetter auf dem Sperrbildschirm anzeigen",
+    "weather_alerts": "Unwetterwarnungen",
+    "weather_alerts_comment": "Benachrichtigungen bei Sturm oder extremem Frost anzeigen",
+    "last_sync": "Zuletzt aktualisiert:",
+    "refresh_now": "Jetzt aktualisieren",
+    "city_label": "Stadt:",
+    "country_label": "Land:",
+    "coords_label": "Koordinaten:",
+    "use_colored_icons": "Farbige Wettersymbole",
+    "use_colored_icons_comment": "Vollfarbige illustrierte Wettersymbole statt monochromem Akzent anzeigen"
   }
 }

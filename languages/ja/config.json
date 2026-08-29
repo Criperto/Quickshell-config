@@ -379,7 +379,8 @@
     "shortcuts": "キーボードショートカット",
     "theme": "テーマと配色",
     "storage": "ストレージ",
-    "general": "一般"
+    "general": "一般",
+    "weather": "天気"
   },
   "users": {
     "title": "ユーザー",
@@ -620,7 +621,10 @@
     "transition_wipe_up": "上にワイプ",
     "transition_wipe_down": "下にワイプ",
     "transition_grow": "拡大",
-    "no_recents": "最近の画像はありません"
+    "no_recents": "最近の画像はありません",
+    "all_monitors": "すべての画面",
+    "all_monitors_comment": "すべての画面に同時に変更を適用します",
+    "apply_to": "適用先"
   },
   "recording": {
     "title": "画面録画",
@@ -690,7 +694,13 @@
     "custom_presets": "カスタムプリセット",
     "new_preset_placeholder": "新しいプリセット名...",
     "save": "保存",
-    "delete": "削除"
+    "delete": "削除",
+    "wallpaper_color_source": "壁紙カラーソース",
+    "wallpaper_color_source_comment": "パレットを生成する壁紙の画面を選択します",
+    "source_focused": "フォーカス中のモニター",
+    "source_auto": "自動",
+    "theme_palette": "テーマパレット",
+    "set_as_color_source": "この画面からテーマカラーを生成"
   },
   "hyprland": {
     "title": "Hyprland",
@@ -885,5 +895,48 @@
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
     "first_day_sunday": "Sunday"
+  },
+  "weather": {
+    "title": "天気",
+    "subtitle": "位置情報、単位、更新間隔の設定",
+    "preview_header": "現在の状態",
+    "header_location": "位置情報",
+    "auto_location": "自動位置検出",
+    "auto_location_comment": "IPアドレスから現在地を自動検出します",
+    "city_search": "都市を検索",
+    "city_search_placeholder": "都市名を入力 (例: 東京, 大阪)...",
+    "detect_now": "今すぐ検出",
+    "detecting": "位置を検出中...",
+    "detect_success": "位置を正常に検出しました",
+    "detect_error": "位置を検出できませんでした",
+    "searching": "都市を検索中...",
+    "no_results": "都市が見つかりません",
+    "header_units": "表示単位",
+    "temp_unit": "温度の単位",
+    "unit_celsius": "摂氏 (°C)",
+    "unit_fahrenheit": "華氏 (°F)",
+    "wind_unit": "風速の単位",
+    "header_behavior": "更新とパフォーマンス",
+    "refresh_interval": "更新間隔",
+    "interval_15m": "15分",
+    "interval_30m": "30分 (推奨)",
+    "interval_1h": "1時間",
+    "interval_2h": "2時間",
+    "header_display": "システム表示",
+    "show_in_bar": "ステータスバーに表示",
+    "show_in_bar_comment": "トップバーに現在の気温とアイコンを表示します",
+    "show_in_sidepanel": "サイドパネルに表示",
+    "show_in_sidepanel_comment": "サイドパネルで天気予報セクションを有効にします",
+    "show_in_lockscreen": "ロック画面に表示",
+    "show_in_lockscreen_comment": "ロック画面に現在の天気を表示します",
+    "weather_alerts": "気象警報通知",
+    "weather_alerts_comment": "暴風雨や極端な気温の際に通知を表示します",
+    "last_sync": "最終更新:",
+    "refresh_now": "今すぐ更新",
+    "city_label": "都市:",
+    "country_label": "国:",
+    "coords_label": "座標:",
+    "use_colored_icons": "カラー気象アイコン",
+    "use_colored_icons_comment": "単色アクセントではなくフルカラーのイラストアイコンを表示します"
   }
 }

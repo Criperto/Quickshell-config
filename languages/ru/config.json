@@ -416,7 +416,8 @@
     "shortcuts": "Сочетания клавиш",
     "theme": "Тема или цвета",
     "storage": "Хранилище",
-    "general": "Общие"
+    "general": "Общие",
+    "weather": "Погода"
   },
   "app": {
     "select_module": "Выберите модуль на боковой панели"
@@ -620,7 +621,10 @@
     "transition_wipe_up": "Стирание вверх",
     "transition_wipe_down": "Стирание вниз",
     "transition_grow": "Увеличение",
-    "no_recents": "Нет недавних изображений"
+    "no_recents": "Нет недавних изображений",
+    "all_monitors": "Все экраны",
+    "all_monitors_comment": "Применить изменения ко всем экранам одновременно",
+    "apply_to": "Применить к"
   },
   "recording": {
     "title": "Запись экрана",
@@ -690,7 +694,13 @@
     "custom_presets": "Пользовательские пресеты",
     "new_preset_placeholder": "Имя нового пресета...",
     "save": "Сохранить",
-    "delete": "Удалить"
+    "delete": "Удалить",
+    "wallpaper_color_source": "Источник цвета обоев",
+    "wallpaper_color_source_comment": "Выберите, с какого экрана брать обои для создания палитры",
+    "source_focused": "Фокусный монитор",
+    "source_auto": "Автоматически",
+    "theme_palette": "Палитра темы",
+    "set_as_color_source": "Создавать цвета темы из этого экрана"
   },
   "hyprland": {
     "title": "Hyprland",
@@ -885,5 +895,48 @@
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
     "first_day_sunday": "Sunday"
+  },
+  "weather": {
+    "title": "Погода",
+    "subtitle": "Местоположение, единицы измерения и частота обновления",
+    "preview_header": "ТЕКУЩЕЕ СОСТОЯНИЕ",
+    "header_location": "Местоположение",
+    "auto_location": "Автоопределение местоположения",
+    "auto_location_comment": "Автоматически определять город по IP-адресу",
+    "city_search": "Поиск города",
+    "city_search_placeholder": "Введите название города (напр. Москва)...",
+    "detect_now": "Определить сейчас",
+    "detecting": "Определение местоположения...",
+    "detect_success": "Местоположение успешно определено",
+    "detect_error": "Не удалось определить местоположение",
+    "searching": "Поиск городов...",
+    "no_results": "Города не найдены",
+    "header_units": "Единицы измерения",
+    "temp_unit": "Единица температуры",
+    "unit_celsius": "Цельсий (°C)",
+    "unit_fahrenheit": "Фаренгейт (°F)",
+    "wind_unit": "Единица скорости ветра",
+    "header_behavior": "Частота и производительность",
+    "refresh_interval": "Интервал обновления",
+    "interval_15m": "15 минут",
+    "interval_30m": "30 минут (Рекомендуется)",
+    "interval_1h": "1 час",
+    "interval_2h": "2 часа",
+    "header_display": "Интеграция с системой",
+    "show_in_bar": "Показывать в верхней панели",
+    "show_in_bar_comment": "Отображать температуру и значок в строке состояния",
+    "show_in_sidepanel": "Показывать в боковой панели",
+    "show_in_sidepanel_comment": "Включить блок погоды и прогноза в боковой панели",
+    "show_in_lockscreen": "Показывать на экране блокировки",
+    "show_in_lockscreen_comment": "Отображать текущую погоду на экране блокировки",
+    "weather_alerts": "Оповещения о непогоде",
+    "weather_alerts_comment": "Показывать уведомления при штормах или сильном морозе",
+    "last_sync": "Последнее обновление:",
+    "refresh_now": "Обновить сейчас",
+    "city_label": "Город:",
+    "country_label": "Страна:",
+    "coords_label": "Координаты:",
+    "use_colored_icons": "Цветные значки погоды",
+    "use_colored_icons_comment": "Отображать полноцветные иллюстрированные значки вместо монохромного стиля"
   }
 }
