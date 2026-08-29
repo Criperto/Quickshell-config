@@ -580,7 +580,8 @@ Item {
         id: dragArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        preventStealing: true
+        cursorShape: OverviewState.isDragging ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         acceptedButtons: Qt.LeftButton | Qt.MiddleButton | Qt.RightButton
         drag.target: parent
         drag.threshold: 4
@@ -590,7 +591,7 @@ Item {
                 var gpos = mapToGlobal(mouse.x, mouse.y)
                 OverviewState.updateTooltipPos(gpos.x, gpos.y)
             }
-            if (drag.active) {
+            if (OverviewState.isDragging || (mouse.buttons & Qt.LeftButton) !== 0) {
                 var srcWs = root.sourceWsId >= 0 ? root.sourceWsId : (root.toplevel?.workspace?.id ?? -1)
                 var fromTile = root.gridRef ? root.gridRef.getTile(srcWs) : null
                 var gpos2 = dragArea.mapToGlobal(mouse.x, mouse.y)
@@ -626,22 +627,7 @@ Item {
         }
 
         onReleased: (mouse) => {
-            var srcWs = OverviewState.draggingSourceWs >= 0 ? OverviewState.draggingSourceWs : (root.gridRef?.draggingFromWs ?? -1)
-            var fromTile = root.gridRef ? root.gridRef.getTile(srcWs) : null
-            var fromMon = fromTile ? fromTile.monitorName : ""
-            var gx = OverviewState.dragGlobalX
-            var gy = OverviewState.dragGlobalY
-            var dropMon = OverviewState.getMonitorAt(gx, gy)
-
-            // Si el cursor cruzó a otra pantalla, no cancelar el drag aquí:
-            // la otra pantalla continuará el seguimiento con globalDragCatcher.
-            if (dropMon && fromMon && dropMon.name !== fromMon && OverviewState.isDragging) {
-                root.x = Qt.binding(() => root.initX)
-                root.y = Qt.binding(() => root.initY)
-                return
-            }
-
-            if (drag.active || OverviewState.isDragging) {
+            if (OverviewState.isDragging) {
                 var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
                 OverviewState.finishDrop(shiftHeld)
             }
