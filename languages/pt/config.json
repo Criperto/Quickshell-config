@@ -166,6 +166,12 @@
     "auto_dnd_comment": "Ativar Não Perturbe automaticamente quando uma janela em tela cheia estiver no espaço de trabalho ativo",
     "dnd_while_recording": "Ocultar notificações ao gravar",
     "dnd_while_recording_comment": "Ocultar notificações pop-up e do painel lateral durante a gravação de tela",
+    "header_multimonitor": "Multi-Monitor",
+    "monitor_mode": "Tela de destino",
+    "monitor_mode_comment": "Escolha se as notificações seguem o monitor em foco, aparecem em todas as telas ou apenas na principal",
+    "monitor_mode_focused": "Monitor em foco",
+    "monitor_mode_all": "Todas as telas",
+    "monitor_mode_primary": "Tela principal",
     "config_header": "OSD de notificações — Configuração persistente"
   },
   "applauncher": {

@@ -166,6 +166,12 @@
     "auto_dnd_comment": "",
     "dnd_while_recording": "",
     "dnd_while_recording_comment": "",
+    "header_multimonitor": "",
+    "monitor_mode": "",
+    "monitor_mode_comment": "",
+    "monitor_mode_focused": "",
+    "monitor_mode_all": "",
+    "monitor_mode_primary": "",
     "config_header": ""
   },
   "applauncher": {
