@@ -263,7 +263,7 @@
     "icon_radius_comment": "0 = 切り抜きなし（自然な正方形）、100 = 円形切り抜き。",
     "icon_spacing": "アイコンの間隔 (px)",
     "edge_gap": "画面端からの余白 (px)",
-    "edge_gap_comment": "ドックと画面端との間のピクセル距離。",
+    "edge_gap_comment": "ドックと画面端との間のピクセル距離。-1 を指定すると Hyprland の外側ギャップと動的に同期します (または 0px〜32px)。",
     "width_mode": "幅モード",
     "width_dynamic": "動的",
     "width_fixed": "固定",

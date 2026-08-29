@@ -263,7 +263,7 @@
     "icon_radius_comment": "0 = 不裁剪（自然方形），100 = 圆形裁剪。",
     "icon_spacing": "图标间距 (px)",
     "edge_gap": "屏幕边缘间距 (px)",
-    "edge_gap_comment": "Dock 与屏幕边缘之间的像素距离。",
+    "edge_gap_comment": "Dock 与屏幕边缘之间的像素距离。设为 -1 可动态同步 Hyprland 的外侧间隙 (或 0px 至 32px)。",
     "width_mode": "宽度模式",
     "width_dynamic": "动态",
     "width_fixed": "固定",
