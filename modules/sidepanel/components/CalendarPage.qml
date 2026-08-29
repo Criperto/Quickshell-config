@@ -540,6 +540,7 @@ Item {
         // ── SECCIÓN INFERIOR: PRONÓSTICO SEMANAL DE 7 DÍAS (ELEMENTOS SUELTOS) ──
         Item {
             id: forecastContainer
+            visible: SidePanelConfig.showWeatherForecast && WeatherConfig.enabled
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: true
@@ -589,9 +590,46 @@ Item {
                     }
                 }
 
+                // Placeholder cuando no hay pronóstico cargado
+                Item {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: forecastList.count === 0
+
+                    ColumnLayout {
+                        anchors.centerIn: parent
+                        spacing: 8
+
+                        Image {
+                            Layout.alignment: Qt.AlignHCenter
+                            width: 36
+                            height: 36
+                            sourceSize: Qt.size(36, 36)
+                            source: Theme.iconsPath + "weather/" + (WeatherConfig.useColoredIcons ? "colored/" : "") + "cloud.svg"
+                            layer.enabled: !WeatherConfig.useColoredIcons
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: Theme.muted
+                            }
+                            opacity: 0.6
+                        }
+
+                        Text {
+                            Layout.alignment: Qt.AlignHCenter
+                            text: WeatherService.isLoading ? I18n.t("common.calendar.weather_loading", "Cargando clima…") : I18n.t("common.states.no_internet", "Sin conexión")
+                            color: Theme.muted
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Theme.fontSizeSmall
+                            }
+                        }
+                    }
+                }
+
                 // Lista de los 7 días
                 ListView {
                     id: forecastList
+                    visible: count > 0
                     Layout.fillWidth: true
                     Layout.fillHeight: true
                     clip: true
@@ -702,6 +740,12 @@ Item {
                     }
                 }
             }
+        }
+
+        // Espaciador si el pronóstico está desactivado
+        Item {
+            Layout.fillHeight: true
+            visible: !forecastContainer.visible
         }
     }
 }
