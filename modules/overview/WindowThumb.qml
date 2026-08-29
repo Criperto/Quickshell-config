@@ -590,21 +590,36 @@ Item {
                 var gpos = mapToGlobal(mouse.x, mouse.y)
                 OverviewState.updateTooltipPos(gpos.x, gpos.y)
             }
+            if (drag.active) {
+                var srcWs = root.sourceWsId >= 0 ? root.sourceWsId : (root.toplevel?.workspace?.id ?? -1)
+                var fromTile = root.gridRef ? root.gridRef.getTile(srcWs) : null
+                var gpos2 = dragArea.mapToGlobal(mouse.x, mouse.y)
+                var monX2 = fromTile ? fromTile.monX : 0
+                var monY2 = fromTile ? fromTile.monY : 0
+                OverviewState.updateDragPos(monX2 + gpos2.x, monY2 + gpos2.y)
+            }
         }
 
         onPressed: (mouse) => {
             tooltipTimer.stop()
             OverviewState.showTooltip("", 0, 0)  // hide inmediato sin delay
+            var srcWs = root.sourceWsId >= 0
+                ? root.sourceWsId
+                : (root.toplevel?.workspace?.id ?? -1)
+            var fromTile = root.gridRef ? root.gridRef.getTile(srcWs) : null
+            var srcMon = fromTile ? fromTile.monitorName : ""
+            var gpos = dragArea.mapToGlobal(mouse.x, mouse.y)
+            var monX = fromTile ? fromTile.monX : 0
+            var monY = fromTile ? fromTile.monY : 0
+            var gx = monX + gpos.x
+            var gy = monY + gpos.y
+
             if (root.gridRef) {
-                var srcWs = root.sourceWsId >= 0
-                    ? root.sourceWsId
-                    : (root.toplevel?.workspace?.id ?? -1)
                 root.gridRef.draggingFromWs = srcWs
                 root.gridRef.draggingAddress = root.address
-                // Default target = source. DropArea.onEntered no dispara si el drag
-                // arranca ya dentro del área (caso same-ws reorder), por eso queda en -1.
                 root.gridRef.draggingTargetWs = srcWs
             }
+            OverviewState.startDrag(root.address, root.toplevel, srcWs, srcMon, gx, gy)
             // hotSpot dinámico — cursor queda pegado al punto donde clickeó
             root.Drag.hotSpot.x = mouse.x
             root.Drag.hotSpot.y = mouse.y
@@ -612,61 +627,57 @@ Item {
 
         onReleased: (mouse) => {
             var grid = root.gridRef
-            var targetWs = grid?.draggingTargetWs ?? -1
-            var fromWs = grid?.draggingFromWs ?? -1
+            var globalTargetWs = OverviewState.draggingTargetWs
+            var targetWs = globalTargetWs !== -1 ? globalTargetWs : (grid?.draggingTargetWs ?? -1)
+            var fromWs = OverviewState.draggingSourceWs >= 0 ? OverviewState.draggingSourceWs : (grid?.draggingFromWs ?? -1)
             var a = root.address
             if (a && !a.startsWith("0x")) a = "0x" + a
 
-            if (drag.active && grid) {
-                var fresh = grid.freshClient(a)
+            if (drag.active) {
+                var fresh = grid ? grid.freshClient(a) : root.freshInfo
                 var isFloating = !!fresh?.floating
+                var gx = OverviewState.dragGlobalX
+                var gy = OverviewState.dragGlobalY
+                var dropMon = OverviewState.getMonitorAt(gx, gy)
 
-                var fromTile = grid.getTile(fromWs)
-                if (!fromTile) {
-                    // cleanup antes de salir
-                    root.x = Qt.binding(() => root.initX)
-                    root.y = Qt.binding(() => root.initY)
-                    grid.draggingFromWs = -1
-                    grid.draggingTargetWs = -1
-                    grid.draggingAddress = ""
-                    return
+                var fromTile = grid ? grid.getTile(fromWs) : null
+                var monPxX = fromTile ? Math.round(root.x / fromTile.scale + fromTile.monX) : gx
+                var monPxY = fromTile ? Math.round(root.y / fromTile.scale + fromTile.monY) : gy
+
+                var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                var keepOpen = OverviewState.dragFollowsWindowByDefault ? shiftHeld : !shiftHeld
+
+                // Caso 1: Soltado en un workspace específico (del mismo o de otro monitor)
+                if (targetWs !== -1 && targetWs !== fromWs) {
+                    OverviewState.exclusiveFocus = false
+                    crossWsMoveTimer.targetAddr      = a
+                    crossWsMoveTimer.targetWorkspace = targetWs
+                    crossWsMoveTimer.doFloat         = false
+                    crossWsMoveTimer.skipFocus       = root.isFocused
+                    crossWsMoveTimer.keepOpen        = keepOpen
+                    crossWsMoveTimer.restart()
+                    if (!keepOpen) OverviewState.close()
                 }
-
-                // Coords del thumb relativas al tile de origen → coords del monitor real.
-                var monPxX = Math.round(root.x / fromTile.scale + fromTile.monX)
-                var monPxY = Math.round(root.y / fromTile.scale + fromTile.monY)
-
-                // Tiled cross-ws: usa DropArea (targetWs). Floating ignora DropArea —
-                // calcula workspace destino desde posición geométrica del thumb en el canvas.
-                // Así el thumb puede salir del tile (coords negativas) sin disparar cross-ws.
-                var isCrossWs = !isFloating && targetWs !== -1 && targetWs !== fromWs
-
-                if (isFloating) {
-                    var fdx = root.x - root.initX
-                    var fdy = root.y - root.initY
-                    if (Math.abs(fdx) > 4 || Math.abs(fdy) > 4) {
-                        var thumbCX = root.x + root.width  / 2
-                        var thumbCY = root.y + root.height / 2
-                        // Cross-ws solo si el centro está ≥50% del tileWidth adentro del tile adyacente.
-                        // Así drags grandes off-screen no disparan cross-ws accidentalmente.
-                        var deepThresh = fromTile.width * 0.5
-                        var crossIntent = targetWs !== -1 && targetWs !== fromWs
-                                       && (thumbCX < -deepThresh || thumbCX > fromTile.width + deepThresh
-                                        || thumbCY < -deepThresh || thumbCY > fromTile.height + deepThresh)
-
-                        if (crossIntent) {
-                            var shiftHeldF = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                            var keepOpenF = OverviewState.dragFollowsWindowByDefault ? shiftHeldF : !shiftHeldF
-                            OverviewState.exclusiveFocus = false
-                            crossWsMoveTimer.targetAddr      = a
-                            crossWsMoveTimer.targetWorkspace = targetWs
-                            crossWsMoveTimer.doFloat         = false
-                            crossWsMoveTimer.skipFocus       = root.isFocused
-                            crossWsMoveTimer.keepOpen        = keepOpenF
-                            crossWsMoveTimer.restart()
-                            if (!keepOpenF) OverviewState.close()
-                        } else {
-                            // Same-ws: reposicionar (coords negativas = off-screen válido)
+                // Caso 2: Soltado en el escritorio libre (fuera de cualquier tile de overview)
+                else if (targetWs === -1) {
+                    var destWs = dropMon?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
+                    OverviewState.exclusiveFocus = false
+                    crossWsMoveTimer.targetAddr      = a
+                    crossWsMoveTimer.targetWorkspace = (destWs !== fromWs) ? destWs : -1
+                    crossWsMoveTimer.doFloat         = isFloating
+                    crossWsMoveTimer.floatX          = isFloating ? Math.round(gx - (fresh?.size?.[0] ?? 400) / 2) : 0
+                    crossWsMoveTimer.floatY          = isFloating ? Math.round(gy - (fresh?.size?.[1] ?? 300) / 2) : 0
+                    crossWsMoveTimer.skipFocus       = false
+                    crossWsMoveTimer.keepOpen        = keepOpen
+                    crossWsMoveTimer.restart()
+                    if (!keepOpen) OverviewState.close()
+                }
+                // Caso 3: Mismo workspace original
+                else if (targetWs === fromWs) {
+                    if (isFloating) {
+                        var fdx = root.x - root.initX
+                        var fdy = root.y - root.initY
+                        if (Math.abs(fdx) > 4 || Math.abs(fdy) > 4) {
                             OverviewState.exclusiveFocus = false
                             crossWsMoveTimer.targetAddr      = a
                             crossWsMoveTimer.targetWorkspace = -1
@@ -676,35 +687,25 @@ Item {
                             crossWsMoveTimer.skipFocus       = root.isFocused
                             crossWsMoveTimer.restart()
                         }
-                    }
-                } else if (isCrossWs) {
-                    var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                    var keepOpen = OverviewState.dragFollowsWindowByDefault ? shiftHeld : !shiftHeld
-                    OverviewState.exclusiveFocus = false
-                    crossWsMoveTimer.targetAddr      = a
-                    crossWsMoveTimer.targetWorkspace = targetWs
-                    crossWsMoveTimer.doFloat         = false
-                    crossWsMoveTimer.skipFocus       = root.isFocused
-                    crossWsMoveTimer.keepOpen        = keepOpen
-                    crossWsMoveTimer.restart()
-                    if (!keepOpen) OverviewState.close()
-                } else if (targetWs !== -1) {
-                    // Mismo workspace + tiled: movewindow direction (reorganiza dwindle).
-                    var dx = root.x - root.initX
-                    var dy = root.y - root.initY
-                    var doX = Math.abs(dx) > 8
-                    var doY = Math.abs(dy) > 8
-                    if (doX || doY) {
-                        var dirX = dx > 0 ? "r" : "l"
-                        var dirY = dy > 0 ? "d" : "u"
-                        OverviewState.exclusiveFocus = false
-                        tiledReorderTimer.targetAddr = a
-                        tiledReorderTimer.direction  = doX ? dirX : dirY
-                        tiledReorderTimer.direction2 = (doX && doY) ? dirY : ""
-                        tiledReorderTimer.restart()
+                    } else {
+                        // Tiled reorder
+                        var dx = root.x - root.initX
+                        var dy = root.y - root.initY
+                        var doX = Math.abs(dx) > 8
+                        var doY = Math.abs(dy) > 8
+                        if (doX || doY) {
+                            var dirX = dx > 0 ? "r" : "l"
+                            var dirY = dy > 0 ? "d" : "u"
+                            OverviewState.exclusiveFocus = false
+                            tiledReorderTimer.targetAddr = a
+                            tiledReorderTimer.direction  = doX ? dirX : dirY
+                            tiledReorderTimer.direction2 = (doX && doY) ? dirY : ""
+                            tiledReorderTimer.restart()
+                        }
                     }
                 }
             }
+
             // Snap-back animado a init (refresh de hyprctl actualizará initX/Y)
             root.x = Qt.binding(() => root.initX)
             root.y = Qt.binding(() => root.initY)
@@ -714,6 +715,7 @@ Item {
                 grid.draggingTargetWs = -1
                 grid.draggingAddress = ""
             }
+            OverviewState.resetDragState()
         }
 
         onClicked: (event) => {
