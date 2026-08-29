@@ -19,7 +19,64 @@ Singleton {
     property bool exclusiveFocus: true
     property string searchQuery: ""
     property string interactingAddress: ""
-    readonly property bool anyWindowInteracting: interactingAddress !== ""
+    readonly property bool anyWindowInteracting: interactingAddress !== "" || isDragging
+
+    // ── Estado de arrastre global (Cross-Monitor / Free Drag) ────────────
+    property string draggingAddress: ""
+    property var    draggingToplevel: null
+    property int    draggingSourceWs: -1
+    property string draggingSourceMon: ""
+    property int    draggingTargetWs: -1
+    property string draggingTargetMon: ""
+    property real   dragGlobalX: 0
+    property real   dragGlobalY: 0
+    readonly property bool isDragging: draggingAddress !== ""
+
+    function startDrag(addr, toplevel, sourceWs, sourceMon, gx, gy) {
+        draggingAddress = addr || ""
+        draggingToplevel = toplevel || null
+        draggingSourceWs = sourceWs !== undefined ? sourceWs : -1
+        draggingSourceMon = sourceMon || ""
+        draggingTargetWs = sourceWs !== undefined ? sourceWs : -1
+        draggingTargetMon = sourceMon || ""
+        dragGlobalX = gx || 0
+        dragGlobalY = gy || 0
+    }
+
+    function updateDragPos(gx, gy) {
+        dragGlobalX = gx
+        dragGlobalY = gy
+        var mon = getMonitorAt(gx, gy)
+        if (mon && mon.name) {
+            draggingTargetMon = mon.name
+        }
+    }
+
+    function resetDragState() {
+        draggingAddress = ""
+        draggingToplevel = null
+        draggingSourceWs = -1
+        draggingSourceMon = ""
+        draggingTargetWs = -1
+        draggingTargetMon = ""
+        dragGlobalX = 0
+        dragGlobalY = 0
+    }
+
+    function getMonitorAt(gx, gy) {
+        var mons = Hyprland.monitors?.values ?? []
+        for (var i = 0; i < mons.length; i++) {
+            var m = mons[i]
+            if (!m) continue
+            var s = (m.scale > 0) ? m.scale : 1.0
+            var mw = m.width / s
+            var mh = m.height / s
+            if (gx >= m.x && gx < (m.x + mw) && gy >= m.y && gy < (m.y + mh)) {
+                return m
+            }
+        }
+        return (mons.length > 0 ? mons[0] : null)
+    }
 
     // Tooltip global (renderizado en PanelWindow, fuera del Flickable)
     property string tooltipText: ""
@@ -100,6 +157,7 @@ Singleton {
     function close()  {
         root.visible = false
         root.searchQuery = ""
+        root.resetDragState()
     }
     function toggle() { if (root.visible) close(); else open() }
 
