@@ -886,7 +886,7 @@ Scope {
                 target: previewMenu
                 function onActiveChanged() {
                     if (!previewMenu.active) {
-                        if (!dockWin.isHoveredNow) {
+                        if (!dockWin.isHoveredNow && !edgeSensor.isHoveredNow) {
                             hideDebounce.restart()
                         } else {
                             hideDebounce.stop()
@@ -905,13 +905,12 @@ Scope {
             }
 
             // ── Edge sensor invisible ──────────────────────────────────────
-            // Solo activo cuando el dock está oculto.
-            // PanelWindow de 2px de grosor, ancho total de pantalla → el HoverHandler
-            // está solo en el Item interior centrado con el ancho real del dock.
+            // Activo en autoHide para detectar la entrada por el borde y mantener
+            // abierto el dock si el cursor se desplaza por la separación inferior/lateral.
             PanelWindow {
                 id: edgeSensor
                 screen: screenScope.modelData
-                visible: DockConfig.autoHide && !screenScope._shouldShow
+                visible: DockConfig.autoHide && DockConfig.enabled && screenScope.visibleItems.length > 0
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock-edge"
                 WlrLayershell.exclusiveZone: 0
@@ -920,18 +919,19 @@ Scope {
                 anchors.bottom: screenScope.effectivePosition === "bottom" || !screenScope.isHorizontal
                 anchors.left:   screenScope.effectivePosition === "left"   || screenScope.isHorizontal
                 anchors.right:  screenScope.effectivePosition === "right"  || screenScope.isHorizontal
-                implicitWidth:  screenScope.isHorizontal ? 0 : 2
-                implicitHeight: screenScope.isHorizontal ? 2 : 0
+                implicitWidth:  screenScope.isHorizontal ? 0 : Math.max(4, DockConfig.effectiveEdgeGap + 4)
+                implicitHeight: screenScope.isHorizontal ? Math.max(4, DockConfig.effectiveEdgeGap + 4) : 0
 
-                property bool isHoveredNow: false
+                property bool isHoveredNow: edgeHoverHandler.hovered
 
                 // El HoverHandler no notifica hovered=false cuando la ventana se oculta.
                 // Resetear manualmente para que hideDebounce no quede bloqueado.
                 onVisibleChanged: { if (!visible) isHoveredNow = false }
 
                 Item {
-                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) : parent.width
-                    height: screenScope.isHorizontal ? parent.height : Math.max(dockWin._thick, screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen)
+                    id: edgeHoverItem
+                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24) : parent.width
+                    height: screenScope.isHorizontal ? parent.height : Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + 24)
                     anchors.centerIn: parent
 
                     HoverHandler {
@@ -943,11 +943,15 @@ Scope {
                                 revealGuard.restart()
                                 screenScope._hovered = true
                             } else {
-                                if (!dockWin.isHoveredNow)
+                                if (!dockWin.isHoveredNow && !revealGuard.running && !previewMenu.active)
                                     hideDebounce.restart()
                             }
                         }
                     }
+                }
+
+                mask: Region {
+                    item: edgeHoverItem
                 }
             }
 
@@ -1044,7 +1048,36 @@ Scope {
                 WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? (DockConfig.effectiveEdgeGap + _slide) : 0
                 WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? (DockConfig.effectiveEdgeGap + _slide) : 0
 
+                mask: Region {
+                    item: dockHoverArea
+                }
+
                 readonly property bool isHoveredNow: cardHoverHandler.hovered
+
+                // Área extendida de detección de hover con margen perimetral
+                Item {
+                    id: dockHoverArea
+                    anchors.centerIn: parent
+                    width:  screenScope.isHorizontal ? (card.width + 24) : parent.width
+                    height: screenScope.isHorizontal ? parent.height : (card.height + 24)
+
+                    HoverHandler {
+                        id: cardHoverHandler
+                        onHoveredChanged: {
+                            if (hovered) {
+                                hideDebounce.stop()
+                                revealGuard.stop()
+                                screenScope._hovered = true
+                            } else {
+                                if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
+                                    hideDebounce.restart()
+
+                                if (previewMenu.active)
+                                    previewMenu.scheduleClose()
+                            }
+                        }
+                    }
+                }
 
                 // ─ Contenedor visual ────────────────────────────────────
                 // Sin layer.enabled ni shadow → permite que el compositor
@@ -1072,36 +1105,6 @@ Scope {
                     // y Qt redondeaba x y width de forma independiente cada frame.
                     // Como en el eje fijo card == parent (ancho o alto), centerIn = y:0 / x:0.
                     anchors.centerIn: parent
-
-                    // El HoverHandler va dentro de card (no de dockWin) para que
-                    // la detección se limite al ancho real del dock (_animLen).
-                    // dockWin ocupa todo el ancho de pantalla por su anclaje;
-                    // sin esto, el cursor fuera del dock pero dentro de la franja
-                    // inferior mantendría el dock abierto injustificadamente.
-                    HoverHandler {
-                        id: cardHoverHandler
-                        onHoveredChanged: {
-                            if (hovered) {
-                                hideDebounce.stop()
-                                revealGuard.stop()
-                                screenScope._hovered = true
-                            } else {
-                                if (!revealGuard.running && !previewMenu.active)
-                                    hideDebounce.restart()
-
-                                // El cursor salió del card. Si fue lateral
-                                // (dentro de la franja del dock), las ventanas
-                                // overlay no reciben eventos de movimiento en
-                                // esa franja (margin) y su _checkProx no puede
-                                // detectar la salida. Programamos el cierre
-                                // de la preview con debounce. Si el cursor en
-                                // realidad subió al overlay, el HoverHandler
-                                // del preview cancelará este cierre.
-                                if (previewMenu.active)
-                                    previewMenu.scheduleClose()
-                            }
-                        }
-                    }
 
                     // ── Layout dinámico (Row o Column según orientación) ──
                     // INVISIBLE: solo define celdas para posicionar iconos visuales.
