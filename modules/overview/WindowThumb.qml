@@ -20,6 +20,7 @@ Item {
     property var toplevel
     property var gridRef: null
     property string address: toplevel?.address ?? ""
+    property bool inThisTile: true
 
     // Posición/tamaño objetivo (set por WorkspaceGrid)
     property real initX: 0
@@ -195,13 +196,8 @@ Item {
                 var realH = Math.max(80, Math.round(height / tile.scale))
                 var realX = Math.round(x / tile.scale + tile.monX)
                 var realY = Math.round(y / tile.scale + tile.monY)
-                var cmds = [
-                    "hyprctl dispatch \"hl.dsp.window.resize({x=" + realW + ",y=" + realH + ",window=\\\"address:" + a + "\\\"})\"",
-                    "hyprctl dispatch \"hl.dsp.window.move({x=" + realX + ",y=" + realY + ",window=\\\"address:" + a + "\\\"})\""
-                ]
-                resizeProcess.command = ["bash", "-c", cmds.join("; ")]
-                resizeProcess.running = false
-                resizeProcess.running = true
+                Hyprland.dispatch("hl.dsp.window.resize({x=" + realW + ",y=" + realH + ",window=\"address:" + a + "\"})")
+                Hyprland.dispatch("hl.dsp.window.move({x=" + realX + ",y=" + realY + ",window=\"address:" + a + "\"})")
             } else {
                 // Tiled: delta resize. Hyprland calcula la dirección del split
                 // desde la posición de la ventana focuseada en el árbol dwindle.
@@ -244,9 +240,7 @@ Item {
                         }
                         swapCmds.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
                         OverviewState.exclusiveFocus = false
-                        resizeProcess.command = ["bash", "-c", swapCmds.join("; ")]
-                        resizeProcess.running = false
-                        resizeProcess.running = true
+                        Quickshell.execDetached(["bash", "-c", swapCmds.join("; ")])
                         restoreFocusTimer.restart()
                     }
                 }
@@ -256,12 +250,6 @@ Item {
         y      = Qt.binding(() => initY)
         width  = Qt.binding(() => initW)
         height = Qt.binding(() => initH)
-    }
-
-    // Process auxiliar para tiled reorder con cursor warp deshabilitado
-    Process {
-        id: tiledReorder
-        running: false
     }
 
     Timer {
@@ -275,18 +263,14 @@ Item {
             var extraMove = direction2 !== ""
                 ? "; hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction2 + "\\\"})\""
                 : ""
-            tiledReorder.command = [
-                "bash", "-c",
-                "pos=$(hyprctl cursorpos); " +
+            var cmd = "pos=$(hyprctl cursorpos); " +
                 "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
                 "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
                 "hyprctl dispatch \"hl.dsp.window.move({direction=\\\"" + direction + "\\\"})\"" +
                 extraMove +
                 "; hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            ]
-            tiledReorder.running = false
-            tiledReorder.running = true
+            Quickshell.execDetached(["bash", "-c", cmd])
             restoreFocusTimer.restart()
         }
     }
@@ -294,11 +278,6 @@ Item {
     // Custom payload accesible desde DropArea via drop.source
     property string windowAddress: root.address
     property int sourceWsId: gridRef?.draggingFromWs ?? -1
-
-    Process {
-        id: shiftFocusProcess
-        running: false
-    }
 
     Timer {
         id: yieldFocusTimer
@@ -308,23 +287,14 @@ Item {
         onTriggered: {
             // Shift+click: focus sin cerrar overview → restaurar cursor para
             // que no se warpee a la ventana focuseada (queda flotando en overview).
-            shiftFocusProcess.command = [
-                "bash", "-c",
-                "pos=$(hyprctl cursorpos); " +
+            var cmd = "pos=$(hyprctl cursorpos); " +
                 "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
                 "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
                 "hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            ]
-            shiftFocusProcess.running = false
-            shiftFocusProcess.running = true
+            Quickshell.execDetached(["bash", "-c", cmd])
             restoreFocusTimer.restart()
         }
-    }
-
-    Process {
-        id: toggleSplitProcess
-        running: false
     }
 
     Timer {
@@ -333,29 +303,15 @@ Item {
         interval: 50
         repeat: false
         onTriggered: {
-            toggleSplitProcess.command = [
-                "bash", "-c",
-                "pos=$(hyprctl cursorpos); " +
+            var cmd = "pos=$(hyprctl cursorpos); " +
                 "cx=$(echo \"$pos\" | cut -d, -f1 | tr -d ' '); " +
                 "cy=$(echo \"$pos\" | cut -d, -f2 | tr -d ' '); " +
                 "hyprctl dispatch \"hl.dsp.focus({window=\\\"address:" + targetAddr + "\\\"})\"; " +
                 "hyprctl dispatch \"hl.dsp.layout(\\\"togglesplit\\\")\"; " +
                 "hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\""
-            ]
-            toggleSplitProcess.running = false
-            toggleSplitProcess.running = true
+            Quickshell.execDetached(["bash", "-c", cmd])
             restoreFocusTimer.restart()
         }
-    }
-
-    Process {
-        id: resizeProcess
-        running: false
-    }
-
-    Process {
-        id: crossWsMoveProcess
-        running: false
     }
 
     Timer {
@@ -384,9 +340,7 @@ Item {
                 cmds.push("hyprctl dispatch \"hl.dsp.window.move({x=" + floatX + ",y=" + floatY + "})\"")
             if (keepOpen)
                 cmds.push("hyprctl dispatch \"hl.dsp.cursor.move({x=$cx,y=$cy})\"")
-            crossWsMoveProcess.command = ["bash", "-c", cmds.join("; ")]
-            crossWsMoveProcess.running = false
-            crossWsMoveProcess.running = true
+            Quickshell.execDetached(["bash", "-c", cmds.join("; ")])
             restoreFocusTimer.restart()
         }
     }
@@ -475,16 +429,15 @@ Item {
         ScreencopyView {
             id: capture
             anchors.fill: parent
-            captureSource: OverviewState.visible && thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
-            live: OverviewState.visible && matchesQuery && captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
+            captureSource: OverviewState.visible && root.visible && root.inThisTile && thumbBg._validForCapture ? (root.toplevel?.wayland ?? null) : null
+            live: OverviewState.visible && root.visible && root.inThisTile && matchesQuery && captureSource !== null && (!OverviewState.anyWindowInteracting || root.isResizing || root.dragActive)
             paintCursor: false
             smooth: true
 
-
-            layer.enabled: true
+            layer.enabled: root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             layer.smooth: true
             layer.effect: MultiEffect {
-                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                blurEnabled: root.visible && root.inThisTile && HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 blurMax: HyprlandConfig.quickshellBlurMax
                 blur: OverviewState.blurStrength
                 blurMultiplier: 1.2
@@ -500,7 +453,7 @@ Item {
             width:  Math.max(20, Math.min(96, iconSize))
             height: width
             appClass: root.windowClass
-            visible: width >= 20
+            visible: root.visible && root.inThisTile && width >= 20
         }
     }
 

@@ -212,9 +212,24 @@ Singleton {
     }
 
     Timer {
-        interval: 500
-        repeat: true
-        running: root.visible
-        onTriggered: clientsRefresh.running = true
+        id: debounceClientsTimer
+        interval: 60
+        repeat: false
+        onTriggered: {
+            if (root.visible) clientsRefresh.running = true
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onWindowChanged() {
+            if (root.visible) debounceClientsTimer.restart()
+        }
+    }
+
+    Component.onDestruction: {
+        wsRulesRefresh.running = false
+        clientsRefresh.running = false
     }
 }
+

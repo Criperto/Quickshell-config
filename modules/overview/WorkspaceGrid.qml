@@ -12,7 +12,8 @@ import "."
 Item {
     id: root
 
-    readonly property string currentMonitorName: Hyprland.focusedMonitor?.name ?? ""
+    property ShellScreen targetScreen: null
+    readonly property string currentMonitorName: targetScreen?.name ?? Hyprland.focusedMonitor?.name ?? ""
     readonly property var wsList: {
         var _trigger = OverviewState.workspaceMonitors
         var list = OverviewState.getWorkspacesForMonitor(currentMonitorName)
@@ -57,15 +58,16 @@ Item {
                 Component.onDestruction: delete root._tiles[wsId]
 
                 // Lookup del monitor específico de este workspace
-                readonly property string monitorName: OverviewState.workspaceMonitors[wsId] || (Hyprland.focusedMonitor?.name ?? "")
-                readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || Hyprland.focusedMonitor
+                readonly property string monitorName: OverviewState.workspaceMonitors[wsId] || root.currentMonitorName
+                readonly property var monObj: HyprlandEvents.getMonitor(monitorName) || (root.targetScreen ? HyprlandEvents.getMonitor(root.targetScreen) : null) || Hyprland.focusedMonitor
                 
-                readonly property real monW: monObj?.width ?? 1920
-                readonly property real monH: monObj?.height ?? 1080
+                readonly property real monScale: (monObj && monObj.scale > 0) ? monObj.scale : 1.0
+                readonly property real monW: (monObj?.width ?? 1920) / monScale
+                readonly property real monH: (monObj?.height ?? 1080) / monScale
                 readonly property real monX: monObj?.x ?? 0
                 readonly property real monY: monObj?.y ?? 0
                 
-                readonly property real scale: root.tileWidth / monW
+                readonly property real scale: monW > 0 ? (root.tileWidth / monW) : 1.0
                 
                 width: root.tileWidth
                 height: monH * scale
@@ -109,7 +111,7 @@ Item {
 
                             readonly property int thumbWsId: fresh?.workspace?.id
                                                           ?? (modelData?.workspace?.id ?? -1)
-                            readonly property bool inThisTile: thumbWsId === wsTileRoot.wsId
+                            readonly property bool _isMyTile: thumbWsId === wsTileRoot.wsId
 
                             readonly property var atArr: fresh?.at ?? [0, 0]
                             readonly property var szArr: fresh?.size ?? [0, 0]
@@ -119,7 +121,8 @@ Item {
                             readonly property real rawW: Math.max(20, szArr[0] * wsTileRoot.scale)
                             readonly property real rawH: Math.max(15, szArr[1] * wsTileRoot.scale)
 
-                            visible: inThisTile && fresh && szArr[0] > 0 && szArr[1] > 0
+                            visible: _isMyTile && fresh && szArr[0] > 0 && szArr[1] > 0
+                            inThisTile: _isMyTile
 
                             // Z-order: Dragging/Resizing = topmost
                             // Floating windows = siempre encima de las tiled (+1000 base)
