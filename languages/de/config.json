@@ -263,7 +263,7 @@
     "icon_radius_comment": "0 = kein Zuschneiden (natürliches Quadrat), 100 = kreisförmiges Zuschneiden.",
     "icon_spacing": "Symbolabstand (px)",
     "edge_gap": "Bildschirmrandabstand (px)",
-    "edge_gap_comment": "Abstand in Pixeln zwischen dem Dock und dem Bildschirmrand.",
+    "edge_gap_comment": "Abstand in Pixeln zwischen dem Dock und dem Bildschirmrand. Verwenden Sie -1, um dynamisch mit den äußeren Hyprland-Abständen zu synchronisieren (oder 0px bis 32px).",
     "width_mode": "Breitenmodus",
     "width_dynamic": "Dynamisch",
     "width_fixed": "Fest",

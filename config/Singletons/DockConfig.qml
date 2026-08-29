@@ -12,7 +12,6 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import quickshell 1.0
-import quickshell 1.0
 Singleton {
     id: root
 
@@ -56,7 +55,8 @@ Singleton {
           label: I18n.t("config.dock.icon_size") },
         { key: "iconSpacing", type: "int", min: 0, max: 32, default: 10,
           label: I18n.t("config.dock.icon_spacing") },
-        { key: "edgeGap", type: "int", min: 0, max: 32, default: 8,
+        { key: "edgeGap", type: "int", min: -1, max: 32, default: 8,
+          syncFrom: "Hyprland", suffix: " px",
           label: I18n.t("config.dock.edge_gap"),
           comment: I18n.t("config.dock.edge_gap_comment") },
         { key: "widthMode", type: "enum",
@@ -122,6 +122,12 @@ Singleton {
     property int iconSize: 40
     property int iconSpacing: 10
     property int edgeGap: 8
+    readonly property int effectiveEdgeGap: {
+        if (edgeGap === -1) {
+            return HyprlandConfig.gapsOut
+        }
+        return Math.max(0, edgeGap)
+    }
     property string widthMode: "dynamic"
     property int fixedSize: 2000
     property string indicators: "single"
