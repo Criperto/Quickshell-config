@@ -42,6 +42,35 @@ Item {
         return OverviewState.clientsByAddr[a] ?? null
     }
 
+    Connections {
+        target: OverviewState
+        function onDragGlobalXChanged() { root.checkHoveredTile(OverviewState.dragGlobalX, OverviewState.dragGlobalY) }
+        function onDragGlobalYChanged() { root.checkHoveredTile(OverviewState.dragGlobalX, OverviewState.dragGlobalY) }
+    }
+
+    function checkHoveredTile(gx, gy) {
+        if (!OverviewState.isDragging) return
+        var mon = (root.targetScreen ? HyprlandEvents.getMonitor(root.targetScreen) : null) || Hyprland.focusedMonitor
+        if (!mon) return
+        var monX = mon.x ?? 0
+        var monY = mon.y ?? 0
+
+        for (var wsId in root._tiles) {
+            var tile = root._tiles[wsId]
+            if (!tile) continue
+            var p = tile.mapToItem(null, 0, 0)
+            if (p && p.x !== undefined) {
+                var tgx = monX + p.x
+                var tgy = monY + p.y
+                if (gx >= tgx && gx <= tgx + tile.width && gy >= tgy && gy <= tgy + tile.height) {
+                    OverviewState.draggingTargetWs = parseInt(wsId, 10)
+                    OverviewState.draggingTargetMon = root.currentMonitorName
+                    return
+                }
+            }
+        }
+    }
+
     Flow {
         id: canvas
         width: root.width > 0 ? root.width : (root.cols * root.tileWidth + (root.cols - 1) * root.spacing)

@@ -626,96 +626,35 @@ Item {
         }
 
         onReleased: (mouse) => {
-            var grid = root.gridRef
-            var globalTargetWs = OverviewState.draggingTargetWs
-            var targetWs = globalTargetWs !== -1 ? globalTargetWs : (grid?.draggingTargetWs ?? -1)
-            var fromWs = OverviewState.draggingSourceWs >= 0 ? OverviewState.draggingSourceWs : (grid?.draggingFromWs ?? -1)
-            var a = root.address
-            if (a && !a.startsWith("0x")) a = "0x" + a
+            var srcWs = OverviewState.draggingSourceWs >= 0 ? OverviewState.draggingSourceWs : (root.gridRef?.draggingFromWs ?? -1)
+            var fromTile = root.gridRef ? root.gridRef.getTile(srcWs) : null
+            var fromMon = fromTile ? fromTile.monitorName : ""
+            var gx = OverviewState.dragGlobalX
+            var gy = OverviewState.dragGlobalY
+            var dropMon = OverviewState.getMonitorAt(gx, gy)
 
-            if (drag.active) {
-                var fresh = grid ? grid.freshClient(a) : root.freshInfo
-                var isFloating = !!fresh?.floating
-                var gx = OverviewState.dragGlobalX
-                var gy = OverviewState.dragGlobalY
-                var dropMon = OverviewState.getMonitorAt(gx, gy)
+            // Si el cursor cruzó a otra pantalla, no cancelar el drag aquí:
+            // la otra pantalla continuará el seguimiento con globalDragCatcher.
+            if (dropMon && fromMon && dropMon.name !== fromMon && OverviewState.isDragging) {
+                root.x = Qt.binding(() => root.initX)
+                root.y = Qt.binding(() => root.initY)
+                return
+            }
 
-                var fromTile = grid ? grid.getTile(fromWs) : null
-                var monPxX = fromTile ? Math.round(root.x / fromTile.scale + fromTile.monX) : gx
-                var monPxY = fromTile ? Math.round(root.y / fromTile.scale + fromTile.monY) : gy
-
+            if (drag.active || OverviewState.isDragging) {
                 var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                var keepOpen = OverviewState.dragFollowsWindowByDefault ? shiftHeld : !shiftHeld
-
-                // Caso 1: Soltado en un workspace específico (del mismo o de otro monitor)
-                if (targetWs !== -1 && targetWs !== fromWs) {
-                    OverviewState.exclusiveFocus = false
-                    crossWsMoveTimer.targetAddr      = a
-                    crossWsMoveTimer.targetWorkspace = targetWs
-                    crossWsMoveTimer.doFloat         = false
-                    crossWsMoveTimer.skipFocus       = root.isFocused
-                    crossWsMoveTimer.keepOpen        = keepOpen
-                    crossWsMoveTimer.restart()
-                    if (!keepOpen) OverviewState.close()
-                }
-                // Caso 2: Soltado en el escritorio libre (fuera de cualquier tile de overview)
-                else if (targetWs === -1) {
-                    var destWs = dropMon?.activeWorkspace?.id ?? Hyprland.focusedWorkspace?.id ?? 1
-                    OverviewState.exclusiveFocus = false
-                    crossWsMoveTimer.targetAddr      = a
-                    crossWsMoveTimer.targetWorkspace = (destWs !== fromWs) ? destWs : -1
-                    crossWsMoveTimer.doFloat         = isFloating
-                    crossWsMoveTimer.floatX          = isFloating ? Math.round(gx - (fresh?.size?.[0] ?? 400) / 2) : 0
-                    crossWsMoveTimer.floatY          = isFloating ? Math.round(gy - (fresh?.size?.[1] ?? 300) / 2) : 0
-                    crossWsMoveTimer.skipFocus       = false
-                    crossWsMoveTimer.keepOpen        = keepOpen
-                    crossWsMoveTimer.restart()
-                    if (!keepOpen) OverviewState.close()
-                }
-                // Caso 3: Mismo workspace original
-                else if (targetWs === fromWs) {
-                    if (isFloating) {
-                        var fdx = root.x - root.initX
-                        var fdy = root.y - root.initY
-                        if (Math.abs(fdx) > 4 || Math.abs(fdy) > 4) {
-                            OverviewState.exclusiveFocus = false
-                            crossWsMoveTimer.targetAddr      = a
-                            crossWsMoveTimer.targetWorkspace = -1
-                            crossWsMoveTimer.doFloat         = true
-                            crossWsMoveTimer.floatX          = monPxX
-                            crossWsMoveTimer.floatY          = monPxY
-                            crossWsMoveTimer.skipFocus       = root.isFocused
-                            crossWsMoveTimer.restart()
-                        }
-                    } else {
-                        // Tiled reorder
-                        var dx = root.x - root.initX
-                        var dy = root.y - root.initY
-                        var doX = Math.abs(dx) > 8
-                        var doY = Math.abs(dy) > 8
-                        if (doX || doY) {
-                            var dirX = dx > 0 ? "r" : "l"
-                            var dirY = dy > 0 ? "d" : "u"
-                            OverviewState.exclusiveFocus = false
-                            tiledReorderTimer.targetAddr = a
-                            tiledReorderTimer.direction  = doX ? dirX : dirY
-                            tiledReorderTimer.direction2 = (doX && doY) ? dirY : ""
-                            tiledReorderTimer.restart()
-                        }
-                    }
-                }
+                OverviewState.finishDrop(shiftHeld)
             }
 
             // Snap-back animado a init (refresh de hyprctl actualizará initX/Y)
             root.x = Qt.binding(() => root.initX)
             root.y = Qt.binding(() => root.initY)
 
-            if (grid) {
-                grid.draggingFromWs = -1
-                grid.draggingTargetWs = -1
-                grid.draggingAddress = ""
+            if (root.gridRef) {
+                root.gridRef.draggingFromWs = -1
+                root.gridRef.draggingTargetWs = -1
+                root.gridRef.draggingAddress = ""
             }
-            OverviewState.resetDragState()
         }
 
         onClicked: (event) => {
