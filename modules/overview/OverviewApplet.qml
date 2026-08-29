@@ -113,6 +113,8 @@ Scope {
                 readonly property real cursorLocalX: OverviewState.dragGlobalX - myMonX
                 readonly property real cursorLocalY: OverviewState.dragGlobalY - myMonY
                 readonly property bool isPointerOnThisScreen: cursorLocalX >= -100 && cursorLocalX <= myMonW + 100 && cursorLocalY >= -100 && cursorLocalY <= myMonH + 100
+                readonly property bool isInsideStage: cursorLocalX >= stage.x - 10 && cursorLocalX <= stage.x + stage.width + 10 && cursorLocalY >= stage.y - 10 && cursorLocalY <= stage.y + stage.height + 10
+                readonly property bool isInsideOverview: isInsideStage || (OverviewState.draggingTargetWs !== -1 && OverviewState.draggingTargetMon === overviewWindow.screen?.name)
 
                 WlrLayershell.namespace: OverviewState.effectiveBgOpacity < 0.50 ? "qsf-overview" : "qs-overview"
                 WlrLayershell.layer: WlrLayer.Overlay
@@ -137,32 +139,6 @@ Scope {
                     onEntered: (drag) => {
                         OverviewState.draggingTargetWs = -1
                         OverviewState.draggingTargetMon = overviewWindow.screen?.name ?? ""
-                    }
-                }
-
-                // ── Global Drag Catcher por Monitor (Cruza fronteras entre pantallas) ──
-                MouseArea {
-                    id: globalDragCatcher
-                    anchors.fill: parent
-                    z: 9990
-                    enabled: OverviewState.isDragging
-                    hoverEnabled: true
-                    acceptedButtons: Qt.LeftButton
-
-                    onPositionChanged: (mouse) => {
-                        if (OverviewState.isDragging) {
-                            var mon = overviewWindow.myMon
-                            var monX = mon?.x ?? 0
-                            var monY = mon?.y ?? 0
-                            OverviewState.updateDragPos(monX + mouse.x, monY + mouse.y)
-                        }
-                    }
-
-                    onReleased: (mouse) => {
-                        if (OverviewState.isDragging) {
-                            var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
-                            OverviewState.finishDrop(shiftHeld)
-                        }
                     }
                 }
 
@@ -365,24 +341,65 @@ Scope {
                 }
             }
 
-            // ── Floating Drag Ghost (Solo el icono de la app, sobre todo) ──
+            // ── Floating Drag Ghost con Morphing SpringAnimation ──
             Item {
                 id: dragGhost
                 visible: OverviewState.isDragging && overviewWindow.isPointerOnThisScreen
                 z: 99999
                 x: overviewWindow.cursorLocalX - width / 2
                 y: overviewWindow.cursorLocalY - height / 2
-                width: 64
-                height: 64
 
-                AppIcon {
-                    id: ghostIcon
-                    anchors.centerIn: parent
-                    width: 64
-                    height: 64
-                    appClass: OverviewState.draggingAppClass
-                    scale: 1.15
-                    opacity: 0.95
+                width: overviewWindow.isInsideOverview ? 160 : 64
+                height: overviewWindow.isInsideOverview ? 100 : 64
+
+                Behavior on width {
+                    enabled: Theme.animationsEnabled
+                    SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
+                }
+                Behavior on height {
+                    enabled: Theme.animationsEnabled
+                    SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
+                }
+
+                Rectangle {
+                    id: ghostCard
+                    anchors.fill: parent
+                    radius: overviewWindow.isInsideOverview ? 10 : 32
+                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, overviewWindow.isInsideOverview ? 0.92 : 0.0)
+                    border.color: Theme.accent
+                    border.width: overviewWindow.isInsideOverview ? 2 : 0
+
+                    Behavior on radius {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+                        ColorAnimation { duration: 150 }
+                    }
+                    Behavior on border.width {
+                        enabled: Theme.animationsEnabled
+                        NumberAnimation { duration: 150 }
+                    }
+
+                    AppIcon {
+                        id: ghostIcon
+                        anchors.centerIn: parent
+                        width: overviewWindow.isInsideOverview ? 44 : 64
+                        height: width
+                        appClass: OverviewState.draggingAppClass
+                        scale: overviewWindow.isInsideOverview ? 1.0 : 1.15
+                        opacity: 0.96
+
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled
+                            SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled
+                            SpringAnimation { spring: 4.5; damping: 0.36; mass: 0.8 }
+                        }
+                    }
                 }
             }
         }
