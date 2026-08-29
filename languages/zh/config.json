@@ -166,6 +166,12 @@
     "auto_dnd_comment": "当前工作区有全屏窗口时，自动启用勿扰 (DND) 模式",
     "dnd_while_recording": "录制时隐藏通知",
     "dnd_while_recording_comment": "屏幕录制期间隐藏弹出式通知和侧边栏通知列表",
+    "header_multimonitor": "多显示器",
+    "monitor_mode": "目标显示器",
+    "monitor_mode_comment": "选择通知是跟随当前聚焦的显示器、在所有屏幕上显示还是仅在主屏幕上显示",
+    "monitor_mode_focused": "聚焦的显示器",
+    "monitor_mode_all": "所有显示器",
+    "monitor_mode_primary": "主显示器",
     "config_header": "通知 OSD — 持久化配置"
   },
   "applauncher": {

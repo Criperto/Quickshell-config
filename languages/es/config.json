@@ -166,6 +166,12 @@
     "auto_dnd_comment": "Activar No Molestar automáticamente cuando hay una ventana fullscreen en el workspace activo",
     "dnd_while_recording": "Ocultar notificaciones al grabar",
     "dnd_while_recording_comment": "Oculta las notificaciones emergentes y del panel lateral mientras se graba la pantalla",
+    "header_multimonitor": "Multi-Monitor",
+    "monitor_mode": "Pantalla destino",
+    "monitor_mode_comment": "Elige si las notificaciones siguen el monitor enfocado, aparecen en todas las pantallas o solo en la principal",
+    "monitor_mode_focused": "Monitor enfocado",
+    "monitor_mode_all": "Todas las pantallas",
+    "monitor_mode_primary": "Pantalla principal",
     "config_header": "OSD de notificaciones — Configuración Persistente"
   },
   "applauncher": {

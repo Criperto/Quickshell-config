@@ -166,6 +166,12 @@
     "auto_dnd_comment": "Automatically enable Do Not Disturb when a fullscreen window is on the active workspace",
     "dnd_while_recording": "Hide notifications while recording",
     "dnd_while_recording_comment": "Hide pop-up and sidepanel notifications while recording the screen",
+    "header_multimonitor": "Multi-Monitor",
+    "monitor_mode": "Target monitor",
+    "monitor_mode_comment": "Choose whether notifications follow the focused monitor, appear on all displays, or only on the primary screen",
+    "monitor_mode_focused": "Focused monitor",
+    "monitor_mode_all": "All displays",
+    "monitor_mode_primary": "Primary display",
     "config_header": "Notification OSD — Persistent configuration"
   },
   "applauncher": {
