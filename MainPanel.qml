@@ -161,24 +161,27 @@ PanelWindow {
     anchors.bottom: _myPosition === "bottom"
     anchors.left:   true
     anchors.right:  true
-    readonly property int calculatedExclusiveZone: _exiting ? 0 : BarStyleConfig.effectiveExclusionZone
+    readonly property int calculatedExclusiveZone: (_exiting || !_entered) ? 0 : BarStyleConfig.effectiveExclusionZone
 
     implicitHeight: BarStyleConfig.barStyle === "bar-curved"
         ? BarStyleConfig.barHeight + barCurveR
         : (BarStyleConfig.barStyle === "floating" ? BarStyleConfig.barHeight + (BarStyleConfig.floatingMargin * 2) : BarStyleConfig.barHeight)
+
+    readonly property real _offscreenTarget: -(implicitHeight + (BarStyleConfig.barStyle === "floating" ? (BarStyleConfig.floatingMargin * 2 + 12) : 12))
+
     WlrLayershell.namespace: "status_bar"
     WlrLayershell.exclusiveZone: calculatedExclusiveZone
     WlrLayershell.margins.top:    _myPosition !== "bottom" ? (_slideMargin + _posOffset) : 0
     WlrLayershell.margins.bottom: _myPosition === "bottom" ? (_slideMargin + _posOffset) : 0
 
-    property int _slideMargin: BarStyleConfig.autoHide && !screenScope._barShown ? -implicitHeight : 0
+    property real _slideMargin: BarStyleConfig.autoHide && !screenScope._barShown ? _offscreenTarget : 0
     Behavior on _slideMargin {
         enabled: Theme.animationsEnabled
         
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
 
-    property real _posOffset: -implicitHeight
+    property real _posOffset: _offscreenTarget
     property bool _entered:   false
 
     function triggerEntry() {
@@ -222,7 +225,7 @@ PanelWindow {
     NumberAnimation {
         id: exitPosAnim
         target: mainBar; property: "_posOffset"
-        to: -mainBar.implicitHeight
+        to: mainBar._offscreenTarget
         duration: Theme.animationsEnabled ? 260 : 0
         easing.type: Easing.InCubic
         onFinished: {
@@ -234,7 +237,7 @@ PanelWindow {
         id: entryPosAnim
         target: mainBar; property: "_posOffset"
         to: 0
-        duration: Theme.animationsEnabled ? 300 : 0
+        duration: Theme.animationsEnabled ? 320 : 0
         easing.type: Easing.OutCubic
     }
 
@@ -269,7 +272,6 @@ PanelWindow {
     Component.onCompleted: {
         _myPosition = BarStyleConfig.barPosition  // snapshot — rompe el binding
         _applyExclusiveZone()                     // set correcto desde el inicio
-        _posOffset = -implicitHeight
         if (screenScope._hadPositionChange) {
             triggerEntry()
         } else if (BarStyleConfig.loaded) {
