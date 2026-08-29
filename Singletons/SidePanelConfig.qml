@@ -120,6 +120,21 @@ Singleton {
             ],
             label: I18n.t("config.sidepanel.first_day_title", "Primer día de la semana"),
             comment: I18n.t("config.sidepanel.first_day_comment", "Elige si la semana comienza en Lunes o Domingo en el calendario.")
+        },
+        {
+            header: I18n.t("config.sidepanel.header_weather", "Clima en Calendario"),
+            key: "showWeatherHeader",
+            type: "bool",
+            default: true,
+            label: I18n.t("config.sidepanel.show_weather_header", "Clima actual en cabecera"),
+            comment: I18n.t("config.sidepanel.show_weather_header_comment", "Muestra la temperatura y condición actual junto al reloj digital.")
+        },
+        {
+            key: "showWeatherForecast",
+            type: "bool",
+            default: true,
+            label: I18n.t("config.sidepanel.show_weather_forecast", "Pronóstico semanal"),
+            comment: I18n.t("config.sidepanel.show_weather_forecast_comment", "Muestra la lista de pronóstico del tiempo de 7 días debajo del calendario.")
         }
     ]
 
@@ -133,6 +148,8 @@ Singleton {
     property string trayColumns: "4"
     property int trayTileSize: 44
     property string firstDayOfWeek: "monday"
+    property bool showWeatherHeader: true
+    property bool showWeatherForecast: true
 
     readonly property int effectiveCornerRadius: {
         if (cornerRadius === -1) {

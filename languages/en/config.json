@@ -625,7 +625,12 @@
     "first_day_title": "First day of the week",
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
-    "first_day_sunday": "Sunday"
+    "first_day_sunday": "Sunday",
+    "header_weather": "Calendar Weather",
+    "show_weather_header": "Current weather in header",
+    "show_weather_header_comment": "Shows the current temperature and condition next to the digital clock.",
+    "show_weather_forecast": "Weekly forecast",
+    "show_weather_forecast_comment": "Shows the 7-day weather forecast list below the calendar."
   },
   "password": {
     "stored_in_keyring": "Stored in the system keyring",

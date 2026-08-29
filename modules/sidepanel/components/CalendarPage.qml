@@ -248,6 +248,7 @@ Item {
             // Clima Actual (Distribución: Icono + Temp Grande arriba, Condición + Rango abajo)
             Item {
                 id: curWeatherBox
+                visible: SidePanelConfig.showWeatherHeader && WeatherConfig.enabled
                 implicitWidth: curWeatherCol.implicitWidth
                 implicitHeight: curWeatherCol.implicitHeight
                 Layout.alignment: Qt.AlignVCenter

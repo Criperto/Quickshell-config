@@ -625,7 +625,12 @@
     "first_day_title": "Primer día de la semana",
     "first_day_comment": "Elige si la semana comienza en Lunes o Domingo en el calendario.",
     "first_day_monday": "Lunes",
-    "first_day_sunday": "Domingo"
+    "first_day_sunday": "Domingo",
+    "header_weather": "Clima en Calendario",
+    "show_weather_header": "Clima actual en cabecera",
+    "show_weather_header_comment": "Muestra la temperatura y condición actual junto al reloj digital.",
+    "show_weather_forecast": "Pronóstico semanal",
+    "show_weather_forecast_comment": "Muestra la lista de pronóstico del tiempo de 7 días debajo del calendario."
   },
   "password": {
     "stored_in_keyring": "Almacenada en el llavero del sistema",
