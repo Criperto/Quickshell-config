@@ -518,6 +518,7 @@ ColumnLayout {
                 radius: 14
                 clip: true
                 color: Qt.rgba(Theme.accent.r, Theme.accent.g, Theme.accent.b, 0.16)
+                opacity: panelRoot.morphingVolCardElevated ? 0 : 1
 
                 Component.onCompleted: Qt.callLater(() => panelRoot.updateButtonGeom(volChevBtn, "volButtonGeom"))
                 onXChanged: panelRoot.updateButtonGeom(volChevBtn, "volButtonGeom")
@@ -530,7 +531,6 @@ ColumnLayout {
                     width: 16; height: 16
                     source: Theme.iconsPath + "chevron-right.svg"
                     sourceSize: Qt.size(16, 16)
-                    opacity: panelRoot.morphingVolCardElevated ? 0 : 1
                     layer.enabled: true
                     layer.effect: MultiEffect {
                         colorization: 1.0

@@ -1336,9 +1336,8 @@ Rectangle {
         property color contentTextColor: Theme.accent
         Behavior on contentTextColor { enabled: Theme.animationsEnabled; ColorAnimation { duration: 200 } }
         clip: true
-        opacity: panelRoot.morphingVolCardElevated ? 1 : 0
-        Behavior on opacity { enabled: Theme.animationsEnabled; NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
-        visible: panelRoot.morphingVolCardElevated || openVolMenuAnim.running || closeVolMenuAnim.running
+        opacity: (panelRoot.morphingVolCardElevated || openVolMenuAnim.running || closeVolMenuAnim.running) ? 1 : 0
+        visible: opacity > 0
 
         Item {
             id: volCardBtnContent
