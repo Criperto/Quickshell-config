@@ -213,8 +213,20 @@ Singleton {
         return wsId.toString();
     }
 
+    property bool loaded: false
+
+    function postApply(raw) {
+        root.loaded = true
+    }
+
     onShowWorkspaceLabelsOnSuperChanged: _updateSuperKeybinds()
-    Component.onCompleted: _updateSuperKeybinds()
+    Component.onCompleted: {
+        _updateSuperKeybinds()
+        Qt.callLater(() => {
+            root.loaded = true
+        })
+    }
 
     ConfigBinder { target: root; configName: "bar" }
 }
+

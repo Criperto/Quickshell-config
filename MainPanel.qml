@@ -178,18 +178,53 @@ PanelWindow {
         NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
     }
 
-    property real _posOffset: 0
+    property real _posOffset: -implicitHeight
+    property bool _entered:   false
+
+    function triggerEntry() {
+        if (_entered || _exiting) return
+        _entered = true
+        _myPosition = BarStyleConfig.barPosition
+        _applyExclusiveZone()
+        entryPosAnim.from = _posOffset
+        entryPosAnim.to = 0
+        entryPosAnim.start()
+    }
 
     function startExitAnimation() {
         _exiting = true
         exitPosAnim.start()
     }
 
+    Timer {
+        id: entrySettleTimer
+        interval: 90
+        repeat: false
+        onTriggered: mainBar.triggerEntry()
+    }
+
+    Timer {
+        id: entryFallbackTimer
+        interval: 250
+        repeat: false
+        onTriggered: if (!mainBar._entered) mainBar.triggerEntry()
+    }
+
+    Connections {
+        target: BarStyleConfig
+        function onLoadedChanged() {
+            if (BarStyleConfig.loaded && !mainBar._entered) {
+                entrySettleTimer.restart()
+            }
+        }
+    }
+
     NumberAnimation {
         id: exitPosAnim
         target: mainBar; property: "_posOffset"
         to: -mainBar.implicitHeight
-        duration: 260; easing.type: Easing.InCubic
+        duration: Theme.animationsEnabled ? 260 : 0
+        easing.type: Easing.InCubic
         onFinished: {
             if (mainBar === barLoaderA.item) screenScope._aActive = false
             else                             screenScope._bActive = false
@@ -199,7 +234,8 @@ PanelWindow {
         id: entryPosAnim
         target: mainBar; property: "_posOffset"
         to: 0
-        duration: 260; easing.type: Easing.OutCubic
+        duration: Theme.animationsEnabled ? 300 : 0
+        easing.type: Easing.OutCubic
     }
 
     // Actualiza exclusiveZone de forma imperativa (evita race-condition al recargar).
@@ -233,9 +269,13 @@ PanelWindow {
     Component.onCompleted: {
         _myPosition = BarStyleConfig.barPosition  // snapshot — rompe el binding
         _applyExclusiveZone()                     // set correcto desde el inicio
+        _posOffset = -implicitHeight
         if (screenScope._hadPositionChange) {
-            _posOffset = -implicitHeight
-            Qt.callLater(() => entryPosAnim.start())
+            triggerEntry()
+        } else if (BarStyleConfig.loaded) {
+            entrySettleTimer.restart()
+        } else {
+            entryFallbackTimer.start()
         }
         // Log de debug BT removido (ruido por monitor en cada reload).
     }
