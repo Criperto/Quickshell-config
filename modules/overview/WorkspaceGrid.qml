@@ -54,20 +54,29 @@ Item {
         if (!mon) return
         var monX = mon.x ?? 0
         var monY = mon.y ?? 0
+        var s = (mon.scale > 0) ? mon.scale : 1.0
+        var monW = (mon.width ?? 1920) / s
+        var monH = (mon.height ?? 1080) / s
 
-        for (var wsId in root._tiles) {
-            var tile = root._tiles[wsId]
-            if (!tile) continue
-            var p = tile.mapToItem(null, 0, 0)
-            if (p && p.x !== undefined) {
-                var tgx = monX + p.x
-                var tgy = monY + p.y
-                if (gx >= tgx && gx <= tgx + tile.width && gy >= tgy && gy <= tgy + tile.height) {
-                    OverviewState.draggingTargetWs = parseInt(wsId, 10)
-                    OverviewState.draggingTargetMon = root.currentMonitorName
-                    return
+        // Si el cursor está en este monitor
+        if (gx >= monX && gx < monX + monW && gy >= monY && gy < monY + monH) {
+            for (var wsId in root._tiles) {
+                var tile = root._tiles[wsId]
+                if (!tile) continue
+                var p = tile.mapToItem(null, 0, 0)
+                if (p && p.x !== undefined) {
+                    var tgx = monX + p.x
+                    var tgy = monY + p.y
+                    if (gx >= tgx && gx <= tgx + tile.width && gy >= tgy && gy <= tgy + tile.height) {
+                        OverviewState.draggingTargetWs = parseInt(wsId, 10)
+                        OverviewState.draggingTargetMon = root.currentMonitorName
+                        return
+                    }
                 }
             }
+            // Está en este monitor pero fuera de todos los tiles (escritorio libre)
+            OverviewState.draggingTargetWs = -1
+            OverviewState.draggingTargetMon = root.currentMonitorName
         }
     }
 
