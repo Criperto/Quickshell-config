@@ -365,33 +365,24 @@ Scope {
                 }
             }
 
-            // ── Floating Drag Ghost Proxy (Capa de arrastre visual global) ──
+            // ── Floating Drag Ghost (Solo el icono de la app, sobre todo) ──
             Item {
                 id: dragGhost
                 visible: OverviewState.isDragging && overviewWindow.isPointerOnThisScreen
-                z: 10000
+                z: 99999
                 x: overviewWindow.cursorLocalX - width / 2
                 y: overviewWindow.cursorLocalY - height / 2
-                width: 140
-                height: 90
+                width: 64
+                height: 64
 
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 8
-                    color: Qt.rgba(Theme.surface.r, Theme.surface.g, Theme.surface.b, 0.90)
-                    border.color: Theme.accent
-                    border.width: 2
-
-                    AppIcon {
-                        anchors.centerIn: parent
-                        width: 48
-                        height: 48
-                        appClass: {
-                            var addr = OverviewState.draggingAddress
-                            var c = OverviewState.clientsByAddr[addr]
-                            return (c?.class ?? "").toString()
-                        }
-                    }
+                AppIcon {
+                    id: ghostIcon
+                    anchors.centerIn: parent
+                    width: 64
+                    height: 64
+                    appClass: OverviewState.draggingAppClass
+                    scale: 1.15
+                    opacity: 0.95
                 }
             }
         }

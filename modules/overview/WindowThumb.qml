@@ -619,7 +619,7 @@ Item {
                 root.gridRef.draggingAddress = root.address
                 root.gridRef.draggingTargetWs = srcWs
             }
-            OverviewState.startDrag(root.address, root.toplevel, srcWs, srcMon, gx, gy)
+            OverviewState.startDrag(root.address, root.toplevel, root.windowClass, srcWs, srcMon, gx, gy)
             // hotSpot dinámico — cursor queda pegado al punto donde clickeó
             root.Drag.hotSpot.x = mouse.x
             root.Drag.hotSpot.y = mouse.y

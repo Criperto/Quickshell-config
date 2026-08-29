@@ -24,6 +24,7 @@ Singleton {
     // ── Estado de arrastre global (Cross-Monitor / Free Drag) ────────────
     property string draggingAddress: ""
     property var    draggingToplevel: null
+    property string draggingAppClass: ""
     property int    draggingSourceWs: -1
     property string draggingSourceMon: ""
     property int    draggingTargetWs: -1
@@ -32,9 +33,10 @@ Singleton {
     property real   dragGlobalY: 0
     readonly property bool isDragging: draggingAddress !== ""
 
-    function startDrag(addr, toplevel, sourceWs, sourceMon, gx, gy) {
+    function startDrag(addr, toplevel, appClass, sourceWs, sourceMon, gx, gy) {
         draggingAddress = addr || ""
         draggingToplevel = toplevel || null
+        draggingAppClass = appClass || ""
         draggingSourceWs = sourceWs !== undefined ? sourceWs : -1
         draggingSourceMon = sourceMon || ""
         draggingTargetWs = sourceWs !== undefined ? sourceWs : -1
@@ -44,6 +46,7 @@ Singleton {
     }
 
     function updateDragPos(gx, gy) {
+        if (!isDragging) return
         dragGlobalX = gx
         dragGlobalY = gy
         var mon = getMonitorAt(gx, gy)
@@ -55,6 +58,7 @@ Singleton {
     function resetDragState() {
         draggingAddress = ""
         draggingToplevel = null
+        draggingAppClass = ""
         draggingSourceWs = -1
         draggingSourceMon = ""
         draggingTargetWs = -1
