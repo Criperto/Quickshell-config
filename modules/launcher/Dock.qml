@@ -1598,32 +1598,18 @@ Scope {
 
                                         Image {
                                             id: appIco
-                                            property var _srcs: []
                                             property int _tryIdx: 0
                                             readonly property var _sizes: [Qt.size(256,256), Qt.size(128,128), Qt.size(64,64), Qt.size(48,48), Qt.size(32,32), Qt.size(22,22), Qt.size(16,16)]
                                             anchors.fill: parent
-                                            asynchronous: true
+                                            asynchronous: false
                                             cache: true
                                             smooth: true
                                             mipmap: false
                                             fillMode: Image.PreserveAspectFit
                                             sourceSize: _sizes[_tryIdx]
 
-                                            Component.onCompleted: reloadIcon()
-
-                                            // Re-resolver cuando AppService termina de cargar
-                                            // (race condition: dockItems evalúa antes que appMap
-                                            // esté listo → app queda null → iconCandidates falla).
-                                            Connections {
-                                                target: AppService
-                                                function onAppsReady() { appIco.reloadIcon() }
-                                            }
-
-                                            function reloadIcon() {
-                                                if (!dockItem.item) return
-                                                // Lookup fresco: dockItem.item.app puede ser null
-                                                // si dockItems evaluó antes que AppService cargara.
-                                                // Priorizar appId (para pinned) antes que windowClass.
+                                            function _resolveCandidates() {
+                                                if (!dockItem.item) return []
                                                 var app = dockItem.item.app
                                                     || (dockItem.item.appId ? AppService.appById(dockItem.item.appId) : null)
                                                     || (dockItem.item.windowClass
@@ -1648,13 +1634,25 @@ Scope {
                                                         }
                                                     }
                                                 }
-                                                var targetSource = candidates.length > 0 ? candidates[0] : ""
-                                                if (source === targetSource && status === Image.Ready) {
-                                                    return
-                                                }
-                                                _srcs = candidates
+                                                return candidates
+                                            }
+
+                                            property var _srcs: _resolveCandidates()
+                                            source: _srcs.length > 0 ? _srcs[_tryIdx] : ""
+
+                                            // Re-resolver cuando AppService termina de cargar
+                                            Connections {
+                                                target: AppService
+                                                function onAppsReady() { appIco.reloadIcon() }
+                                            }
+
+                                            function reloadIcon() {
+                                                var cands = _resolveCandidates()
+                                                var target = cands.length > 0 ? cands[0] : ""
+                                                if (source === target && status === Image.Ready) return
+                                                _srcs = cands
                                                 _tryIdx = 0
-                                                source = targetSource
+                                                source = target
                                             }
 
                                             visible: status === Image.Ready && paintedWidth > 0
