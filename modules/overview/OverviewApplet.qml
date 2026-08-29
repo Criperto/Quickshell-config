@@ -140,6 +140,32 @@ Scope {
                     }
                 }
 
+                // ── Global Drag Catcher por Monitor (Cruza fronteras entre pantallas) ──
+                MouseArea {
+                    id: globalDragCatcher
+                    anchors.fill: parent
+                    z: 9990
+                    enabled: OverviewState.isDragging
+                    hoverEnabled: true
+                    acceptedButtons: Qt.LeftButton
+
+                    onPositionChanged: (mouse) => {
+                        if (OverviewState.isDragging) {
+                            var mon = overviewWindow.myMon
+                            var monX = mon?.x ?? 0
+                            var monY = mon?.y ?? 0
+                            OverviewState.updateDragPos(monX + mouse.x, monY + mouse.y)
+                        }
+                    }
+
+                    onReleased: (mouse) => {
+                        if (OverviewState.isDragging) {
+                            var shiftHeld = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                            OverviewState.finishDrop(shiftHeld)
+                        }
+                    }
+                }
+
                 // ── Click-out catcher (cierra al click fuera del stage) ────
                 MouseArea {
                     anchors.fill: parent
