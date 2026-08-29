@@ -894,7 +894,12 @@
     "first_day_title": "First day of the week",
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
-    "first_day_sunday": "Sunday"
+    "first_day_sunday": "Sunday",
+    "header_weather": "Wetter im Kalender",
+    "show_weather_header": "Aktuelles Wetter in der Kopfzeile",
+    "show_weather_header_comment": "Zeigt die aktuelle Temperatur und das Wetter neben der Digitaluhr an.",
+    "show_weather_forecast": "Wochenvorhersage",
+    "show_weather_forecast_comment": "Zeigt die 7-Tage-Wettervorhersageliste unter dem Kalender an."
   },
   "weather": {
     "title": "Wetter",
