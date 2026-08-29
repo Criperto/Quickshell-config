@@ -1545,11 +1545,9 @@ Scope {
                                     height: DockConfig.iconSize + 8
                                     radius: 12
 
-                                    color: itemMa.containsPress
-                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                                        : itemHov.hovered
-                                          ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                          : "transparent"
+                                     color: itemMa.containsPress
+                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                         : "transparent"
                                     Behavior on color {
                                         enabled: Theme.animationsEnabled
                                          ColorAnimation { duration: screenScope._animDragHoverDuration } }
