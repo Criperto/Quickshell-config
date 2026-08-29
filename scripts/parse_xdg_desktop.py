@@ -80,8 +80,8 @@ def parse_desktop_entries():
                             elif '=' in s:
                                 k2, v2 = s.split('=', 1)
                                 k2 = k2.strip()
-                                if k2 in ('GenericName', 'Categories', 'Keywords') or \
-                                   k2.startswith('GenericName[') or k2.startswith('Keywords['):
+                                if k2 in ('GenericName', 'Categories', 'Keywords', 'Icon', 'StartupWMClass', 'Name', 'Exec') or \
+                                   k2.startswith('GenericName[') or k2.startswith('Keywords[') or k2.startswith('Name['):
                                     entry_extra[k2] = v2.strip()
                         elif in_action:
                             if s.startswith('Name'):
@@ -102,6 +102,12 @@ def parse_desktop_entries():
                     if lk in act:
                         best_name = act[lk]
                 act['name'] = best_name
+
+            name = entry_extra.get('Name', '')
+            for l in reversed(langs_to_check):
+                lk = f'Name[{l}]'
+                if lk in entry_extra:
+                    name = entry_extra[lk]
 
             generic = entry_extra.get('GenericName', '')
             for l in reversed(langs_to_check):
@@ -126,12 +132,20 @@ def parse_desktop_entries():
             if not_in is not None and any(x in desktops for x in not_in):
                 hide = True
 
+            is_local = (base_dir == os.path.join(xdg_data_home, 'applications')) or (home in base_dir)
+            icon = entry_extra.get('Icon', '')
+            startup_wm_class = entry_extra.get('StartupWMClass', '')
+
             out = {"id": app_id, "hide": hide, "actions": actions_list}
-            if generic: out['generic'] = generic
-            if cats:    out['cats'] = cats
-            if kw:      out['kw'] = kw
-            if hide or actions_list or generic or cats or kw:
-                print(json.dumps(out))
+            if icon:             out['icon'] = icon
+            if startup_wm_class: out['startup_class'] = startup_wm_class
+            if name:             out['name'] = name
+            if generic:          out['generic'] = generic
+            if cats:             out['cats'] = cats
+            if kw:               out['kw'] = kw
+            if is_local:         out['is_local'] = True
+            out['path'] = fpath
+            print(json.dumps(out))
 
 if __name__ == '__main__':
     parse_desktop_entries()

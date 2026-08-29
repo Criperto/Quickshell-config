@@ -106,13 +106,7 @@ done
                     if (data.hide) xdgFilterProc._tmpHidden[data.id] = true
                     if (data.actions && data.actions.length > 0)
                         xdgFilterProc._tmpActions[data.id] = data.actions
-                    if (data.generic || data.cats || data.kw) {
-                        var m = {}
-                        if (data.generic) m.generic = data.generic
-                        if (data.cats)    m.cats    = data.cats
-                        if (data.kw)      m.kw      = data.kw
-                        xdgFilterProc._tmpMeta[data.id] = m
-                    }
+                    xdgFilterProc._tmpMeta[data.id] = data
                 } catch(e) {}
             }
         }
@@ -575,6 +569,9 @@ done
         if (!appObj) return false
         var p = (appObj.path || appObj.file || appObj.entryPath || appObj.fileName || appObj.url || "").toString()
         if (p.indexOf(".local/share") !== -1 || (root.homeDir && p.indexOf(root.homeDir) !== -1)) return true
+        if (appObj.id && root.appMeta[appObj.id]?.is_local) return true
+        var cleanId = (appObj.id || "").replace(/\.desktop$/i, "")
+        if (cleanId && root.appMeta[cleanId]?.is_local) return true
         return false
     }
 
@@ -883,6 +880,14 @@ done
         var seen = ({})
         function add(url) {
             if (url && !seen[url]) { seen[url] = true; srcs.push(url) }
+        }
+
+        // 0. Metadata autoritativo de XDG (override estricto de ~/.local/share)
+        var cleanId = classOrId.replace(/\.desktop$/i, "")
+        var metaIcon = root.appMeta[classOrId]?.icon || root.appMeta[cleanId]?.icon
+        if (metaIcon) {
+            var metaCands = iconNameCandidates(metaIcon)
+            for (var m = 0; m < metaCands.length; m++) add(metaCands[m])
         }
 
         // 1. Lookup directo por appId
