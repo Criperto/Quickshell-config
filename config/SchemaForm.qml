@@ -193,20 +193,31 @@ Item {
                     readonly property bool hasHeader: !!modelData.header
                     readonly property bool isVisible: {
                         if (!modelData.showIf) return true
-                        var conds = Array.isArray(modelData.showIf) ? modelData.showIf : [modelData.showIf]
+                        var raw = modelData.showIf
+                        var conds = []
+                        if (typeof raw === "string") {
+                            conds = [raw]
+                        } else if (raw && typeof raw === "object" && typeof raw.length === "number") {
+                            for (var k = 0; k < raw.length; k++) {
+                                conds.push(String(raw[k]))
+                            }
+                        } else if (raw) {
+                            conds = [String(raw)]
+                        }
+
                         for (var i = 0; i < conds.length; i++) {
-                            var condKey = conds[i]
+                            var condKey = String(conds[i]).trim()
                             var expectedVal = true
                             var targetVal = undefined
 
                             if (condKey.indexOf(":") !== -1) {
                                 var parts = condKey.split(":")
-                                condKey = parts[0]
-                                targetVal = parts[1]
+                                condKey = parts[0].trim()
+                                targetVal = parts[1].trim()
                             }
 
                             if (condKey.startsWith("!")) {
-                                condKey = condKey.substring(1)
+                                condKey = condKey.substring(1).trim()
                                 expectedVal = false
                             }
 
