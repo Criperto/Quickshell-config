@@ -1571,50 +1571,6 @@ done
 
                 }
 
-                // ── Degradados sutiles en bordes superior/inferior ───────────
-                Rectangle {
-                    id: topEdgeFade
-                    visible: resultsList.visible && resultsList.contentHeight > resultsList.height
-                    anchors {
-                        top: resultsList.top
-                        left: resultsList.left
-                        right: resultsList.right
-                    }
-                    height: 14
-                    z: 10
-                    opacity: Math.max(0, Math.min(1.0, resultsList.contentY / 14))
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: card.color }
-                        GradientStop { position: 1.0; color: "transparent" }
-                    }
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 120 }
-                    }
-                }
-
-                Rectangle {
-                    id: bottomEdgeFade
-                    readonly property real maxScroll: Math.max(0, resultsList.contentHeight - resultsList.height)
-                    visible: resultsList.visible && resultsList.contentHeight > resultsList.height
-                    anchors {
-                        bottom: resultsList.bottom
-                        left: resultsList.left
-                        right: resultsList.right
-                    }
-                    height: 14
-                    z: 10
-                    opacity: Math.max(0, Math.min(1.0, (maxScroll - resultsList.contentY) / 14))
-                    gradient: Gradient {
-                        GradientStop { position: 0.0; color: "transparent" }
-                        GradientStop { position: 1.0; color: card.color }
-                    }
-                    Behavior on opacity {
-                        enabled: Theme.animationsEnabled
-                        NumberAnimation { duration: 120 }
-                    }
-                }
-
                 Behavior on height {
                     enabled: Theme.animationsEnabled
                     SpringAnimation {
