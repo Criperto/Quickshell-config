@@ -624,7 +624,12 @@
     "first_day_title": "",
     "first_day_comment": "",
     "first_day_monday": "",
-    "first_day_sunday": ""
+    "first_day_sunday": "",
+    "header_weather": "",
+    "show_weather_header": "",
+    "show_weather_header_comment": "",
+    "show_weather_forecast": "",
+    "show_weather_forecast_comment": ""
   },
   "password": {
     "stored_in_keyring": "",
