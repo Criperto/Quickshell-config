@@ -610,7 +610,7 @@
     "style_mode_normal": "Pegado (Normal)",
     "style_mode_floating": "Con márgenes (Flotante)",
     "custom_margin_title": "Margen del panel",
-    "custom_margin_comment": "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con la barra flotante (o 0px a 40px).",
+    "custom_margin_comment": "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con los gaps de ventanas de Hyprland (o 0px a 40px).",
     "bg_opacity": "Opacidad del fondo",
     "bg_opacity_comment": "Ajusta la transparencia del fondo del panel lateral (0% a 100%).",
     "header_behavior": "Comportamiento y Animación",

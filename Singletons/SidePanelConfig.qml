@@ -61,11 +61,11 @@ Singleton {
             min: -1,
             max: 40,
             default: -1,
-            syncFrom: "MainPanel",
+            syncFrom: "Hyprland",
             showIf: "styleMode:floating",
             suffix: " px",
             label: I18n.t("config.sidepanel.custom_margin_title", "Margen del panel"),
-            comment: I18n.t("config.sidepanel.custom_margin_comment", "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con la barra flotante (o 0px a 40px).")
+            comment: I18n.t("config.sidepanel.custom_margin_comment", "Ajusta el margen alrededor del panel. Usa -1 para sincronizar dinámicamente con los gaps de ventanas de Hyprland (o 0px a 40px).")
         },
         {
             key: "bgOpacity",
@@ -144,7 +144,7 @@ Singleton {
     readonly property int effectiveMargin: {
         if (styleMode !== "floating") return 0
         if (customMargin === -1) {
-            return BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
+            return HyprlandConfig.gapsOut
         }
         return Math.max(0, customMargin)
     }
