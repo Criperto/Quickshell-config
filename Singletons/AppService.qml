@@ -578,6 +578,12 @@ done
         return false
     }
 
+    function _shouldReplace(existing, candidate) {
+        if (!existing) return true
+        if (_isLocalApp(candidate) && !_isLocalApp(existing)) return true
+        return false
+    }
+
     property var startupWmClassMap: ({})
     property var appNameMap: ({})
     property var appLowerMap: ({})
@@ -594,28 +600,38 @@ done
             var appId = (typeof app.id === "string") ? app.id : ""
             if (!appId || root.xdgHiddenIds[appId]) continue
 
-            var existing = map[appId]
-            if (!existing) {
-                map[appId] = app
-            } else if (_isLocalApp(app) && !_isLocalApp(existing)) {
+            if (_shouldReplace(map[appId], app)) {
                 map[appId] = app
             }
 
             var idLower = appId.toLowerCase()
-            lowerMap[idLower] = app
+            if (_shouldReplace(lowerMap[idLower], app)) {
+                lowerMap[idLower] = app
+            }
             if (idLower.endsWith(".desktop")) {
-                lowerMap[idLower.substring(0, idLower.length - 8)] = app
+                var withoutDesktop = idLower.substring(0, idLower.length - 8)
+                if (_shouldReplace(lowerMap[withoutDesktop], app)) {
+                    lowerMap[withoutDesktop] = app
+                }
             }
 
             if (app.name && typeof app.name === "string") {
-                nameMap[app.name.toLowerCase()] = app
+                var nameKey = app.name.toLowerCase()
+                if (_shouldReplace(nameMap[nameKey], app)) {
+                    nameMap[nameKey] = app
+                }
             }
 
             if (app.startupClass && typeof app.startupClass === "string") {
                 var sc = app.startupClass.trim()
                 if (sc.length > 0) {
-                    wmMap[sc] = app
-                    wmMap[sc.toLowerCase()] = app
+                    if (_shouldReplace(wmMap[sc], app)) {
+                        wmMap[sc] = app
+                    }
+                    var scLower = sc.toLowerCase()
+                    if (_shouldReplace(wmMap[scLower], app)) {
+                        wmMap[scLower] = app
+                    }
                 }
             }
         }
