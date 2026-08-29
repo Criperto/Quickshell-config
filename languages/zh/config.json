@@ -379,7 +379,8 @@
     "shortcuts": "键盘快捷键",
     "theme": "主题与配色",
     "storage": "存储",
-    "general": "常规"
+    "general": "常规",
+    "weather": "天气"
   },
   "users": {
     "title": "用户",
@@ -620,7 +621,10 @@
     "transition_wipe_up": "向上擦除",
     "transition_wipe_down": "向下擦除",
     "transition_grow": "缩放",
-    "no_recents": "没有最近的图像"
+    "no_recents": "没有最近的图像",
+    "all_monitors": "所有显示器",
+    "all_monitors_comment": "同时将更改应用于所有显示器",
+    "apply_to": "应用于"
   },
   "recording": {
     "title": "屏幕录制",
@@ -690,7 +694,13 @@
     "custom_presets": "自定义预设",
     "new_preset_placeholder": "新预设名称...",
     "save": "保存",
-    "delete": "删除"
+    "delete": "删除",
+    "wallpaper_color_source": "壁纸色彩来源",
+    "wallpaper_color_source_comment": "选择用于生成主题调色板的显示器壁纸",
+    "source_focused": "聚焦的显示器",
+    "source_auto": "自动",
+    "theme_palette": "主题调色板",
+    "set_as_color_source": "以此显示器生成主题颜色"
   },
   "hyprland": {
     "title": "Hyprland",
@@ -885,5 +895,48 @@
     "first_day_comment": "Choose whether the week starts on Monday or Sunday in the calendar.",
     "first_day_monday": "Monday",
     "first_day_sunday": "Sunday"
+  },
+  "weather": {
+    "title": "天气",
+    "subtitle": "位置、气象单位及更新频率设置",
+    "preview_header": "当前状态",
+    "header_location": "位置",
+    "auto_location": "自动定位",
+    "auto_location_comment": "通过网络 IP 自动检测您的城市",
+    "city_search": "搜索城市",
+    "city_search_placeholder": "输入城市名称 (例如 北京, 上海)...",
+    "detect_now": "立即检测",
+    "detecting": "正在检测位置...",
+    "detect_success": "成功检测到位置",
+    "detect_error": "无法检测到位置",
+    "searching": "正在搜索城市...",
+    "no_results": "未找到城市",
+    "header_units": "度量单位",
+    "temp_unit": "温度单位",
+    "unit_celsius": "摄氏度 (°C)",
+    "unit_fahrenheit": "华氏度 (°F)",
+    "wind_unit": "风速单位",
+    "header_behavior": "更新与性能",
+    "refresh_interval": "更新间隔",
+    "interval_15m": "15 分钟",
+    "interval_30m": "30 分钟 (推荐)",
+    "interval_1h": "1 小时",
+    "interval_2h": "2 小时",
+    "header_display": "系统集成",
+    "show_in_bar": "在顶栏显示",
+    "show_in_bar_comment": "在主状态栏显示当前温度和天气图标",
+    "show_in_sidepanel": "在侧边栏显示",
+    "show_in_sidepanel_comment": "在侧边栏中启用完整天气和预报区域",
+    "show_in_lockscreen": "在锁屏显示",
+    "show_in_lockscreen_comment": "在锁屏界面显示当前天气",
+    "weather_alerts": "恶劣天气警报",
+    "weather_alerts_comment": "在暴风雨或严寒天气时显示桌面通知",
+    "last_sync": "最后更新:",
+    "refresh_now": "立即刷新",
+    "city_label": "城市:",
+    "country_label": "国家:",
+    "coords_label": "坐标:",
+    "use_colored_icons": "彩色天气图标",
+    "use_colored_icons_comment": "显示全彩插图天气图标而非单色主题强调色"
   }
 }

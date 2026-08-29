@@ -416,7 +416,8 @@
     "shortcuts": "Atajos de teclado",
     "storage": "Almacenamiento",
     "theme": "Tema o colores",
-    "general": "General"
+    "general": "General",
+    "weather": "Clima"
   },
   "app": {
     "select_module": "Seleccioná un módulo en la barra lateral"
@@ -894,5 +895,48 @@
     "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos",
     "icon_radius": "Recorte de iconos",
     "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular."
+  },
+  "weather": {
+    "title": "Clima",
+    "subtitle": "Ubicación, unidades meteorológicas y frecuencia de actualización",
+    "preview_header": "ESTADO ACTUAL",
+    "header_location": "Ubicación",
+    "auto_location": "Ubicación automática",
+    "auto_location_comment": "Detecta tu ciudad automáticamente usando geolocalización por IP",
+    "city_search": "Buscar ciudad",
+    "city_search_placeholder": "Escribe una ciudad (ej. Buenos Aires, Madrid)...",
+    "detect_now": "Detectar ahora",
+    "detecting": "Detectando ubicación...",
+    "detect_success": "Ubicación detectada con éxito",
+    "detect_error": "No se pudo detectar la ubicación",
+    "searching": "Buscando ciudades...",
+    "no_results": "No se encontraron ciudades",
+    "header_units": "Unidades de Medida",
+    "temp_unit": "Unidad de temperatura",
+    "unit_celsius": "Celsius (°C)",
+    "unit_fahrenheit": "Fahrenheit (°F)",
+    "wind_unit": "Unidad de viento",
+    "header_behavior": "Frecuencia y Rendimiento",
+    "refresh_interval": "Intervalo de actualización",
+    "interval_15m": "15 minutos",
+    "interval_30m": "30 minutos (Recomendado)",
+    "interval_1h": "1 hora",
+    "interval_2h": "2 horas",
+    "header_display": "Integración en el Sistema",
+    "show_in_bar": "Mostrar en la barra superior",
+    "show_in_bar_comment": "Muestra la temperatura y condición actual en la barra de estado",
+    "show_in_sidepanel": "Mostrar en el panel lateral",
+    "show_in_sidepanel_comment": "Habilita la sección de clima y pronóstico en el panel lateral",
+    "show_in_lockscreen": "Mostrar en la pantalla de bloqueo",
+    "show_in_lockscreen_comment": "Muestra el clima en el Lockscreen",
+    "weather_alerts": "Alertas de clima severo",
+    "weather_alerts_comment": "Muestra notificaciones de escritorio ante tormentas o frío extremo",
+    "last_sync": "Última sincronización:",
+    "refresh_now": "Actualizar ahora",
+    "city_label": "Ciudad:",
+    "country_label": "País:",
+    "coords_label": "Coordenadas:",
+    "use_colored_icons": "Iconos meteorológicos en color",
+    "use_colored_icons_comment": "Muestra iconos ilustrados a todo color en lugar del estilo monocromático"
   }
 }

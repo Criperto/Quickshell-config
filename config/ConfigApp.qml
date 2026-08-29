@@ -927,6 +927,7 @@ Scope {
                                 if (viewName === "ShortcutsManager") return shortcutsMgrComp;
                                 if (viewName === "StorageManager")   return storageMgrComp;
                                 if (viewName === "AppLauncherManager") return appLauncherMgrComp;
+                                if (viewName === "WeatherManager")   return weatherMgrComp;
                                 return formComp;
                             }
 
@@ -1088,6 +1089,10 @@ Scope {
                 Component {
                     id: appLauncherMgrComp
                     AppLauncherManager {}
+                }
+                Component {
+                    id: weatherMgrComp
+                    WeatherManager {}
                 }
                 Component {
                     id: emptyView
