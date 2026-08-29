@@ -56,7 +56,7 @@ ColumnLayout {
 
     Timer {
         id: clearAllTimer
-        interval: 190 + Math.min(NotificationStore.model.count, 8) * 35 + 40
+        interval: 250 + Math.min(NotificationStore.model.count, 8) * 45 + 50
         onTriggered: {
             NotificationStore.clearAll()
             notifSection.clearingAll = false
@@ -166,9 +166,9 @@ ColumnLayout {
                 Behavior on width {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                     SpringAnimation {
-                        spring: 5.5
-                        damping: 1.0
-                        mass: 0.65
+                        spring: 10.0
+                        damping: 0.65
+                        mass: 1.0
                         epsilon: 0.25
                     }
                 }
@@ -335,11 +335,11 @@ ColumnLayout {
 
                 Behavior on adjX {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    SpringAnimation { spring: 4.5; damping: 0.40; epsilon: 0.25 }
+                    SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                 }
                 Behavior on dragX {
                     enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && (typeof dragHandler !== "undefined" && !dragHandler.active)
-                    SpringAnimation { spring: 5.0; damping: 0.42; epsilon: 0.25 }
+                    SpringAnimation { spring: 7.0; damping: 0.80; mass: 1.0; epsilon: 0.25 }
                 }
 
                 property int    itemId:        (typeof notifId !== "undefined") ? notifId : ((model && model.notifId !== undefined) ? model.notifId : -1)
@@ -422,7 +422,7 @@ ColumnLayout {
                     id: dismissSwipeAnim
                     target: notifDel
                     property: "dragX"
-                    duration: 180
+                    duration: 250
                     easing.type: Easing.OutCubic
                     onFinished: {
                         if (!notifDel.clearAnimMode) {
@@ -440,7 +440,7 @@ ColumnLayout {
                 }
                 Timer {
                     id: clearStaggerTimer
-                    interval: Math.max(0, notifDel.animIndex) * 35
+                    interval: Math.max(0, notifDel.animIndex) * 45
                     onTriggered: {
                         notifDel.clearAnimMode = true
                         var outDir = notifDel.isSidepanelLeft ? -1 : 1
