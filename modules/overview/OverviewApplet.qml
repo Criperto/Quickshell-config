@@ -344,7 +344,9 @@ Scope {
             // ── Floating Drag Ghost con Morphing SpringAnimation ──
             Item {
                 id: dragGhost
-                visible: OverviewState.isDragging && overviewWindow.isPointerOnThisScreen
+                visible: OverviewState.isDragging
+                      && OverviewState.draggingSourceMon !== overviewWindow.screen?.name
+                      && overviewWindow.isPointerOnThisScreen
                 z: 99999
                 x: overviewWindow.cursorLocalX - width / 2
                 y: overviewWindow.cursorLocalY - height / 2
