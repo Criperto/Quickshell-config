@@ -36,8 +36,6 @@ Scope {
     // lastIpcObject?.class no es confiable en Quickshell 0.3.0: puede estar
     // vacío si refreshToplevels() no fue llamado. Mantenemos nuestro propio
     // mapa y lo actualizamos cada vez que cambia el conteo de toplevels.
-    property int iconReloadTrigger: 0
-
     property var _clientsMap: ({})
     property bool _clientsMapLoaded: false
 
@@ -1150,7 +1148,6 @@ Scope {
                                 property real   _spawnDist: 0
 
                                 onModelDataChanged: {
-                                    iconReloadTrigger++
                                     _snapping = false
                                     _dragOffX = 0
                                     _dragOffY = 0
@@ -1614,11 +1611,6 @@ Scope {
 
                                             Component.onCompleted: reloadIcon()
 
-                                            Connections {
-                                                target: root
-                                                function onIconReloadTriggerChanged() { appIco.reloadIcon() }
-                                            }
-
                                             // Re-resolver cuando AppService termina de cargar
                                             // (race condition: dockItems evalúa antes que appMap
                                             // esté listo → app queda null → iconCandidates falla).
@@ -1656,9 +1648,13 @@ Scope {
                                                         }
                                                     }
                                                 }
+                                                var targetSource = candidates.length > 0 ? candidates[0] : ""
+                                                if (source === targetSource && status === Image.Ready) {
+                                                    return
+                                                }
                                                 _srcs = candidates
                                                 _tryIdx = 0
-                                                source = _srcs.length > 0 ? _srcs[0] : ""
+                                                source = targetSource
                                             }
 
                                             visible: status === Image.Ready && paintedWidth > 0
