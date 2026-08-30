@@ -218,14 +218,14 @@ Singleton {
     // Process to ensure custom presets directory exists
     Process {
         id: mkdirProcess
-        command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/quickshell/theme_presets"]
+        command: ["mkdir", "-p", Quickshell.env("HOME") + "/.config/quickshell/presets/theme"]
         running: false
     }
 
     function saveCustomPreset(presetName) {
         mkdirProcess.running = false;
         mkdirProcess.running = true;
-        var dir = Quickshell.env("HOME") + "/.config/quickshell/theme_presets";
+        var dir = Quickshell.env("HOME") + "/.config/quickshell/presets/theme";
         var jsonPath = dir + "/" + presetName + ".json";
         var obj = {
             "checksum": "user-custom-preset",
@@ -261,7 +261,7 @@ Singleton {
     }
 
     function loadCustomPreset(presetName) {
-        var jsonPath = Quickshell.env("HOME") + "/.config/quickshell/theme_presets/" + presetName + ".json";
+        var jsonPath = Quickshell.env("HOME") + "/.config/quickshell/presets/theme/" + presetName + ".json";
         themeFileReader.path = "";
         themeFileReader.path = jsonPath;
         activePreset = presetName;
