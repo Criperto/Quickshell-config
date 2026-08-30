@@ -106,7 +106,7 @@ Item {
 
         property var tempPresetsList: []
 
-        command: ["bash", "-c", "mkdir -p \"$HOME/.config/quickshell/theme_presets\" && find \"$HOME/.config/quickshell/theme_presets\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
+        command: ["bash", "-c", "mkdir -p \"$HOME/.config/quickshell/presets/theme\" && find \"$HOME/.config/quickshell/presets/theme\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | sort"]
         running: false
         onRunningChanged: {
             if (!running) {
@@ -131,7 +131,7 @@ Item {
 
         property string presetToDelete: ""
 
-        command: ["rm", "-f", Quickshell.env("HOME") + "/.config/quickshell/theme_presets/" + presetToDelete + ".json"]
+        command: ["rm", "-f", Quickshell.env("HOME") + "/.config/quickshell/presets/theme/" + presetToDelete + ".json"]
         running: false
         onRunningChanged: {
             if (!running) {
