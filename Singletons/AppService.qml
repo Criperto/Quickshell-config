@@ -107,6 +107,18 @@ done
                     if (data.actions && data.actions.length > 0)
                         xdgFilterProc._tmpActions[data.id] = data.actions
                     xdgFilterProc._tmpMeta[data.id] = data
+                    if (data.id.indexOf(".desktop") === -1) {
+                        xdgFilterProc._tmpMeta[data.id + ".desktop"] = data
+                    }
+                    var idLower = data.id.toLowerCase()
+                    xdgFilterProc._tmpMeta[idLower] = data
+                    if (idLower.indexOf(".desktop") === -1) {
+                        xdgFilterProc._tmpMeta[idLower + ".desktop"] = data
+                    }
+                    if (data.startup_class) {
+                        xdgFilterProc._tmpMeta[data.startup_class] = data
+                        xdgFilterProc._tmpMeta[data.startup_class.toLowerCase()] = data
+                    }
                 } catch(e) {}
             }
         }
@@ -858,6 +870,34 @@ done
         return null
     }
 
+    function appIconName(appObj, idOrClass) {
+        var id = idOrClass || (appObj ? appObj.id : "")
+        if (id) {
+            var cleanId = id.replace(/\.desktop$/i, "")
+            var idLower = id.toLowerCase()
+            var cleanLower = cleanId.toLowerCase()
+            var meta = root.appMeta[id] || root.appMeta[cleanId] || root.appMeta[idLower] || root.appMeta[cleanLower]
+            if (meta && meta.icon) return meta.icon
+        }
+        if (appObj) {
+            if (appObj.id) {
+                var aId = appObj.id
+                var aCleanId = aId.replace(/\.desktop$/i, "")
+                var aIdLower = aId.toLowerCase()
+                var aCleanLower = aCleanId.toLowerCase()
+                var aMeta = root.appMeta[aId] || root.appMeta[aCleanId] || root.appMeta[aIdLower] || root.appMeta[aCleanLower]
+                if (aMeta && aMeta.icon) return aMeta.icon
+            }
+            if (appObj.startupClass) {
+                var sc = appObj.startupClass
+                var scMeta = root.appMeta[sc] || root.appMeta[sc.toLowerCase()]
+                if (scMeta && scMeta.icon) return scMeta.icon
+            }
+            if (appObj.icon) return appObj.icon
+        }
+        return ""
+    }
+
     function iconCandidates(classOrId) {
         if (!classOrId) return []
         var key = classOrId.toLowerCase()
@@ -883,25 +923,31 @@ done
         }
 
         // 0. Metadata autoritativo de XDG (override estricto de ~/.local/share)
-        var cleanId = classOrId.replace(/\.desktop$/i, "")
-        var metaIcon = root.appMeta[classOrId]?.icon || root.appMeta[cleanId]?.icon
-        if (metaIcon) {
-            var metaCands = iconNameCandidates(metaIcon)
+        var directMetaIcon = appIconName(null, classOrId)
+        if (directMetaIcon) {
+            var metaCands = iconNameCandidates(directMetaIcon)
             for (var m = 0; m < metaCands.length; m++) add(metaCands[m])
+            if (srcs.length > 0) return srcs
         }
 
         // 1. Lookup directo por appId
         var appDirect = appById(classOrId)
-        if (appDirect && appDirect.icon) {
-            var directCands = iconNameCandidates(appDirect.icon)
-            for (var d = 0; d < directCands.length; d++) add(directCands[d])
+        if (appDirect) {
+            var dirIcon = appIconName(appDirect, classOrId)
+            if (dirIcon) {
+                var directCands = iconNameCandidates(dirIcon)
+                for (var d = 0; d < directCands.length; d++) add(directCands[d])
+            }
         }
 
         // 2. Buscar DesktopEntry matching
         var app = appByWindowClass(classOrId)
-        if (app && app.icon) {
-            var appCands = iconNameCandidates(app.icon)
-            for (var a = 0; a < appCands.length; a++) add(appCands[a])
+        if (app) {
+            var scIcon = appIconName(app, classOrId)
+            if (scIcon) {
+                var appCands = iconNameCandidates(scIcon)
+                for (var a = 0; a < appCands.length; a++) add(appCands[a])
+            }
         }
 
         // 3. Variantes del nombre (YA VIENEN ORDENADAS por prioridad)

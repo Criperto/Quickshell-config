@@ -1610,14 +1610,17 @@ Scope {
 
                                             function _resolveCandidates() {
                                                 if (!dockItem.item) return []
-                                                var app = dockItem.item.app
-                                                    || (dockItem.item.appId ? AppService.appById(dockItem.item.appId) : null)
-                                                    || (dockItem.item.windowClass
-                                                        ? AppService.appByWindowClass(dockItem.item.windowClass)
-                                                        : null)
-                                                var candidates = app && app.icon
-                                                    ? AppService.iconNameCandidates(app.icon)
-                                                    : AppService.iconCandidates(dockItem.fallbackIcon)
+                                                var rawId = dockItem.item.appId || dockItem.item.windowClass || ""
+                                                var cleanId = rawId.replace(/^__cls:/, "")
+
+                                                var candidates = cleanId ? AppService.iconCandidates(cleanId) : []
+                                                if (candidates.length === 0 && rawId && rawId !== cleanId) {
+                                                    candidates = AppService.iconCandidates(rawId)
+                                                }
+                                                if (candidates.length === 0 && dockItem.fallbackIcon) {
+                                                    candidates = AppService.iconCandidates(dockItem.fallbackIcon)
+                                                }
+
                                                 // Fallbacks genéricos del tema protegidos por hasIcon
                                                 if (candidates.length === 0) {
                                                     var genericFallbacks = [
