@@ -1,0 +1,1014 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import quickshell 1.0
+
+Item {
+    id: root
+
+    required property var stateRef
+    property Item underLayer: null
+    property var wallpaperItem: null
+    property string wallpaperPath: ""
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+
+    property bool addMenuOpen: false
+
+    width: 320
+    height: Math.min(680, root.screenHeight - 100)
+
+    visible: root.stateRef.layersPanelVisible && root.stateRef.hudVisible
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. BACKDROP BLUR REAL (Patrón AnimeContent con ShaderEffectSource)
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: cardMask
+        anchors.fill: parent
+        radius: 18
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
+    }
+
+    Item {
+        anchors.fill: parent
+        visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        layer.effect: MultiEffect {
+            maskEnabled: true
+            maskSource: cardMask
+        }
+
+        Item {
+            anchors.fill: parent
+            clip: true
+
+            ShaderEffectSource {
+                id: blurShaderSrc
+                x: -64
+                y: -64
+                width: parent.width + 128
+                height: parent.height + 128
+                sourceItem: root.underLayer
+                sourceRect: root.underLayer ? Qt.rect(
+                    Math.round(parent.mapToItem(root.underLayer, 0, 0).x - 64),
+                    Math.round(parent.mapToItem(root.underLayer, 0, 0).y - 64),
+                    Math.round(parent.width + 128),
+                    Math.round(parent.height + 128)
+                ) : Qt.rect(0, 0, 0, 0)
+                live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                hideSource: false
+                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+                    blur: 1.0
+                    blurMax: HyprlandConfig.quickshellBlurMax
+                    saturation: 0.2
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. CONTENEDOR PRINCIPAL DEL PANEL DE CAPAS
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: panelCard
+        anchors.fill: parent
+        radius: 18
+        color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
+            ? Qt.hsva(Theme.surface.hsvHue,
+                      Math.min(1, Theme.surface.hsvSaturation),
+                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
+            : Qt.hsva(Theme.surface.hsvHue,
+                      Math.min(1, Theme.surface.hsvSaturation),
+                      Math.min(1, Theme.surface.hsvValue + 0.05),
+                      Theme.panelOpacity)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+        border.width: 1
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.7
+            shadowVerticalOffset: 8
+        }
+
+        ColumnLayout {
+            anchors.fill: parent
+            anchors.margins: 14
+            spacing: 12
+
+            // ── Header del Panel ─────────────────────────────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Rectangle {
+                    width: 8; height: 8; radius: 4
+                    color: Theme.accent
+                }
+
+                Text {
+                    text: "Capas y Elementos"
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 13; bold: true }
+                    Layout.fillWidth: true
+                }
+
+                // Botón "+ Grupo"
+                Rectangle {
+                    height: 28
+                    implicitWidth: grpBtnRow.implicitWidth + 14
+                    radius: 8
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                    border.width: 1
+
+                    RowLayout {
+                        id: grpBtnRow
+                        anchors.centerIn: parent
+                        spacing: 4
+                        Image {
+                            width: 13; height: 13
+                            source: Theme.iconsPath + "folder.svg"
+                            sourceSize: Qt.size(13, 13)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                        }
+                        Text {
+                            text: "+ Grupo"
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.stateRef.createNewGroup("Grupo " + (root.stateRef.objects.length + 1))
+                    }
+                }
+
+                // Botón "+ Agregar" con Menú Desplegable
+                Rectangle {
+                    id: addBtnContainer
+                    height: 28
+                    implicitWidth: addBtnRow.implicitWidth + 18
+                    radius: 8
+                    color: root.addMenuOpen
+                        ? Theme.accent
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.60)
+                    border.width: 1
+
+                    RowLayout {
+                        id: addBtnRow
+                        anchors.centerIn: parent
+                        spacing: 6
+                        Image {
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "add.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: root.addMenuOpen ? Theme.surface : Theme.accent }
+                        }
+                        Text {
+                            text: "Agregar"
+                            color: root.addMenuOpen ? Theme.surface : Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.addMenuOpen = !root.addMenuOpen
+                    }
+                }
+            }
+
+            // Banner de Selección Múltiple
+            RowLayout {
+                Layout.fillWidth: true
+                visible: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1
+                spacing: 6
+
+                Rectangle {
+                    height: 30
+                    Layout.fillWidth: true
+                    radius: 8
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                    border.color: Theme.accent
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 8
+                        anchors.rightMargin: 8
+                        spacing: 6
+
+                        Text {
+                            text: (root.stateRef.selectedObjectIds ? root.stateRef.selectedObjectIds.length : 0) + " capas seleccionadas (Shift)"
+                            color: Theme.accent
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                            Layout.fillWidth: true
+                        }
+
+                        Rectangle {
+                            height: 22
+                            implicitWidth: grpSelTxt.implicitWidth + 14
+                            radius: 5
+                            color: Theme.accent
+
+                            Text {
+                                id: grpSelTxt
+                                anchors.centerIn: parent
+                                text: "📦 Agrupar (Ctrl+G)"
+                                color: Theme.surface
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.stateRef.groupSelectedObjects()
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Menú Desplegable: Galería de Objetos (Grid 2x4 con Previews) ──
+            Rectangle {
+                visible: root.addMenuOpen
+                Layout.fillWidth: true
+                Layout.preferredHeight: 330
+                radius: 12
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.95)
+                border.color: Theme.accent
+                border.width: 1
+
+                ColumnLayout {
+                    id: addMenuContent
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 6
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Text {
+                            text: "Añadir Elemento Predefinido"
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                            Layout.fillWidth: true
+                        }
+                        Rectangle {
+                            width: 18; height: 18; radius: 9
+                            color: closeMenuHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                            HoverHandler { id: closeMenuHover }
+                            Image {
+                                anchors.centerIn: parent
+                                width: 10; height: 10
+                                source: Theme.iconsPath + "close.svg"
+                                sourceSize: Qt.size(10, 10)
+                                layer.enabled: true
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.addMenuOpen = false
+                            }
+                        }
+                    }
+
+                    Flickable {
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        contentWidth: width
+                        contentHeight: templateGrid.implicitHeight
+                        clip: true
+                        boundsBehavior: Flickable.StopAtBounds
+
+                        GridLayout {
+                            id: templateGrid
+                            width: parent.width
+                            columns: 2
+                            columnSpacing: 6
+                            rowSpacing: 6
+
+                            readonly property var templates: [
+                                {
+                                    name: "Reloj 24h",
+                                    type: "clock",
+                                    timeFormat: 0,
+                                    previewText: Qt.formatDateTime(new Date(), "hh:mm"),
+                                    previewSub: "24h Estándar",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Reloj Segundos",
+                                    type: "clock",
+                                    timeFormat: 1,
+                                    previewText: Qt.formatDateTime(new Date(), "hh:mm:ss"),
+                                    previewSub: "Segundero",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Reloj 12h",
+                                    type: "clock",
+                                    timeFormat: 2,
+                                    previewText: Qt.formatDateTime(new Date(), "hh:mm AP"),
+                                    previewSub: "Formato AM/PM",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Solo Horas",
+                                    type: "clock",
+                                    timeFormat: 3,
+                                    previewText: Qt.formatDateTime(new Date(), "hh"),
+                                    previewSub: "Horas",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Solo Minutos",
+                                    type: "clock",
+                                    timeFormat: 4,
+                                    previewText: Qt.formatDateTime(new Date(), "mm"),
+                                    previewSub: "Minutos",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Solo Segundos",
+                                    type: "clock",
+                                    timeFormat: 5,
+                                    previewText: Qt.formatDateTime(new Date(), "ss"),
+                                    previewSub: "Segundos",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Reloj Vertical",
+                                    type: "clock",
+                                    timeFormat: 6,
+                                    previewText: Qt.formatDateTime(new Date(), "hh") + "\n" + Qt.formatDateTime(new Date(), "mm"),
+                                    previewSub: "Apilado",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Fecha Completa",
+                                    type: "date",
+                                    dateFormat: 0,
+                                    previewText: (I18n.tArr("common.calendar.days_long")?.[new Date().getDay()] || "Lunes") + ", " + new Date().getDate(),
+                                    previewSub: "Día y Número",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Fecha Numérica",
+                                    type: "date",
+                                    dateFormat: 1,
+                                    previewText: Qt.formatDateTime(new Date(), "dd/MM/yyyy"),
+                                    previewSub: "D/M/A",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Texto / Quote",
+                                    type: "custom_text",
+                                    customContent: "Quickshell Lockscreen",
+                                    fontItalic: true,
+                                    previewText: "Quickshell",
+                                    previewSub: "Texto Cursiva",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Rectángulo / Card",
+                                    type: "shape",
+                                    shapeType: "rectangle",
+                                    baseWidth: 260,
+                                    baseHeight: 140,
+                                    radiusUniform: 16,
+                                    previewText: "⬛",
+                                    previewSub: "Forma 2D",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Círculo / Badge",
+                                    type: "shape",
+                                    shapeType: "circle",
+                                    baseWidth: 160,
+                                    baseHeight: 160,
+                                    previewText: "⬤",
+                                    previewSub: "Forma 2D",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Triángulo",
+                                    type: "shape",
+                                    shapeType: "triangle",
+                                    baseWidth: 180,
+                                    baseHeight: 160,
+                                    previewText: "▲",
+                                    previewSub: "Vectorial",
+                                    previewFontBold: true
+                                }
+                            ]
+
+                            Repeater {
+                                model: templateGrid.templates
+
+                                delegate: Rectangle {
+                                    Layout.fillWidth: true
+                                    height: 62
+                                    radius: 8
+                                    color: cardHover.hovered
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
+                                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.50)
+                                    border.color: cardHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                    border.width: cardHover.hovered ? 1.5 : 1
+
+                                    HoverHandler { id: cardHover }
+
+                                    ColumnLayout {
+                                        anchors.fill: parent
+                                        anchors.margins: 5
+                                        spacing: 2
+
+                                        // Mini Pantalla de Vista Previa del Objeto
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            Layout.fillHeight: true
+                                            radius: 5
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.08, 0.80)
+                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                            border.width: 1
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: modelData.previewText
+                                                color: cardHover.hovered ? Theme.accent : Theme.text
+                                                font {
+                                                    family: Theme.fontFamily
+                                                    pixelSize: modelData.type === "clock" ? 11 : 9
+                                                    bold: modelData.previewFontBold
+                                                    italic: modelData.fontItalic ?? false
+                                                }
+                                            }
+                                        }
+
+                                        // Nombre del template
+                                        Text {
+                                            text: modelData.name
+                                            color: cardHover.hovered ? Theme.accent : Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                            Layout.alignment: Qt.AlignHCenter
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.stateRef.addNewObjectFromTemplate(modelData)
+                                            root.addMenuOpen = false
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // Separador
+            Rectangle {
+                Layout.fillWidth: true
+                height: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            }
+
+            // ── Lista de Capas (Orden descendente de zIndex) ─────────────────
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                // Vista Vacía si se borraron todos los elementos
+                ColumnLayout {
+                    anchors.centerIn: parent
+                    visible: root.stateRef.objects.length === 0
+                    spacing: 10
+
+                    Image {
+                        Layout.alignment: Qt.AlignHCenter
+                        width: 32; height: 32
+                        source: Theme.iconsPath + "draft.svg"
+                        sourceSize: Qt.size(32, 32)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: "Lienzo sin elementos"
+                        color: Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                        Layout.alignment: Qt.AlignHCenter
+                    }
+
+                    Rectangle {
+                        Layout.alignment: Qt.AlignHCenter
+                        height: 28
+                        implicitWidth: emptyBtnRow.implicitWidth + 20
+                        radius: 8
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        border.color: Theme.accent
+                        border.width: 1
+
+                        RowLayout {
+                            id: emptyBtnRow
+                            anchors.centerIn: parent
+                            spacing: 6
+                            Image {
+                                width: 14; height: 14
+                                source: Theme.iconsPath + "add.svg"
+                                sourceSize: Qt.size(14, 14)
+                                layer.enabled: true
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                            }
+                            Text {
+                                text: "Crear Reloj"
+                                color: Theme.accent
+                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: root.stateRef.addNewObject("clock")
+                        }
+                    }
+                }
+
+                Flickable {
+                    anchors.fill: parent
+                    visible: root.stateRef.objects.length > 0
+                    contentWidth: width
+                    contentHeight: layersListColumn.implicitHeight
+                    clip: true
+
+                    ColumnLayout {
+                        id: layersListColumn
+                        width: parent.width
+                        spacing: 8
+
+                        Repeater {
+                            model: {
+                                var arr = root.stateRef.objects.slice()
+                                return arr.reverse()
+                            }
+
+                            delegate: Rectangle {
+                                id: layerDelegate
+                                required property var modelData
+                                required property int index
+
+                                readonly property bool isSelected: root.stateRef.isObjectSelected(modelData.id)
+                                readonly property int realIndex: root.stateRef.objects.length - 1 - index
+                                readonly property bool isInsideGroup: modelData.groupId !== null && modelData.groupId !== undefined && modelData.groupId !== ""
+                                readonly property var parentGroup: {
+                                    if (!isInsideGroup) return null
+                                    for (var i = 0; i < root.stateRef.objects.length; i++) {
+                                        if (root.stateRef.objects[i].id === modelData.groupId) return root.stateRef.objects[i]
+                                    }
+                                    return null
+                                }
+                                property bool groupMenuOpen: false
+
+                                Layout.fillWidth: true
+                                height: 68
+                                radius: 12
+                                color: isSelected
+                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                    : (layerHover.hovered
+                                        ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.45)
+                                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.30))
+                                border.color: isSelected
+                                    ? Theme.accent
+                                    : (isInsideGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
+                                border.width: isSelected ? 1.5 : 1
+
+                                HoverHandler { id: layerHover }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    onClicked: mouse => {
+                                        root.stateRef.selectObject(modelData.id, (mouse.modifiers & Qt.ShiftModifier))
+                                    }
+                                }
+
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: isInsideGroup ? 14 : 8
+                                    anchors.rightMargin: 8
+                                    anchors.topMargin: 6
+                                    anchors.bottomMargin: 6
+                                    spacing: 8
+
+                                    // Indicador visual / Icono según tipo
+                                    Rectangle {
+                                        width: 34; height: 34; radius: 8
+                                        color: isSelected
+                                            ? Theme.accent
+                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+
+                                        Image {
+                                            anchors.centerIn: parent
+                                            width: 16; height: 16
+                                            source: Theme.iconsPath + (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "group" ? "folder.svg" : "watch.svg"))))
+                                            sourceSize: Qt.size(16, 16)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1.0
+                                                colorizationColor: isSelected ? Theme.surface : Theme.text
+                                            }
+                                        }
+                                    }
+
+                                    // Información del Objeto + Título con Marquee
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        Layout.alignment: Qt.AlignVCenter
+                                        spacing: 2
+                                        clip: true
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+
+                                            // Título con animación Marquee al desbordar
+                                            Item {
+                                                id: layerTitleClip
+                                                Layout.fillWidth: true
+                                                height: 18
+                                                clip: true
+
+                                                readonly property bool overflows: layerTitleText.implicitWidth > layerTitleClip.width
+                                                readonly property real gap: 32
+                                                readonly property real stride: layerTitleText.implicitWidth + gap
+                                                property real offset: 0
+
+                                                SequentialAnimation on offset {
+                                                    running: layerTitleClip.overflows && layerHover.hovered
+                                                    loops: Animation.Infinite
+                                                    PauseAnimation { duration: 1200 }
+                                                    NumberAnimation {
+                                                        from: 0; to: -layerTitleClip.stride
+                                                        duration: layerTitleClip.stride * 18
+                                                        easing.type: Easing.Linear
+                                                    }
+                                                }
+
+                                                Text {
+                                                    id: layerTitleText
+                                                    x: layerTitleClip.overflows ? layerTitleClip.offset : 0
+                                                    text: modelData.name || ("Objeto " + (realIndex + 1))
+                                                    color: isSelected ? Theme.accent : Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                                                    onTextChanged: layerTitleClip.offset = 0
+                                                }
+                                                Text {
+                                                    x: layerTitleClip.overflows ? (layerTitleClip.offset + layerTitleClip.stride) : 0
+                                                    visible: layerTitleClip.overflows
+                                                    text: layerTitleText.text
+                                                    color: layerTitleText.color
+                                                    font: layerTitleText.font
+                                                }
+                                            }
+
+                                            // Badge de Grupo / Máscara
+                                            Rectangle {
+                                                visible: modelData.isMask || (modelData.type === "group" && modelData.isMaskGroup)
+                                                height: 14
+                                                implicitWidth: maskTagTxt.implicitWidth + 8
+                                                radius: 4
+                                                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                                                border.color: Theme.warning
+                                                border.width: 1
+                                                Text {
+                                                    id: maskTagTxt
+                                                    anchors.centerIn: parent
+                                                    text: "🎭 Máscara"
+                                                    color: Theme.warning
+                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                }
+                                            }
+
+                                            Rectangle {
+                                                height: 14
+                                                implicitWidth: zText.implicitWidth + 8
+                                                radius: 4
+                                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                                Text {
+                                                    id: zText
+                                                    anchors.centerIn: parent
+                                                    text: "z:" + (modelData.zIndex ?? (realIndex + 1))
+                                                    color: Theme.muted
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                }
+                                            }
+                                        }
+
+                                        // Subtítulo e Indicador de Grupo
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 4
+
+                                            Text {
+                                                text: modelData.type === "date"
+                                                    ? "Widget Fecha"
+                                                    : (modelData.type === "custom_text"
+                                                        ? "Texto Fijo"
+                                                        : (modelData.type === "shape"
+                                                            ? (modelData.shapeType === "circle" ? "Círculo" : (modelData.shapeType === "triangle" ? "Triángulo" : "Rectángulo"))
+                                                            : (modelData.type === "group"
+                                                                ? "Grupo de Capas"
+                                                                : (modelData.timeFormat === 1 ? "24h con Segundos" : (modelData.timeFormat === 2 ? "12h AM/PM" : "24h Estándar")))))
+                                                color: Theme.muted
+                                                font { family: Theme.fontFamily; pixelSize: 10 }
+                                                elide: Text.ElideRight
+                                            }
+
+                                            // Chip de Grupo (si pertenece a uno)
+                                            Rectangle {
+                                                visible: isInsideGroup
+                                                height: 14
+                                                implicitWidth: grpTagTxt.implicitWidth + 8
+                                                radius: 3
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                                                border.width: 1
+
+                                                Text {
+                                                    id: grpTagTxt
+                                                    anchors.centerIn: parent
+                                                    text: "📁 " + (parentGroup ? parentGroup.name : "En grupo")
+                                                    color: Theme.accent
+                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Botones de Gestión de Capa con Tooltips y Ancho Fijo
+                                    RowLayout {
+                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                        spacing: 2
+
+                                        // Componente de Botón de Capa con Tooltip
+                                        component LayerActionBtn: Rectangle {
+                                            id: labRoot
+                                            property string iconSource: ""
+                                            property real iconRotation: 0
+                                            property color iconColor: Theme.text
+                                            property string tooltipText: ""
+                                            property bool activeBadge: false
+                                            signal actionTriggered()
+
+                                            width: 20; height: 20; radius: 4
+                                            color: labHover.hovered
+                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                                : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
+                                            border.color: activeBadge ? Theme.accent : "transparent"
+                                            border.width: activeBadge ? 1 : 0
+
+                                            HoverHandler { id: labHover }
+
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 11; height: 11
+                                                rotation: labRoot.iconRotation
+                                                source: labRoot.iconSource
+                                                sourceSize: Qt.size(11, 11)
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: labRoot.iconColor }
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: labRoot.actionTriggered()
+                                            }
+
+                                            // Tooltip flotante
+                                            Rectangle {
+                                                visible: labHover.hovered && labRoot.tooltipText !== ""
+                                                z: 1000
+                                                anchors.bottom: parent.top
+                                                anchors.bottomMargin: 4
+                                                anchors.horizontalCenter: parent.horizontalCenter
+                                                implicitWidth: tipTxt.implicitWidth + 8
+                                                height: 18
+                                                radius: 4
+                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.05, 0.96)
+                                                border.color: Theme.accent
+                                                border.width: 1
+
+                                                Text {
+                                                    id: tipTxt
+                                                    anchors.centerIn: parent
+                                                    text: labRoot.tooltipText
+                                                    color: Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                }
+                                            }
+                                        }
+
+                                        // 1. Subir Capa
+                                        LayerActionBtn {
+                                            iconSource: Theme.iconsPath + "chevron-down.svg"
+                                            iconRotation: 180
+                                            tooltipText: "Subir capa (Z+)"
+                                            onActionTriggered: root.stateRef.moveLayerUp(modelData.id)
+                                        }
+
+                                        // 2. Bajar Capa
+                                        LayerActionBtn {
+                                            iconSource: Theme.iconsPath + "chevron-down.svg"
+                                            tooltipText: "Bajar capa (Z-)"
+                                            onActionTriggered: root.stateRef.moveLayerDown(modelData.id)
+                                        }
+
+                                        // 3. Asignar / Mover a Grupo
+                                        LayerActionBtn {
+                                            visible: modelData.type !== "group"
+                                            iconSource: Theme.iconsPath + "folder.svg"
+                                            iconColor: isInsideGroup ? Theme.accent : Theme.text
+                                            tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
+                                            onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
+                                        }
+
+                                        // 4. Máscara del Elemento Inferior
+                                        LayerActionBtn {
+                                            visible: modelData.type !== "group"
+                                            iconSource: Theme.iconsPath + "adjust.svg"
+                                            iconColor: modelData.isMask ? Theme.warning : Theme.text
+                                            activeBadge: modelData.isMask ?? false
+                                            tooltipText: modelData.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
+                                            onActionTriggered: root.stateRef.toggleMaskBelow(modelData.id)
+                                        }
+
+                                        // 5. Visibilidad
+                                        LayerActionBtn {
+                                            iconSource: Theme.iconsPath + ((modelData.visible !== false) ? "visibility.svg" : "visibility-off.svg")
+                                            iconColor: (modelData.visible !== false) ? Theme.text : Theme.muted
+                                            tooltipText: (modelData.visible !== false) ? "Ocultar capa" : "Mostrar capa"
+                                            onActionTriggered: root.stateRef.toggleObjectVisibility(modelData.id)
+                                        }
+
+                                        // 6. Bloqueo
+                                        LayerActionBtn {
+                                            iconSource: Theme.iconsPath + "lock.svg"
+                                            iconColor: modelData.locked ? Theme.warning : Theme.text
+                                            activeBadge: modelData.locked ?? false
+                                            tooltipText: modelData.locked ? "Desbloquear capa" : "Bloquear posición"
+                                            onActionTriggered: root.stateRef.toggleObjectLock(modelData.id)
+                                        }
+
+                                        // 7. Eliminar
+                                        LayerActionBtn {
+                                            iconSource: Theme.iconsPath + "delete.svg"
+                                            iconColor: Theme.danger
+                                            tooltipText: "Eliminar capa"
+                                            onActionTriggered: root.stateRef.removeObject(modelData.id)
+                                        }
+                                    }
+                                }
+
+                                // Menú Desplegable Flotante para Asignación de Grupos
+                                Rectangle {
+                                    visible: layerDelegate.groupMenuOpen
+                                    z: 1001
+                                    anchors.right: parent.right
+                                    anchors.top: parent.bottom
+                                    anchors.topMargin: 2
+                                    width: 180
+                                    height: grpCol.implicitHeight + 12
+                                    radius: 8
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
+                                    border.color: Theme.accent
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        id: grpCol
+                                        anchors.fill: parent
+                                        anchors.margins: 6
+                                        spacing: 3
+
+                                        Text {
+                                            text: "Asignar a Grupo:"
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                        }
+
+                                        // Opción: Crear Nuevo Grupo con esta Capa
+                                        Rectangle {
+                                            Layout.fillWidth: true
+                                            height: 22; radius: 4
+                                            color: ngrpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                                            HoverHandler { id: ngrpHov }
+                                            Text { anchors.centerIn: parent; text: "➕ Nuevo Grupo"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.stateRef.selectObject(modelData.id, false)
+                                                    root.stateRef.groupSelectedObjects()
+                                                    layerDelegate.groupMenuOpen = false
+                                                }
+                                            }
+                                        }
+
+                                        // Grupos Existentes
+                                        Repeater {
+                                            model: root.stateRef.getAvailableGroups()
+                                            delegate: Rectangle {
+                                                required property var modelData
+                                                Layout.fillWidth: true
+                                                height: 22; radius: 4
+                                                color: gHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                                                HoverHandler { id: gHov }
+                                                Text {
+                                                    anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                                                    text: "📁 " + modelData.name
+                                                    color: layerDelegate.modelData.groupId === modelData.id ? Theme.accent : Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: layerDelegate.modelData.groupId === modelData.id }
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.stateRef.moveObjectToGroup(layerDelegate.modelData.id, modelData.id)
+                                                        layerDelegate.groupMenuOpen = false
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Opción: Quitar de Grupo (si está en uno)
+                                        Rectangle {
+                                            visible: layerDelegate.isInsideGroup
+                                            Layout.fillWidth: true
+                                            height: 22; radius: 4
+                                            color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                            HoverHandler { id: qgrpHov }
+                                            Text { anchors.centerIn: parent; text: "❌ Quitar del Grupo"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.stateRef.removeFromGroup(modelData.id)
+                                                    layerDelegate.groupMenuOpen = false
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Footer con Info de Capas ─────────────────────────────────────
+            Rectangle {
+                Layout.fillWidth: true
+                height: 28
+                radius: 6
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.35)
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 6
+                    Text {
+                        text: "Total Elementos: " + root.stateRef.objects.length
+                        color: Theme.muted
+                        font { family: Theme.fontFamily; pixelSize: 10 }
+                    }
+                    Item { Layout.fillWidth: true }
+                    Text {
+                        text: "Clic para editar"
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                    }
+                }
+            }
+        }
+    }
+}

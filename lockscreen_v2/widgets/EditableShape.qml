@@ -1,0 +1,437 @@
+import QtQuick
+import QtQuick.Shapes
+import QtQuick.Effects
+import quickshell 1.0
+
+Item {
+    id: root
+    anchors.fill: parent
+
+    property var shapeData: null
+    required property var stateRef
+    property var wallpaperItem: null
+    property string wallpaperPath: ""
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+
+    // Parallax del fondo de pantalla
+    property real wallpaperParallaxX: 0
+    property real wallpaperParallaxY: 0
+
+    readonly property var effectiveData: shapeData ? shapeData : root.stateRef
+
+    // ── Propiedades de Forma ──
+    readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
+    readonly property real radiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
+    readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
+    readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+    readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+    readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+    readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
+
+    // ── Dimensiones y Transformación ──
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
+    readonly property real objScaleX: effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0
+    readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
+    readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
+    readonly property real objRotation: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
+    readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+
+    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale)
+    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale)
+
+    readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id) : true
+
+    onContentWChanged: {
+        if (root.isSelected && root.stateRef) {
+            root.stateRef.activeContentWidth = root.baseW
+        }
+    }
+    onContentHChanged: {
+        if (root.isSelected && root.stateRef) {
+            root.stateRef.activeContentHeight = root.baseH
+        }
+    }
+    Component.onCompleted: {
+        if (root.isSelected && root.stateRef) {
+            root.stateRef.activeContentWidth = root.baseW
+            root.stateRef.activeContentHeight = root.baseH
+        }
+    }
+
+    // ── Posición con Parallax Desacoplable durante la Edición ──
+    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
+    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 0.15) : 0.15
+
+    // Objetivo de parallax (calculado, instantáneo)
+    readonly property real targetParallaxX: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxX * parallaxFactor) : 0
+    readonly property real targetParallaxY: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxY * parallaxFactor) : 0
+
+    // Propiedad animable (recibe el target via Binding)
+    property real effectiveParallaxX: 0
+    property real effectiveParallaxY: 0
+
+    Binding { target: root; property: "effectiveParallaxX"; value: root.targetParallaxX }
+    Binding { target: root; property: "effectiveParallaxY"; value: root.targetParallaxY }
+
+    Behavior on effectiveParallaxX {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+    Behavior on effectiveParallaxY {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+
+    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
+    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
+
+    readonly property real objPosX: basePosX + effectiveParallaxX
+    readonly property real objPosY: basePosY + effectiveParallaxY
+
+    // ── Colores de Relleno y Trazado ──
+    readonly property color objFillColor: {
+        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.6)
+        if (effectiveData.isCustomColor) {
+            return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 0.7)
+        }
+        var tc = effectiveData.textColorChoice ?? "surface"
+        if (tc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "text") return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "white") return Qt.rgba(1, 1, 1, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "black") return Qt.rgba(0, 0, 0, effectiveData.fillAlpha ?? 0.7)
+        return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, effectiveData.fillAlpha ?? 0.7)
+    }
+
+    readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? true) : true
+    readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+    readonly property color objStrokeColor: {
+        if (!effectiveData) return Theme.accent
+        if (effectiveData.isCustomStrokeColor) {
+            return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 1, 1.0)
+        }
+        var sc = effectiveData.strokeColorChoice ?? "accent"
+        if (sc === "accent") return Theme.accent
+        if (sc === "text") return Theme.text
+        if (sc === "color1") return Theme.color1
+        if (sc === "color2") return Theme.color2
+        if (sc === "white") return "#ffffff"
+        if (sc === "black") return "#000000"
+        return Theme.accent
+    }
+
+    // ── Sombra Proyectada ──
+    readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
+    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
+    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+    readonly property color objShadowColor: {
+        if (!effectiveData) return Qt.rgba(0, 0, 0, 0.85)
+        var a = effectiveData.customShadowAlpha ?? 0.85
+        if (effectiveData.isCustomShadowColor) {
+            return Qt.hsva(effectiveData.customShadowHue ?? 0, effectiveData.customShadowSat ?? 0, effectiveData.customShadowVal ?? 0, a)
+        }
+        var shc = effectiveData.shadowColorChoice ?? "black"
+        if (shc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, a)
+        if (shc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, a)
+        if (shc === "white") return Qt.rgba(1, 1, 1, a)
+        return Qt.rgba(0, 0, 0, a)
+    }
+
+    // ── Frosted Glass ──
+    readonly property bool objBlurEnabled: effectiveData ? (effectiveData.blurEnabled ?? false) : false
+    readonly property real objBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
+    readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
+    readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
+
+    visible: effectiveData ? (effectiveData.visible !== false) : true
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. CAPA DE SOMBRA EXTERIOR
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        anchors.fill: parent
+        visible: root.objShadowEnabled
+
+        Item {
+            x: Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
+            y: Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
+            width: root.contentW
+            height: root.contentH
+            rotation: root.objRotation
+            opacity: root.objOpacity
+            transformOrigin: Item.Center
+
+            // Sombra para Rectángulo
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle"
+                color: root.objShadowColor
+                radius: !root.radiusIndependent ? root.radiusUniform : 0
+
+                layer.enabled: root.objShadowBlur > 0.0
+                layer.effect: MultiEffect {
+                    blurEnabled: root.objShadowBlur > 0.0
+                    blur: root.objShadowBlur
+                    blurMax: 48.0
+                }
+            }
+
+            // Sombra para Círculo
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "circle"
+                color: root.objShadowColor
+                radius: Math.min(width, height) / 2
+
+                layer.enabled: root.objShadowBlur > 0.0
+                layer.effect: MultiEffect {
+                    blurEnabled: root.objShadowBlur > 0.0
+                    blur: root.objShadowBlur
+                    blurMax: 48.0
+                }
+            }
+
+            // Sombra para Triángulo
+            Shape {
+                anchors.fill: parent
+                visible: root.shapeType === "triangle"
+                layer.enabled: root.objShadowBlur > 0.0
+                layer.effect: MultiEffect {
+                    blurEnabled: root.objShadowBlur > 0.0
+                    blur: root.objShadowBlur
+                    blurMax: 48.0
+                }
+                ShapePath {
+                    fillColor: root.objShadowColor
+                    strokeColor: "transparent"
+                    startX: parent.width / 2; startY: 0
+                    PathLine { x: parent.width; y: parent.height }
+                    PathLine { x: 0; y: parent.height }
+                    PathLine { x: parent.width / 2; y: 0 }
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1.5. CAPA DE DESENFOQUE FROSTED GLASS
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: wallpaperSourceItem
+        anchors.fill: parent
+        visible: false
+        clip: true
+
+        Image {
+            source: root.wallpaperPath
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            x: root.wallpaperItem ? root.wallpaperItem.x : 0
+            y: root.wallpaperItem ? root.wallpaperItem.y : 0
+            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+            sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+        }
+    }
+
+    MultiEffect {
+        id: blurredWallpaper
+        anchors.fill: parent
+        visible: false
+        source: wallpaperSourceItem
+        blurEnabled: root.objBlurEnabled
+        blur: root.objBlurAmount
+        blurMax: root.objBlurMax
+    }
+
+    Item {
+        id: shapeBlurMask
+        anchors.fill: parent
+        visible: false
+        layer.enabled: true
+        layer.smooth: true
+
+        Item {
+            x: Math.round(root.objPosX - root.contentW / 2)
+            y: Math.round(root.objPosY - root.contentH / 2)
+            width: root.contentW
+            height: root.contentH
+            rotation: root.objRotation
+            transformOrigin: Item.Center
+
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle"
+                color: "#ffffff"
+                radius: !root.radiusIndependent ? root.radiusUniform : 0
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "circle"
+                color: "#ffffff"
+                radius: Math.min(width, height) / 2
+            }
+
+            Shape {
+                anchors.fill: parent
+                visible: root.shapeType === "triangle"
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    startX: parent.width / 2; startY: 0
+                    PathLine { x: parent.width; y: parent.height }
+                    PathLine { x: 0; y: parent.height }
+                    PathLine { x: parent.width / 2; y: 0 }
+                }
+            }
+        }
+    }
+
+    MultiEffect {
+        anchors.fill: parent
+        visible: root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        source: blurredWallpaper
+        maskSource: shapeBlurMask
+        maskEnabled: true
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. FORMA GEOMÉTRICA PRINCIPAL
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        anchors.fill: parent
+        opacity: root.objOpacity
+
+        Item {
+            id: shapeContainer
+            x: Math.round(root.objPosX - root.contentW / 2)
+            y: Math.round(root.objPosY - root.contentH / 2)
+            width: root.contentW
+            height: root.contentH
+            rotation: root.objRotation
+            transformOrigin: Item.Center
+
+            // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
+            Item {
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle"
+
+                // Modo Radio Unificado
+                Rectangle {
+                    anchors.fill: parent
+                    visible: !root.radiusIndependent
+                    color: root.objFillColor
+                    radius: root.radiusUniform
+                    border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                }
+
+                // Modo Radio Independiente por Esquina (Vía ShapePath con Arcos)
+                Shape {
+                    anchors.fill: parent
+                    visible: root.radiusIndependent
+                    layer.enabled: true
+                    layer.smooth: true
+
+                    ShapePath {
+                        fillColor: root.objFillColor
+                        strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                        strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+
+                        // Esquina Superior Izquierda
+                        startX: root.radiusTopLeft; startY: 0
+
+                        // Borde Superior hacia Superior Derecha
+                        PathLine { x: shapeContainer.width - root.radiusTopRight; y: 0 }
+                        PathArc {
+                            x: shapeContainer.width; y: root.radiusTopRight
+                            radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                        }
+
+                        // Borde Derecho hacia Inferior Derecha
+                        PathLine { x: shapeContainer.width; y: shapeContainer.height - root.radiusBottomRight }
+                        PathArc {
+                            x: shapeContainer.width - root.radiusBottomRight; y: shapeContainer.height
+                            radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                        }
+
+                        // Borde Inferior hacia Inferior Izquierda
+                        PathLine { x: root.radiusBottomLeft; y: shapeContainer.height }
+                        PathArc {
+                            x: 0; y: shapeContainer.height - root.radiusBottomLeft
+                            radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                        }
+
+                        // Borde Izquierdo hacia Superior Izquierda
+                        PathLine { x: 0; y: root.radiusTopLeft }
+                        PathArc {
+                            x: root.radiusTopLeft; y: 0
+                            radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                        }
+                    }
+                }
+            }
+
+            // ── B. CÍRCULO / ELIPSE ──
+            Rectangle {
+                anchors.fill: parent
+                visible: root.shapeType === "circle"
+                radius: Math.min(width, height) / 2
+                color: root.objFillColor
+                border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
+            }
+
+            // ── C. TRIÁNGULO VECTORIAL ──
+            Shape {
+                anchors.fill: parent
+                visible: root.shapeType === "triangle"
+                layer.enabled: true
+                layer.smooth: true
+
+                ShapePath {
+                    fillColor: root.objFillColor
+                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+
+                    startX: parent.width / 2; startY: 0
+                    PathLine { x: parent.width; y: parent.height }
+                    PathLine { x: 0; y: parent.height }
+                    PathLine { x: parent.width / 2; y: 0 }
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. ÁREA TÁCTIL LOCAL DE SELECCIÓN
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        x: Math.round(root.objPosX - root.contentW / 2)
+        y: Math.round(root.objPosY - root.contentH / 2)
+        width: root.contentW
+        height: root.contentH
+        rotation: root.objRotation
+        transformOrigin: Item.Center
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: root.shapeData !== null && root.stateRef.hudVisible && !root.shapeData.locked
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => {
+                if (root.shapeData) {
+                    root.stateRef.selectObject(root.shapeData.id)
+                }
+                mouse.accepted = false
+            }
+        }
+    }
+}
