@@ -1,0 +1,9 @@
+LockContext 1.0 LockContext.qml
+LockSurface 1.0 LockSurface.qml
+EditorState 1.0 editor/EditorState.qml
+CameraGuidelines 1.0 editor/CameraGuidelines.qml
+TransformGizmo 1.0 editor/TransformGizmo.qml
+InspectorPanel 1.0 editor/InspectorPanel.qml
+BottomHintBar 1.0 editor/BottomHintBar.qml
+EditorOverlay 1.0 editor/EditorOverlay.qml
+EditableClock 1.0 widgets/EditableClock.qml
