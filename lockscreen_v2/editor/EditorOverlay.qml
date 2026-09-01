@@ -1,0 +1,72 @@
+import QtQuick
+import quickshell 1.0
+
+Item {
+    id: root
+
+    required property var stateRef
+    property Item underLayer: null
+    property var wallpaperItem: null
+    property string wallpaperPath: ""
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+
+    anchors.fill: parent
+
+    // 1. Guías de Cámara y Composición
+    CameraGuidelines {
+        id: guidelines
+        stateRef: root.stateRef
+    }
+
+    // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
+    TransformGizmo {
+        id: gizmo
+        stateRef: root.stateRef
+    }
+
+    // 3. Panel Izquierdo: Capas y Elementos
+    LayersPanel {
+        id: layersPanel
+        stateRef: root.stateRef
+        underLayer: root.underLayer
+        wallpaperItem: root.wallpaperItem
+        wallpaperPath: root.wallpaperPath
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+
+        anchors {
+            left: parent.left
+            leftMargin: 24
+            verticalCenter: parent.verticalCenter
+        }
+    }
+
+    // 4. Panel Derecho: Inspector de Propiedades
+    InspectorPanel {
+        id: inspector
+        stateRef: root.stateRef
+        underLayer: root.underLayer
+        wallpaperItem: root.wallpaperItem
+        wallpaperPath: root.wallpaperPath
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+
+        anchors {
+            right: parent.right
+            rightMargin: 24
+            verticalCenter: parent.verticalCenter
+        }
+    }
+
+    // 5. Barra Inferior de Hints
+    BottomHintBar {
+        id: hintBar
+        stateRef: root.stateRef
+        underLayer: root.underLayer
+        wallpaperItem: root.wallpaperItem
+        wallpaperPath: root.wallpaperPath
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+    }
+}

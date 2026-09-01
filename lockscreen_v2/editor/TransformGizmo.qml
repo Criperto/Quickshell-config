@@ -1,0 +1,640 @@
+import QtQuick
+import quickshell 1.0
+
+Item {
+    id: root
+
+    required property var stateRef
+    property real screenWidth: parent.width > 0 ? parent.width : 1920
+    property real screenHeight: parent.height > 0 ? parent.height : 1080
+
+    visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false)
+    opacity: visible ? 1.0 : 0.0
+
+    Behavior on opacity {
+        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+    }
+
+    // Geometría activa — ajuste exacto 1:1 al contenido real del texto
+    readonly property real effBaseW: (stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
+    readonly property real effBaseH: (stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
+    readonly property real curW: Math.max(40, effBaseW * stateRef.scaleX * stateRef.uniformScale)
+    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale)
+
+    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY)
+    x: Math.round(stateRef.posX - curW / 2)
+    y: Math.round(stateRef.posY - curH / 2)
+    width: curW
+    height: curH
+    rotation: stateRef.rotation
+    transformOrigin: Item.Center
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // LÓGICA DE SNAPPING MAGNÉTICO
+    // ─────────────────────────────────────────────────────────────────────────
+    function checkSnapping(rawX, rawY) {
+        if (!stateRef.snapEnabled) {
+            stateRef.snappedCenterX = false
+            stateRef.snappedCenterY = false
+            stateRef.snappedThirdLeft = false
+            stateRef.snappedThirdRight = false
+            stateRef.snappedThirdTop = false
+            stateRef.snappedThirdBottom = false
+            return { x: rawX, y: rawY }
+        }
+
+        var thresh = stateRef.snapThreshold
+        var finalX = rawX
+        var finalY = rawY
+
+        // Snap a Centro
+        var cX = root.screenWidth / 2.0
+        var cY = root.screenHeight / 2.0
+        if (Math.abs(rawX - cX) <= thresh) {
+            finalX = cX
+            stateRef.snappedCenterX = true
+        } else {
+            stateRef.snappedCenterX = false
+        }
+
+        if (Math.abs(rawY - cY) <= thresh) {
+            finalY = cY
+            stateRef.snappedCenterY = true
+        } else {
+            stateRef.snappedCenterY = false
+        }
+
+        // Snap a Tercios
+        var tX1 = root.screenWidth / 3.0
+        var tX2 = (root.screenWidth * 2.0) / 3.0
+        var tY1 = root.screenHeight / 3.0
+        var tY2 = (root.screenHeight * 2.0) / 3.0
+
+        if (Math.abs(rawX - tX1) <= thresh) {
+            finalX = tX1
+            stateRef.snappedThirdLeft = true
+        } else {
+            stateRef.snappedThirdLeft = false
+        }
+
+        if (Math.abs(rawX - tX2) <= thresh) {
+            finalX = tX2
+            stateRef.snappedThirdRight = true
+        } else {
+            stateRef.snappedThirdRight = false
+        }
+
+        if (Math.abs(rawY - tY1) <= thresh) {
+            finalY = tY1
+            stateRef.snappedThirdTop = true
+        } else {
+            stateRef.snappedThirdTop = false
+        }
+
+        if (Math.abs(rawY - tY2) <= thresh) {
+            finalY = tY2
+            stateRef.snappedThirdBottom = true
+        } else {
+            stateRef.snappedThirdBottom = false
+        }
+
+        return { x: finalX, y: finalY }
+    }
+
+    function clearSnapFlags() {
+        stateRef.snappedCenterX = false
+        stateRef.snappedCenterY = false
+        stateRef.snappedThirdLeft = false
+        stateRef.snappedThirdRight = false
+        stateRef.snappedThirdTop = false
+        stateRef.snappedThirdBottom = false
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // BORDE / CAJA DEL GIZMO
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        anchors.fill: parent
+        color: "transparent"
+        border.color: stateRef.isInteracting
+            ? Theme.accent
+            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+        border.width: stateRef.isInteracting ? 2 : 1
+        radius: 4
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. CUERPO DE ARRASTRE CENTRAL (Move Position)
+    // ─────────────────────────────────────────────────────────────────────────
+    MouseArea {
+        id: dragBody
+        anchors { fill: parent; margins: 12 }
+        cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        preventStealing: true
+
+        property real startMouseX: 0
+        property real startMouseY: 0
+        property real startPosX: 0
+        property real startPosY: 0
+        property var startPositions: ({})
+
+        onPressed: mouse => {
+            var gp = mapToItem(null, mouse.x, mouse.y)
+            startMouseX = gp.x
+            startMouseY = gp.y
+            startPosX = root.stateRef.posX
+            startPosY = root.stateRef.posY
+            root.stateRef.isInteracting = true
+            root.stateRef.activeInteractionType = "drag"
+
+            // Guardar posiciones iniciales de todos los objetos seleccionados
+            var sp = {}
+            if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1) {
+                for (var i = 0; i < root.stateRef.objects.length; i++) {
+                    var o = root.stateRef.objects[i]
+                    if (root.stateRef.selectedObjectIds.indexOf(o.id) !== -1) {
+                        sp[o.id] = { x: o.posX_ratio ?? 0.5, y: o.posY_ratio ?? 0.5 }
+                    }
+                }
+            }
+            startPositions = sp
+        }
+
+        onPositionChanged: mouse => {
+            if (pressed) {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                var dx = gp.x - startMouseX
+                var dy = gp.y - startMouseY
+                var rawX = startPosX + dx
+                var rawY = startPosY + dy
+
+                var snapped = root.checkSnapping(rawX, rawY)
+                var newX = Math.round(Math.max(20, Math.min(root.screenWidth - 20, snapped.x)))
+                var newY = Math.round(Math.max(20, Math.min(root.screenHeight - 20, snapped.y)))
+
+                var deltaRatioX = (newX - startPosX) / root.screenWidth
+                var deltaRatioY = (newY - startPosY) / root.screenHeight
+
+                root.stateRef.posX = newX
+                root.stateRef.posY = newY
+
+                // Mover los demás objetos seleccionados proporcionalmente
+                if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
+                    var newObjs = root.stateRef.objects.slice()
+                    for (var i = 0; i < newObjs.length; i++) {
+                        var oId = newObjs[i].id
+                        if (oId !== root.stateRef.selectedObjectId && startPositions[oId]) {
+                            newObjs[i].posX_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].x + deltaRatioX)).toFixed(4))
+                            newObjs[i].posY_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].y + deltaRatioY)).toFixed(4))
+                        }
+                    }
+                    root.stateRef.objects = newObjs
+                }
+            }
+        }
+
+        onReleased: {
+            root.stateRef.isInteracting = false
+            root.stateRef.activeInteractionType = ""
+            root.clearSnapFlags()
+            startPositions = {}
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. TIRADORES LATERALES (ESTIRAMIENTO / DEFORMACIÓN INDEPENDIENTE)
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // Top Edge Handle (Estirar Alto / Scale Y)
+    Rectangle {
+        x: Math.round(parent.width / 2 - 14)
+        y: -5
+        width: 28
+        height: 10
+        radius: 3
+        color: topEdgeMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 1
+
+        MouseArea {
+            id: topEdgeMa
+            anchors.fill: parent
+            anchors.margins: -4
+            cursorShape: Qt.SizeVerCursor
+            preventStealing: true
+            property real startY: 0
+            property real origScaleY: 1.0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startY = gp.y
+                origScaleY = root.stateRef.scaleY
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "stretch"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dy = startY - gp.y
+                    var deltaFactor = dy / (root.effBaseH / 2.0)
+                    var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
+                    root.stateRef.scaleY = Number(newScale.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // Bottom Edge Handle (Estirar Alto / Scale Y)
+    Rectangle {
+        x: Math.round(parent.width / 2 - 14)
+        y: parent.height - 5
+        width: 28
+        height: 10
+        radius: 3
+        color: bottomEdgeMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 1
+
+        MouseArea {
+            id: bottomEdgeMa
+            anchors.fill: parent
+            anchors.margins: -4
+            cursorShape: Qt.SizeVerCursor
+            preventStealing: true
+            property real startY: 0
+            property real origScaleY: 1.0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startY = gp.y
+                origScaleY = root.stateRef.scaleY
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "stretch"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dy = gp.y - startY
+                    var deltaFactor = dy / (root.effBaseH / 2.0)
+                    var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
+                    root.stateRef.scaleY = Number(newScale.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // Left Edge Handle (Estirar Ancho / Scale X)
+    Rectangle {
+        x: -5
+        y: Math.round(parent.height / 2 - 14)
+        width: 10
+        height: 28
+        radius: 3
+        color: leftEdgeMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 1
+
+        MouseArea {
+            id: leftEdgeMa
+            anchors.fill: parent
+            anchors.margins: -4
+            cursorShape: Qt.SizeHorCursor
+            preventStealing: true
+            property real startX: 0
+            property real origScaleX: 1.0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
+                origScaleX = root.stateRef.scaleX
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "stretch"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dx = startX - gp.x
+                    var deltaFactor = dx / (root.effBaseW / 2.0)
+                    var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
+                    root.stateRef.scaleX = Number(newScale.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // Right Edge Handle (Estirar Ancho / Scale X)
+    Rectangle {
+        x: parent.width - 5
+        y: Math.round(parent.height / 2 - 14)
+        width: 10
+        height: 28
+        radius: 3
+        color: rightEdgeMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 1
+
+        MouseArea {
+            id: rightEdgeMa
+            anchors.fill: parent
+            anchors.margins: -4
+            cursorShape: Qt.SizeHorCursor
+            preventStealing: true
+            property real startX: 0
+            property real origScaleX: 1.0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
+                origScaleX = root.stateRef.scaleX
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "stretch"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dx = gp.x - startX
+                    var deltaFactor = dx / (root.effBaseW / 2.0)
+                    var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
+                    root.stateRef.scaleX = Number(newScale.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. TIRADORES DE ESQUINA (REDIMENSIONADO / ESCALA PROPORCIONAL)
+    // ─────────────────────────────────────────────────────────────────────────
+    component CornerHandle: Rectangle {
+        id: handle
+        width: 12
+        height: 12
+        radius: 3
+        color: handleMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 1.5
+
+        property int cornerIdx: 0 // 0=TL, 1=TR, 2=BR, 3=BL
+
+        MouseArea {
+            id: handleMa
+            anchors.fill: parent
+            anchors.margins: -6
+            cursorShape: (cornerIdx === 0 || cornerIdx === 2) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
+            preventStealing: true
+            property real startDist: 0
+            property real origUniformScale: 1.0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                var dx = gp.x - root.stateRef.posX
+                var dy = gp.y - root.stateRef.posY
+                startDist = Math.sqrt(dx * dx + dy * dy)
+                origUniformScale = root.stateRef.uniformScale
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "scale"
+            }
+
+            onPositionChanged: mouse => {
+                if (pressed && startDist > 0) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dx = gp.x - root.stateRef.posX
+                    var dy = gp.y - root.stateRef.posY
+                    var curDist = Math.sqrt(dx * dx + dy * dy)
+                    var ratio = curDist / startDist
+                    var newScale = Math.max(0.2, Math.min(3.0, origUniformScale * ratio))
+                    root.stateRef.uniformScale = Number(newScale.toFixed(3))
+                }
+            }
+
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // Top-Left
+    CornerHandle { x: -6; y: -6; cornerIdx: 0 }
+    // Top-Right
+    CornerHandle { x: parent.width - 6; y: -6; cornerIdx: 1 }
+    // Bottom-Right
+    CornerHandle { x: parent.width - 6; y: parent.height - 6; cornerIdx: 2 }
+    // Bottom-Left
+    CornerHandle { x: -6; y: parent.height - 6; cornerIdx: 3 }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3.B. TIRADORES INTERACTIVOS DE RADIO DE ESQUINA (Para Formas Rectangulares)
+    // ─────────────────────────────────────────────────────────────────────────
+    readonly property bool isRectShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.selectedObject.shapeType === "rectangle" || !root.stateRef.selectedObject.shapeType)
+    readonly property real radiusHandleInset: Math.max(12, Math.min(32, Math.min(parent.width, parent.height) * 0.14))
+
+    component RadiusHandle: Rectangle {
+        id: rHandle
+        property string corner: "tl" // "tl", "tr", "br", "bl"
+        visible: root.isRectShape
+        width: 8
+        height: 8
+        radius: 4
+        color: rHandleMa.pressed ? Theme.warning : Theme.accent
+        border.color: "#ffffff"
+        border.width: 1
+        scale: rHandleMa.pressed ? 1.5 : (rHandleHov.hovered ? 1.3 : 1.0)
+        Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutBack } }
+
+        HoverHandler { id: rHandleHov }
+
+        MouseArea {
+            id: rHandleMa
+            anchors.fill: parent
+            anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+            property real startX: 0
+            property real startY: 0
+            property real origRadius: 0
+
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
+                startY = gp.y
+                origRadius = root.stateRef.radiusIndependent
+                    ? (corner === "tl" ? root.stateRef.radiusTopLeft : (corner === "tr" ? root.stateRef.radiusTopRight : (corner === "br" ? root.stateRef.radiusBottomRight : root.stateRef.radiusBottomLeft)))
+                    : root.stateRef.radiusUniform
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "radius"
+            }
+
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var delta = 0
+                    if (corner === "tl") delta = (gp.x - startX) + (gp.y - startY)
+                    else if (corner === "tr") delta = (startX - gp.x) + (gp.y - startY)
+                    else if (corner === "br") delta = (startX - gp.x) + (startY - gp.y)
+                    else if (corner === "bl") delta = (gp.x - startX) + (startY - gp.y)
+
+                    var maxR = Math.min(root.curW, root.curH) / 2
+                    var newR = Math.max(0, Math.min(maxR, origRadius + delta * 0.5))
+
+                    if (root.stateRef.radiusIndependent) {
+                        root.stateRef.setCornerRadius(corner, newR)
+                    } else {
+                        root.stateRef.setUniformRadius(newR)
+                    }
+                }
+            }
+
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // Puntos de radio interiores en las 4 esquinas
+    RadiusHandle { x: root.radiusHandleInset; y: root.radiusHandleInset; corner: "tl" }
+    RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: root.radiusHandleInset; corner: "tr" }
+    RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: parent.height - root.radiusHandleInset - 8; corner: "br" }
+    RadiusHandle { x: root.radiusHandleInset; y: parent.height - root.radiusHandleInset - 8; corner: "bl" }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 4. MANGO DE ROTACIÓN ("LOLLIPOP HANDLE")
+    // ─────────────────────────────────────────────────────────────────────────
+    // Tallo vertical
+    Rectangle {
+        x: Math.round(parent.width / 2 - 0.5)
+        y: -30
+        width: 1
+        height: 25
+        color: Theme.accent
+    }
+
+    // Círculo de rotación
+    Rectangle {
+        id: rotHandle
+        x: Math.round(parent.width / 2 - 7)
+        y: -44
+        width: 14
+        height: 14
+        radius: 7
+        color: rotMa.pressed ? Theme.accent : Theme.surface
+        border.color: Theme.accent
+        border.width: 2
+
+        MouseArea {
+            id: rotMa
+            anchors.fill: parent
+            anchors.margins: -8
+            cursorShape: Qt.PointingHandCursor
+            preventStealing: true
+
+            onPressed: {
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "rotate"
+            }
+
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dx = gp.x - root.stateRef.posX
+                    var dy = gp.y - root.stateRef.posY
+                    // Ángulo en radianes y luego a grados
+                    var rad = Math.atan2(dy, dx)
+                    var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
+
+                    // Normalizar a [-180, 180]
+                    while (deg > 180) deg -= 360
+                    while (deg < -180) deg += 360
+
+                    // Snapping angular a múltiplos de 15° al presionar Shift
+                    if (root.stateRef.shiftPressed) {
+                        deg = Math.round(deg / 15.0) * 15.0
+                    }
+
+                    root.stateRef.rotation = Number(deg.toFixed(1))
+                }
+            }
+
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 5. TOOLTIP / HUD FLOTANTE DE INFORMACIÓN EN VIVO
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        visible: root.stateRef.isInteracting
+        y: -65
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: hudRow.implicitWidth + 16
+        height: 24
+        radius: 12
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 0.90)
+        border.color: Theme.accent
+        border.width: 1
+
+        Row {
+            id: hudRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            // Modo Información de Radio
+            Text {
+                visible: root.stateRef.activeInteractionType === "radius"
+                text: "Radio: " + (root.stateRef.radiusIndependent
+                    ? ("TL: " + Math.round(root.stateRef.radiusTopLeft) + " TR: " + Math.round(root.stateRef.radiusTopRight) + " BR: " + Math.round(root.stateRef.radiusBottomRight) + " BL: " + Math.round(root.stateRef.radiusBottomLeft))
+                    : (Math.round(root.stateRef.radiusUniform) + " px"))
+                color: Theme.warning
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Información Estándar de Transformación
+            Text {
+                visible: root.stateRef.activeInteractionType !== "radius"
+                text: "X: " + Math.round(root.stateRef.posX) + "  Y: " + Math.round(root.stateRef.posY)
+                color: Theme.text
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text {
+                visible: root.stateRef.activeInteractionType !== "radius"
+                text: "W: " + Math.round(root.curW) + " (" + (root.stateRef.scaleX * root.stateRef.uniformScale).toFixed(2) + "x)"
+                color: Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text {
+                visible: root.stateRef.activeInteractionType !== "radius"
+                text: "H: " + Math.round(root.curH) + " (" + (root.stateRef.scaleY * root.stateRef.uniformScale).toFixed(2) + "x)"
+                color: Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text {
+                visible: root.stateRef.activeInteractionType !== "radius"
+                text: "Rot: " + Math.round(root.stateRef.rotation) + "°"
+                color: Theme.color2 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+        }
+    }
+}
