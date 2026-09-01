@@ -26,7 +26,7 @@ PanelWindow {
         target = null
     }
 
-    screen: target && target.Window.window ? target.Window.window.screen : null
+    screen: (target && target.Window && target.Window.window && target.Window.window.screen) ? target.Window.window.screen : null
 
     Connections {
         target: menuWindow.target && menuWindow.target.Window.window ? menuWindow.target.Window.window : null
