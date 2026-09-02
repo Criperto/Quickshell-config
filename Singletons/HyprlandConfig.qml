@@ -478,6 +478,24 @@ Singleton {
     onWorkspaceSwipeChanged: writeInput()
 
     onEnableSwallowChanged: writeWindows()
+    onIgnore_opacityChanged: writeThemeAndReload()
+    onNew_optimizationsChanged: writeThemeAndReload()
+    onXrayChanged: writeThemeAndReload()
+    onNoiseChanged: writeThemeAndReload()
+    onContrastChanged: writeThemeAndReload()
+    onBrightnessChanged: writeThemeAndReload()
+    onVibrancyChanged: writeThemeAndReload()
+    onVibrancy_darknessChanged: writeThemeAndReload()
+    onSpecialChanged: writeThemeAndReload()
+    onPopupsChanged: writeThemeAndReload()
+    onPopups_ignorealphaChanged: writeThemeAndReload()
+    onInput_methodsChanged: writeThemeAndReload()
+    onInput_methods_ignorealphaChanged: writeThemeAndReload()
+
+    function writeThemeAndReload() {
+        writeTheme()
+        triggerReload()
+    }
 
     // ── Debounce de recarga de Hyprland ──────────────────────────────────
     property Timer reloadTimer: Timer {
