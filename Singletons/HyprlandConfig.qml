@@ -106,7 +106,46 @@ Singleton {
           comment: I18n.t("config.hyprland.enable_swallow_comment") },
         { key: "disableHyprlandLogo", type: "bool", default: true,
           label: I18n.t("config.hyprland.disable_hyprland_logo"),
-          comment: I18n.t("config.hyprland.disable_hyprland_logo_comment") }
+          comment: I18n.t("config.hyprland.disable_hyprland_logo_comment") },
+        { key: "ignore_opacity", type: "bool", default: true,
+          label: I18n.t("config.hyprland.ignore_opacity"),
+          comment: I18n.t("config.hyprland.ignore_opacity_comment") },
+        { key: "new_optimizations", type: "bool", default: true,
+          label: I18n.t("config.hyprland.new_optimizations"),
+          comment: I18n.t("config.hyprland.new_optimizations_comment") },
+        { key: "xray", type: "bool", default: false,
+          label: I18n.t("config.hyprland.xray"),
+          comment: I18n.t("config.hyprland.xray_comment") },
+        { key: "noise", type: "real", default: 0.0117,
+          label: I18n.t("config.hyprland.noise"),
+          comment: I18n.t("config.hyprland.noise_comment") },
+        { key: "contrast", type: "real", default: 0.8916,
+          label: I18n.t("config.hyprland.contrast"),
+          comment: I18n.t("config.hyprland.contrast_comment") },
+        { key: "brightness", type: "real", default: 0.8172,
+          label: I18n.t("config.hyprland.brightness"),
+          comment: I18n.t("config.hyprland.brightness_comment") },
+        { key: "vibrancy", type: "real", default: 0.1696,
+          label: I18n.t("config.hyprland.vibrancy"),
+          comment: I18n.t("config.hyprland.vibrancy_comment") },
+        { key: "vibrancy_darkness", type: "real", default: 0.0,
+          label: I18n.t("config.hyprland.vibrancy_darkness"),
+          comment: I18n.t("config.hyprland.vibrancy_darkness_comment") },
+        { key: "special", type: "bool", default: false,
+          label: I18n.t("config.hyprland.special"),
+          comment: I18n.t("config.hyprland.special_comment") },
+        { key: "popups", type: "bool", default: false,
+          label: I18n.t("config.hyprland.popups"),
+          comment: I18n.t("config.hyprland.popups_comment") },
+        { key: "popups_ignorealpha", type: "real", default: 0.2,
+          label: I18n.t("config.hyprland.popups_ignorealpha"),
+          comment: I18n.t("config.hyprland.popups_ignorealpha_comment") },
+        { key: "input_methods", type: "bool", default: false,
+          label: I18n.t("config.hyprland.input_methods"),
+          comment: I18n.t("config.hyprland.input_methods_comment") },
+        { key: "input_methods_ignorealpha", type: "real", default: 0.2,
+          label: I18n.t("config.hyprland.input_methods_ignorealpha"),
+          comment: I18n.t("config.hyprland.input_methods_ignorealpha_comment") }
     ]
 
     // ── Properties reactivas ─────────────────────────────────────────────
@@ -227,6 +266,45 @@ Singleton {
         var mBlurPasses = content.match(/[bB]lur\s*=\s*\{[^}]*passes\s*=\s*(\d+)/)
         if (mBlurPasses) blurPasses = parseInt(mBlurPasses[1])
 
+        var mIgnoreOpacity = content.match(/ignore_opacity\s*=\s*(true|false)/)
+        if (mIgnoreOpacity) ignore_opacity = (mIgnoreOpacity[1] === "true")
+
+        var mNewOptimizations = content.match(/new_optimizations\s*=\s*(true|false)/)
+        if (mNewOptimizations) new_optimizations = (mNewOptimizations[1] === "true")
+
+        var mXray = content.match(/xray\s*=\s*(true|false)/)
+        if (mXray) xray = (mXray[1] === "true")
+
+        var mNoise = content.match(/noise\s*=\s*([\d.]+)/)
+        if (mNoise) noise = parseFloat(mNoise[1])
+
+        var mContrast = content.match(/contrast\s*=\s*([\d.]+)/)
+        if (mContrast) contrast = parseFloat(mContrast[1])
+
+        var mBrightness = content.match(/brightness\s*=\s*([\d.]+)/)
+        if (mBrightness) brightness = parseFloat(mBrightness[1])
+
+        var mVibrancy = content.match(/vibrancy\s*=\s*([\d.]+)/)
+        if (mVibrancy) vibrancy = parseFloat(mVibrancy[1])
+
+        var mVibrancyDarkness = content.match(/vibrancy_darkness\s*=\s*([\d.]+)/)
+        if (mVibrancyDarkness) vibrancy_darkness = parseFloat(mVibrancyDarkness[1])
+
+        var mSpecial = content.match(/special\s*=\s*(true|false)/)
+        if (mSpecial) special = (mSpecial[1] === "true")
+
+        var mPopups = content.match(/popups\s*=\s*(true|false)/)
+        if (mPopups) popups = (mPopups[1] === "true")
+
+        var mPopupsIgnoreAlpha = content.match(/popups_ignorealpha\s*=\s*([\d.]+)/)
+        if (mPopupsIgnoreAlpha) popups_ignorealpha = parseFloat(mPopupsIgnoreAlpha[1])
+
+        var mInputMethods = content.match(/input_methods\s*=\s*(true|false)/)
+        if (mInputMethods) input_methods = (mInputMethods[1] === "true")
+
+        var mInputMethodsIgnoreAlpha = content.match(/input_methods_ignorealpha\s*=\s*([\d.]+)/)
+        if (mInputMethodsIgnoreAlpha) input_methods_ignorealpha = parseFloat(mInputMethodsIgnoreAlpha[1])
+
         var mAnimEnabled = content.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
         if (mAnimEnabled) animationsEnabled = (mAnimEnabled[1] === "true")
 
@@ -296,6 +374,19 @@ Singleton {
         content = content.replace(/([bB]lur\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + blurEnabled)
         content = content.replace(/([bB]lur\s*=\s*\{[^}]*size\s*=\s*)\d+/, "$1" + blurSize)
         content = content.replace(/([bB]lur\s*=\s*\{[^}]*passes\s*=\s*)\d+/, "$1" + blurPasses)
+        content = content.replace(/ignore_opacity\s*=\s*(true|false)/, "ignore_opacity = " + ignore_opacity)
+        content = content.replace(/new_optimizations\s*=\s*(true|false)/, "new_optimizations = " + new_optimizations)
+        content = content.replace(/xray\s*=\s*(true|false)/, "xray = " + xray)
+        content = content.replace(/noise\s*=\s*[\d.]+/, "noise = " + noise.toFixed(5))
+        content = content.replace(/contrast\s*=\s*[\d.]+/, "contrast = " + contrast.toFixed(3))
+        content = content.replace(/brightness\s*=\s*[\d.]+/, "brightness = " + brightness.toFixed(3))
+        content = content.replace(/vibrancy\s*=\s*[\d.]+/, "vibrancy = " + vibrancy.toFixed(3))
+        content = content.replace(/vibrancy_darkness\s*=\s*[\d.]+/, "vibrancy_darkness = " + vibrancy_darkness.toFixed(1))
+        content = content.replace(/special\s*=\s*(true|false)/, "special = " + special)
+        content = content.replace(/popups\s*=\s*(true|false)/, "popups = " + popups)
+        content = content.replace(/popups_ignorealpha\s*=\s*[\d.]+/, "popups_ignorealpha = " + popups_ignorealpha.toFixed(1))
+        content = content.replace(/input_methods\s*=\s*(true|false)/, "input_methods = " + input_methods)
+        content = content.replace(/input_methods_ignorealpha\s*=\s*[\d.]+/, "input_methods_ignorealpha = " + input_methods_ignorealpha.toFixed(1))
         content = content.replace(/(animations\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + animationsEnabled)
         content = content.replace(/(dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*)(true|false)/, "$1" + preserveSplit)
         content = content.replace(/(dwindle\s*=\s*\{[^}]*smart_split\s*=\s*)(true|false)/, "$1" + smartSplit)
