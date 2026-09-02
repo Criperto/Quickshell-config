@@ -181,6 +181,20 @@ Singleton {
     property bool enableSwallow: true
     property bool disableHyprlandLogo: true
 
+    property bool ignore_opacity: true
+    property bool new_optimizations: true
+    property bool xray: false
+    property real noise: 0.0117
+    property real contrast: 0.8916
+    property real brightness: 0.8172
+    property real vibrancy: 0.1696
+    property real vibrancy_darkness: 0.0
+    property bool special: false
+    property bool popups: false
+    property real popups_ignorealpha: 0.2
+    property bool input_methods: false
+    property real input_methods_ignorealpha: 0.2
+
     // Evita loops infinitos de actualización al leer el archivo.
     property bool _loading: false
 
