@@ -214,9 +214,6 @@ Singleton {
             root._loading = false
         }
         onFileChanged: reload()
-        onFailed: {
-            console.error("FileView failed to load theme.lua")
-        }
     }
 
     FileView {
