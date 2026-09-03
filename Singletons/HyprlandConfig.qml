@@ -201,18 +201,22 @@ Singleton {
     // ── FileViews para carga y detección de cambios ───────────────────────
     FileView {
         id: themeFile
-        path: root.homeDir + "/.config/hypr/theme.lua"
+        path: Quickshell.env("HOME") + "/.config/hypr/theme.lua"
         watchChanges: true
         preload: true
         onLoaded: {
             root._loading = true
             try {
                 root.parseTheme(text())
-            } finally {
-                root._loading = false
+            } catch (e) {
+                console.error("Failed to parse theme.lua:", e)
             }
+            root._loading = false
         }
         onFileChanged: reload()
+        onFailed: {
+            console.error("FileView failed to load theme.lua")
+        }
     }
 
     FileView {
