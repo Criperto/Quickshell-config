@@ -2,6 +2,7 @@
 // LockClock.qml — Reloj animado tipo split-flap / reel y fecha internacionalizada
 // ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
+import QtQuick.Effects
 import quickshell 1.0
 
 Item {
@@ -11,7 +12,7 @@ Item {
     property var date: new Date()
 
     implicitWidth: clockRow.width
-    implicitHeight: clockRow.height + dateText.height - Math.round(16 * root.scaleFactor)
+    implicitHeight: clockRow.height + dateRow.implicitHeight - Math.round(16 * root.scaleFactor)
     height: implicitHeight
 
     // Los 4 dígitos individuales del reloj
@@ -214,26 +215,63 @@ Item {
         }
     }
 
-    // ── FECHA ──
-    Text {
-        id: dateText
-        width: parent.width
-        horizontalAlignment: Text.AlignHCenter
+    // ── FECHA + CLIMA ──
+    readonly property string _dateStr: {
+        const days   = I18n.tArr("common.calendar.days_long")
+        const months = I18n.tArr("common.calendar.months_long")
+        const ofWord = I18n.t("common.calendar.of", "de")
+        const d = root.date
+        const dayStr   = (days && days.length > d.getDay()) ? days[d.getDay()] : d.toLocaleDateString(Qt.locale(), "dddd")
+        const monthStr = (months && months.length > d.getMonth()) ? months[d.getMonth()] : d.toLocaleDateString(Qt.locale(), "MMMM")
+        return dayStr + " " + d.getDate() + " " + ofWord + " " + monthStr
+    }
+
+    Row {
+        id: dateRow
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: clockRow.bottom
         anchors.topMargin: Math.round(-16 * root.scaleFactor)
         z: 2
-        font.pointSize: Math.round(18 * root.scaleFactor)
-        font.family: Theme.fontFamily
-        color: Theme.text
-        opacity: 0.75
-        text: {
-            const days   = I18n.tArr("common.calendar.days_long")
-            const months = I18n.tArr("common.calendar.months_long")
-            const ofWord = I18n.t("common.calendar.of", "de")
-            const d = root.date
-            const dayStr   = (days && days.length > d.getDay()) ? days[d.getDay()] : d.toLocaleDateString(Qt.locale(), "dddd")
-            const monthStr = (months && months.length > d.getMonth()) ? months[d.getMonth()] : d.toLocaleDateString(Qt.locale(), "MMMM")
-            return dayStr + " " + d.getDate() + " " + ofWord + " " + monthStr
+        spacing: Math.round(6 * root.scaleFactor)
+
+        Text {
+            id: dateText
+            text: root._dateStr
+            font.pointSize: Math.round(18 * root.scaleFactor)
+            font.family: Theme.fontFamily
+            color: Theme.text
+            opacity: 0.75
+            anchors.verticalCenter: parent.verticalCenter
+        }
+
+        Row {
+            id: weatherBlock
+            visible: WeatherConfig.enabled && WeatherService.currentTemp !== undefined && !isNaN(WeatherService.currentTemp)
+            spacing: Math.round(4 * root.scaleFactor)
+            anchors.verticalCenter: parent.verticalCenter
+
+            Text {
+                text: Math.round(WeatherService.currentTemp) + "°"
+                font.pointSize: Math.round(18 * root.scaleFactor)
+                font.family: Theme.fontFamily
+                color: Theme.text
+                opacity: 0.75
+                anchors.verticalCenter: parent.verticalCenter
+            }
+
+            Image {
+                width: Math.round(18 * root.scaleFactor)
+                height: Math.round(18 * root.scaleFactor)
+                sourceSize: Qt.size(width, height)
+                source: WeatherService.iconPath
+                anchors.verticalCenter: parent.verticalCenter
+                layer.enabled: !WeatherConfig.useColoredIcons
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: Theme.text
+                }
+                opacity: 0.75
+            }
         }
     }
 }
