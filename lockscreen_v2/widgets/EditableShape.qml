@@ -6,9 +6,11 @@ import quickshell 1.0
 Item {
     id: root
     anchors.fill: parent
+    width: root.screenWidth
+    height: root.screenHeight
 
     property var shapeData: null
-    required property var stateRef
+    property var stateRef: null
     property var wallpaperItem: null
     property string wallpaperPath: ""
     property real screenWidth: 1920
@@ -306,6 +308,8 @@ Item {
     Item {
         id: shapeStencilMask
         anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         visible: false
         layer.enabled: true
         layer.smooth: true
@@ -420,7 +424,11 @@ Item {
     Item {
         id: maskCutoutSourceItem
         anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         visible: false
+        layer.enabled: true
+        layer.smooth: true
         clip: true
 
         Image {
@@ -440,6 +448,8 @@ Item {
                 id: lowerDelegate
                 required property var modelData
                 anchors.fill: parent
+                width: root.screenWidth
+                height: root.screenHeight
                 Loader {
                     anchors.fill: parent
                     active: root.isMask && lowerDelegate.modelData !== null
@@ -467,6 +477,8 @@ Item {
     MultiEffect {
         id: maskCutoutEffect
         anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         visible: root.isMask && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
         source: maskCutoutSourceItem
         maskSource: shapeStencilMask

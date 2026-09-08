@@ -5,9 +5,11 @@ import quickshell 1.0
 Item {
     id: root
     anchors.fill: parent
+    width: root.screenWidth
+    height: root.screenHeight
 
     property var clockData: null
-    required property var stateRef
+    property var stateRef: null
     property var wallpaperItem: null
     property string wallpaperPath: ""
     property real screenWidth: 1920

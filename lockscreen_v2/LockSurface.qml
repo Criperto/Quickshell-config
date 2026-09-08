@@ -221,6 +221,9 @@ Item {
                 id: itemContainer
                 required property var modelData
                 required property int index
+                anchors.fill: parent
+                width: root.sWidth
+                height: root.sHeight
                 readonly property var maskTargetObj: {
                     if (!modelData.isMask || !modelData.maskTargetId) return null
                     for (var i = 0; i < editorState.objects.length; i++) {
@@ -266,6 +269,7 @@ Item {
                             }
                         }
                     }
+                    res.sort(function(a, b) { return (a.zIndex ?? 0) - (b.zIndex ?? 0); })
                     return res
                 }
 
