@@ -15,6 +15,9 @@ Scope {
 	property string currentText: ""
 	property bool unlockInProgress: false
 	property bool showFailure: false
+	readonly property alias unlockFailed: root.showFailure
+	property bool unlockSuccess: false
+	property bool _completedUnlock: false
 
 	property string wallpaperPath: ""
 	property string screenshotPath: ""   // ruta a la captura pre-lock de respaldo
@@ -60,6 +63,8 @@ Scope {
 
 	// ── Llamada por LockSurface al terminar su animación de salida ──
 	function completeUnlock() {
+		if (_completedUnlock) return
+		_completedUnlock = true
 		root.unlocked()
 	}
 
@@ -174,13 +179,29 @@ Scope {
 		cleanupProc.running = true
 	}
 
-	// Clear the failure text once the user starts typing.
-	onCurrentTextChanged: showFailure = false;
+	// Clear failure/success states once the user starts typing.
+	onCurrentTextChanged: {
+		showFailure = false
+		unlockSuccess = false
+	}
 
 	function tryUnlock() {
-		if (currentText === "") return;
-		root.unlockInProgress = true;
-		pam.start();
+		if (currentText === "" || unlockInProgress) return
+		root.showFailure = false
+		root.unlockSuccess = false
+		root.unlockInProgress = true
+		pam.start()
+	}
+
+	Timer {
+		id: unlockFallbackTimer
+		interval: 350
+		repeat: false
+		onTriggered: {
+			if (root.unlockSuccess && !root._completedUnlock) {
+				root.completeUnlock()
+			}
+		}
 	}
 
 	PamContext {
@@ -196,7 +217,9 @@ Scope {
 
 		onCompleted: result => {
 			if (result == PamResult.Success) {
+				root.unlockSuccess = true
 				root.unlockReady()
+				unlockFallbackTimer.start()
 			} else {
 				root.currentText = "";
 				root.showFailure = true;

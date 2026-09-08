@@ -75,15 +75,6 @@ ShellRoot {
 				isEditMode: root.isEdit
 				isTestMode: root.isTest
 			}
-
-			contentItem {
-				focus: true
-				Keys.onPressed: (event) => {
-					if (event.key === Qt.Key_Escape) {
-						Qt.quit()
-					}
-				}
-			}
 		}
 	}
 
