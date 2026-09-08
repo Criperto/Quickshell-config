@@ -87,26 +87,29 @@ Item {
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
     property real wallpaperZoomFactor: 1.0
+    // Controlled by LockSurface.effectiveParallaxEnabled — gates both scale and
+    // position simultaneously so zoom + displacement animate in parallel
+    property bool parallaxEnabled: true
 
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
     readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
 
-    readonly property bool isParallaxActive: parallaxFollow && root.stateRef && !root.stateRef.isInteracting
+    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && root.stateRef && !root.stateRef.isInteracting
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
     Behavior on effectiveParallaxScale {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
     // ── Propiedades de Posición y Transformación ──
     readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
     readonly property real basePosY: effectiveData ? (clockData ? Math.round((clockData.posY_ratio ?? 0.38) * root.screenHeight) : root.stateRef.posY) : Math.round(root.screenHeight * 0.38)
 
-    // Objetivo instantáneo de parallax (escala y desplazamiento de wallpaper)
-    readonly property real targetParallaxX: isParallaxActive ? (((basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxX) * parallaxFactor) : 0
-    readonly property real targetParallaxY: isParallaxActive ? (((basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxY) * parallaxFactor) : 0
+    // Objetivo instantáneo de parallax (desplazamiento exacto del wallpaper según Background.qml)
+    readonly property real targetParallaxX: isParallaxActive ? (wallpaperParallaxX * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? (wallpaperParallaxY * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding con suavizado)
     property real effectiveParallaxX: 0
@@ -117,11 +120,11 @@ Item {
 
     Behavior on effectiveParallaxX {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
     Behavior on effectiveParallaxY {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
     readonly property real objPosX: basePosX + effectiveParallaxX

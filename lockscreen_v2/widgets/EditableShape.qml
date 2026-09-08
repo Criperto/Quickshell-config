@@ -48,14 +48,17 @@ Item {
     // ── Posición con Parallax Desacoplable durante la Edición ──
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
     readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
+    // Controlled by LockSurface.effectiveParallaxEnabled — gates both scale and
+    // position simultaneously so zoom + displacement animate in parallel
+    property bool parallaxEnabled: true
 
-    readonly property bool isParallaxActive: parallaxFollow && root.stateRef && !root.stateRef.isInteracting
+    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && root.stateRef && !root.stateRef.isInteracting
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
     Behavior on effectiveParallaxScale {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
     readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
@@ -102,11 +105,11 @@ Item {
 
     Behavior on effectiveParallaxX {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
     Behavior on effectiveParallaxY {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
     readonly property real objPosX: basePosX + effectiveParallaxX

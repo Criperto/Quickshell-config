@@ -65,11 +65,8 @@ Item {
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
 
-    // Si el elemento seleccionado tiene activo "parallaxFollow" durante la edición,
-    // el fondo se muestra exactamente como Background.qml sin parallax (tamaño base _minScale y centrado)
-    // para permitir un ajuste y previsualización precisa de tamaño y posición.
-    readonly property bool suspendParallaxForEditing: root.isEditMode && editorState.selectedObject && (editorState.selectedObject.parallaxFollow === true)
-    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && !suspendParallaxForEditing
+    // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por parallaxPreviewEnabled
+    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && (root.isEditMode ? editorState.parallaxPreviewEnabled : true)
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
@@ -291,6 +288,7 @@ Item {
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
                         lowerObjects: itemContainer.lowerObjectsForMask
                     }
                 }
@@ -307,6 +305,7 @@ Item {
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
                     }
                 }
             }
@@ -415,6 +414,11 @@ Item {
                 }
                 if (event.key === Qt.Key_R) {
                     editorState.resetTransform()
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_X) {
+                    editorState.parallaxPreviewEnabled = !editorState.parallaxPreviewEnabled
                     event.accepted = true
                     return
                 }
