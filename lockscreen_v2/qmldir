@@ -9,3 +9,5 @@ EditorOverlay 1.0 editor/EditorOverlay.qml
 LayersPanel 1.0 editor/LayersPanel.qml
 EditableClock 1.0 widgets/EditableClock.qml
 EditableShape 1.0 widgets/EditableShape.qml
+singleton ColorUtils 1.0 ColorUtils.qml
+PresetManager 1.0 editor/PresetManager.qml
