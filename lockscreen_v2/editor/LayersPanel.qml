@@ -16,8 +16,8 @@ Item {
 
     property bool addMenuOpen: false
 
-    width: 350
-    height: Math.min(680, root.screenHeight - 100)
+    width: 395
+    height: Math.min(700, root.screenHeight - 100)
 
     visible: root.stateRef.layersPanelVisible && root.stateRef.hudVisible
 
@@ -598,18 +598,40 @@ Item {
                                 }
                                 property bool groupMenuOpen: false
 
+                                // Relación de Máscaras bidireccional
+                                readonly property var maskingObject: {
+                                    for (var i = 0; i < root.stateRef.objects.length; i++) {
+                                        var o = root.stateRef.objects[i]
+                                        if (o.isMask && o.maskTargetId === modelData.id) return o
+                                    }
+                                    return null
+                                }
+                                readonly property bool isTargetOfSelectedMask: {
+                                    var sel = root.stateRef.selectedObject
+                                    return !!(sel && (sel.isMask ?? false) && sel.maskTargetId === modelData.id)
+                                }
+                                readonly property bool isMaskOfSelectedTarget: {
+                                    var sel = root.stateRef.selectedObject
+                                    return !!(sel && !(sel.isMask ?? false) && (modelData.isMask ?? false) && modelData.maskTargetId === sel.id)
+                                }
+                                readonly property bool isLinkedToSelected: isTargetOfSelectedMask || isMaskOfSelectedTarget
+
                                 Layout.fillWidth: true
-                                height: 68
+                                height: 78
                                 radius: 12
                                 color: isSelected
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                    : (layerHover.hovered
-                                        ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.45)
-                                        : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.30))
+                                    : (isLinkedToSelected
+                                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+                                        : (layerHover.hovered
+                                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.45)
+                                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.30)))
                                 border.color: isSelected
                                     ? Theme.accent
-                                    : (isInsideGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10))
-                                border.width: isSelected ? 1.5 : 1
+                                    : (isLinkedToSelected
+                                        ? Theme.warning
+                                        : (isInsideGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)))
+                                border.width: (isSelected || isLinkedToSelected) ? 1.5 : 1
 
                                 HoverHandler { id: layerHover }
 
@@ -622,44 +644,47 @@ Item {
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: isInsideGroup ? 14 : 8
-                                    anchors.rightMargin: 8
-                                    anchors.topMargin: 6
-                                    anchors.bottomMargin: 6
-                                    spacing: 8
+                                    anchors.leftMargin: isInsideGroup ? 14 : 10
+                                    anchors.rightMargin: 10
+                                    anchors.topMargin: 8
+                                    anchors.bottomMargin: 8
+                                    spacing: 10
 
                                     // Indicador visual / Icono según tipo
                                     Rectangle {
-                                        width: 34; height: 34; radius: 8
+                                        width: 36; height: 36; radius: 9
+                                        Layout.alignment: Qt.AlignVCenter
                                         color: isSelected
                                             ? Theme.accent
-                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                            : (isLinkedToSelected
+                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
 
                                         Image {
                                             anchors.centerIn: parent
-                                            width: 16; height: 16
+                                            width: 18; height: 18
                                             source: Theme.iconsPath + (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "group" ? "folder.svg" : "watch.svg"))))
-                                            sourceSize: Qt.size(16, 16)
+                                            sourceSize: Qt.size(18, 18)
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 colorization: 1.0
-                                                colorizationColor: isSelected ? Theme.surface : Theme.text
+                                                colorizationColor: isSelected ? Theme.surface : (isLinkedToSelected ? Theme.warning : Theme.text)
                                             }
                                         }
                                     }
 
-                                    // Información del Objeto + Título con Marquee
+                                    // Columna principal: Fila 1 (Título + Badges) y Fila 2 (Tipo + Botones de Acción)
                                     ColumnLayout {
                                         Layout.fillWidth: true
                                         Layout.alignment: Qt.AlignVCenter
-                                        spacing: 2
-                                        clip: true
+                                        spacing: 4
 
+                                        // ── FILA 1: TÍTULO Y BADGES ──────────────────
                                         RowLayout {
                                             Layout.fillWidth: true
-                                            spacing: 4
+                                            spacing: 6
 
-                                            // Título con animación Marquee al desbordar
+                                            // Título con Marquee
                                             Item {
                                                 id: layerTitleClip
                                                 Layout.fillWidth: true
@@ -699,11 +724,11 @@ Item {
                                                 }
                                             }
 
-                                            // Badge de Grupo / Máscara
+                                            // Badge si ES MÁSCARA
                                             Rectangle {
-                                                visible: modelData.isMask || (modelData.type === "group" && modelData.isMaskGroup)
-                                                height: 14
-                                                implicitWidth: maskTagTxt.implicitWidth + 8
+                                                visible: modelData.isMask ?? false
+                                                height: 16
+                                                implicitWidth: maskTagTxt.implicitWidth + 10
                                                 radius: 4
                                                 color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
                                                 border.color: Theme.warning
@@ -712,20 +737,54 @@ Item {
                                                     id: maskTagTxt
                                                     anchors.centerIn: parent
                                                     text: {
-                                                        if (modelData.isMask) {
-                                                            var target = root.stateRef.getObjectById(modelData.maskTargetId)
-                                                            var targetName = target ? (target.name || (target.type === "clock" ? "Reloj" : "Forma")) : "Capa"
-                                                            return "🎭 Máscara ➔ " + targetName
-                                                        }
-                                                        return "🎭 Grupo Máscara"
+                                                        var target = root.stateRef.getObjectById(modelData.maskTargetId)
+                                                        var targetName = target ? (target.name || (target.type === "clock" ? "Reloj" : "Forma")) : "Sin objetivo"
+                                                        return "🎭 Máscara ➔ " + targetName
                                                     }
                                                     color: Theme.warning
-                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                 }
                                             }
 
+                                            // Badge si ES OBJETIVO DE UNA MÁSCARA
                                             Rectangle {
-                                                height: 14
+                                                visible: !modelData.isMask && maskingObject !== null
+                                                height: 16
+                                                implicitWidth: targetTagTxt.implicitWidth + 10
+                                                radius: 4
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                                border.color: Theme.accent
+                                                border.width: 1
+                                                Text {
+                                                    id: targetTagTxt
+                                                    anchors.centerIn: parent
+                                                    text: "🎯 Recorta: " + (maskingObject ? (maskingObject.name || "Máscara") : "")
+                                                    color: Theme.accent
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                }
+                                            }
+
+                                            // Badge Grupo Máscara
+                                            Rectangle {
+                                                visible: modelData.type === "group" && modelData.isMaskGroup
+                                                height: 16
+                                                implicitWidth: grpMaskTxt.implicitWidth + 10
+                                                radius: 4
+                                                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                                                border.color: Theme.warning
+                                                border.width: 1
+                                                Text {
+                                                    id: grpMaskTxt
+                                                    anchors.centerIn: parent
+                                                    text: "🎭 Grupo Máscara"
+                                                    color: Theme.warning
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                }
+                                            }
+
+                                            // Badge zIndex
+                                            Rectangle {
+                                                height: 16
                                                 implicitWidth: zText.implicitWidth + 8
                                                 radius: 4
                                                 color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
@@ -739,12 +798,14 @@ Item {
                                             }
                                         }
 
-                                        // Subtítulo e Indicador de Grupo
+                                        // ── FILA 2: SUBTÍTULO Y BOTONES DE ACCIÓN ──────
                                         RowLayout {
                                             Layout.fillWidth: true
                                             spacing: 4
 
+                                            // Tipo / Detalle
                                             Text {
+                                                Layout.fillWidth: true
                                                 text: modelData.type === "date"
                                                     ? "Widget Fecha"
                                                     : (modelData.type === "custom_text"
@@ -753,7 +814,7 @@ Item {
                                                             ? (modelData.shapeType === "circle" ? "Círculo" : (modelData.shapeType === "triangle" ? "Triángulo" : "Rectángulo"))
                                                             : (modelData.type === "group"
                                                                 ? "Grupo de Capas"
-                                                                : (modelData.timeFormat === 1 ? "24h con Segundos" : (modelData.timeFormat === 2 ? "12h AM/PM" : "24h Estándar")))))
+                                                                : (modelData.timeFormat === 1 ? "24h + Seg" : (modelData.timeFormat === 2 ? "12h AM/PM" : "24h Estándar")))))
                                                 color: Theme.muted
                                                 font { family: Theme.fontFamily; pixelSize: 10 }
                                                 elide: Text.ElideRight
@@ -762,9 +823,9 @@ Item {
                                             // Chip de Grupo (si pertenece a uno)
                                             Rectangle {
                                                 visible: isInsideGroup
-                                                height: 14
+                                                height: 16
                                                 implicitWidth: grpTagTxt.implicitWidth + 8
-                                                radius: 3
+                                                radius: 4
                                                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
                                                 border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
                                                 border.width: 1
@@ -774,131 +835,131 @@ Item {
                                                     anchors.centerIn: parent
                                                     text: "📁 " + (parentGroup ? parentGroup.name : "En grupo")
                                                     color: Theme.accent
-                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                 }
                                             }
-                                        }
-                                    }
 
-                                    // Botones de Gestión de Capa con Tooltips y Ancho Fijo
-                                    RowLayout {
-                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                                        spacing: 2
+                                            // Barra de Acciones (24x24 px, 14x14 iconos, spacing 3)
+                                            RowLayout {
+                                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                                spacing: 3
 
-                                        // Componente de Botón de Capa con Tooltip
-                                        component LayerActionBtn: Rectangle {
-                                            id: labRoot
-                                            property string iconSource: ""
-                                            property real iconRotation: 0
-                                            property color iconColor: Theme.text
-                                            property string tooltipText: ""
-                                            property bool activeBadge: false
-                                            signal actionTriggered()
+                                                // Componente de Botón de Capa con Tooltip
+                                                component LayerActionBtn: Rectangle {
+                                                    id: labRoot
+                                                    property string iconSource: ""
+                                                    property real iconRotation: 0
+                                                    property color iconColor: Theme.text
+                                                    property string tooltipText: ""
+                                                    property bool activeBadge: false
+                                                    signal actionTriggered()
 
-                                            width: 19; height: 19; radius: 4
-                                            color: labHover.hovered
-                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                                                : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
-                                            border.color: activeBadge ? Theme.accent : "transparent"
-                                            border.width: activeBadge ? 1 : 0
+                                                    width: 24; height: 24; radius: 6
+                                                    color: labHover.hovered
+                                                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                                        : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
+                                                    border.color: activeBadge ? Theme.accent : "transparent"
+                                                    border.width: activeBadge ? 1 : 0
 
-                                            HoverHandler {
-                                                id: labHover
-                                                onHoveredChanged: {
-                                                    if (hovered && labRoot.tooltipText !== "") {
-                                                        var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
-                                                        root.activeTooltipGlobalX = p.x
-                                                        root.activeTooltipGlobalY = p.y
-                                                        root.activeTooltipText = labRoot.tooltipText
-                                                        root.activeTooltipVisible = true
-                                                    } else if (!hovered && root.activeTooltipText === labRoot.tooltipText) {
-                                                        root.activeTooltipVisible = false
+                                                    HoverHandler {
+                                                        id: labHover
+                                                        onHoveredChanged: {
+                                                            if (hovered && labRoot.tooltipText !== "") {
+                                                                var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
+                                                                root.activeTooltipGlobalX = p.x
+                                                                root.activeTooltipGlobalY = p.y
+                                                                root.activeTooltipText = labRoot.tooltipText
+                                                                root.activeTooltipVisible = true
+                                                            } else if (!hovered && root.activeTooltipText === labRoot.tooltipText) {
+                                                                root.activeTooltipVisible = false
+                                                            }
+                                                        }
+                                                    }
+
+                                                    Image {
+                                                        anchors.centerIn: parent
+                                                        width: 14; height: 14
+                                                        rotation: labRoot.iconRotation
+                                                        source: labRoot.iconSource
+                                                        sourceSize: Qt.size(14, 14)
+                                                        layer.enabled: true
+                                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: labRoot.iconColor }
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: labRoot.actionTriggered()
                                                     }
                                                 }
+
+                                                // 1. Subir Capa
+                                                LayerActionBtn {
+                                                    iconSource: Theme.iconsPath + "chevron-down.svg"
+                                                    iconRotation: 180
+                                                    tooltipText: "Subir capa (Z+)"
+                                                    onActionTriggered: root.stateRef.moveLayerUp(modelData.id)
+                                                }
+
+                                                // 2. Bajar Capa
+                                                LayerActionBtn {
+                                                    iconSource: Theme.iconsPath + "chevron-down.svg"
+                                                    tooltipText: "Bajar capa (Z-)"
+                                                    onActionTriggered: root.stateRef.moveLayerDown(modelData.id)
+                                                }
+
+                                                // 3. Asignar / Mover a Grupo
+                                                LayerActionBtn {
+                                                    visible: modelData.type !== "group"
+                                                    iconSource: Theme.iconsPath + "folder.svg"
+                                                    iconColor: isInsideGroup ? Theme.accent : Theme.text
+                                                    tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
+                                                    onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
+                                                }
+
+                                                // 4. Duplicar Capa
+                                                LayerActionBtn {
+                                                    visible: modelData.type !== "group"
+                                                    iconSource: Theme.iconsPath + "content-copy.svg"
+                                                    tooltipText: "Duplicar capa"
+                                                    onActionTriggered: root.stateRef.duplicateObject(modelData.id)
+                                                }
+
+                                                // 5. Máscara del Elemento Inferior
+                                                LayerActionBtn {
+                                                    visible: modelData.type !== "group"
+                                                    iconSource: Theme.iconsPath + "adjust.svg"
+                                                    iconColor: modelData.isMask ? Theme.warning : Theme.text
+                                                    activeBadge: modelData.isMask ?? false
+                                                    tooltipText: modelData.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
+                                                    onActionTriggered: root.stateRef.toggleMaskBelow(modelData.id)
+                                                }
+
+                                                // 6. Visibilidad
+                                                LayerActionBtn {
+                                                    iconSource: Theme.iconsPath + ((modelData.visible !== false) ? "visibility.svg" : "visibility-off.svg")
+                                                    iconColor: (modelData.visible !== false) ? Theme.text : Theme.muted
+                                                    tooltipText: (modelData.visible !== false) ? "Ocultar capa" : "Mostrar capa"
+                                                    onActionTriggered: root.stateRef.toggleObjectVisibility(modelData.id)
+                                                }
+
+                                                // 7. Bloqueo
+                                                LayerActionBtn {
+                                                    iconSource: Theme.iconsPath + "lock.svg"
+                                                    iconColor: modelData.locked ? Theme.warning : Theme.text
+                                                    activeBadge: modelData.locked ?? false
+                                                    tooltipText: modelData.locked ? "Desbloquear capa" : "Bloquear posición"
+                                                    onActionTriggered: root.stateRef.toggleObjectLock(modelData.id)
+                                                }
+
+                                                // 8. Eliminar
+                                                LayerActionBtn {
+                                                    iconSource: Theme.iconsPath + "delete.svg"
+                                                    iconColor: Theme.danger
+                                                    tooltipText: "Eliminar capa"
+                                                    onActionTriggered: root.stateRef.removeObject(modelData.id)
+                                                }
                                             }
-
-                                            Image {
-                                                anchors.centerIn: parent
-                                                width: 11; height: 11
-                                                rotation: labRoot.iconRotation
-                                                source: labRoot.iconSource
-                                                sourceSize: Qt.size(11, 11)
-                                                layer.enabled: true
-                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: labRoot.iconColor }
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: labRoot.actionTriggered()
-                                            }
-                                        }
-
-                                        // 1. Subir Capa
-                                        LayerActionBtn {
-                                            iconSource: Theme.iconsPath + "chevron-down.svg"
-                                            iconRotation: 180
-                                            tooltipText: "Subir capa (Z+)"
-                                            onActionTriggered: root.stateRef.moveLayerUp(modelData.id)
-                                        }
-
-                                        // 2. Bajar Capa
-                                        LayerActionBtn {
-                                            iconSource: Theme.iconsPath + "chevron-down.svg"
-                                            tooltipText: "Bajar capa (Z-)"
-                                            onActionTriggered: root.stateRef.moveLayerDown(modelData.id)
-                                        }
-
-                                        // 3. Asignar / Mover a Grupo
-                                        LayerActionBtn {
-                                            visible: modelData.type !== "group"
-                                            iconSource: Theme.iconsPath + "folder.svg"
-                                            iconColor: isInsideGroup ? Theme.accent : Theme.text
-                                            tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
-                                            onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
-                                        }
-
-                                        // 4. Duplicar Capa
-                                        LayerActionBtn {
-                                            visible: modelData.type !== "group"
-                                            iconSource: Theme.iconsPath + "content-copy.svg"
-                                            tooltipText: "Duplicar capa"
-                                            onActionTriggered: root.stateRef.duplicateObject(modelData.id)
-                                        }
-
-                                        // 5. Máscara del Elemento Inferior
-                                        LayerActionBtn {
-                                            visible: modelData.type !== "group"
-                                            iconSource: Theme.iconsPath + "adjust.svg"
-                                            iconColor: modelData.isMask ? Theme.warning : Theme.text
-                                            activeBadge: modelData.isMask ?? false
-                                            tooltipText: modelData.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
-                                            onActionTriggered: root.stateRef.toggleMaskBelow(modelData.id)
-                                        }
-
-                                        // 6. Visibilidad
-                                        LayerActionBtn {
-                                            iconSource: Theme.iconsPath + ((modelData.visible !== false) ? "visibility.svg" : "visibility-off.svg")
-                                            iconColor: (modelData.visible !== false) ? Theme.text : Theme.muted
-                                            tooltipText: (modelData.visible !== false) ? "Ocultar capa" : "Mostrar capa"
-                                            onActionTriggered: root.stateRef.toggleObjectVisibility(modelData.id)
-                                        }
-
-                                        // 7. Bloqueo
-                                        LayerActionBtn {
-                                            iconSource: Theme.iconsPath + "lock.svg"
-                                            iconColor: modelData.locked ? Theme.warning : Theme.text
-                                            activeBadge: modelData.locked ?? false
-                                            tooltipText: modelData.locked ? "Desbloquear capa" : "Bloquear posición"
-                                            onActionTriggered: root.stateRef.toggleObjectLock(modelData.id)
-                                        }
-
-                                        // 8. Eliminar
-                                        LayerActionBtn {
-                                            iconSource: Theme.iconsPath + "delete.svg"
-                                            iconColor: Theme.danger
-                                            tooltipText: "Eliminar capa"
-                                            onActionTriggered: root.stateRef.removeObject(modelData.id)
                                         }
                                     }
                                 }
