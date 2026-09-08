@@ -100,7 +100,7 @@ Item {
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
     Behavior on effectiveParallaxScale {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
@@ -119,12 +119,15 @@ Item {
     Binding { target: root; property: "effectiveParallaxX"; value: root.targetParallaxX }
     Binding { target: root; property: "effectiveParallaxY"; value: root.targetParallaxY }
 
+    // Behavior solo activo cuando parallax está APAGADO:
+    //   - ON  → tracking en tiempo real sin lag adicional (el wallpaper provee su propia animación)
+    //   - OFF → anima suavemente de vuelta a neutral (escala=1, desplazamiento=0)
     Behavior on effectiveParallaxX {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
     Behavior on effectiveParallaxY {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
