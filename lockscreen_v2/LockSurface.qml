@@ -83,10 +83,29 @@ Item {
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
     readonly property bool isActiveScreen: !isMultiScreen || (context && context.activeScreen === screen)
 
+    Component.onCompleted: {
+        if (!root.isEditMode) {
+            hiddenPasswordInput.forceActiveFocus()
+        }
+    }
+
+    onIsActiveScreenChanged: {
+        if (isActiveScreen && !root.isEditMode) {
+            hiddenPasswordInput.forceActiveFocus()
+        }
+    }
+
+    MouseArea {
+        anchors.fill: parent
+        z: -1
+        enabled: !root.isEditMode
+        onClicked: hiddenPasswordInput.forceActiveFocus()
+    }
+
     Rectangle {
         anchors.fill: parent
         color: "black"
-        z: -1
+        z: -2
     }
 
     // Instancia del estado del editor
@@ -344,7 +363,7 @@ Item {
         enabled: root.context ? !root.context.unlockInProgress : false
 
         onTextChanged: {
-            if (root.context) {
+            if (root.context && root.context.currentText !== text) {
                 root.context.currentText = text
             }
         }
@@ -352,6 +371,20 @@ Item {
         onAccepted: {
             if (root.context) {
                 root.context.tryUnlock()
+            }
+        }
+
+        Connections {
+            target: root.context
+            function onCurrentTextChanged() {
+                if (root.context && hiddenPasswordInput.text !== root.context.currentText) {
+                    hiddenPasswordInput.text = root.context.currentText
+                }
+            }
+            function onUnlockInProgressChanged() {
+                if (root.context && !root.context.unlockInProgress && !root.isEditMode) {
+                    hiddenPasswordInput.forceActiveFocus()
+                }
             }
         }
 
@@ -411,40 +444,39 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // TRANSICIÓN DE DESBLOQUEO (FADE-OUT SUAVE AL VALIDAR CONTRASEÑA)
+    // ─────────────────────────────────────────────────────────────────────────
+    Connections {
+        target: root.context
+        function onUnlockReady() {
+            if (Theme.animationsEnabled) {
+                unlockFadeOut.start()
+            } else {
+                if (root.context) root.context.completeUnlock()
+            }
+        }
+    }
+
+    NumberAnimation {
+        id: unlockFadeOut
+        target: root
+        property: "opacity"
+        from: 1.0; to: 0.0
+        duration: 160
+        easing.type: Easing.OutCubic
+        onStopped: {
+            if (root.context) {
+                root.context.completeUnlock()
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // FEEDBACK VISUAL DE INTENTO DE DESBLOQUEO (MODO NORMAL / TEST)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
         visible: !root.isEditMode
-
-        Rectangle {
-            anchors.centerIn: parent
-            width: 48
-            height: 48
-            radius: 24
-            color: "transparent"
-            border.color: (root.context && root.context.unlockFailed) ? "#ff5555" : ((root.context && root.context.unlockInProgress) ? "#ffff55" : "transparent")
-            border.width: 2
-            opacity: (root.context && (root.context.unlockFailed || root.context.unlockInProgress)) ? 1.0 : 0.0
-
-            Behavior on opacity {
-                NumberAnimation { duration: 180 }
-            }
-
-            transform: Translate {
-                id: shakeTranslate
-                x: 0
-            }
-
-            SequentialAnimation {
-                id: shakeAnimation
-                running: (root.context && root.context.unlockFailed) ? true : false
-                loops: 2
-                NumberAnimation { target: shakeTranslate; property: "x"; from: 0; to: -10; duration: 40; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: shakeTranslate; property: "x"; from: -10; to: 10; duration: 40; easing.type: Easing.InOutQuad }
-                NumberAnimation { target: shakeTranslate; property: "x"; from: 10; to: 0; duration: 40; easing.type: Easing.InOutQuad }
-            }
-        }
 
         Row {
             anchors {
@@ -453,6 +485,7 @@ Item {
                 bottomMargin: 80
             }
             spacing: 8
+            opacity: 0.10
             visible: root.context && root.context.currentText && root.context.currentText.length > 0 && !root.context.unlockInProgress
 
             Repeater {
