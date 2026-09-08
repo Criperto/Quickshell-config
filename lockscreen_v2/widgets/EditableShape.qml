@@ -17,11 +17,13 @@ Item {
     // Parallax del fondo de pantalla
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
 
     readonly property var effectiveData: shapeData ? shapeData : root.stateRef
 
     // ── Propiedades de Forma ──
     readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
+    readonly property bool isCircle: shapeType === "circle"
     readonly property real radiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
     readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
     readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
@@ -38,11 +40,31 @@ Item {
     readonly property real objRotation: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
-    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale)
-    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale)
+    // ── Posición con Parallax Desacoplable durante la Edición ──
+    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
+    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
+
+    readonly property bool isParallaxActive: parallaxFollow && root.stateRef && !root.stateRef.isInteracting
+    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
+    property real effectiveParallaxScale: 1.0
+    Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
+    Behavior on effectiveParallaxScale {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+
+    readonly property real circleDiameter: Math.max(10, Math.max(baseW, baseH) * objUniformScale * effectiveParallaxScale)
+    readonly property real contentW: isCircle ? circleDiameter : Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
+    readonly property real contentH: isCircle ? circleDiameter : Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale)
 
     readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id) : true
 
+    onIsSelectedChanged: {
+        if (root.isSelected && root.stateRef) {
+            root.stateRef.activeContentWidth = root.baseW
+            root.stateRef.activeContentHeight = root.baseH
+        }
+    }
     onContentWChanged: {
         if (root.isSelected && root.stateRef) {
             root.stateRef.activeContentWidth = root.baseW
@@ -60,13 +82,12 @@ Item {
         }
     }
 
-    // ── Posición con Parallax Desacoplable durante la Edición ──
-    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
-    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 0.15) : 0.15
+    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
+    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
 
-    // Objetivo de parallax (calculado, instantáneo)
-    readonly property real targetParallaxX: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxX * parallaxFactor) : 0
-    readonly property real targetParallaxY: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxY * parallaxFactor) : 0
+    // Objetivo de parallax (calculado, instantáneo: escala y desplazamiento del wallpaper)
+    readonly property real targetParallaxX: isParallaxActive ? (((basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxX) * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? (((basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxY) * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding)
     property real effectiveParallaxX: 0
@@ -84,30 +105,27 @@ Item {
         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
 
-    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
-    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
-
     readonly property real objPosX: basePosX + effectiveParallaxX
     readonly property real objPosY: basePosY + effectiveParallaxY
 
     // ── Colores de Relleno y Trazado ──
     readonly property color objFillColor: {
-        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.6)
+        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 1.0)
         if (effectiveData.isCustomColor) {
-            return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 0.7)
+            return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 1.0)
         }
         var tc = effectiveData.textColorChoice ?? "surface"
-        if (tc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "text") return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "white") return Qt.rgba(1, 1, 1, effectiveData.fillAlpha ?? 0.7)
-        if (tc === "black") return Qt.rgba(0, 0, 0, effectiveData.fillAlpha ?? 0.7)
-        return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, effectiveData.fillAlpha ?? 0.7)
+        if (tc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "text") return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "white") return Qt.rgba(1, 1, 1, effectiveData.fillAlpha ?? 1.0)
+        if (tc === "black") return Qt.rgba(0, 0, 0, effectiveData.fillAlpha ?? 1.0)
+        return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, effectiveData.fillAlpha ?? 1.0)
     }
 
-    readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? true) : true
+    readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
     readonly property color objStrokeColor: {
         if (!effectiveData) return Theme.accent
@@ -117,8 +135,22 @@ Item {
         var sc = effectiveData.strokeColorChoice ?? "accent"
         if (sc === "accent") return Theme.accent
         if (sc === "text") return Theme.text
+        if (sc === "background") return Theme.background
         if (sc === "color1") return Theme.color1
         if (sc === "color2") return Theme.color2
+        if (sc === "color3") return Theme.color3
+        if (sc === "color4") return Theme.color4
+        if (sc === "color5") return Theme.color5
+        if (sc === "color6") return Theme.color6
+        if (sc === "color7") return Theme.color7
+        if (sc === "color8") return Theme.color8
+        if (sc === "color9") return Theme.color9
+        if (sc === "color10") return Theme.color10
+        if (sc === "color11") return Theme.color11
+        if (sc === "color12") return Theme.color12
+        if (sc === "color13") return Theme.color13
+        if (sc === "color14") return Theme.color14
+        if (sc === "color15") return Theme.color15
         if (sc === "white") return "#ffffff"
         if (sc === "black") return "#000000"
         return Theme.accent
@@ -183,10 +215,12 @@ Item {
 
             // Sombra para Círculo
             Rectangle {
-                anchors.fill: parent
+                anchors.centerIn: parent
+                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
+                height: width
                 visible: root.shapeType === "circle"
                 color: root.objShadowColor
-                radius: Math.min(width, height) / 2
+                radius: width / 2
 
                 layer.enabled: root.objShadowBlur > 0.0
                 layer.effect: MultiEffect {
@@ -198,6 +232,7 @@ Item {
 
             // Sombra para Triángulo
             Shape {
+                id: shadowTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle"
                 layer.enabled: root.objShadowBlur > 0.0
@@ -209,10 +244,10 @@ Item {
                 ShapePath {
                     fillColor: root.objShadowColor
                     strokeColor: "transparent"
-                    startX: parent.width / 2; startY: 0
-                    PathLine { x: parent.width; y: parent.height }
-                    PathLine { x: 0; y: parent.height }
-                    PathLine { x: parent.width / 2; y: 0 }
+                    startX: shadowTriShape.width / 2; startY: 0
+                    PathLine { x: shadowTriShape.width; y: shadowTriShape.height }
+                    PathLine { x: 0; y: shadowTriShape.height }
+                    PathLine { x: shadowTriShape.width / 2; y: 0 }
                 }
             }
         }
@@ -272,22 +307,25 @@ Item {
             }
 
             Rectangle {
-                anchors.fill: parent
+                anchors.centerIn: parent
+                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
+                height: width
                 visible: root.shapeType === "circle"
                 color: "#ffffff"
-                radius: Math.min(width, height) / 2
+                radius: width / 2
             }
 
             Shape {
+                id: maskTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle"
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
-                    startX: parent.width / 2; startY: 0
-                    PathLine { x: parent.width; y: parent.height }
-                    PathLine { x: 0; y: parent.height }
-                    PathLine { x: parent.width / 2; y: 0 }
+                    startX: maskTriShape.width / 2; startY: 0
+                    PathLine { x: maskTriShape.width; y: maskTriShape.height }
+                    PathLine { x: 0; y: maskTriShape.height }
+                    PathLine { x: maskTriShape.width / 2; y: 0 }
                 }
             }
         }
@@ -380,9 +418,11 @@ Item {
 
             // ── B. CÍRCULO / ELIPSE ──
             Rectangle {
-                anchors.fill: parent
+                anchors.centerIn: parent
+                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
+                height: width
                 visible: root.shapeType === "circle"
-                radius: Math.min(width, height) / 2
+                radius: width / 2
                 color: root.objFillColor
                 border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                 border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
@@ -390,6 +430,7 @@ Item {
 
             // ── C. TRIÁNGULO VECTORIAL ──
             Shape {
+                id: mainTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle"
                 layer.enabled: true
@@ -402,10 +443,10 @@ Item {
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
-                    startX: parent.width / 2; startY: 0
-                    PathLine { x: parent.width; y: parent.height }
-                    PathLine { x: 0; y: parent.height }
-                    PathLine { x: parent.width / 2; y: 0 }
+                    startX: mainTriShape.width / 2; startY: 0
+                    PathLine { x: mainTriShape.width; y: mainTriShape.height }
+                    PathLine { x: 0; y: mainTriShape.height }
+                    PathLine { x: mainTriShape.width / 2; y: 0 }
                 }
             }
         }

@@ -16,6 +16,33 @@ Item {
     property var availablePresets: ["custom"]
     property string activePresetName: LockscreenConfig.activePreset || "custom"
 
+    FileView {
+        id: lockscreenConfFile
+        path: root.lockscreenConfPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var txt = text()
+            if (txt && txt.trim() !== "") {
+                var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
+                if (m && m[1]) {
+                    var act = m[1].trim().replace(/^['"]|['"]$/g, "")
+                    if (act !== "") {
+                        if (LockscreenConfig.activePreset !== act) {
+                            LockscreenConfig.activePreset = act
+                        }
+                        if (root.activePresetName !== act) {
+                            root.activePresetName = act
+                            root.loadPreset(act)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     // ═════════════════════════════════════════════════════════════════════════
     // SISTEMA DE OBJETOS Y CAPAS EXTENSIBLE (CLASES / TIPOS DE WIDGETS)
     // ═════════════════════════════════════════════════════════════════════════
@@ -114,7 +141,7 @@ Item {
             radiusTopRight: 16.0,
             radiusBottomRight: 16.0,
             radiusBottomLeft: 16.0,
-            fillAlpha: 0.70,
+            fillAlpha: 1.0,
             parallaxFollow: false,
             parallaxFactor: 0.15,
             fontChoice: 0,
@@ -133,7 +160,7 @@ Item {
             customHue: 0.0,
             customSat: 0.0,
             customVal: 1.0,
-            strokeEnabled: t === "shape",
+            strokeEnabled: false,
             strokeWidth: t === "shape" ? 1.5 : 2.0,
             strokeColorChoice: t === "shape" ? "accent" : "black",
             isCustomStrokeColor: false,
@@ -386,6 +413,20 @@ Item {
         objects = newArr
     }
 
+    function setShapeType(newType) {
+        shapeType = newType
+        if (newType === "circle") {
+            var d = Math.max(baseWidth, baseHeight)
+            baseWidth = d
+            baseHeight = d
+            scaleX = 1.0
+            scaleY = 1.0
+            activeContentWidth = d
+            activeContentHeight = d
+        }
+        syncToSelectedObject()
+    }
+
     function setUniformRadius(r) {
         radiusUniform = Math.max(0, Math.min(300, r))
         radiusTopLeft = radiusUniform
@@ -530,7 +571,7 @@ Item {
     property real radiusTopRight: 16.0
     property real radiusBottomRight: 16.0
     property real radiusBottomLeft: 16.0
-    property real fillAlpha: 0.70
+    property real fillAlpha: 1.0
 
     // ── Propiedades de Parallax y Grupos/Máscaras ──
     property bool parallaxFollow: false
@@ -600,20 +641,35 @@ Item {
         posY = Math.round((obj.posY_ratio ?? 0.38) * screenHeight)
         baseWidth = obj.baseWidth ?? 320
         baseHeight = obj.baseHeight ?? 130
-        scaleX = obj.scaleX ?? 1.0
-        scaleY = obj.scaleY ?? 1.0
+        shapeType = obj.shapeType ?? "rectangle"
+
+        if (obj.type === "shape") {
+            if (shapeType === "circle") {
+                var cd = Math.max(obj.baseWidth ?? 160, obj.baseHeight ?? 160)
+                baseWidth = cd
+                baseHeight = cd
+                scaleX = 1.0
+                scaleY = 1.0
+                activeContentWidth = cd
+                activeContentHeight = cd
+            } else {
+                activeContentWidth = obj.baseWidth ?? 240
+                activeContentHeight = obj.baseHeight ?? 160
+            }
+        }
+        scaleX = (shapeType === "circle") ? 1.0 : (obj.scaleX ?? 1.0)
+        scaleY = (shapeType === "circle") ? 1.0 : (obj.scaleY ?? 1.0)
         uniformScale = obj.uniformScale ?? 1.0
         rotation = obj.rotation ?? 0.0
         elementOpacity = obj.elementOpacity ?? 1.0
 
-        shapeType = obj.shapeType ?? "rectangle"
         radiusUniform = obj.radiusUniform ?? 16.0
         radiusIndependent = obj.radiusIndependent ?? false
         radiusTopLeft = obj.radiusTopLeft ?? (obj.radiusUniform ?? 16.0)
         radiusTopRight = obj.radiusTopRight ?? (obj.radiusUniform ?? 16.0)
         radiusBottomRight = obj.radiusBottomRight ?? (obj.radiusUniform ?? 16.0)
         radiusBottomLeft = obj.radiusBottomLeft ?? (obj.radiusUniform ?? 16.0)
-        fillAlpha = obj.fillAlpha ?? 0.70
+        fillAlpha = obj.fillAlpha ?? 1.0
 
         parallaxFollow = obj.parallaxFollow ?? false
         parallaxFactor = obj.parallaxFactor ?? 0.15
@@ -680,6 +736,13 @@ Item {
         obj.elementOpacity = Number(elementOpacity.toFixed(2))
 
         obj.shapeType = shapeType
+        if (obj.type === "shape" && shapeType === "circle") {
+            var cd = Math.max(baseWidth, baseHeight)
+            obj.baseWidth = cd
+            obj.baseHeight = cd
+            obj.scaleX = 1.0
+            obj.scaleY = 1.0
+        }
         obj.radiusUniform = Number(radiusUniform.toFixed(1))
         obj.radiusIndependent = radiusIndependent
         obj.radiusTopLeft = Number(radiusTopLeft.toFixed(1))
@@ -853,7 +916,23 @@ Item {
         if (strokeColorChoice === "white") return "#ffffff"
         if (strokeColorChoice === "accent") return Theme.accent
         if (strokeColorChoice === "text") return Theme.text
-        return "#000000"
+        if (strokeColorChoice === "background") return Theme.background
+        if (strokeColorChoice === "color1") return Theme.color1
+        if (strokeColorChoice === "color2") return Theme.color2
+        if (strokeColorChoice === "color3") return Theme.color3
+        if (strokeColorChoice === "color4") return Theme.color4
+        if (strokeColorChoice === "color5") return Theme.color5
+        if (strokeColorChoice === "color6") return Theme.color6
+        if (strokeColorChoice === "color7") return Theme.color7
+        if (strokeColorChoice === "color8") return Theme.color8
+        if (strokeColorChoice === "color9") return Theme.color9
+        if (strokeColorChoice === "color10") return Theme.color10
+        if (strokeColorChoice === "color11") return Theme.color11
+        if (strokeColorChoice === "color12") return Theme.color12
+        if (strokeColorChoice === "color13") return Theme.color13
+        if (strokeColorChoice === "color14") return Theme.color14
+        if (strokeColorChoice === "color15") return Theme.color15
+        return Theme.accent
     }
 
     function setCustomStrokeFromHex(hexStr) {
@@ -1050,7 +1129,7 @@ Item {
     Process {
         id: readPresetProc
         property string presetToLoad: ""
-        command: ["bash", "-c", "sed -i 's/^activePreset =.*/activePreset = '\"$1\"'/' \"$2\" && cat \"" + root.presetsDir + "/$1.json\"", "_", presetToLoad, root.lockscreenConfPath]
+        command: ["bash", "-c", "cat \"" + root.presetsDir + "/$1.json\"", "_", presetToLoad]
         running: false
         stdout: StdioCollector {
             onStreamFinished: {
@@ -1059,7 +1138,6 @@ Item {
                         var parsed = JSON.parse(text)
                         root.applyJsonObject(parsed)
                         root.activePresetName = readPresetProc.presetToLoad
-                        LockscreenConfig.activePreset = readPresetProc.presetToLoad
                     } catch (e) {
                         console.warn("[EditorState] Error parseando preset " + readPresetProc.presetToLoad + ":", e)
                     }
@@ -1073,6 +1151,32 @@ Item {
         readPresetProc.presetToLoad = pName
         readPresetProc.running = false
         readPresetProc.running = true
+    }
+
+    // ── Aplicar Preset como Activo en config/lockscreen.conf ──
+    Process {
+        id: applyPresetProc
+        property string presetToApply: ""
+        command: ["bash", "-c", "sed -i 's/^activePreset =.*/activePreset = '\"$1\"'/' \"$2\"", "_", presetToApply, root.lockscreenConfPath]
+        running: false
+        onRunningChanged: {
+            if (!running) {
+                root.refreshPresetsList()
+            }
+        }
+    }
+
+    function applyPresetAsActive(name) {
+        var pName = name || root.activePresetName || "custom"
+        applyPresetProc.presetToApply = pName
+        applyPresetProc.running = false
+        applyPresetProc.running = true
+        root.activePresetName = pName
+        LockscreenConfig.activePreset = pName
+        root.loadPreset(pName)
+        root.saveFeedback = true
+        root.saveMsg = "¡Preset '" + pName + "' aplicado como activo!"
+        feedbackTimer.restart()
     }
 
     // ── Guardar Cambios en el Preset Actual ──
@@ -1218,7 +1322,16 @@ Item {
     // ── Carga Inicial al Completar el Componente ──
     Component.onCompleted: {
         refreshPresetsList()
-        var initial = LockscreenConfig.activePreset || "custom"
+        var confAct = ""
+        try {
+            var txt = lockscreenConfFile.text()
+            if (txt && txt.trim() !== "") {
+                var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
+                if (m && m[1]) confAct = m[1].trim().replace(/^['"]|['"]$/g, "")
+            }
+        } catch(e) {}
+        var initial = confAct || LockscreenConfig.activePreset || "custom"
+        root.activePresetName = initial
         loadPreset(initial)
     }
 }
