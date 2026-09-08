@@ -221,49 +221,58 @@ Item {
                 id: itemContainer
                 required property var modelData
                 required property int index
-                anchors.fill: parent
-                z: modelData.zIndex ?? (index + 1)
-                // Objetos con isMask no se renderizan como capa propia (sólo actúan como stencil de su target)
-                visible: modelData.visible !== false && modelData.type !== "group" && !(modelData.isMask === true)
-
-                readonly property var activeMaskObj: {
+                readonly property var maskTargetObj: {
+                    if (!modelData.isMask || !modelData.maskTargetId) return null
                     for (var i = 0; i < editorState.objects.length; i++) {
-                        var o = editorState.objects[i]
-                        if (o.isMask === true && o.maskTargetId === itemContainer.modelData.id && o.visible !== false) return o
+                        if (editorState.objects[i].id === modelData.maskTargetId) return editorState.objects[i]
                     }
                     return null
                 }
-                readonly property bool hasActiveMask: activeMaskObj !== null
 
-                // Contenido base del objeto – necesita layer para que MultiEffect pueda usarlo como source
+                // Si es máscara, se renderiza justo por encima del elemento objetivo
+                z: {
+                    var baseZ = modelData.zIndex ?? (index + 1)
+                    if (modelData.isMask && maskTargetObj) {
+                        var targetZ = maskTargetObj.zIndex ?? 1
+                        return Math.max(baseZ, targetZ + 0.05)
+                    }
+                    return baseZ
+                }
+
+                // Todas las capas normales y máscaras son visibles
+                visible: modelData.visible !== false && modelData.type !== "group"
+
+                // Cálculo de capas inferiores para alimentar a la máscara de profundidad
+                readonly property var lowerObjectsForMask: {
+                    if (!itemContainer.modelData.isMask || !itemContainer.modelData.maskTargetId) return []
+                    var targetId = itemContainer.modelData.maskTargetId
+                    var targetZ = 0
+                    var found = false
+                    for (var i = 0; i < editorState.objects.length; i++) {
+                        if (editorState.objects[i].id === targetId) {
+                            targetZ = editorState.objects[i].zIndex ?? (i + 1)
+                            found = true
+                            break
+                        }
+                    }
+                    if (!found) return []
+                    var res = []
+                    for (var j = 0; j < editorState.objects.length; j++) {
+                        var o = editorState.objects[j]
+                        if (o.id !== targetId && o.id !== itemContainer.modelData.id && !o.isMask && o.type !== "group" && o.visible !== false) {
+                            var oz = o.zIndex ?? (j + 1)
+                            if (oz < targetZ) {
+                                res.push(o)
+                            }
+                        }
+                    }
+                    return res
+                }
+
                 Loader {
                     id: itemLoader
                     anchors.fill: parent
                     sourceComponent: itemContainer.modelData.type === "shape" ? shapeComp : clockComp
-                    // layer habilitado sólo cuando hay máscara activa sobre este item
-                    layer.enabled: itemContainer.hasActiveMask
-                    layer.smooth: true
-                }
-
-                // Stencil de Máscara (se renderiza offscreen para ser usado por MultiEffect)
-                Loader {
-                    id: maskStencilLoader
-                    anchors.fill: parent
-                    visible: false
-                    active: itemContainer.hasActiveMask
-                    layer.enabled: itemContainer.hasActiveMask
-                    layer.smooth: true
-                    sourceComponent: (itemContainer.activeMaskObj && itemContainer.activeMaskObj.type === "shape") ? maskShapeComp : maskClockComp
-                }
-
-                // Efecto de Recorte Dinámico (iOS Depth Effect / Cutout)
-                MultiEffect {
-                    anchors.fill: parent
-                    visible: itemContainer.hasActiveMask
-                    source: itemLoader
-                    maskSource: maskStencilLoader
-                    maskEnabled: true
-                    maskInverted: itemContainer.activeMaskObj ? (itemContainer.activeMaskObj.maskMode === "cutout") : true
                 }
 
                 Component {
@@ -278,6 +287,7 @@ Item {
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        lowerObjects: itemContainer.lowerObjectsForMask
                     }
                 }
 
@@ -285,36 +295,6 @@ Item {
                     id: clockComp
                     EditableClock {
                         clockData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
-                    }
-                }
-
-                Component {
-                    id: maskShapeComp
-                    EditableShape {
-                        shapeData: itemContainer.activeMaskObj
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
-                    }
-                }
-
-                Component {
-                    id: maskClockComp
-                    EditableClock {
-                        clockData: itemContainer.activeMaskObj
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath

@@ -1102,123 +1102,223 @@ Item {
                                     }
                                 }
 
+                                // ── Máscara de Profundidad (Depth Cutout) ────
+                                SectionDivider { label: "Máscara de Profundidad (Depth Cutout)" }
+
+                                SquishySwitch {
+                                    label: "Actuar como Máscara de Profundidad"
+                                    checked: root.stateRef.isMask
+                                    onToggled: val => {
+                                        if (root.stateRef.selectedObjectId) {
+                                            root.stateRef.setObjectMask(root.stateRef.selectedObjectId, val)
+                                        }
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    visible: root.stateRef.isMask
+                                    spacing: 6
+
+                                    Text {
+                                        text: "Elemento Objetivo a Ocultar:"
+                                        color: Theme.muted
+                                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                    }
+
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+
+                                        Repeater {
+                                            model: root.stateRef.getAvailableMaskTargets(root.stateRef.selectedObjectId)
+                                            delegate: Rectangle {
+                                                id: targetBtn
+                                                required property var modelData
+                                                readonly property bool isCurrentTarget: root.stateRef.maskTargetId === modelData.id
+                                                implicitWidth: targetBtnTxt.implicitWidth + 16
+                                                height: 26
+                                                radius: 6
+                                                color: isCurrentTarget
+                                                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.3)
+                                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                border.color: isCurrentTarget ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                                                border.width: isCurrentTarget ? 1.5 : 1
+
+                                                Text {
+                                                    id: targetBtnTxt
+                                                    anchors.centerIn: parent
+                                                    text: (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
+                                                    color: targetBtn.isCurrentTarget ? Theme.warning : Theme.text
+                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: targetBtn.isCurrentTarget }
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.stateRef.setMaskTarget(root.stateRef.selectedObjectId, targetBtn.modelData.id)
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    Rectangle {
+                                        Layout.fillWidth: true
+                                        implicitHeight: maskInfoCol.implicitHeight + 12
+                                        radius: 6
+                                        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.12)
+                                        border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.3)
+                                        border.width: 1
+
+                                        ColumnLayout {
+                                            id: maskInfoCol
+                                            anchors { fill: parent; margins: 6 }
+                                            spacing: 2
+                                            Text {
+                                                text: "Recorte 3D de fondo activo"
+                                                color: Theme.warning
+                                                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                            }
+                                            Text {
+                                                text: "Esta silueta dibuja el fondo de pantalla sobre el elemento objetivo, simulando que el elemento queda por detrás."
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 9 }
+                                                wrapMode: Text.WordWrap
+                                                Layout.fillWidth: true
+                                            }
+                                        }
+                                    }
+                                }
+
+                                // ── Color de Relleno ─────────────────────────
+                                SectionDivider {
+                                    label: "Color de Relleno"
+                                    visible: !root.stateRef.isMask
+                                }
+
                                 // Opacidad de relleno
                                 KitchenSinkSlider {
+                                    visible: !root.stateRef.isMask
                                     label: "Opacidad de Relleno"
                                     value: root.stateRef.fillAlpha
                                     from: 0.0; to: 1.0; stepSize: 0.01; decimals: 2; suffix: ""
                                     onValueModified: val => root.stateRef.fillAlpha = val
                                 }
 
-                                // ── Color de Relleno ─────────────────────────
-                                SectionDivider { label: "Color de Relleno" }
-
-                                // Muestra del color actual con alpha
-                                RowLayout {
+                                ColumnLayout {
                                     Layout.fillWidth: true
-                                    Text {
-                                        text: "Color Actual"
-                                        color: Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                    spacing: 10
+                                    visible: !root.stateRef.isMask
+
+                                    // Muestra del color actual con alpha
+                                    RowLayout {
                                         Layout.fillWidth: true
+                                        Text {
+                                            text: "Color Actual"
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                            Layout.fillWidth: true
+                                        }
+                                        Rectangle {
+                                            width: 36; height: 20; radius: 4
+                                            color: Qt.hsva(root.stateRef.resolvedTextColor.hsvHue,
+                                                           root.stateRef.resolvedTextColor.hsvSaturation,
+                                                           root.stateRef.resolvedTextColor.hsvValue,
+                                                           root.stateRef.fillAlpha)
+                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                                            border.width: 1
+                                        }
                                     }
-                                    Rectangle {
-                                        width: 36; height: 20; radius: 4
-                                        color: Qt.hsva(root.stateRef.resolvedTextColor.hsvHue,
-                                                       root.stateRef.resolvedTextColor.hsvSaturation,
-                                                       root.stateRef.resolvedTextColor.hsvValue,
-                                                       root.stateRef.fillAlpha)
-                                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
-                                        border.width: 1
-                                    }
-                                }
 
-                                // Paleta semántica de Theme.qml
-                                Flow {
-                                    Layout.fillWidth: true
-                                    spacing: 6
+                                    // Paleta semántica de Theme.qml
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 6
 
-                                    readonly property var shapePalette: [
-                                        { key: "text",       col: Theme.text },
-                                        { key: "accent",     col: Theme.accent },
-                                        { key: "color1",     col: Theme.color1 },
-                                        { key: "color2",     col: Theme.color2 },
-                                        { key: "color3",     col: Theme.color3 },
-                                        { key: "color4",     col: Theme.color4 },
-                                        { key: "color5",     col: Theme.color5 },
-                                        { key: "color6",     col: Theme.color6 },
-                                        { key: "color7",     col: Theme.color7 },
-                                        { key: "color8",     col: Theme.color8 },
-                                        { key: "color9",     col: Theme.color9 },
-                                        { key: "color10",    col: Theme.color10 },
-                                        { key: "color11",    col: Theme.color11 },
-                                        { key: "color12",    col: Theme.color12 },
-                                        { key: "color13",    col: Theme.color13 },
-                                        { key: "color14",    col: Theme.color14 },
-                                        { key: "color15",    col: Theme.color15 },
-                                        { key: "background", col: Theme.background },
-                                        { key: "white",      col: "#ffffff" },
-                                        { key: "black",      col: "#000000" }
-                                    ]
+                                        readonly property var shapePalette: [
+                                            { key: "text",       col: Theme.text },
+                                            { key: "accent",     col: Theme.accent },
+                                            { key: "color1",     col: Theme.color1 },
+                                            { key: "color2",     col: Theme.color2 },
+                                            { key: "color3",     col: Theme.color3 },
+                                            { key: "color4",     col: Theme.color4 },
+                                            { key: "color5",     col: Theme.color5 },
+                                            { key: "color6",     col: Theme.color6 },
+                                            { key: "color7",     col: Theme.color7 },
+                                            { key: "color8",     col: Theme.color8 },
+                                            { key: "color9",     col: Theme.color9 },
+                                            { key: "color10",    col: Theme.color10 },
+                                            { key: "color11",    col: Theme.color11 },
+                                            { key: "color12",    col: Theme.color12 },
+                                            { key: "color13",    col: Theme.color13 },
+                                            { key: "color14",    col: Theme.color14 },
+                                            { key: "color15",    col: Theme.color15 },
+                                            { key: "background", col: Theme.background },
+                                            { key: "white",      col: "#ffffff" },
+                                            { key: "black",      col: "#000000" }
+                                        ]
 
-                                    Repeater {
-                                        model: parent.shapePalette
-                                        delegate: Rectangle {
-                                            width: 22; height: 22; radius: 11
-                                            color: modelData.col
-                                            border.color: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
-                                            border.width: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? 2.5 : 1
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.stateRef.isCustomColor = false
-                                                    root.stateRef.textColorChoice = modelData.key
+                                        Repeater {
+                                            model: parent.shapePalette
+                                            delegate: Rectangle {
+                                                width: 22; height: 22; radius: 11
+                                                color: modelData.col
+                                                border.color: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
+                                                border.width: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? 2.5 : 1
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.stateRef.isCustomColor = false
+                                                        root.stateRef.textColorChoice = modelData.key
+                                                    }
                                                 }
                                             }
                                         }
                                     }
-                                }
 
-                                // Toggle HSV fino
-                                SquishySwitch {
-                                    label: "Ajuste Fino HSV"
-                                    checked: root.stateRef.isCustomColor
-                                    onToggled: val => root.stateRef.isCustomColor = val
-                                }
+                                    // Toggle HSV fino
+                                    SquishySwitch {
+                                        label: "Ajuste Fino HSV"
+                                        checked: root.stateRef.isCustomColor
+                                        onToggled: val => root.stateRef.isCustomColor = val
+                                    }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-                                    visible: root.stateRef.isCustomColor
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        visible: root.stateRef.isCustomColor
 
-                                    KitchenSinkSlider {
-                                        label: "Tono (Hue)"
-                                        value: root.stateRef.customHue * 360
-                                        from: 0; to: 360; stepSize: 1; suffix: "°"
-                                        customTrackGradient: Gradient {
-                                            orientation: Gradient.Horizontal
-                                            GradientStop { position: 0.0;   color: "#ff0000" }
-                                            GradientStop { position: 0.167; color: "#ffff00" }
-                                            GradientStop { position: 0.333; color: "#00ff00" }
-                                            GradientStop { position: 0.5;   color: "#00ffff" }
-                                            GradientStop { position: 0.667; color: "#0000ff" }
-                                            GradientStop { position: 0.833; color: "#ff00ff" }
-                                            GradientStop { position: 1.0;   color: "#ff0000" }
+                                        KitchenSinkSlider {
+                                            label: "Tono (Hue)"
+                                            value: root.stateRef.customHue * 360
+                                            from: 0; to: 360; stepSize: 1; suffix: "°"
+                                            customTrackGradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0;   color: "#ff0000" }
+                                                GradientStop { position: 0.167; color: "#ffff00" }
+                                                GradientStop { position: 0.333; color: "#00ff00" }
+                                                GradientStop { position: 0.5;   color: "#00ffff" }
+                                                GradientStop { position: 0.667; color: "#0000ff" }
+                                                GradientStop { position: 0.833; color: "#ff00ff" }
+                                                GradientStop { position: 1.0;   color: "#ff0000" }
+                                            }
+                                            onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateCustomHexFromHsv() }
                                         }
-                                        onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateCustomHexFromHsv() }
-                                    }
-                                    KitchenSinkSlider {
-                                        label: "Saturación"
-                                        value: root.stateRef.customSat * 100
-                                        from: 0; to: 100; stepSize: 1; suffix: "%"
-                                        onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
-                                    }
-                                    KitchenSinkSlider {
-                                        label: "Brillo (Value)"
-                                        value: root.stateRef.customVal * 100
-                                        from: 0; to: 100; stepSize: 1; suffix: "%"
-                                        onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
+                                        KitchenSinkSlider {
+                                            label: "Saturación"
+                                            value: root.stateRef.customSat * 100
+                                            from: 0; to: 100; stepSize: 1; suffix: "%"
+                                            onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
+                                        }
+                                        KitchenSinkSlider {
+                                            label: "Brillo (Value)"
+                                            value: root.stateRef.customVal * 100
+                                            from: 0; to: 100; stepSize: 1; suffix: "%"
+                                            onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
+                                        }
                                     }
                                 }
 

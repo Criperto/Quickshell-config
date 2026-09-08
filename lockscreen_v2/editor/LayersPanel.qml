@@ -711,7 +711,14 @@ Item {
                                                 Text {
                                                     id: maskTagTxt
                                                     anchors.centerIn: parent
-                                                    text: "🎭 Máscara"
+                                                    text: {
+                                                        if (modelData.isMask) {
+                                                            var target = root.stateRef.getObjectById(modelData.maskTargetId)
+                                                            var targetName = target ? (target.name || (target.type === "clock" ? "Reloj" : "Forma")) : "Capa"
+                                                            return "🎭 Máscara ➔ " + targetName
+                                                        }
+                                                        return "🎭 Grupo Máscara"
+                                                    }
                                                     color: Theme.warning
                                                     font { family: Theme.fontFamily; pixelSize: 8; bold: true }
                                                 }

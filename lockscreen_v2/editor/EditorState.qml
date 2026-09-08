@@ -317,36 +317,107 @@ Item {
         addToGroup(childId, targetGroupId)
     }
 
-    function toggleMaskBelow(objId) {
-        var newArr = objects.slice()
-        var targetObjIdx = -1
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === objId) { targetObjIdx = i; break }
+    function getObjectById(id) {
+        if (!id) return null
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === id) return objects[i]
         }
-        if (targetObjIdx === -1) return
+        return null
+    }
 
-        var obj = newArr[targetObjIdx]
-        if (obj.isMask) {
-            obj.isMask = false
-            obj.maskTargetId = null
-        } else {
-            var belowId = null
-            for (var j = 0; j < newArr.length; j++) {
-                if (j !== targetObjIdx && newArr[j].type !== "group" && (newArr[j].zIndex < obj.zIndex || targetObjIdx > 0)) {
-                    belowId = newArr[j].id
-                    break
+    function getAvailableMaskTargets(maskObjId) {
+        var res = []
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (o.id !== maskObjId && o.type !== "group" && !o.isMask) {
+                res.push(o)
+            }
+        }
+        return res
+    }
+
+    function setObjectMask(objId, enabled) {
+        var newArr = objects.slice()
+        var idx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) { idx = i; break }
+        }
+        if (idx === -1) return
+
+        var obj = newArr[idx]
+        obj.isMask = enabled
+        if (enabled) {
+            if (!obj.maskTargetId) {
+                var bestZ = -999999
+                var belowId = null
+                var objZ = obj.zIndex ?? (idx + 1)
+                for (var j = 0; j < newArr.length; j++) {
+                    if (j !== idx && newArr[j].type !== "group" && !newArr[j].isMask) {
+                        var jZ = newArr[j].zIndex ?? (j + 1)
+                        if (jZ < objZ && jZ > bestZ) {
+                            bestZ = jZ
+                            belowId = newArr[j].id
+                        }
+                    }
+                }
+                if (!belowId) {
+                    for (var k = 0; k < newArr.length; k++) {
+                        if (k !== idx && newArr[k].type !== "group" && !newArr[k].isMask) {
+                            belowId = newArr[k].id
+                            break
+                        }
+                    }
+                }
+                obj.maskTargetId = belowId
+            }
+            obj.maskMode = "cutout"
+            if (obj.maskTargetId) {
+                var target = getObjectById(obj.maskTargetId)
+                if (target) {
+                    var tZ = target.zIndex ?? 1
+                    var oZ = obj.zIndex ?? (idx + 1)
+                    if (oZ <= tZ) {
+                        obj.zIndex = tZ + 1
+                    }
                 }
             }
-            if (!belowId && newArr.length > 1) {
-                belowId = (targetObjIdx > 0) ? newArr[targetObjIdx - 1].id : newArr[1].id
-            }
-            obj.isMask = true
-            obj.maskTargetId = belowId
-            obj.maskMode = "cutout"
+        } else {
+            obj.maskTargetId = null
         }
-        newArr[targetObjIdx] = obj
+        newArr[idx] = obj
         objects = newArr
         syncFromSelectedObject()
+    }
+
+    function setMaskTarget(objId, targetId) {
+        var newArr = objects.slice()
+        var idx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) { idx = i; break }
+        }
+        if (idx === -1) return
+
+        var obj = newArr[idx]
+        obj.maskTargetId = targetId
+        if (targetId) {
+            var target = getObjectById(targetId)
+            if (target) {
+                var tZ = target.zIndex ?? 1
+                var oZ = obj.zIndex ?? (idx + 1)
+                if (oZ <= tZ) {
+                    obj.zIndex = tZ + 1
+                }
+            }
+        }
+        newArr[idx] = obj
+        objects = newArr
+        syncFromSelectedObject()
+    }
+
+    function toggleMaskBelow(objId) {
+        var obj = getObjectById(objId)
+        if (!obj) return
+        setObjectMask(objId, !obj.isMask)
     }
 
     function getAvailableGroups() {
