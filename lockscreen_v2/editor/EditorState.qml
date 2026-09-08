@@ -644,21 +644,11 @@ Item {
         shapeType = obj.shapeType ?? "rectangle"
 
         if (obj.type === "shape") {
-            if (shapeType === "circle") {
-                var cd = Math.max(obj.baseWidth ?? 160, obj.baseHeight ?? 160)
-                baseWidth = cd
-                baseHeight = cd
-                scaleX = 1.0
-                scaleY = 1.0
-                activeContentWidth = cd
-                activeContentHeight = cd
-            } else {
-                activeContentWidth = obj.baseWidth ?? 240
-                activeContentHeight = obj.baseHeight ?? 160
-            }
+            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" ? 160 : 240)
+            activeContentHeight = obj.baseHeight ?? (shapeType === "circle" ? 160 : 160)
         }
-        scaleX = (shapeType === "circle") ? 1.0 : (obj.scaleX ?? 1.0)
-        scaleY = (shapeType === "circle") ? 1.0 : (obj.scaleY ?? 1.0)
+        scaleX = obj.scaleX ?? 1.0
+        scaleY = obj.scaleY ?? 1.0
         uniformScale = obj.uniformScale ?? 1.0
         rotation = obj.rotation ?? 0.0
         elementOpacity = obj.elementOpacity ?? 1.0
@@ -736,13 +726,6 @@ Item {
         obj.elementOpacity = Number(elementOpacity.toFixed(2))
 
         obj.shapeType = shapeType
-        if (obj.type === "shape" && shapeType === "circle") {
-            var cd = Math.max(baseWidth, baseHeight)
-            obj.baseWidth = cd
-            obj.baseHeight = cd
-            obj.scaleX = 1.0
-            obj.scaleY = 1.0
-        }
         obj.radiusUniform = Number(radiusUniform.toFixed(1))
         obj.radiusIndependent = radiusIndependent
         obj.radiusTopLeft = Number(radiusTopLeft.toFixed(1))

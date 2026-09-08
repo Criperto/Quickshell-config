@@ -53,9 +53,8 @@ Item {
         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
 
-    readonly property real circleDiameter: Math.max(10, Math.max(baseW, baseH) * objUniformScale * effectiveParallaxScale)
-    readonly property real contentW: isCircle ? circleDiameter : Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property real contentH: isCircle ? circleDiameter : Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
+    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale)
 
     readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id) : true
 
@@ -213,20 +212,37 @@ Item {
                 }
             }
 
-            // Sombra para Círculo
-            Rectangle {
-                anchors.centerIn: parent
-                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
-                height: width
+            // Sombra para Círculo / Elipse
+            Shape {
+                id: shadowCircleShape
+                anchors.fill: parent
                 visible: root.shapeType === "circle"
-                color: root.objShadowColor
-                radius: width / 2
-
                 layer.enabled: root.objShadowBlur > 0.0
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
                     blurMax: 48.0
+                }
+                ShapePath {
+                    fillColor: root.objShadowColor
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    startX: shadowCircleShape.width / 2
+                    startY: 0
+                    PathArc {
+                        x: shadowCircleShape.width / 2
+                        y: shadowCircleShape.height
+                        radiusX: shadowCircleShape.width / 2
+                        radiusY: shadowCircleShape.height / 2
+                        direction: PathArc.Clockwise
+                    }
+                    PathArc {
+                        x: shadowCircleShape.width / 2
+                        y: 0
+                        radiusX: shadowCircleShape.width / 2
+                        radiusY: shadowCircleShape.height / 2
+                        direction: PathArc.Clockwise
+                    }
                 }
             }
 
@@ -306,13 +322,34 @@ Item {
                 radius: !root.radiusIndependent ? root.radiusUniform : 0
             }
 
-            Rectangle {
-                anchors.centerIn: parent
-                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
-                height: width
+            // Máscara para Círculo / Elipse
+            Shape {
+                id: maskCircleShape
+                anchors.fill: parent
                 visible: root.shapeType === "circle"
-                color: "#ffffff"
-                radius: width / 2
+                layer.enabled: true
+                layer.smooth: true
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    startX: maskCircleShape.width / 2
+                    startY: 0
+                    PathArc {
+                        x: maskCircleShape.width / 2
+                        y: maskCircleShape.height
+                        radiusX: maskCircleShape.width / 2
+                        radiusY: maskCircleShape.height / 2
+                        direction: PathArc.Clockwise
+                    }
+                    PathArc {
+                        x: maskCircleShape.width / 2
+                        y: 0
+                        radiusX: maskCircleShape.width / 2
+                        radiusY: maskCircleShape.height / 2
+                        direction: PathArc.Clockwise
+                    }
+                }
             }
 
             Shape {
@@ -416,16 +453,42 @@ Item {
                 }
             }
 
-            // ── B. CÍRCULO / ELIPSE ──
-            Rectangle {
-                anchors.centerIn: parent
-                width: root.isCircle ? parent.width : Math.min(parent.width, parent.height)
-                height: width
+            // ── B. CÍRCULO / ELIPSE VECTORIAL ──
+            Shape {
+                id: mainCircleShape
+                anchors.fill: parent
                 visible: root.shapeType === "circle"
-                radius: width / 2
-                color: root.objFillColor
-                border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
-                border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                layer.enabled: true
+                layer.smooth: true
+
+                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                readonly property real rx: Math.max(0.5, (mainCircleShape.width - sw) / 2.0)
+                readonly property real ry: Math.max(0.5, (mainCircleShape.height - sw) / 2.0)
+                readonly property real cx: mainCircleShape.width / 2.0
+                readonly property real cy: mainCircleShape.height / 2.0
+
+                ShapePath {
+                    fillColor: root.objFillColor
+                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
+                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+
+                    startX: mainCircleShape.cx
+                    startY: mainCircleShape.cy - mainCircleShape.ry
+                    PathArc {
+                        x: mainCircleShape.cx
+                        y: mainCircleShape.cy + mainCircleShape.ry
+                        radiusX: mainCircleShape.rx
+                        radiusY: mainCircleShape.ry
+                        direction: PathArc.Clockwise
+                    }
+                    PathArc {
+                        x: mainCircleShape.cx
+                        y: mainCircleShape.cy - mainCircleShape.ry
+                        radiusX: mainCircleShape.rx
+                        radiusY: mainCircleShape.ry
+                        direction: PathArc.Clockwise
+                    }
+                }
             }
 
             // ── C. TRIÁNGULO VECTORIAL ──

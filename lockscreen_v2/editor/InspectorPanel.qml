@@ -15,7 +15,6 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property bool isGlobalParallaxEnabled: true
-    readonly property bool isSelectedCircle: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && root.stateRef.selectedObject.shapeType === "circle"
 
     // Fuentes del sistema filtradas
     property string fontSearchText: ""
@@ -915,25 +914,7 @@ Item {
                             onValueModified: val => root.stateRef.uniformScale = val
                         }
 
-                        Rectangle {
-                            visible: root.isSelectedCircle
-                            Layout.fillWidth: true
-                            height: 28
-                            radius: 6
-                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 6
-                                Text {
-                                    text: "⬤ Proporción 1:1 fija para círculo (Usa Escala Uniforme)"
-                                    color: Theme.accent
-                                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
-                                }
-                            }
-                        }
-
                         KitchenSinkSlider {
-                            visible: !root.isSelectedCircle
                             label: "Escala X (Ancho)"
                             value: root.stateRef.scaleX
                             from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
@@ -941,7 +922,6 @@ Item {
                         }
 
                         KitchenSinkSlider {
-                            visible: !root.isSelectedCircle
                             label: "Escala Y (Alto)"
                             value: root.stateRef.scaleY
                             from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"

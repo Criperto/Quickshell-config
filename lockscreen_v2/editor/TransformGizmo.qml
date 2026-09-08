@@ -16,12 +16,10 @@ Item {
     }
 
     // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
-    readonly property bool isCircle: stateRef.selectedObject && stateRef.selectedObject.type === "shape" && stateRef.selectedObject.shapeType === "circle"
     readonly property real effBaseW: (stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
     readonly property real effBaseH: (stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
-    readonly property real effCircleD: Math.max(30, Math.max(effBaseW, effBaseH) * stateRef.uniformScale)
-    readonly property real curW: isCircle ? effCircleD : Math.max(40, effBaseW * stateRef.scaleX * stateRef.uniformScale)
-    readonly property real curH: isCircle ? effCircleD : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale)
+    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale)
+    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale)
 
     // Posición del contenedor (Top-Left del bounding box centrado en posX/posY)
     x: Math.round(stateRef.posX - curW / 2)
@@ -209,7 +207,6 @@ Item {
 
     // Top Edge Handle (Estirar Alto / Scale Y)
     Rectangle {
-        visible: !root.isCircle
         x: Math.round(parent.width / 2 - 14)
         y: -5
         width: 28
@@ -253,7 +250,6 @@ Item {
 
     // Bottom Edge Handle (Estirar Alto / Scale Y)
     Rectangle {
-        visible: !root.isCircle
         x: Math.round(parent.width / 2 - 14)
         y: parent.height - 5
         width: 28
@@ -297,7 +293,6 @@ Item {
 
     // Left Edge Handle (Estirar Ancho / Scale X)
     Rectangle {
-        visible: !root.isCircle
         x: -5
         y: Math.round(parent.height / 2 - 14)
         width: 10
@@ -341,7 +336,6 @@ Item {
 
     // Right Edge Handle (Estirar Ancho / Scale X)
     Rectangle {
-        visible: !root.isCircle
         x: parent.width - 5
         y: Math.round(parent.height / 2 - 14)
         width: 10
