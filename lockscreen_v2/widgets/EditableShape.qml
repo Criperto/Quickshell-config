@@ -89,9 +89,9 @@ Item {
     readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
     readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
 
-    // Objetivo de parallax (calculado, instantáneo: escala y desplazamiento del wallpaper)
-    readonly property real targetParallaxX: isParallaxActive ? (((basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxX) * parallaxFactor) : 0
-    readonly property real targetParallaxY: isParallaxActive ? (((basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxY) * parallaxFactor) : 0
+    // Objetivo de parallax (desplazamiento exacto del wallpaper según Background.qml)
+    readonly property real targetParallaxX: isParallaxActive ? (wallpaperParallaxX * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? (wallpaperParallaxY * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding)
     property real effectiveParallaxX: 0
@@ -114,20 +114,16 @@ Item {
 
     // ── Colores de Relleno y Trazado ──
     readonly property color objFillColor: {
-        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 1.0)
+        if (!effectiveData) return ColorUtils.resolveColorWithAlpha("surface", 1.0)
         if (effectiveData.isCustomColor) {
             return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 1.0)
         }
-        var tc = effectiveData.textColorChoice ?? "surface"
-        if (tc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "text") return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "white") return Qt.rgba(1, 1, 1, effectiveData.fillAlpha ?? 1.0)
-        if (tc === "black") return Qt.rgba(0, 0, 0, effectiveData.fillAlpha ?? 1.0)
-        return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, effectiveData.fillAlpha ?? 1.0)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", effectiveData.fillAlpha ?? 1.0)
     }
+
+    readonly property color effectiveFillColor: root.objBlurEnabled
+        ? Qt.hsva(objFillColor.hsvHue, objFillColor.hsvSaturation, objFillColor.hsvValue, root.objGlassTintOpacity)
+        : objFillColor
 
     readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
@@ -136,28 +132,7 @@ Item {
         if (effectiveData.isCustomStrokeColor) {
             return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 1, 1.0)
         }
-        var sc = effectiveData.strokeColorChoice ?? "accent"
-        if (sc === "accent") return Theme.accent
-        if (sc === "text") return Theme.text
-        if (sc === "background") return Theme.background
-        if (sc === "color1") return Theme.color1
-        if (sc === "color2") return Theme.color2
-        if (sc === "color3") return Theme.color3
-        if (sc === "color4") return Theme.color4
-        if (sc === "color5") return Theme.color5
-        if (sc === "color6") return Theme.color6
-        if (sc === "color7") return Theme.color7
-        if (sc === "color8") return Theme.color8
-        if (sc === "color9") return Theme.color9
-        if (sc === "color10") return Theme.color10
-        if (sc === "color11") return Theme.color11
-        if (sc === "color12") return Theme.color12
-        if (sc === "color13") return Theme.color13
-        if (sc === "color14") return Theme.color14
-        if (sc === "color15") return Theme.color15
-        if (sc === "white") return "#ffffff"
-        if (sc === "black") return "#000000"
-        return Theme.accent
+        return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
     }
 
     // ── Sombra Proyectada ──
@@ -171,11 +146,7 @@ Item {
         if (effectiveData.isCustomShadowColor) {
             return Qt.hsva(effectiveData.customShadowHue ?? 0, effectiveData.customShadowSat ?? 0, effectiveData.customShadowVal ?? 0, a)
         }
-        var shc = effectiveData.shadowColorChoice ?? "black"
-        if (shc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, a)
-        if (shc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, a)
-        if (shc === "white") return Qt.rgba(1, 1, 1, a)
-        return Qt.rgba(0, 0, 0, a)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
     // ── Frosted Glass ──
@@ -194,6 +165,7 @@ Item {
         visible: root.objShadowEnabled
 
         Item {
+            id: shadowInnerContainer
             x: Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
             y: Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
             width: root.contentW
@@ -202,18 +174,58 @@ Item {
             opacity: root.objOpacity
             transformOrigin: Item.Center
 
-            // Sombra para Rectángulo
+            // Sombra para Rectángulo (Radio Unificado)
             Rectangle {
                 anchors.fill: parent
-                visible: root.shapeType === "rectangle"
+                visible: root.shapeType === "rectangle" && !root.radiusIndependent
                 color: root.objShadowColor
-                radius: !root.radiusIndependent ? root.radiusUniform : 0
+                radius: root.radiusUniform
 
                 layer.enabled: root.objShadowBlur > 0.0
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
                     blurMax: 48.0
+                }
+            }
+
+            // Sombra para Rectángulo (Radio Independiente)
+            Shape {
+                id: shadowRectIndepShape
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle" && root.radiusIndependent
+                layer.enabled: true
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: root.objShadowBlur > 0.0
+                    blur: root.objShadowBlur
+                    blurMax: 48.0
+                }
+                ShapePath {
+                    fillColor: root.objShadowColor
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    startX: root.radiusTopLeft; startY: 0
+                    PathLine { x: shadowInnerContainer.width - root.radiusTopRight; y: 0 }
+                    PathArc {
+                        x: shadowInnerContainer.width; y: root.radiusTopRight
+                        radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                    }
+                    PathLine { x: shadowInnerContainer.width; y: shadowInnerContainer.height - root.radiusBottomRight }
+                    PathArc {
+                        x: shadowInnerContainer.width - root.radiusBottomRight; y: shadowInnerContainer.height
+                        radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                    }
+                    PathLine { x: root.radiusBottomLeft; y: shadowInnerContainer.height }
+                    PathArc {
+                        x: 0; y: shadowInnerContainer.height - root.radiusBottomLeft
+                        radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                    }
+                    PathLine { x: 0; y: root.radiusTopLeft }
+                    PathArc {
+                        x: root.radiusTopLeft; y: 0
+                        radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                    }
                 }
             }
 
@@ -280,11 +292,15 @@ Item {
     Item {
         id: wallpaperSourceItem
         anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         visible: false
+        layer.enabled: true
+        layer.smooth: true
         clip: true
 
         Image {
-            source: root.wallpaperPath
+            source: root.wallpaperPath !== "" ? root.wallpaperPath : (root.wallpaperItem ? root.wallpaperItem.source : "")
             fillMode: Image.PreserveAspectCrop
             smooth: true
             x: root.wallpaperItem ? root.wallpaperItem.x : 0
@@ -298,6 +314,8 @@ Item {
     MultiEffect {
         id: blurredWallpaper
         anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         visible: false
         source: wallpaperSourceItem
         blurEnabled: root.objBlurEnabled
@@ -412,7 +430,9 @@ Item {
 
     MultiEffect {
         anchors.fill: parent
-        visible: root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        width: root.screenWidth
+        height: root.screenHeight
+        visible: !root.isMask && root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
         source: blurredWallpaper
         maskSource: shapeStencilMask
         maskEnabled: true
@@ -511,7 +531,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     visible: !root.radiusIndependent
-                    color: root.isMask ? "transparent" : root.objFillColor
+                    color: root.isMask ? "transparent" : root.effectiveFillColor
                     radius: root.radiusUniform
                     border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
@@ -525,7 +545,7 @@ Item {
                     layer.smooth: true
 
                     ShapePath {
-                        fillColor: root.isMask ? "transparent" : root.objFillColor
+                        fillColor: root.isMask ? "transparent" : root.effectiveFillColor
                         strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                         strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
@@ -578,7 +598,7 @@ Item {
                 readonly property real cy: mainCircleShape.height / 2.0
 
                 ShapePath {
-                    fillColor: root.isMask ? "transparent" : root.objFillColor
+                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
                     strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
@@ -610,7 +630,7 @@ Item {
                 layer.smooth: true
 
                 ShapePath {
-                    fillColor: root.isMask ? "transparent" : root.objFillColor
+                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
                     strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin

@@ -928,132 +928,44 @@ Item {
 
     readonly property color resolvedTextColor: {
         if (isCustomColor) return Qt.hsva(customHue, customSat, customVal, 1.0)
-        if (textColorChoice === "accent") return Theme.accent
-        if (textColorChoice === "color1") return Theme.color1
-        if (textColorChoice === "color2") return Theme.color2
-        if (textColorChoice === "color7") return Theme.color7
-        if (textColorChoice === "white") return "#ffffff"
-        return Theme.text
+        return ColorUtils.resolveColor(textColorChoice)
     }
 
     function setCustomFromHex(hexStr) {
-        var clean = hexStr.trim()
-        if (clean.charAt(0) !== "#") clean = "#" + clean
-        if (/^#[0-9A-Fa-f]{6}$/.test(clean)) {
-            customHex = clean
-            var r = parseInt(clean.substring(1, 3), 16) / 255.0
-            var g = parseInt(clean.substring(3, 5), 16) / 255.0
-            var b = parseInt(clean.substring(5, 7), 16) / 255.0
-            var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
-            var h = 0, s = max === 0 ? 0 : d / max, v = max
-            if (max !== min) {
-                if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
-                else if (max === g) h = (b - r) / d + 2
-                else h = (r - g) / d + 4
-                h /= 6
-            }
-            customHue = h; customSat = s; customVal = v
-        }
+        var hsv = ColorUtils.hexToHsv(hexStr)
+        if (hsv) { customHex = hexStr.trim().charAt(0) === "#" ? hexStr.trim() : "#" + hexStr.trim(); customHue = hsv.h; customSat = hsv.s; customVal = hsv.v }
     }
 
     function updateHexFromHsv() {
-        var c = Qt.hsva(customHue, customSat, customVal, 1.0)
-        var r = Math.round(c.r * 255).toString(16).padStart(2, "0")
-        var g = Math.round(c.g * 255).toString(16).padStart(2, "0")
-        var b = Math.round(c.b * 255).toString(16).padStart(2, "0")
-        customHex = "#" + r + g + b
+        customHex = ColorUtils.hsvToHex(customHue, customSat, customVal)
     }
 
     readonly property color resolvedStrokeColor: {
         if (isCustomStrokeColor) return Qt.hsva(customStrokeHue, customStrokeSat, customStrokeVal, 1.0)
-        if (strokeColorChoice === "black") return "#000000"
-        if (strokeColorChoice === "white") return "#ffffff"
-        if (strokeColorChoice === "accent") return Theme.accent
-        if (strokeColorChoice === "text") return Theme.text
-        if (strokeColorChoice === "background") return Theme.background
-        if (strokeColorChoice === "color1") return Theme.color1
-        if (strokeColorChoice === "color2") return Theme.color2
-        if (strokeColorChoice === "color3") return Theme.color3
-        if (strokeColorChoice === "color4") return Theme.color4
-        if (strokeColorChoice === "color5") return Theme.color5
-        if (strokeColorChoice === "color6") return Theme.color6
-        if (strokeColorChoice === "color7") return Theme.color7
-        if (strokeColorChoice === "color8") return Theme.color8
-        if (strokeColorChoice === "color9") return Theme.color9
-        if (strokeColorChoice === "color10") return Theme.color10
-        if (strokeColorChoice === "color11") return Theme.color11
-        if (strokeColorChoice === "color12") return Theme.color12
-        if (strokeColorChoice === "color13") return Theme.color13
-        if (strokeColorChoice === "color14") return Theme.color14
-        if (strokeColorChoice === "color15") return Theme.color15
-        return Theme.accent
+        return ColorUtils.resolveColor(strokeColorChoice)
     }
 
     function setCustomStrokeFromHex(hexStr) {
-        var clean = hexStr.trim()
-        if (clean.charAt(0) !== "#") clean = "#" + clean
-        if (/^#[0-9A-Fa-f]{6}$/.test(clean)) {
-            customStrokeHex = clean
-            var r = parseInt(clean.substring(1, 3), 16) / 255.0
-            var g = parseInt(clean.substring(3, 5), 16) / 255.0
-            var b = parseInt(clean.substring(5, 7), 16) / 255.0
-            var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
-            var h = 0, s = max === 0 ? 0 : d / max, v = max
-            if (max !== min) {
-                if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
-                else if (max === g) h = (b - r) / d + 2
-                else h = (r - g) / d + 4
-                h /= 6
-            }
-            customStrokeHue = h; customStrokeSat = s; customStrokeVal = v
-        }
+        var hsv = ColorUtils.hexToHsv(hexStr)
+        if (hsv) { customStrokeHex = hexStr.trim().charAt(0) === "#" ? hexStr.trim() : "#" + hexStr.trim(); customStrokeHue = hsv.h; customStrokeSat = hsv.s; customStrokeVal = hsv.v }
     }
 
     function updateStrokeHexFromHsv() {
-        var c = Qt.hsva(customStrokeHue, customStrokeSat, customStrokeVal, 1.0)
-        var r = Math.round(c.r * 255).toString(16).padStart(2, "0")
-        var g = Math.round(c.g * 255).toString(16).padStart(2, "0")
-        var b = Math.round(c.b * 255).toString(16).padStart(2, "0")
-        customStrokeHex = "#" + r + g + b
+        customStrokeHex = ColorUtils.hsvToHex(customStrokeHue, customStrokeSat, customStrokeVal)
     }
 
     readonly property color resolvedShadowColor: {
         if (isCustomShadowColor) return Qt.hsva(customShadowHue, customShadowSat, customShadowVal, customShadowAlpha)
-        if (shadowColorChoice === "black") return Qt.rgba(0, 0, 0, customShadowAlpha)
-        if (shadowColorChoice === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, customShadowAlpha)
-        if (shadowColorChoice === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, customShadowAlpha)
-        if (shadowColorChoice === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, customShadowAlpha)
-        if (shadowColorChoice === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, customShadowAlpha)
-        if (shadowColorChoice === "white") return Qt.rgba(1, 1, 1, customShadowAlpha)
-        return Qt.rgba(0, 0, 0, customShadowAlpha)
+        return ColorUtils.resolveColorWithAlpha(shadowColorChoice, customShadowAlpha)
     }
 
     function setCustomShadowFromHex(hexStr) {
-        var clean = hexStr.trim()
-        if (clean.charAt(0) !== "#") clean = "#" + clean
-        if (/^#[0-9A-Fa-f]{6}$/.test(clean)) {
-            customShadowHex = clean
-            var r = parseInt(clean.substring(1, 3), 16) / 255.0
-            var g = parseInt(clean.substring(3, 5), 16) / 255.0
-            var b = parseInt(clean.substring(5, 7), 16) / 255.0
-            var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min
-            var h = 0, s = max === 0 ? 0 : d / max, v = max
-            if (max !== min) {
-                if (max === r) h = (g - b) / d + (g < b ? 6 : 0)
-                else if (max === g) h = (b - r) / d + 2
-                else h = (r - g) / d + 4
-                h /= 6
-            }
-            customShadowHue = h; customShadowSat = s; customShadowVal = v
-        }
+        var hsv = ColorUtils.hexToHsv(hexStr)
+        if (hsv) { customShadowHex = hexStr.trim().charAt(0) === "#" ? hexStr.trim() : "#" + hexStr.trim(); customShadowHue = hsv.h; customShadowSat = hsv.s; customShadowVal = hsv.v }
     }
 
     function updateShadowHexFromHsv() {
-        var c = Qt.hsva(customShadowHue, customShadowSat, customShadowVal, 1.0)
-        var r = Math.round(c.r * 255).toString(16).padStart(2, "0")
-        var g = Math.round(c.g * 255).toString(16).padStart(2, "0")
-        var b = Math.round(c.b * 255).toString(16).padStart(2, "0")
-        customShadowHex = "#" + r + g + b
+        customShadowHex = ColorUtils.hsvToHex(customShadowHue, customShadowSat, customShadowVal)
     }
 
     // ── Configuración de Guías de Cámara y Snapping ──────────────────────────
@@ -1075,6 +987,7 @@ Item {
     property bool panelVisible: true
     property bool layersPanelVisible: true
     property bool guidelinesVisible: true
+    property bool parallaxPreviewEnabled: true
     property int activeTab: 0
     property bool isInteracting: false
     property string activeInteractionType: ""
@@ -1086,245 +999,22 @@ Item {
     property string saveMsg: "¡Preset guardado!"
 
     // ═════════════════════════════════════════════════════════════════════════
-    // GESTIÓN DE PRESETS (JSON + config/lockscreen.conf)
+    // GESTIÓN DE PRESETS — delegado a PresetManager
     // ═════════════════════════════════════════════════════════════════════════
-
-    Process {
-        id: listPresetsProc
-        property var tempPresets: []
-        command: ["bash", "-c", "mkdir -p \"" + root.presetsDir + "\" && find \"" + root.presetsDir + "\" -name \"*.json\" -printf \"%f\\n\" | sed 's/\\.json$//' | grep -v '^default$' | sort"]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                var list = listPresetsProc.tempPresets.slice()
-                if (list.indexOf("custom") === -1) {
-                    list.unshift("custom")
-                }
-                root.availablePresets = list
-                listPresetsProc.tempPresets = []
-            }
-        }
-        stdout: SplitParser {
-            onRead: line => {
-                var p = line.trim()
-                if (p !== "" && p !== "default") {
-                    listPresetsProc.tempPresets.push(p)
-                }
-            }
-        }
+    PresetManager {
+        id: presetManager
+        editorState: root
     }
 
-    function refreshPresetsList() {
-        listPresetsProc.tempPresets = []
-        listPresetsProc.running = false
-        listPresetsProc.running = true
-    }
-
-    // ── Serializar Estado a JSON ──
-    function serializeState(presetName) {
-        return {
-            name: presetName || root.activePresetName,
-            objects: root.objects.length > 0 ? root.objects : [root.createObjectByType("clock")]
-        }
-    }
-
-    // ── Aplicar Objeto JSON ──
-    function applyJsonObject(obj) {
-        if (!obj) return
-        if (obj.objects && Array.isArray(obj.objects) && obj.objects.length > 0) {
-            root.objects = obj.objects
-        } else {
-            var single = createObjectByType("clock", "clock_1", "Reloj Principal", 1)
-            if (obj.posX_ratio !== undefined) single.posX_ratio = obj.posX_ratio
-            if (obj.posY_ratio !== undefined) single.posY_ratio = obj.posY_ratio
-            if (obj.baseWidth !== undefined) single.baseWidth = obj.baseWidth
-            if (obj.baseHeight !== undefined) single.baseHeight = obj.baseHeight
-            if (obj.scaleX !== undefined) single.scaleX = obj.scaleX
-            if (obj.scaleY !== undefined) single.scaleY = obj.scaleY
-            if (obj.uniformScale !== undefined) single.uniformScale = obj.uniformScale
-            if (obj.rotation !== undefined) single.rotation = obj.rotation
-            if (obj.elementOpacity !== undefined) single.elementOpacity = obj.elementOpacity
-            if (obj.fontChoice !== undefined) single.fontChoice = obj.fontChoice
-            if (obj.useSystemFont !== undefined) single.useSystemFont = obj.useSystemFont
-            if (obj.customFontFamily !== undefined) single.customFontFamily = obj.customFontFamily
-            if (obj.baseFontSize !== undefined) single.baseFontSize = obj.baseFontSize
-            if (obj.timeFormat !== undefined) single.timeFormat = obj.timeFormat
-            if (obj.letterSpacing !== undefined) single.letterSpacing = obj.letterSpacing
-            if (obj.textColorChoice !== undefined) single.textColorChoice = obj.textColorChoice
-            if (obj.isCustomColor !== undefined) single.isCustomColor = obj.isCustomColor
-            if (obj.customHex !== undefined) single.customHex = obj.customHex
-            if (obj.customHue !== undefined) single.customHue = obj.customHue
-            if (obj.customSat !== undefined) single.customSat = obj.customSat
-            if (obj.customVal !== undefined) single.customVal = obj.customVal
-            if (obj.strokeEnabled !== undefined) single.strokeEnabled = obj.strokeEnabled
-            if (obj.strokeWidth !== undefined) single.strokeWidth = obj.strokeWidth
-            if (obj.strokeColorChoice !== undefined) single.strokeColorChoice = obj.strokeColorChoice
-            if (obj.shadowEnabled !== undefined) single.shadowEnabled = obj.shadowEnabled
-            if (obj.shadowOffsetX !== undefined) single.shadowOffsetX = obj.shadowOffsetX
-            if (obj.shadowOffsetY !== undefined) single.shadowOffsetY = obj.shadowOffsetY
-            if (obj.shadowBlur !== undefined) single.shadowBlur = obj.shadowBlur
-            if (obj.shadowColorChoice !== undefined) single.shadowColorChoice = obj.shadowColorChoice
-            if (obj.customShadowHex !== undefined) single.customShadowHex = obj.customShadowHex
-            if (obj.customShadowAlpha !== undefined) single.customShadowAlpha = obj.customShadowAlpha
-            if (obj.blurEnabled !== undefined) single.blurEnabled = obj.blurEnabled
-            if (obj.blurAmount !== undefined) single.blurAmount = obj.blurAmount
-            if (obj.blurMax !== undefined) single.blurMax = obj.blurMax
-            if (obj.glassTintOpacity !== undefined) single.glassTintOpacity = obj.glassTintOpacity
-            root.objects = [single]
-        }
-
-        if (root.objects.length > 0) {
-            root.selectedObjectId = root.objects[0].id
-        }
-        root.syncFromSelectedObject()
-    }
-
-    // ── Cargar Preset desde Archivo JSON ──
-    Process {
-        id: readPresetProc
-        property string presetToLoad: ""
-        command: ["bash", "-c", "cat \"" + root.presetsDir + "/$1.json\"", "_", presetToLoad]
-        running: false
-        stdout: StdioCollector {
-            onStreamFinished: {
-                if (text && text.trim() !== "") {
-                    try {
-                        var parsed = JSON.parse(text)
-                        root.applyJsonObject(parsed)
-                        root.activePresetName = readPresetProc.presetToLoad
-                    } catch (e) {
-                        console.warn("[EditorState] Error parseando preset " + readPresetProc.presetToLoad + ":", e)
-                    }
-                }
-            }
-        }
-    }
-
-    function loadPreset(name) {
-        var pName = name || "custom"
-        readPresetProc.presetToLoad = pName
-        readPresetProc.running = false
-        readPresetProc.running = true
-    }
-
-    // ── Aplicar Preset como Activo en config/lockscreen.conf ──
-    Process {
-        id: applyPresetProc
-        property string presetToApply: ""
-        command: ["bash", "-c", "sed -i 's/^activePreset =.*/activePreset = '\"$1\"'/' \"$2\"", "_", presetToApply, root.lockscreenConfPath]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root.refreshPresetsList()
-            }
-        }
-    }
-
-    function applyPresetAsActive(name) {
-        var pName = name || root.activePresetName || "custom"
-        applyPresetProc.presetToApply = pName
-        applyPresetProc.running = false
-        applyPresetProc.running = true
-        root.activePresetName = pName
-        LockscreenConfig.activePreset = pName
-        root.loadPreset(pName)
-        root.saveFeedback = true
-        root.saveMsg = "¡Preset '" + pName + "' aplicado como activo!"
-        feedbackTimer.restart()
-    }
-
-    // ── Guardar Cambios en el Preset Actual ──
-    Process {
-        id: savePresetProc
-        property string pendingJson: ""
-        property string targetFile: ""
-        property string presetName: ""
-        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2\" && sed -i 's/^activePreset =.*/activePreset = '\"$3\"'/' \"$4\"", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root.refreshPresetsList()
-            }
-        }
-    }
-
-    function saveCurrentPreset(name) {
-        var pName = name || root.activePresetName || "custom"
-        if (pName === "default") {
-            pName = "custom"
-        }
-        var data = serializeState(pName)
-        var jsonStr = JSON.stringify(data, null, 2)
-        savePresetProc.targetFile = presetsDir + "/" + pName + ".json"
-        savePresetProc.pendingJson = jsonStr
-        savePresetProc.presetName = pName
-        savePresetProc.running = false
-        savePresetProc.running = true
-        root.activePresetName = pName
-        LockscreenConfig.activePreset = pName
-
-        saveFeedback = true
-        saveMsg = "¡Preset '" + pName + "' guardado!"
-        feedbackTimer.restart()
-    }
-
-    // ── Crear Nuevo Preset Usando 'default.json' Como Base Limpia ──
-    Process {
-        id: createPresetProc
-        property string newPresetName: ""
-        command: ["bash", "-c", "cp \"" + root.presetsDir + "/default.json\" \"" + root.presetsDir + "/$1.json\" && sed -i 's/^activePreset =.*/activePreset = '\"$1\"'/' \"$2\"", "_", newPresetName, root.lockscreenConfPath]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root.refreshPresetsList()
-                root.activePresetName = createPresetProc.newPresetName
-                LockscreenConfig.activePreset = createPresetProc.newPresetName
-                root.loadPreset(createPresetProc.newPresetName)
-                root.saveFeedback = true
-                root.saveMsg = "¡Preset '" + createPresetProc.newPresetName + "' creado!"
-                feedbackTimer.restart()
-            }
-        }
-    }
-
-    function createNewPresetFromDefault(newName) {
-        var cleanName = newName.trim().replace(/[^a-zA-Z0-9_-]/g, "_")
-        if (cleanName === "" || cleanName === "default") return
-        createPresetProc.newPresetName = cleanName
-        createPresetProc.running = false
-        createPresetProc.running = true
-    }
-
-    // ── Eliminar Preset Personalizado ──
-    Process {
-        id: deletePresetProc
-        property string targetFile: ""
-        command: ["rm", "-f", targetFile]
-        running: false
-        onRunningChanged: {
-            if (!running) {
-                root.refreshPresetsList()
-            }
-        }
-    }
-
-    function deletePreset(name) {
-        if (!name || name === "default" || name === "custom") return
-        deletePresetProc.targetFile = presetsDir + "/" + name + ".json"
-        deletePresetProc.running = false
-        deletePresetProc.running = true
-
-        if (root.activePresetName === name) {
-            loadPreset("custom")
-        }
-    }
-
-    Timer {
-        id: feedbackTimer
-        interval: 2200
-        onTriggered: root.saveFeedback = false
-    }
-
+    // ── Thin wrappers (mantiene API pública hacia InspectorPanel) ─────────────
+    function refreshPresetsList()              { presetManager.refreshPresetsList() }
+    function serializeState(n)                 { return presetManager.serializeState(n) }
+    function applyJsonObject(obj)              { presetManager.applyJsonObject(obj) }
+    function loadPreset(name)                  { presetManager.loadPreset(name) }
+    function applyPresetAsActive(name)         { presetManager.applyPresetAsActive(name) }
+    function saveCurrentPreset(name)           { presetManager.saveCurrentPreset(name) }
+    function createNewPresetFromDefault(name)  { presetManager.createNewPresetFromDefault(name) }
+    function deletePreset(name)                { presetManager.deletePreset(name) }
     // ── Alineaciones Rápidas ─────────────────────────────────────────────────
     function alignTopLeft() {
         posX = Math.round(baseWidth * scaleX * uniformScale / 2 + screenWidth * 0.06)
