@@ -18,8 +18,11 @@ Item {
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
     property real wallpaperZoomFactor: 1.0
+    property var lowerObjects: []
 
     readonly property var effectiveData: shapeData ? shapeData : root.stateRef
+    readonly property bool isMask: effectiveData ? (effectiveData.isMask ?? false) : false
+    readonly property string maskTargetId: effectiveData ? (effectiveData.maskTargetId ?? "") : ""
 
     // ── Propiedades de Forma ──
     readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
@@ -301,13 +304,14 @@ Item {
     }
 
     Item {
-        id: shapeBlurMask
+        id: shapeStencilMask
         anchors.fill: parent
         visible: false
         layer.enabled: true
         layer.smooth: true
 
         Item {
+            id: stencilInnerContainer
             x: Math.round(root.objPosX - root.contentW / 2)
             y: Math.round(root.objPosY - root.contentH / 2)
             width: root.contentW
@@ -317,9 +321,43 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                visible: root.shapeType === "rectangle"
+                visible: root.shapeType === "rectangle" && !root.radiusIndependent
                 color: "#ffffff"
-                radius: !root.radiusIndependent ? root.radiusUniform : 0
+                radius: root.radiusUniform
+            }
+
+            Shape {
+                id: stencilRectIndepShape
+                anchors.fill: parent
+                visible: root.shapeType === "rectangle" && root.radiusIndependent
+                layer.enabled: true
+                layer.smooth: true
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    startX: root.radiusTopLeft; startY: 0
+                    PathLine { x: stencilInnerContainer.width - root.radiusTopRight; y: 0 }
+                    PathArc {
+                        x: stencilInnerContainer.width; y: root.radiusTopRight
+                        radiusX: root.radiusTopRight; radiusY: root.radiusTopRight
+                    }
+                    PathLine { x: stencilInnerContainer.width; y: stencilInnerContainer.height - root.radiusBottomRight }
+                    PathArc {
+                        x: stencilInnerContainer.width - root.radiusBottomRight; y: stencilInnerContainer.height
+                        radiusX: root.radiusBottomRight; radiusY: root.radiusBottomRight
+                    }
+                    PathLine { x: root.radiusBottomLeft; y: stencilInnerContainer.height }
+                    PathArc {
+                        x: 0; y: stencilInnerContainer.height - root.radiusBottomLeft
+                        radiusX: root.radiusBottomLeft; radiusY: root.radiusBottomLeft
+                    }
+                    PathLine { x: 0; y: root.radiusTopLeft }
+                    PathArc {
+                        x: root.radiusTopLeft; y: 0
+                        radiusX: root.radiusTopLeft; radiusY: root.radiusTopLeft
+                    }
+                }
             }
 
             // Máscara para Círculo / Elipse
@@ -372,8 +410,68 @@ Item {
         anchors.fill: parent
         visible: root.objBlurEnabled && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
         source: blurredWallpaper
-        maskSource: shapeBlurMask
+        maskSource: shapeStencilMask
         maskEnabled: true
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1.8. CAPA DE MÁSCARA DE PROFUNDIDAD (RECORTA WALLPAPER + CAPAS INFERIORES)
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: maskCutoutSourceItem
+        anchors.fill: parent
+        visible: false
+        clip: true
+
+        Image {
+            source: root.wallpaperPath
+            fillMode: Image.PreserveAspectCrop
+            smooth: true
+            x: root.wallpaperItem ? root.wallpaperItem.x : 0
+            y: root.wallpaperItem ? root.wallpaperItem.y : 0
+            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+            sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
+        }
+
+        Repeater {
+            model: root.lowerObjects
+            delegate: Item {
+                id: lowerDelegate
+                required property var modelData
+                anchors.fill: parent
+                Loader {
+                    anchors.fill: parent
+                    active: root.isMask && lowerDelegate.modelData !== null
+                    source: lowerDelegate.modelData ? (lowerDelegate.modelData.type === "shape" ? Qt.resolvedUrl("EditableShape.qml") : Qt.resolvedUrl("EditableClock.qml")) : ""
+                    onLoaded: {
+                        if (lowerDelegate.modelData.type === "shape") {
+                            item.shapeData = lowerDelegate.modelData
+                        } else {
+                            item.clockData = lowerDelegate.modelData
+                        }
+                        item.stateRef = root.stateRef
+                        item.wallpaperItem = root.wallpaperItem
+                        item.wallpaperPath = root.wallpaperPath
+                        item.screenWidth = root.screenWidth
+                        item.screenHeight = root.screenHeight
+                        item.wallpaperParallaxX = root.wallpaperParallaxX
+                        item.wallpaperParallaxY = root.wallpaperParallaxY
+                        item.wallpaperZoomFactor = root.wallpaperZoomFactor
+                    }
+                }
+            }
+        }
+    }
+
+    MultiEffect {
+        id: maskCutoutEffect
+        anchors.fill: parent
+        visible: root.isMask && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
+        source: maskCutoutSourceItem
+        maskSource: shapeStencilMask
+        maskEnabled: true
+        opacity: root.objOpacity
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -401,7 +499,7 @@ Item {
                 Rectangle {
                     anchors.fill: parent
                     visible: !root.radiusIndependent
-                    color: root.objFillColor
+                    color: root.isMask ? "transparent" : root.objFillColor
                     radius: root.radiusUniform
                     border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
@@ -415,7 +513,7 @@ Item {
                     layer.smooth: true
 
                     ShapePath {
-                        fillColor: root.objFillColor
+                        fillColor: root.isMask ? "transparent" : root.objFillColor
                         strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                         strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
@@ -468,7 +566,7 @@ Item {
                 readonly property real cy: mainCircleShape.height / 2.0
 
                 ShapePath {
-                    fillColor: root.objFillColor
+                    fillColor: root.isMask ? "transparent" : root.objFillColor
                     strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
 
@@ -500,7 +598,7 @@ Item {
                 layer.smooth: true
 
                 ShapePath {
-                    fillColor: root.objFillColor
+                    fillColor: root.isMask ? "transparent" : root.objFillColor
                     strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
                     strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
@@ -511,6 +609,16 @@ Item {
                     PathLine { x: 0; y: mainTriShape.height }
                     PathLine { x: mainTriShape.width / 2; y: 0 }
                 }
+            }
+
+            // Indicador sutil para máscaras en Modo Edición cuando no están seleccionadas
+            Rectangle {
+                anchors.fill: parent
+                visible: root.isMask && !root.isSelected && root.stateRef && root.stateRef.hudVisible
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
+                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.5)
+                border.width: 1
+                radius: root.shapeType === "rectangle" ? (!root.radiusIndependent ? root.radiusUniform : 0) : (root.isCircle ? width / 2 : 0)
             }
         }
     }
