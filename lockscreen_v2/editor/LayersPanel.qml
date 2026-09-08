@@ -16,10 +16,16 @@ Item {
 
     property bool addMenuOpen: false
 
-    width: 320
+    width: 350
     height: Math.min(680, root.screenHeight - 100)
 
     visible: root.stateRef.layersPanelVisible && root.stateRef.hudVisible
+
+    // Tooltip flotante global del panel de capas (fuera del Flickable para evitar cortes)
+    property string activeTooltipText: ""
+    property real activeTooltipGlobalX: 0
+    property real activeTooltipGlobalY: 0
+    property bool activeTooltipVisible: false
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. BACKDROP BLUR REAL (Patrón AnimeContent con ShaderEffectSource)
@@ -365,7 +371,7 @@ Item {
                                     name: "Fecha Completa",
                                     type: "date",
                                     dateFormat: 0,
-                                    previewText: (I18n.tArr("common.calendar.days_long")?.[new Date().getDay()] || "Lunes") + ", " + new Date().getDate(),
+                                    previewText: (I18n.tArr("common.calendar.days_long") && I18n.tArr("common.calendar.days_long")[new Date().getDay()] ? I18n.tArr("common.calendar.days_long")[new Date().getDay()] : "Lunes") + ", " + new Date().getDate(),
                                     previewSub: "Día y Número",
                                     previewFontBold: false
                                 },
@@ -782,14 +788,27 @@ Item {
                                             property bool activeBadge: false
                                             signal actionTriggered()
 
-                                            width: 20; height: 20; radius: 4
+                                            width: 19; height: 19; radius: 4
                                             color: labHover.hovered
                                                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                                                 : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
                                             border.color: activeBadge ? Theme.accent : "transparent"
                                             border.width: activeBadge ? 1 : 0
 
-                                            HoverHandler { id: labHover }
+                                            HoverHandler {
+                                                id: labHover
+                                                onHoveredChanged: {
+                                                    if (hovered && labRoot.tooltipText !== "") {
+                                                        var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
+                                                        root.activeTooltipGlobalX = p.x
+                                                        root.activeTooltipGlobalY = p.y
+                                                        root.activeTooltipText = labRoot.tooltipText
+                                                        root.activeTooltipVisible = true
+                                                    } else if (!hovered && root.activeTooltipText === labRoot.tooltipText) {
+                                                        root.activeTooltipVisible = false
+                                                    }
+                                                }
+                                            }
 
                                             Image {
                                                 anchors.centerIn: parent
@@ -805,29 +824,6 @@ Item {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
                                                 onClicked: labRoot.actionTriggered()
-                                            }
-
-                                            // Tooltip flotante
-                                            Rectangle {
-                                                visible: labHover.hovered && labRoot.tooltipText !== ""
-                                                z: 1000
-                                                anchors.bottom: parent.top
-                                                anchors.bottomMargin: 4
-                                                anchors.horizontalCenter: parent.horizontalCenter
-                                                implicitWidth: tipTxt.implicitWidth + 8
-                                                height: 18
-                                                radius: 4
-                                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.05, 0.96)
-                                                border.color: Theme.accent
-                                                border.width: 1
-
-                                                Text {
-                                                    id: tipTxt
-                                                    anchors.centerIn: parent
-                                                    text: labRoot.tooltipText
-                                                    color: Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 8; bold: true }
-                                                }
                                             }
                                         }
 
@@ -855,7 +851,15 @@ Item {
                                             onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
                                         }
 
-                                        // 4. Máscara del Elemento Inferior
+                                        // 4. Duplicar Capa
+                                        LayerActionBtn {
+                                            visible: modelData.type !== "group"
+                                            iconSource: Theme.iconsPath + "content-copy.svg"
+                                            tooltipText: "Duplicar capa"
+                                            onActionTriggered: root.stateRef.duplicateObject(modelData.id)
+                                        }
+
+                                        // 5. Máscara del Elemento Inferior
                                         LayerActionBtn {
                                             visible: modelData.type !== "group"
                                             iconSource: Theme.iconsPath + "adjust.svg"
@@ -865,7 +869,7 @@ Item {
                                             onActionTriggered: root.stateRef.toggleMaskBelow(modelData.id)
                                         }
 
-                                        // 5. Visibilidad
+                                        // 6. Visibilidad
                                         LayerActionBtn {
                                             iconSource: Theme.iconsPath + ((modelData.visible !== false) ? "visibility.svg" : "visibility-off.svg")
                                             iconColor: (modelData.visible !== false) ? Theme.text : Theme.muted
@@ -873,7 +877,7 @@ Item {
                                             onActionTriggered: root.stateRef.toggleObjectVisibility(modelData.id)
                                         }
 
-                                        // 6. Bloqueo
+                                        // 7. Bloqueo
                                         LayerActionBtn {
                                             iconSource: Theme.iconsPath + "lock.svg"
                                             iconColor: modelData.locked ? Theme.warning : Theme.text
@@ -882,7 +886,7 @@ Item {
                                             onActionTriggered: root.stateRef.toggleObjectLock(modelData.id)
                                         }
 
-                                        // 7. Eliminar
+                                        // 8. Eliminar
                                         LayerActionBtn {
                                             iconSource: Theme.iconsPath + "delete.svg"
                                             iconColor: Theme.danger
@@ -1009,6 +1013,39 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // TOOLTIP FLOTANTE GLOBAL (Fuera del Flickable para evitar recortes)
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: globalLayerTooltip
+        visible: root.activeTooltipVisible && root.activeTooltipText !== ""
+        z: 99999
+        x: Math.max(8, Math.min(root.width - width - 8, root.activeTooltipGlobalX - width / 2))
+        y: Math.max(8, root.activeTooltipGlobalY - height - 6)
+        implicitWidth: gTipTxt.implicitWidth + 18
+        height: 26
+        radius: 6
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.08, 0.98)
+        border.color: Theme.accent
+        border.width: 1
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.4
+            shadowVerticalOffset: 2
+        }
+
+        Text {
+            id: gTipTxt
+            anchors.centerIn: parent
+            text: root.activeTooltipText
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
         }
     }
 }

@@ -14,6 +14,8 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property bool isGlobalParallaxEnabled: true
+    readonly property bool isSelectedCircle: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && root.stateRef.selectedObject.shapeType === "circle"
 
     // Fuentes del sistema filtradas
     property string fontSearchText: ""
@@ -590,12 +592,61 @@ Item {
 
                                 RowLayout {
                                     Layout.fillWidth: true
-                                    Text { text: "Preset actual:"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+                                    spacing: 6
+                                    Text { text: "Preset en edición:"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
                                     Text {
                                         text: root.stateRef.activePresetName
                                         color: Theme.accent
                                         font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                                         Layout.fillWidth: true
+                                        elide: Text.ElideRight
+                                    }
+                                    Rectangle {
+                                        visible: root.stateRef.activePresetName === LockscreenConfig.activePreset
+                                        height: 20
+                                        implicitWidth: activeBadgeTxt.implicitWidth + 12
+                                        radius: 4
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                        border.color: Theme.accent
+                                        border.width: 1
+                                        Text {
+                                            id: activeBadgeTxt
+                                            anchors.centerIn: parent
+                                            text: "✓ Activo"
+                                            color: Theme.accent
+                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                        }
+                                    }
+                                }
+
+                                Rectangle {
+                                    visible: root.stateRef.activePresetName !== LockscreenConfig.activePreset
+                                    Layout.fillWidth: true
+                                    height: 32
+                                    radius: 8
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.90)
+
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 6
+                                        Image {
+                                            width: 14; height: 14
+                                            source: Theme.iconsPath + "play.svg"
+                                            sourceSize: Qt.size(14, 14)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: "#ffffff" }
+                                        }
+                                        Text {
+                                            text: "Aplicar como Preset Activo"
+                                            color: "#ffffff"
+                                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.stateRef.applyPresetAsActive(root.stateRef.activePresetName)
                                     }
                                 }
 
@@ -684,7 +735,7 @@ Item {
                                     RowLayout {
                                         anchors.fill: parent
                                         anchors.margins: 8
-                                        spacing: 8
+                                        spacing: 6
 
                                         Image {
                                             width: 14; height: 14
@@ -699,15 +750,59 @@ Item {
                                             color: (root.stateRef.activePresetName === modelData) ? Theme.accent : Theme.text
                                             font { family: Theme.fontFamily; pixelSize: 11; bold: (root.stateRef.activePresetName === modelData) }
                                             Layout.fillWidth: true
+                                            elide: Text.ElideRight
+                                        }
+
+                                        Rectangle {
+                                            visible: LockscreenConfig.activePreset === modelData
+                                            height: 20
+                                            implicitWidth: sysActiveTxt.implicitWidth + 10
+                                            radius: 4
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                            border.color: Theme.accent
+                                            border.width: 1
+                                            Text {
+                                                id: sysActiveTxt
+                                                anchors.centerIn: parent
+                                                text: "✓ Activo"
+                                                color: Theme.accent
+                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                            }
+                                        }
+
+                                        Rectangle {
+                                            visible: LockscreenConfig.activePreset !== modelData
+                                            height: 22
+                                            implicitWidth: 52
+                                            radius: 4
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                            border.color: Theme.accent
+                                            border.width: 1
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "Aplicar"
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                            }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: root.stateRef.applyPresetAsActive(modelData)
+                                            }
                                         }
 
                                         Rectangle {
                                             visible: root.stateRef.activePresetName !== modelData
                                             height: 22
-                                            implicitWidth: 50
+                                            implicitWidth: 48
                                             radius: 4
                                             color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                            Text { anchors.centerIn: parent; text: "Cargar"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 9; bold: true } }
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: "Cargar"
+                                                color: Theme.text
+                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                            }
                                             MouseArea {
                                                 anchors.fill: parent
                                                 cursorShape: Qt.PointingHandCursor
@@ -820,7 +915,25 @@ Item {
                             onValueModified: val => root.stateRef.uniformScale = val
                         }
 
+                        Rectangle {
+                            visible: root.isSelectedCircle
+                            Layout.fillWidth: true
+                            height: 28
+                            radius: 6
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: 6
+                                Text {
+                                    text: "⬤ Proporción 1:1 fija para círculo (Usa Escala Uniforme)"
+                                    color: Theme.accent
+                                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                }
+                            }
+                        }
+
                         KitchenSinkSlider {
+                            visible: !root.isSelectedCircle
                             label: "Escala X (Ancho)"
                             value: root.stateRef.scaleX
                             from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
@@ -828,6 +941,7 @@ Item {
                         }
 
                         KitchenSinkSlider {
+                            visible: !root.isSelectedCircle
                             label: "Escala Y (Alto)"
                             value: root.stateRef.scaleY
                             from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
@@ -999,7 +1113,7 @@ Item {
                                             border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                                             border.width: 1
                                             Text { id: stbTxt; anchors.centerIn: parent; text: stb.label; color: stb.isSelected ? Theme.accent : Theme.text; font { family: Theme.fontFamily; pixelSize: 10; bold: stb.isSelected } }
-                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.stateRef.shapeType = stb.shapeId }
+                                            MouseArea { anchors.fill: parent; cursorShape: Qt.PointingHandCursor; onClicked: root.stateRef.setShapeType(stb.shapeId) }
                                         }
 
                                         ShapeTypeBtn { shapeId: "rectangle"; label: "⬛ Rectángulo" }
@@ -1183,6 +1297,134 @@ Item {
                                         }
                                     }
                                 }
+
+                                // ── Borde y Contorno de Forma ────────────────
+                                SectionDivider { label: "Borde y Contorno" }
+
+                                SquishySwitch {
+                                    label: "Habilitar Borde / Contorno"
+                                    checked: root.stateRef.strokeEnabled
+                                    onToggled: val => root.stateRef.strokeEnabled = val
+                                }
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 6
+                                    visible: root.stateRef.strokeEnabled
+
+                                    KitchenSinkSlider {
+                                        label: "Grosor del Borde"
+                                        value: root.stateRef.strokeWidth
+                                        from: 0.5; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
+                                        onValueModified: val => root.stateRef.strokeWidth = val
+                                    }
+
+                                    // Muestra de color actual de borde
+                                    RowLayout {
+                                        Layout.fillWidth: true
+                                        Text {
+                                            text: "Color de Borde"
+                                            color: Theme.muted
+                                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                            Layout.fillWidth: true
+                                        }
+                                        Rectangle {
+                                            width: 36; height: 20; radius: 4
+                                            color: root.stateRef.resolvedStrokeColor
+                                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                                            border.width: 1
+                                        }
+                                    }
+
+                                    // Paleta semántica Theme para el borde
+                                    Flow {
+                                        Layout.fillWidth: true
+                                        spacing: 6
+
+                                        readonly property var strokePalette: [
+                                            { key: "accent",     col: Theme.accent },
+                                            { key: "text",       col: Theme.text },
+                                            { key: "color1",     col: Theme.color1 },
+                                            { key: "color2",     col: Theme.color2 },
+                                            { key: "color3",     col: Theme.color3 },
+                                            { key: "color4",     col: Theme.color4 },
+                                            { key: "color5",     col: Theme.color5 },
+                                            { key: "color6",     col: Theme.color6 },
+                                            { key: "color7",     col: Theme.color7 },
+                                            { key: "color8",     col: Theme.color8 },
+                                            { key: "color9",     col: Theme.color9 },
+                                            { key: "color10",    col: Theme.color10 },
+                                            { key: "color11",    col: Theme.color11 },
+                                            { key: "color12",    col: Theme.color12 },
+                                            { key: "color13",    col: Theme.color13 },
+                                            { key: "color14",    col: Theme.color14 },
+                                            { key: "color15",    col: Theme.color15 },
+                                            { key: "background", col: Theme.background },
+                                            { key: "white",      col: "#ffffff" },
+                                            { key: "black",      col: "#000000" }
+                                        ]
+
+                                        Repeater {
+                                            model: parent.strokePalette
+                                            delegate: Rectangle {
+                                                width: 22; height: 22; radius: 11
+                                                color: modelData.col
+                                                border.color: (!root.stateRef.isCustomStrokeColor && root.stateRef.strokeColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
+                                                border.width: (!root.stateRef.isCustomStrokeColor && root.stateRef.strokeColorChoice === modelData.key) ? 2.5 : 1
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        root.stateRef.isCustomStrokeColor = false
+                                                        root.stateRef.strokeColorChoice = modelData.key
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    // Toggle HSV fino para borde
+                                    SquishySwitch {
+                                        label: "Ajuste Fino HSV de Borde"
+                                        checked: root.stateRef.isCustomStrokeColor
+                                        onToggled: val => root.stateRef.isCustomStrokeColor = val
+                                    }
+
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 4
+                                        visible: root.stateRef.isCustomStrokeColor
+
+                                        KitchenSinkSlider {
+                                            label: "Tono de Borde (Hue)"
+                                            value: root.stateRef.customStrokeHue * 360
+                                            from: 0; to: 360; stepSize: 1; suffix: "°"
+                                            customTrackGradient: Gradient {
+                                                orientation: Gradient.Horizontal
+                                                GradientStop { position: 0.0;   color: "#ff0000" }
+                                                GradientStop { position: 0.167; color: "#ffff00" }
+                                                GradientStop { position: 0.333; color: "#00ff00" }
+                                                GradientStop { position: 0.5;   color: "#00ffff" }
+                                                GradientStop { position: 0.667; color: "#0000ff" }
+                                                GradientStop { position: 0.833; color: "#ff00ff" }
+                                                GradientStop { position: 1.0;   color: "#ff0000" }
+                                            }
+                                            onValueModified: val => { root.stateRef.customStrokeHue = val / 360.0; root.stateRef.updateStrokeHexFromHsv() }
+                                        }
+                                        KitchenSinkSlider {
+                                            label: "Saturación de Borde"
+                                            value: root.stateRef.customStrokeSat * 100
+                                            from: 0; to: 100; stepSize: 1; suffix: "%"
+                                            onValueModified: val => { root.stateRef.customStrokeSat = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
+                                        }
+                                        KitchenSinkSlider {
+                                            label: "Brillo de Borde (Value)"
+                                            value: root.stateRef.customStrokeVal * 100
+                                            from: 0; to: 100; stepSize: 1; suffix: "%"
+                                            onValueModified: val => { root.stateRef.customStrokeVal = val / 100.0; root.stateRef.updateStrokeHexFromHsv() }
+                                        }
+                                    }
+                                }
                             }
 
                             // ── Parallax del Fondo ─────────────────────────────
@@ -1192,17 +1434,61 @@ Item {
 
                                 SectionDivider { label: "Parallax del Fondo" }
 
+                                Rectangle {
+                                    Layout.fillWidth: true
+                                    implicitHeight: warnCol.implicitHeight + 16
+                                    radius: 8
+                                    color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+                                    border.color: Theme.warning
+                                    border.width: 1
+                                    visible: !root.isGlobalParallaxEnabled
+
+                                    ColumnLayout {
+                                        id: warnCol
+                                        anchors { fill: parent; margins: 8 }
+                                        spacing: 4
+
+                                        RowLayout {
+                                            spacing: 6
+                                            Image {
+                                                width: 14; height: 14
+                                                source: Theme.iconsPath + "alert.svg"
+                                                sourceSize: Qt.size(14, 14)
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                                            }
+                                            Text {
+                                                text: "Parallax Desactivado en Fondo"
+                                                color: Theme.warning
+                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                            }
+                                        }
+                                        Text {
+                                            text: "El parallax está desactivado en Background.qml o WallpaperConfig. Para activar el seguimiento, habilita el parallax en el fondo."
+                                            color: Theme.text
+                                            font { family: Theme.fontFamily; pixelSize: 10 }
+                                            wrapMode: Text.WordWrap
+                                            Layout.fillWidth: true
+                                        }
+                                    }
+                                }
+
                                 SquishySwitch {
                                     label: "Seguir Parallax del Fondo"
-                                    checked: root.stateRef.parallaxFollow
-                                    onToggled: val => root.stateRef.parallaxFollow = val
+                                    enabled: root.isGlobalParallaxEnabled
+                                    checked: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
+                                    onToggled: val => {
+                                        if (root.isGlobalParallaxEnabled) {
+                                            root.stateRef.parallaxFollow = val
+                                        }
+                                    }
                                 }
 
                                 KitchenSinkSlider {
-                                    visible: root.stateRef.parallaxFollow
+                                    visible: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
                                     label: "Factor de Profundidad"
                                     value: root.stateRef.parallaxFactor
-                                    from: -0.5; to: 0.5; stepSize: 0.01; decimals: 2; suffix: "x"
+                                    from: -1.0; to: 2.0; stepSize: 0.05; decimals: 2; suffix: "x"
                                     onValueModified: val => root.stateRef.parallaxFactor = val
                                 }
                             }
@@ -1589,135 +1875,141 @@ Item {
                         // ═════════════════════════════════════════════════════
                         // COLOR DEL ELEMENTO (PALETA DINÁMICA THEME + SLIDERS HSV)
                         // ═════════════════════════════════════════════════════
-                        SectionDivider { label: "Color del Elemento" }
-
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Text {
-                                text: "Muestra de Color Actual"
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                                Layout.fillWidth: true
-                            }
-                            Rectangle {
-                                width: 24; height: 24; radius: 12
-                                color: root.stateRef.resolvedTextColor
-                                border.color: "#ffffff"
-                                border.width: 1.5
-                            }
-                        }
-
-                        // Paleta Dinámica Theme.qml
                         ColumnLayout {
                             Layout.fillWidth: true
-                            spacing: 4
-                            Text { text: "Paleta Semántica del Sistema (Pywal):"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+                            spacing: 8
+                            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape"
 
-                            Flow {
+                            SectionDivider { label: "Color del Elemento" }
+
+                            RowLayout {
                                 Layout.fillWidth: true
-                                spacing: 6
+                                Text {
+                                    text: "Muestra de Color Actual"
+                                    color: Theme.muted
+                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                    Layout.fillWidth: true
+                                }
+                                Rectangle {
+                                    width: 24; height: 24; radius: 12
+                                    color: root.stateRef.resolvedTextColor
+                                    border.color: "#ffffff"
+                                    border.width: 1.5
+                                }
+                            }
 
-                                readonly property var themePalette: [
-                                    { key: "text", col: Theme.text },
-                                    { key: "accent", col: Theme.accent },
-                                    { key: "color1", col: Theme.color1 },
-                                    { key: "color2", col: Theme.color2 },
-                                    { key: "color3", col: Theme.color3 },
-                                    { key: "color4", col: Theme.color4 },
-                                    { key: "color5", col: Theme.color5 },
-                                    { key: "color6", col: Theme.color6 },
-                                    { key: "color7", col: Theme.color7 },
-                                    { key: "color8", col: Theme.color8 },
-                                    { key: "color9", col: Theme.color9 },
-                                    { key: "color10", col: Theme.color10 },
-                                    { key: "color11", col: Theme.color11 },
-                                    { key: "color12", col: Theme.color12 },
-                                    { key: "color13", col: Theme.color13 },
-                                    { key: "color14", col: Theme.color14 },
-                                    { key: "color15", col: Theme.color15 },
-                                    { key: "background", col: Theme.background },
-                                    { key: "white", col: "#ffffff" },
-                                    { key: "black", col: "#000000" }
-                                ]
+                            // Paleta Dinámica Theme.qml
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                spacing: 4
+                                Text { text: "Paleta Semántica del Sistema (Pywal):"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
 
-                                Repeater {
-                                    model: parent.themePalette
+                                Flow {
+                                    Layout.fillWidth: true
+                                    spacing: 6
 
-                                    delegate: Rectangle {
-                                        width: 22; height: 22; radius: 11
-                                        color: modelData.col
-                                        border.color: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
-                                        border.width: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? 2.5 : 1
+                                    readonly property var themePalette: [
+                                        { key: "text", col: Theme.text },
+                                        { key: "accent", col: Theme.accent },
+                                        { key: "color1", col: Theme.color1 },
+                                        { key: "color2", col: Theme.color2 },
+                                        { key: "color3", col: Theme.color3 },
+                                        { key: "color4", col: Theme.color4 },
+                                        { key: "color5", col: Theme.color5 },
+                                        { key: "color6", col: Theme.color6 },
+                                        { key: "color7", col: Theme.color7 },
+                                        { key: "color8", col: Theme.color8 },
+                                        { key: "color9", col: Theme.color9 },
+                                        { key: "color10", col: Theme.color10 },
+                                        { key: "color11", col: Theme.color11 },
+                                        { key: "color12", col: Theme.color12 },
+                                        { key: "color13", col: Theme.color13 },
+                                        { key: "color14", col: Theme.color14 },
+                                        { key: "color15", col: Theme.color15 },
+                                        { key: "background", col: Theme.background },
+                                        { key: "white", col: "#ffffff" },
+                                        { key: "black", col: "#000000" }
+                                    ]
 
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: {
-                                                root.stateRef.isCustomColor = false
-                                                root.stateRef.textColorChoice = modelData.key
+                                    Repeater {
+                                        model: parent.themePalette
+
+                                        delegate: Rectangle {
+                                            width: 22; height: 22; radius: 11
+                                            color: modelData.col
+                                            border.color: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                                            border.width: (!root.stateRef.isCustomColor && root.stateRef.textColorChoice === modelData.key) ? 2.5 : 1
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: {
+                                                    root.stateRef.isCustomColor = false
+                                                    root.stateRef.textColorChoice = modelData.key
+                                                }
                                             }
                                         }
                                     }
                                 }
                             }
-                        }
 
-                        SquishySwitch {
-                            label: "Ajuste Fino HSV Dinámico"
-                            checked: root.stateRef.isCustomColor
-                            onToggled: val => root.stateRef.isCustomColor = val
-                        }
-
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            visible: root.stateRef.isCustomColor
-                            spacing: 8
-
-                            // Slider Tono (Hue) con Arcoíris
-                            KitchenSinkSlider {
-                                label: "Tono (Hue)"
-                                value: root.stateRef.customHue * 360
-                                from: 0; to: 360; stepSize: 1; suffix: "°"
-                                thumbCustomColor: Qt.hsva(root.stateRef.customHue, 1, 1, 1)
-                                customTrackGradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.00; color: "#ff0000" }
-                                    GradientStop { position: 0.17; color: "#ffff00" }
-                                    GradientStop { position: 0.33; color: "#00ff00" }
-                                    GradientStop { position: 0.50; color: "#00ffff" }
-                                    GradientStop { position: 0.67; color: "#0000ff" }
-                                    GradientStop { position: 0.83; color: "#ff00ff" }
-                                    GradientStop { position: 1.00; color: "#ff0000" }
-                                }
-                                onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateHexFromHsv() }
+                            SquishySwitch {
+                                label: "Ajuste Fino HSV Dinámico"
+                                checked: root.stateRef.isCustomColor
+                                onToggled: val => root.stateRef.isCustomColor = val
                             }
 
-                            // Slider Saturación reactivo
-                            KitchenSinkSlider {
-                                label: "Saturación"
-                                value: root.stateRef.customSat * 100
-                                from: 0; to: 100; stepSize: 1; suffix: "%"
-                                thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
-                                customTrackGradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: Qt.hsva(root.stateRef.customHue, 0.0, root.stateRef.customVal, 1.0) }
-                                    GradientStop { position: 1.0; color: Qt.hsva(root.stateRef.customHue, 1.0, root.stateRef.customVal, 1.0) }
-                                }
-                                onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateHexFromHsv() }
-                            }
+                            ColumnLayout {
+                                Layout.fillWidth: true
+                                visible: root.stateRef.isCustomColor
+                                spacing: 8
 
-                            // Slider Brillo (Value) reactivo
-                            KitchenSinkSlider {
-                                label: "Brillo (Value)"
-                                value: root.stateRef.customVal * 100
-                                from: 0; to: 100; stepSize: 1; suffix: "%"
-                                thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
-                                customTrackGradient: Gradient {
-                                    orientation: Gradient.Horizontal
-                                    GradientStop { position: 0.0; color: "#000000" }
-                                    GradientStop { position: 1.0; color: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, 1.0, 1.0) }
+                                // Slider Tono (Hue) con Arcoíris
+                                KitchenSinkSlider {
+                                    label: "Tono (Hue)"
+                                    value: root.stateRef.customHue * 360
+                                    from: 0; to: 360; stepSize: 1; suffix: "°"
+                                    thumbCustomColor: Qt.hsva(root.stateRef.customHue, 1, 1, 1)
+                                    customTrackGradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.00; color: "#ff0000" }
+                                        GradientStop { position: 0.17; color: "#ffff00" }
+                                        GradientStop { position: 0.33; color: "#00ff00" }
+                                        GradientStop { position: 0.50; color: "#00ffff" }
+                                        GradientStop { position: 0.67; color: "#0000ff" }
+                                        GradientStop { position: 0.83; color: "#ff00ff" }
+                                        GradientStop { position: 1.00; color: "#ff0000" }
+                                    }
+                                    onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateHexFromHsv() }
                                 }
-                                onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
+
+                                // Slider Saturación reactivo
+                                KitchenSinkSlider {
+                                    label: "Saturación"
+                                    value: root.stateRef.customSat * 100
+                                    from: 0; to: 100; stepSize: 1; suffix: "%"
+                                    thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
+                                    customTrackGradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: Qt.hsva(root.stateRef.customHue, 0.0, root.stateRef.customVal, 1.0) }
+                                        GradientStop { position: 1.0; color: Qt.hsva(root.stateRef.customHue, 1.0, root.stateRef.customVal, 1.0) }
+                                    }
+                                    onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateHexFromHsv() }
+                                }
+
+                                // Slider Brillo (Value) reactivo
+                                KitchenSinkSlider {
+                                    label: "Brillo (Value)"
+                                    value: root.stateRef.customVal * 100
+                                    from: 0; to: 100; stepSize: 1; suffix: "%"
+                                    thumbCustomColor: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, root.stateRef.customVal, 1)
+                                    customTrackGradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: "#000000" }
+                                        GradientStop { position: 1.0; color: Qt.hsva(root.stateRef.customHue, root.stateRef.customSat, 1.0, 1.0) }
+                                    }
+                                    onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
+                                }
                             }
                         }
 

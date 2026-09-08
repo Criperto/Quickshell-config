@@ -10,6 +10,7 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property bool isGlobalParallaxEnabled: true
 
     anchors.fill: parent
 
@@ -51,6 +52,7 @@ Item {
         wallpaperPath: root.wallpaperPath
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
+        isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
 
         anchors {
             right: parent.right

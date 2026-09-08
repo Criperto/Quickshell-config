@@ -65,9 +65,15 @@ Item {
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
 
+    // Si el elemento seleccionado tiene activo "parallaxFollow" durante la edición,
+    // el fondo se muestra exactamente como Background.qml sin parallax (tamaño base _minScale y centrado)
+    // para permitir un ajuste y previsualización precisa de tamaño y posición.
+    readonly property bool suspendParallaxForEditing: root.isEditMode && editorState.selectedObject && (editorState.selectedObject.parallaxFollow === true)
+    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && !suspendParallaxForEditing
+
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
-        if (!isParallaxEnabled) return 0
+        if (!effectiveParallaxEnabled) return 0
         return HyprlandEvents.getWorkspaceFraction(screen, 10)
     }
 
@@ -118,15 +124,24 @@ Item {
             if (_imgW <= 0 || _imgH <= 0) return 1
             return Math.max(root.sWidth / _imgW, root.sHeight / _imgH)
         }
-        readonly property real _zoomMul: root.isParallaxEnabled ? (root.zoomPercent / 100.0) : 1.0
-        readonly property real _parallaxFactor: root.isParallaxEnabled ? 1.1 : 1.0
+        readonly property real _zoomMul: root.effectiveParallaxEnabled ? (root.zoomPercent / 100.0) : 1.0
+        readonly property real _parallaxFactor: root.effectiveParallaxEnabled ? 1.1 : 1.0
         readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
         width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : Math.ceil(root.sWidth  * 1.1)
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
 
+        Behavior on width {
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        }
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        }
+
         property bool useVertical: {
-            if (!root.isParallaxEnabled) return false
+            if (!root.effectiveParallaxEnabled) return false
             if (WallpaperConfig.autoVertical) {
                 return _imgW > 0 && _imgH > _imgW
             }
@@ -139,12 +154,12 @@ Item {
         readonly property real _centerY: -(height - root.sHeight) / 2
 
         property real _parX: {
-            if (!root.isParallaxEnabled || useVertical) return 0
+            if (!root.effectiveParallaxEnabled || useVertical) return 0
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             return sign * root.workspaceFrac
         }
         property real _parY: {
-            if (!root.isParallaxEnabled || !useVertical) return 0
+            if (!root.effectiveParallaxEnabled || !useVertical) return 0
             var sign = WallpaperConfig.reverseDirection ? 1 : -1
             return sign * root.workspaceFrac
         }
@@ -243,6 +258,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                     }
                 }
 
@@ -257,6 +273,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                     }
                 }
 
@@ -271,6 +288,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                     }
                 }
 
@@ -285,6 +303,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                     }
                 }
             }
@@ -306,6 +325,7 @@ Item {
             wallpaperPath: root.monitorWallpaperPath
             screenWidth: root.sWidth
             screenHeight: root.sHeight
+            isGlobalParallaxEnabled: root.isParallaxEnabled
         }
     }
 
