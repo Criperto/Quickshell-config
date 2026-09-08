@@ -1958,7 +1958,7 @@ Item {
                         ColumnLayout {
                             Layout.fillWidth: true
                             spacing: 8
-                            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape"
+                            visible: root.stateRef.selectedObject !== null
 
                             SectionDivider { label: "Color del Elemento" }
 
@@ -2094,9 +2094,14 @@ Item {
                         }
 
                         // ═════════════════════════════════════════════════════
-                        // EFECTO FROSTED GLASS (macOS)
+                        // EFECTOS FROSTED GLASS & SOMBRAS (FORMAS Y TEXTOS)
                         // ═════════════════════════════════════════════════════
-                        SectionDivider { label: "Frosted Glass" }
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 12
+                            visible: !root.stateRef.isMask
+
+                            SectionDivider { label: "Frosted Glass" }
 
                         SquishySwitch {
                             label: "Efecto Frosted Glass (macOS)"
@@ -2259,6 +2264,7 @@ Item {
                                 from: 0; to: 100; stepSize: 1; suffix: "%"
                                 onValueModified: val => root.stateRef.customShadowAlpha = val / 100.0
                             }
+                        }
                         }
                     }
                 } // end Tab 2 ColumnLayout
