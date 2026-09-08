@@ -6,4 +6,6 @@ TransformGizmo 1.0 editor/TransformGizmo.qml
 InspectorPanel 1.0 editor/InspectorPanel.qml
 BottomHintBar 1.0 editor/BottomHintBar.qml
 EditorOverlay 1.0 editor/EditorOverlay.qml
+LayersPanel 1.0 editor/LayersPanel.qml
 EditableClock 1.0 widgets/EditableClock.qml
+EditableShape 1.0 widgets/EditableShape.qml

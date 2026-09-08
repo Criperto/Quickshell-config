@@ -84,13 +84,27 @@ Item {
     // Parallax del fondo de pantalla
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
 
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
-    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 0.15) : 0.15
+    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
 
-    // Objetivo instantáneo de parallax
-    readonly property real targetParallaxX: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxX * parallaxFactor) : 0
-    readonly property real targetParallaxY: (parallaxFollow && root.stateRef && !root.stateRef.isInteracting) ? (wallpaperParallaxY * parallaxFactor) : 0
+    readonly property bool isParallaxActive: parallaxFollow && root.stateRef && !root.stateRef.isInteracting
+    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
+    property real effectiveParallaxScale: 1.0
+    Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
+    Behavior on effectiveParallaxScale {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+    }
+
+    // ── Propiedades de Posición y Transformación ──
+    readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
+    readonly property real basePosY: effectiveData ? (clockData ? Math.round((clockData.posY_ratio ?? 0.38) * root.screenHeight) : root.stateRef.posY) : Math.round(root.screenHeight * 0.38)
+
+    // Objetivo instantáneo de parallax (escala y desplazamiento de wallpaper)
+    readonly property real targetParallaxX: isParallaxActive ? (((basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxX) * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? (((basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0) + wallpaperParallaxY) * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding con suavizado)
     property real effectiveParallaxX: 0
@@ -108,10 +122,6 @@ Item {
         NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
     }
 
-    // ── Propiedades de Posición y Transformación ──
-    readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
-    readonly property real basePosY: effectiveData ? (clockData ? Math.round((clockData.posY_ratio ?? 0.38) * root.screenHeight) : root.stateRef.posY) : Math.round(root.screenHeight * 0.38)
-
     readonly property real objPosX: basePosX + effectiveParallaxX
     readonly property real objPosY: basePosY + effectiveParallaxY
 
@@ -122,8 +132,8 @@ Item {
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     // ── Escalas efectivas para Renderizado Vectorial Nítido ──
-    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale)
-    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
     readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : 110)) : 110) * effScaleY))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
