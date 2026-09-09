@@ -921,189 +921,10 @@ done
                     elide: Text.ElideRight
                 }
 
-                ListView {
-                    id: resultsList
+                Item {
+                    id: resultsContainer
                     visible: card.activeLen > 0
                     clip: true
-                    model: clipMode ? clipFilteredItems : filteredApps
-                    currentIndex: clipMode ? clipSelectedIndex : selectedIndex
-                    interactive: false
-
-                    property real targetContentY: 0
-                    property int  _prevIndex: 0
-                    property bool _isWrapJump: false
-                    property bool _modelResetting: false
-                    property bool _rapidScrolling: false
-                    property real _lastWheelTime: 0
-                    property int  _wheelBurstCount: 0
-
-                    function registerNavKey() {
-                        const now = Date.now()
-                        const dt = now - resultsList._lastWheelTime
-                        resultsList._lastWheelTime = now
-                        if (dt < 90) {
-                            resultsList._wheelBurstCount++
-                            if (resultsList._wheelBurstCount >= 3) {
-                                resultsList._rapidScrolling = true
-                                rapidScrollTimer.restart()
-                            }
-                        } else {
-                            resultsList._wheelBurstCount = 0
-                        }
-                    }
-
-                    function ensureIndexVisible(idx, immediate) {
-                        if (count <= 0 || idx < 0) {
-                            targetContentY = 0
-                            if (immediate) contentY = 0
-                            return
-                        }
-                        const rowH = clipMode ? clipRowH : card.itemH
-                        const itemTop = idx * rowH
-                        const itemBottom = itemTop + rowH
-                        const viewH = resultsList.height
-                        const maxScroll = Math.max(0, count * rowH - viewH)
-
-                        var newY = targetContentY
-                        if (itemBottom > targetContentY + viewH) {
-                            newY = itemBottom - viewH
-                        } else if (itemTop < targetContentY) {
-                            newY = itemTop
-                        }
-                        newY = Math.max(0, Math.min(maxScroll, newY))
-
-                        targetContentY = newY
-                        if (immediate || !Theme.animationsEnabled || _isWrapJump) {
-                            contentY = newY
-                        } else {
-                            contentY = newY
-                        }
-                    }
-
-                    onCurrentIndexChanged: {
-                        if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
-                            _isWrapJump = true
-                            ensureIndexVisible(currentIndex, true)
-                            Qt.callLater(() => { _isWrapJump = false })
-                        } else {
-                            ensureIndexVisible(currentIndex, false)
-                        }
-                        _prevIndex = currentIndex
-                    }
-                    onModelChanged: {
-                        _modelResetting = true
-                        _prevIndex = 0
-                        targetContentY = 0
-                        contentY = 0
-                        Qt.callLater(() => { _modelResetting = false })
-                    }
-
-                    Behavior on contentY {
-                        enabled: Theme.animationsEnabled && !resultsList._modelResetting && !resultsList._isWrapJump
-                        SpringAnimation {
-                            spring: resultsList._rapidScrolling ? 18.0 : 9.5
-                            damping: resultsList._rapidScrolling ? 0.85 : 0.70
-                            mass: 0.65
-                            epsilon: 0.50
-                        }
-                    }
-
-                    Timer {
-                        id: rapidScrollTimer
-                        interval: 100
-                        onTriggered: {
-                            resultsList._rapidScrolling = false
-                            resultsList._wheelBurstCount = 0
-                        }
-                    }
-
-                    highlightFollowsCurrentItem: false
-                    highlight: Component {
-                        Rectangle {
-                            id: hlRect
-                            readonly property real targetY: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                ? resultsList.currentItem.y
-                                : 0
-                            readonly property real targetW: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                ? resultsList.currentItem.width
-                                : (width > 0 ? width : resultsList.width)
-                            readonly property real targetH: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                ? resultsList.currentItem.height
-                                : (height > 0 ? height : (clipMode ? clipRowH : card.itemH))
-
-                            readonly property real distY: Math.abs(targetY - y)
-                            readonly property real maxAnimatedDist: (clipMode ? clipRowH : card.itemH) * 8
-                            readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
-                            readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
-                            readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
-                            readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
-                            readonly property real baseRadius: AppService.effectiveHighlightRadius
-                            readonly property real targetBottomRadius: (isAtBottom && baseRadius < AppService.effectiveExpandedRadius)
-                                ? AppService.effectiveExpandedRadius
-                                : baseRadius
-                            property real currentBottomRadius: targetBottomRadius
-
-                            y: targetY
-                            width: targetW
-                            height: targetH
-                            topLeftRadius: baseRadius
-                            topRightRadius: baseRadius
-                            bottomLeftRadius: currentBottomRadius
-                            bottomRightRadius: currentBottomRadius
-                            color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
-                            visible: resultsList.count > 0 && resultsList.currentIndex >= 0
-
-                            Behavior on y {
-                                enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                SpringAnimation {
-                                    spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
-                                    damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
-                                    mass: 0.75
-                                    epsilon: 0.50
-                                }
-                            }
-                            Behavior on height {
-                                enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                SpringAnimation {
-                                    spring: 8.5
-                                    damping: 0.65
-                                    mass: 0.75
-                                    epsilon: 0.50
-                                }
-                            }
-                            Behavior on width {
-                                enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                SpringAnimation {
-                                    spring: 8.5
-                                    damping: 0.65
-                                    mass: 0.75
-                                    epsilon: 0.50
-                                }
-                            }
-                            Behavior on currentBottomRadius {
-                                enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                SpringAnimation {
-                                    spring: 12.0
-                                    damping: 0.70
-                                    mass: 0.60
-                                    epsilon: 0.25
-                                }
-                            }
-
-                            Rectangle {
-                                visible: AppService.show_highlight_indicator
-                                width: 3
-                                height: 22
-                                radius: Math.min(2, AppService.effectiveHighlightRadius)
-                                color: Theme.accent
-                                anchors {
-                                    left: parent.left
-                                    leftMargin: Math.round(3 + Math.max(0, AppService.effectiveHighlightRadius - 6) * 0.25)
-                                    verticalCenter: parent.verticalCenter
-                                }
-                            }
-                        }
-                    }
                     anchors {
                         top: (clipMode && _clipConf.showShortcutHint) ? clipHintBar.bottom : searchRow.bottom
                         topMargin: 8
@@ -1111,6 +932,187 @@ done
                         right: parent.right; rightMargin:  8
                         bottom: parent.bottom; bottomMargin: 8
                     }
+
+                    Rectangle {
+                        id: hlRect
+                        readonly property int curIdx: resultsList.currentIndex
+                        readonly property real rowH: clipMode ? clipRowH : card.itemH
+                        readonly property real itemTop: curIdx >= 0 ? curIdx * rowH : 0
+                        readonly property real targetH: rowH
+                        readonly property real maxTargetY: Math.max(0, resultsContainer.height - targetH)
+                        readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - resultsList.targetContentY))
+                        readonly property real targetW: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+
+                        readonly property real distY: Math.abs(targetY - y)
+                        readonly property real maxAnimatedDist: rowH * 8
+                        readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._isWrapJump
+                        readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
+                        readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
+                        readonly property bool isAtBottom: resultsList.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(resultsContainer.height - 4))
+                        readonly property real baseRadius: AppService.effectiveHighlightRadius
+                        readonly property real targetBottomRadius: (isAtBottom && baseRadius < AppService.effectiveExpandedRadius)
+                            ? AppService.effectiveExpandedRadius
+                            : baseRadius
+                        property real currentBottomRadius: targetBottomRadius
+
+                        y: targetY
+                        width: targetW
+                        height: targetH
+                        topLeftRadius: baseRadius
+                        topRightRadius: baseRadius
+                        bottomLeftRadius: currentBottomRadius
+                        bottomRightRadius: currentBottomRadius
+                        color: Qt.hsva(Theme.accent.hsvHue, Math.min(1, Theme.accent.hsvSaturation), Math.min(1, Theme.accent.hsvValue), 0.18)
+                        visible: resultsList.count > 0 && curIdx >= 0
+
+                        Behavior on y {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
+                                damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on height {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on currentBottomRadius {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 12.0
+                                damping: 0.70
+                                mass: 0.60
+                                epsilon: 0.25
+                            }
+                        }
+
+                        Rectangle {
+                            visible: AppService.show_highlight_indicator
+                            width: 3
+                            height: 22
+                            radius: Math.min(2, AppService.effectiveHighlightRadius)
+                            color: Theme.accent
+                            anchors {
+                                left: parent.left
+                                leftMargin: Math.round(3 + Math.max(0, AppService.effectiveHighlightRadius - 6) * 0.25)
+                                verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+
+                    ListView {
+                        id: resultsList
+                        anchors.fill: parent
+                        clip: false
+                        model: clipMode ? clipFilteredItems : filteredApps
+                        currentIndex: clipMode ? clipSelectedIndex : selectedIndex
+                        interactive: false
+                        highlight: null
+                        highlightFollowsCurrentItem: false
+
+                        property real targetContentY: 0
+                        property int  _prevIndex: 0
+                        property bool _isWrapJump: false
+                        property bool _modelResetting: false
+                        property bool _rapidScrolling: false
+                        property real _lastWheelTime: 0
+                        property int  _wheelBurstCount: 0
+
+                        function registerNavKey() {
+                            const now = Date.now()
+                            const dt = now - resultsList._lastWheelTime
+                            resultsList._lastWheelTime = now
+                            if (dt < 90) {
+                                resultsList._wheelBurstCount++
+                                if (resultsList._wheelBurstCount >= 3) {
+                                    resultsList._rapidScrolling = true
+                                    rapidScrollTimer.restart()
+                                }
+                            } else {
+                                resultsList._wheelBurstCount = 0
+                            }
+                        }
+
+                        function ensureIndexVisible(idx, immediate) {
+                            if (count <= 0 || idx < 0) {
+                                targetContentY = 0
+                                if (immediate) contentY = 0
+                                return
+                            }
+                            const rowH = clipMode ? clipRowH : card.itemH
+                            const itemTop = idx * rowH
+                            const itemBottom = itemTop + rowH
+                            const viewH = resultsList.height
+                            const maxScroll = Math.max(0, count * rowH - viewH)
+
+                            var newY = targetContentY
+                            if (itemBottom > targetContentY + viewH) {
+                                newY = itemBottom - viewH
+                            } else if (itemTop < targetContentY) {
+                                newY = itemTop
+                            }
+                            newY = Math.max(0, Math.min(maxScroll, newY))
+
+                            targetContentY = newY
+                            if (immediate || !Theme.animationsEnabled || _isWrapJump) {
+                                contentY = newY
+                            } else {
+                                contentY = newY
+                            }
+                        }
+
+                        onCurrentIndexChanged: {
+                            if (count > 2 && Math.abs(currentIndex - _prevIndex) >= count - 1) {
+                                _isWrapJump = true
+                                ensureIndexVisible(currentIndex, true)
+                                Qt.callLater(() => { _isWrapJump = false })
+                            } else {
+                                ensureIndexVisible(currentIndex, false)
+                            }
+                            _prevIndex = currentIndex
+                        }
+                        onModelChanged: {
+                            _modelResetting = true
+                            _prevIndex = 0
+                            targetContentY = 0
+                            contentY = 0
+                            Qt.callLater(() => { _modelResetting = false })
+                        }
+
+                        Behavior on contentY {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !resultsList._isWrapJump
+                            SpringAnimation {
+                                spring: resultsList._rapidScrolling ? 18.0 : 9.5
+                                damping: resultsList._rapidScrolling ? 0.85 : 0.70
+                                mass: 0.65
+                                epsilon: 0.50
+                            }
+                        }
+
+                        Timer {
+                            id: rapidScrollTimer
+                            interval: 100
+                            onTriggered: {
+                                resultsList._rapidScrolling = false
+                                resultsList._wheelBurstCount = 0
+                            }
+                        }
                     MouseArea {
                         anchors.fill: parent
                         propagateComposedEvents: true
@@ -1568,6 +1570,8 @@ done
                         }
 
                     }
+
+                }
 
                 }
 
