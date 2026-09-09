@@ -91,14 +91,10 @@ Item {
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
     readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
 
-    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && root.stateRef && !root.stateRef.isInteracting
+    readonly property bool isParallaxActive: parallaxFollow && root.stateRef
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
-    Behavior on effectiveParallaxScale {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
 
     // ── Propiedades de Posición y Transformación ──
     readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
@@ -111,24 +107,12 @@ Item {
     readonly property real targetParallaxX: isParallaxActive ? ((wallpaperParallaxX + zoomOffsetX) * parallaxFactor) : 0
     readonly property real targetParallaxY: isParallaxActive ? ((wallpaperParallaxY + zoomOffsetY) * parallaxFactor) : 0
 
-    // Propiedad animable (recibe el target via Binding con suavizado)
+    // Propiedad animable (recibe el target via Binding con suavizado en lockstep)
     property real effectiveParallaxX: 0
     property real effectiveParallaxY: 0
 
     Binding { target: root; property: "effectiveParallaxX"; value: root.targetParallaxX }
     Binding { target: root; property: "effectiveParallaxY"; value: root.targetParallaxY }
-
-    // Behavior solo activo cuando parallax está APAGADO:
-    //   - ON  → tracking en tiempo real sin lag adicional (el wallpaper provee su propia animación)
-    //   - OFF → anima suavemente de vuelta a neutral (escala=1, desplazamiento=0)
-    Behavior on effectiveParallaxX {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
-    Behavior on effectiveParallaxY {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
 
     readonly property real objPosX: basePosX + effectiveParallaxX
     readonly property real objPosY: basePosY + effectiveParallaxY
@@ -244,7 +228,7 @@ Item {
     visible: effectiveData ? (effectiveData.visible !== false) : true
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida)
+    // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida con misma distorsión)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: shadowContainer
@@ -260,25 +244,11 @@ Item {
             transformOrigin: Item.Center
             opacity: root.objOpacity
 
-            Text {
-                id: shadowText
-                anchors.centerIn: parent
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: root.displayString
-                color: root.objShadowColor
-                scale: root.effScaleX / root.effScaleY
-                transformOrigin: Item.Center
-                renderType: Text.CurveRendering
-
-                font {
-                    family: root.objFontFamily
-                    pixelSize: root.renderedFontSize
-                    weight: root.objFontWeight
-                    styleName: root.objStyleName
-                    italic: root.objFontItalic
-                    letterSpacing: root.objLetterSpacing * root.effScaleY
-                }
+            transform: Scale {
+                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                yScale: 1.0
+                origin.x: root.contentW / 2
+                origin.y: root.contentH / 2
             }
 
             layer.enabled: root.objShadowBlur > 0.0
@@ -290,16 +260,21 @@ Item {
             }
 
             Text {
+                id: shadowText
                 anchors.centerIn: parent
+                horizontalAlignment: Text.AlignHCenter
+                verticalAlignment: Text.AlignVCenter
                 text: root.displayString
                 color: root.objShadowColor
                 renderType: Text.CurveRendering
+
                 font {
                     family: root.objFontFamily
                     pixelSize: root.renderedFontSize
-                    letterSpacing: root.objLetterSpacing
                     weight: root.objFontWeight
+                    styleName: root.objStyleName
                     italic: root.objFontItalic
+                    letterSpacing: root.objLetterSpacing
                 }
             }
         }

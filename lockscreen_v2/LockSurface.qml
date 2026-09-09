@@ -225,9 +225,9 @@ Item {
 
                 readonly property bool pFollow: isMaskSelected ? editorState.parallaxFollow : (modelData.parallaxFollow ?? false)
                 readonly property real pFactor: isMaskSelected ? editorState.parallaxFactor : (modelData.parallaxFactor ?? 1.0)
-                readonly property bool pActive: pFollow && root.effectiveParallaxEnabled && editorState && !editorState.isInteracting
+                readonly property bool pActive: pFollow && editorState
 
-                readonly property real wZoom: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                readonly property real wZoom: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
                 readonly property real wParX: wallpaper.x - wallpaper._centerX
                 readonly property real wParY: wallpaper.y - wallpaper._centerY
 
@@ -438,8 +438,6 @@ Item {
                     sourceComponent: {
                         var t = itemContainer.modelData.type
                         if (WidgetRegistry.isShape(t)) return shapeComp
-                        if (WidgetRegistry.isBattery(t)) return batteryComp
-                        if (WidgetRegistry.isMedia(t)) return mediaComp
                         return clockComp
                     }
                 }
@@ -455,41 +453,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: batteryComp
-                    EditableBattery {
-                        batteryData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: mediaComp
-                    EditableMedia {
-                        mediaData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
                         parallaxEnabled: root.effectiveParallaxEnabled
                         isEditMode: root.isEditMode
                     }
@@ -506,7 +470,7 @@ Item {
                         screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
                         parallaxEnabled: root.effectiveParallaxEnabled
                         isEditMode: root.isEditMode
                     }
@@ -531,6 +495,9 @@ Item {
             screenWidth: root.sWidth
             screenHeight: root.sHeight
             isGlobalParallaxEnabled: root.isParallaxEnabled
+            wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+            wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+            wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
         }
     }
 

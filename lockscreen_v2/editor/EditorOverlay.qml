@@ -11,6 +11,9 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property bool isGlobalParallaxEnabled: true
+    property real wallpaperParallaxX: 0
+    property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
 
     anchors.fill: parent
 
@@ -24,6 +27,11 @@ Item {
     TransformGizmo {
         id: gizmo
         stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+        wallpaperParallaxX: root.wallpaperParallaxX
+        wallpaperParallaxY: root.wallpaperParallaxY
+        wallpaperZoomFactor: root.wallpaperZoomFactor
     }
 
     // 3. Panel Izquierdo: Capas y Elementos

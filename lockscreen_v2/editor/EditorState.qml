@@ -352,27 +352,35 @@ Item {
         obj.isMask = enabled
         if (enabled) {
             if (!obj.maskTargetId) {
-                var bestZ = -999999
-                var belowId = null
-                var objZ = obj.zIndex ?? (idx + 1)
+                var candidates = []
                 for (var j = 0; j < newArr.length; j++) {
                     if (j !== idx && newArr[j].type !== "group" && !newArr[j].isMask) {
-                        var jZ = newArr[j].zIndex ?? (j + 1)
-                        if (jZ < objZ && jZ > bestZ) {
-                            bestZ = jZ
-                            belowId = newArr[j].id
-                        }
+                        candidates.push({
+                            id: newArr[j].id,
+                            index: j,
+                            z: (newArr[j].zIndex !== undefined && newArr[j].zIndex !== null) ? newArr[j].zIndex : (j + 1)
+                        })
                     }
                 }
-                if (!belowId) {
-                    for (var k = 0; k < newArr.length; k++) {
-                        if (k !== idx && newArr[k].type !== "group" && !newArr[k].isMask) {
-                            belowId = newArr[k].id
-                            break
-                        }
-                    }
+                var objEffectiveZ = (obj.zIndex !== undefined && obj.zIndex !== null) ? obj.zIndex : (idx + 1)
+                var belowCandidates = candidates.filter(function(c) {
+                    return c.z < objEffectiveZ || (c.z === objEffectiveZ && c.index < idx)
+                })
+                var selectedTargetId = null
+                if (belowCandidates.length > 0) {
+                    belowCandidates.sort(function(a, b) {
+                        if (b.z !== a.z) return b.z - a.z
+                        return b.index - a.index
+                    })
+                    selectedTargetId = belowCandidates[0].id
+                } else if (candidates.length > 0) {
+                    candidates.sort(function(a, b) {
+                        if (a.z !== b.z) return a.z - b.z
+                        return a.index - b.index
+                    })
+                    selectedTargetId = candidates[0].id
                 }
-                obj.maskTargetId = belowId
+                obj.maskTargetId = selectedTargetId
             }
             obj.maskMode = "cutout"
             if (obj.maskTargetId) {
@@ -533,6 +541,21 @@ Item {
 
     function addNewClock() {
         addNewObject("clock")
+    }
+    function renameObject(id, newName) {
+        if (!newName || !newName.trim()) return
+        var trimmed = newName.trim()
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === id) {
+                newArr[i].name = trimmed
+                break
+            }
+        }
+        objects = newArr
+        if (selectedObjectId === id) {
+            syncFromSelectedObject()
+        }
     }
 
     function removeObject(id) {

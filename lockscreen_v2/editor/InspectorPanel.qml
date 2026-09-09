@@ -879,32 +879,6 @@ Item {
                                         }
                                     }
 
-                                    Rectangle {
-                                        Layout.fillWidth: true
-                                        implicitHeight: maskInfoCol.implicitHeight + 12
-                                        radius: 6
-                                        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.12)
-                                        border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.3)
-                                        border.width: 1
-
-                                        ColumnLayout {
-                                            id: maskInfoCol
-                                            anchors { fill: parent; margins: 6 }
-                                            spacing: 2
-                                            Text {
-                                                text: "Recorte 3D de fondo activo"
-                                                color: Theme.warning
-                                                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
-                                            }
-                                            Text {
-                                                text: "Esta silueta dibuja el fondo de pantalla sobre el elemento objetivo, simulando que el elemento queda por detrás."
-                                                color: Theme.text
-                                                font { family: Theme.fontFamily; pixelSize: 9 }
-                                                wrapMode: Text.WordWrap
-                                                Layout.fillWidth: true
-                                            }
-                                        }
-                                    }
                                 }
 
                                 // ── Color de Relleno ─────────────────────────
@@ -1669,15 +1643,16 @@ Item {
                                 from: -10; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
                                 onValueModified: val => root.stateRef.letterSpacing = val
                             }
-                        } // end typography ColumnLayout (visible when type !== shape)
+                        }
+                    } // end typography ColumnLayout (visible when type !== shape)
 
-                        // ═════════════════════════════════════════════════════
-                        // COLOR DEL ELEMENTO (PALETA DINÁMICA THEME + SLIDERS HSV)
-                        // ═════════════════════════════════════════════════════
-                        ColumnLayout {
-                            Layout.fillWidth: true
-                            spacing: 8
-                            visible: root.stateRef.selectedObject !== null
+                    // ═════════════════════════════════════════════════════
+                    // COLOR DEL ELEMENTO (PALETA DINÁMICA THEME + SLIDERS HSV)
+                    // ═════════════════════════════════════════════════════
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+                        visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "shape"
 
                             SectionDivider { label: "Color del Elemento" }
 
@@ -2033,7 +2008,6 @@ Item {
                             value: root.stateRef.snapThreshold
                             from: 2; to: 30; stepSize: 1; suffix: " px"
                             onValueModified: val => root.stateRef.snapThreshold = val
-                        }
                         }
                     }
                 }

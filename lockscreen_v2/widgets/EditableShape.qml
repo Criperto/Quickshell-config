@@ -54,14 +54,10 @@ Item {
     // position simultaneously so zoom + displacement animate in parallel
     property bool parallaxEnabled: true
 
-    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && root.stateRef && !root.stateRef.isInteracting
+    readonly property bool isParallaxActive: parallaxFollow && root.stateRef
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
-    Behavior on effectiveParallaxScale {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
 
     readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
     readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale)
@@ -108,17 +104,6 @@ Item {
     Binding { target: root; property: "effectiveParallaxX"; value: root.targetParallaxX }
     Binding { target: root; property: "effectiveParallaxY"; value: root.targetParallaxY }
 
-    // Behavior solo activo cuando parallax está APAGADO:
-    //   - ON  → tracking en tiempo real sin lag (el wallpaper ya provee su propia animación)
-    //   - OFF → anima suavemente de vuelta a neutral
-    Behavior on effectiveParallaxX {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
-    Behavior on effectiveParallaxY {
-        enabled: !root.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-    }
 
     readonly property real objPosX: basePosX + effectiveParallaxX
     readonly property real objPosY: basePosY + effectiveParallaxY
@@ -173,7 +158,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
-        visible: root.objShadowEnabled
+        visible: !root.isMask && root.objShadowEnabled
 
         Item {
             id: shadowInnerContainer
@@ -184,6 +169,8 @@ Item {
             rotation: root.objRotation
             opacity: root.objOpacity
             transformOrigin: Item.Center
+            smooth: true
+            antialiasing: true
 
             // Sombra para Rectángulo (Radio Unificado)
             Rectangle {
@@ -191,6 +178,8 @@ Item {
                 visible: root.shapeType === "rectangle" && !root.radiusIndependent
                 color: root.objShadowColor
                 radius: root.radiusUniform
+                antialiasing: true
+                smooth: true
 
                 layer.enabled: root.objShadowBlur > 0.0
                 layer.effect: MultiEffect {
@@ -207,6 +196,8 @@ Item {
                 visible: root.shapeType === "rectangle" && root.radiusIndependent
                 layer.enabled: true
                 layer.smooth: true
+                layer.samples: 4
+                smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
@@ -245,7 +236,10 @@ Item {
                 id: shadowCircleShape
                 anchors.fill: parent
                 visible: root.shapeType === "circle"
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: true
+                layer.smooth: true
+                layer.samples: 4
+                smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
@@ -279,7 +273,10 @@ Item {
                 id: shadowTriShape
                 anchors.fill: parent
                 visible: root.shapeType === "triangle"
-                layer.enabled: root.objShadowBlur > 0.0
+                layer.enabled: true
+                layer.smooth: true
+                layer.samples: 4
+                smooth: true
                 layer.effect: MultiEffect {
                     blurEnabled: root.objShadowBlur > 0.0
                     blur: root.objShadowBlur
@@ -464,6 +461,8 @@ Item {
             height: root.contentH
             rotation: root.objRotation
             transformOrigin: Item.Center
+            smooth: true
+            antialiasing: true
 
             // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
             Item {
@@ -476,8 +475,10 @@ Item {
                     visible: !root.radiusIndependent
                     color: root.isMask ? "transparent" : root.effectiveFillColor
                     radius: root.radiusUniform
-                    border.color: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
-                    border.width: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                    antialiasing: true
+                    smooth: true
+                    border.color: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
+                    border.width: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
                 }
 
                 // Modo Radio Independiente por Esquina (Vía ShapePath con Arcos)
@@ -486,11 +487,14 @@ Item {
                     visible: root.radiusIndependent
                     layer.enabled: true
                     layer.smooth: true
+                    layer.samples: 4
+                    smooth: true
+                    asynchronous: false
 
                     ShapePath {
                         fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                        strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
-                        strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                        strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
+                        strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
 
                         // Esquina Superior Izquierda
                         startX: root.radiusTopLeft; startY: 0
@@ -533,8 +537,10 @@ Item {
                 visible: root.shapeType === "circle"
                 layer.enabled: true
                 layer.smooth: true
+                layer.samples: 4
+                smooth: true
 
-                readonly property real sw: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
                 readonly property real rx: Math.max(0.5, (mainCircleShape.width - sw) / 2.0)
                 readonly property real ry: Math.max(0.5, (mainCircleShape.height - sw) / 2.0)
                 readonly property real cx: mainCircleShape.width / 2.0
@@ -542,8 +548,8 @@ Item {
 
                 ShapePath {
                     fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
-                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
+                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
 
                     startX: mainCircleShape.cx
                     startY: mainCircleShape.cy - mainCircleShape.ry
@@ -571,11 +577,13 @@ Item {
                 visible: root.shapeType === "triangle"
                 layer.enabled: true
                 layer.smooth: true
+                layer.samples: 4
+                smooth: true
 
                 ShapePath {
                     fillColor: root.isMask ? "transparent" : root.effectiveFillColor
-                    strokeColor: root.objStrokeEnabled ? root.objStrokeColor : "transparent"
-                    strokeWidth: root.objStrokeEnabled ? root.objStrokeWidth : 0
+                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
+                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
