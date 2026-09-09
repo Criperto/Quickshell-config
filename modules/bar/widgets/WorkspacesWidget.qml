@@ -23,11 +23,25 @@ Item {
 
     readonly property bool isOsd: (OsdManager.active !== "") && isBarVisible
     readonly property string osdType: OsdManager.active
+    property string lastOsdType: "volume"
+    onOsdTypeChanged: {
+        if (osdType !== "") lastOsdType = osdType
+    }
+    readonly property string effectiveOsdType: (osdType !== "") ? osdType : lastOsdType
+
     readonly property bool isSliderOsd: isOsd && (osdType === "volume" || osdType === "brightness")
     readonly property bool isTextOsd: isOsd && (osdType === "capslock" || osdType === "kblayout")
-    readonly property real osdPercent: isOsd
-        ? (osdType === "volume" ? OsdManager.volume : (osdType === "brightness" ? OsdManager.brightness : 0.0))
-        : 0.0
+
+    property real lastOsdPercent: 0.5
+    readonly property real liveOsdPercent: (osdType === "volume" || OsdManager.active === "volume")
+        ? OsdManager.volume
+        : ((osdType === "brightness" || OsdManager.active === "brightness") ? OsdManager.brightness : lastOsdPercent)
+
+    onLiveOsdPercentChanged: {
+        if (isSliderOsd) lastOsdPercent = liveOsdPercent
+    }
+
+    readonly property real osdPercent: isSliderOsd ? liveOsdPercent : lastOsdPercent
 
     opacity: (!BarStyleConfig.hideWorkspaces || isOsd) ? 1.0 : 0.0
     visible: opacity > 0.001
@@ -79,9 +93,9 @@ Item {
         readonly property real normalPillW: !showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
 
         readonly property real sliderTrackW: 220
-        readonly property real textTrackW: osdType === "capslock" ? 180 : 130
+        readonly property real textTrackW: effectiveOsdType === "capslock" ? 180 : 130
 
-        // Transición morphing entre Workspaces y OSD Slider
+        // Transición morphing entre Workspaces y OSD Slider (100% reversible)
         readonly property real targetOsdTransition: isSliderOsd ? 1.0 : 0.0
         property real osdTransition: targetOsdTransition
         Behavior on osdTransition {
@@ -96,21 +110,21 @@ Item {
 
         // Ancho total del contenedor
         readonly property real wsTotalW: count * normalPillW + Math.max(0, count - 1) * basePillGap + (count > 5 ? BarStyleConfig.notchSpace : 0)
-        readonly property real sliderSideW: 38 + 8 // icono o percent (38px) + gap (8px)
-        readonly property real sliderTotalW: sliderTrackW + sliderSideW * 2 // simetría perfecta a ambos lados
-        readonly property real targetRootWidth: isSliderOsd ? sliderTotalW : (isTextOsd ? textTrackW : wsTotalW)
+        readonly property real sliderSideW: 32 // espacio simétrico lateral (icon/margin/padding)
+        readonly property real sliderTotalW: sliderTrackW + sliderSideW * 2 // 284px
+
+        // Durante slider OSD (y transición inversa de salida), el ancho es función directa de osdTransition
+        readonly property real sliderMorphRootW: (1.0 - workspacesRoot.osdTransition) * wsTotalW + workspacesRoot.osdTransition * sliderTotalW
+        readonly property real targetRootWidth: (isSliderOsd || osdTransition > 0.001)
+            ? sliderMorphRootW
+            : (isTextOsd ? textTrackW : wsTotalW)
 
         width: targetRootWidth
         height: pillH
 
         Behavior on width {
-            enabled: workspacesRoot.animationsEnabled
-            SpringAnimation {
-                spring:  11.00
-                damping: 0.70
-                mass:    0.85
-                epsilon: 0.50
-            }
+            enabled: workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
         }
 
         // ── Animación Original de Workspaces (Elastic Stretch con animIndex) ──
@@ -156,33 +170,25 @@ Item {
         Item {
             id: trackContainer
             anchors.centerIn: parent
-            width: isSliderOsd
-                ? workspacesRoot.sliderTrackW
+            readonly property real sliderMorphTrackW: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsTotalW + workspacesRoot.osdTransition * workspacesRoot.sliderTrackW
+            width: (isSliderOsd || workspacesRoot.osdTransition > 0.001)
+                ? sliderMorphTrackW
                 : (isTextOsd ? workspacesRoot.textTrackW : workspacesRoot.wsTotalW)
             height: workspacesRoot.pillH
             clip: true
 
             Behavior on width {
-                enabled: workspacesRoot.animationsEnabled
-                SpringAnimation {
-                    spring:  11.00
-                    damping: 0.70
-                    mass:    0.85
-                    epsilon: 0.50
-                }
+                enabled: workspacesRoot.animationsEnabled && !isSliderOsd && workspacesRoot.osdTransition <= 0.001
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
-            // Fondo unificado continuo (visible ÚNICAMENTE en modo slider OSD)
+            // Fondo unificado continuo (visible en modo slider OSD con crossfade simétrico)
             Rectangle {
                 anchors.fill: parent
                 radius: workspacesRoot.pillH / 2
                 color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
-                opacity: isSliderOsd ? 1.0 : 0.0
+                opacity: isTextOsd ? 0.0 : workspacesRoot.osdTransition
                 visible: opacity > 0.001
-                Behavior on opacity {
-                    enabled: workspacesRoot.animationsEnabled
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
             }
 
             // ── CAPA 1: Fondos de los Workspaces (Se fusionan al entrar en Slider OSD) ──
@@ -202,11 +208,12 @@ Item {
                     readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
                     z: isOccupied ? 2 : 0
 
-                    color: (isOsd || isTextOsd)
-                        ? "transparent"
-                        : (isOccupied
-                            ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
-                            : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20))
+                    color: isOccupied
+                        ? Qt.rgba(Theme.color9.r, Theme.color9.g, Theme.color9.b, 0.40)
+                        : Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.20)
+
+                    opacity: isTextOsd ? 0.0 : (1.0 - workspacesRoot.osdTransition)
+                    visible: opacity > 0.001
 
                     Behavior on color {
                         enabled: workspacesRoot.animationsEnabled
@@ -215,7 +222,7 @@ Item {
 
                     MouseArea {
                         anchors.fill: parent
-                        enabled: !isOsd
+                        enabled: !isOsd && workspacesRoot.osdTransition <= 0.001
                         cursorShape:  Qt.PointingHandCursor
                         onClicked:    Hyprland.dispatch("hl.dsp.focus({workspace=" + wsId + "})")
                     }
@@ -234,7 +241,7 @@ Item {
                 // En modo slider, el ancho directo en tiempo real (sin delay de spring)
                 readonly property real sliderFillW: Math.max(0, Math.min(trackContainer.width, trackContainer.width * osdPercent))
 
-                // Interpolación durante la transición OSD
+                // Interpolación durante la transición OSD (100% simétrica en entrada y salida)
                 x: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillX
                 width: (1.0 - workspacesRoot.osdTransition) * workspacesRoot.wsPillW + workspacesRoot.osdTransition * sliderFillW
 
@@ -256,15 +263,10 @@ Item {
                     readonly property bool isActive: Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id === wsId
                     readonly property bool isOccupied: !!workspacesRoot.occupiedMap[wsId]
                     z: 4
-                    opacity: (!isOsd && workspacesRoot.showWorkspaceNumbers) ? 1.0 : 0.0
+                    opacity: (!isOsd && workspacesRoot.showWorkspaceNumbers && workspacesRoot.osdTransition < 0.2)
+                        ? (1.0 - workspacesRoot.osdTransition / 0.2)
+                        : 0.0
                     visible: opacity > 0.001
-                    Behavior on opacity {
-                        enabled: workspacesRoot.animationsEnabled
-                        NumberAnimation {
-                            duration: 150
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
 
                     x: index * (workspacesRoot.normalPillW + workspacesRoot.basePillGap) + (index >= 5 ? BarStyleConfig.notchSpace : 0)
                     width:  workspacesRoot.normalPillW
@@ -423,29 +425,24 @@ Item {
             anchors.right: trackContainer.left
             anchors.rightMargin: 8
             anchors.verticalCenter: trackContainer.verticalCenter
-            width: 38
-            height: workspacesRoot.pillH
+            width: 18
+            height: 18
             clip: true
-            opacity: isSliderOsd ? 1.0 : 0.0
+            opacity: (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness")
+                ? Math.min(1.0, Math.max(0.0, (workspacesRoot.osdTransition - 0.2) / 0.8))
+                : 0.0
             visible: opacity > 0.001
 
-            Behavior on opacity {
-                enabled: workspacesRoot.animationsEnabled
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
-
             Image {
-                anchors.centerIn: parent
-                width: 18
-                height: 18
-                source: osdType === "volume"
+                anchors.fill: parent
+                source: root.effectiveOsdType === "volume"
                     ? OsdManager.volumeIconSource()
-                    : (osdType === "brightness" ? OsdManager.brightnessIconSource() : "")
+                    : (root.effectiveOsdType === "brightness" ? OsdManager.brightnessIconSource() : "")
                 sourceSize: Qt.size(18, 18)
                 layer.enabled: true
                 layer.effect: MultiEffect {
                     colorization: 1.0
-                    colorizationColor: Theme.text
+                    colorizationColor: Theme.color9
                 }
             }
         }
@@ -456,25 +453,22 @@ Item {
             anchors.left: trackContainer.right
             anchors.leftMargin: 8
             anchors.verticalCenter: trackContainer.verticalCenter
-            width: 38
+            width: percentLabel.implicitWidth
             height: workspacesRoot.pillH
             clip: true
-            opacity: isSliderOsd ? 1.0 : 0.0
+            opacity: (root.effectiveOsdType === "volume" || root.effectiveOsdType === "brightness")
+                ? Math.min(1.0, Math.max(0.0, (workspacesRoot.osdTransition - 0.2) / 0.8))
+                : 0.0
             visible: opacity > 0.001
-
-            Behavior on opacity {
-                enabled: workspacesRoot.animationsEnabled
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
 
             Text {
                 id: percentLabel
-                anchors.centerIn: parent
-                text: Math.round(osdPercent * 100) + "%"
-                color: Theme.text
+                anchors.verticalCenter: parent.verticalCenter
+                anchors.left: parent.left
+                text: Math.round(root.osdPercent * 100) + "%"
+                color: Theme.color9
                 font { family: Theme.fontFamily; pixelSize: Math.max(9, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
                 verticalAlignment: Text.AlignVCenter
-                horizontalAlignment: Text.AlignHCenter
             }
         }
 
