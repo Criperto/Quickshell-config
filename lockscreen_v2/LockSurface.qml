@@ -149,11 +149,11 @@ Item {
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
 
         Behavior on width {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
@@ -194,11 +194,11 @@ Item {
         }
 
         Behavior on x {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on y {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim
+            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
     }
@@ -594,29 +594,66 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // TRANSICIÓN DE DESBLOQUEO (FADE-OUT SUAVE AL VALIDAR CONTRASEÑA)
+    // CAPA DE CAPTURA PRE-LOCK (Transición suave de entrada y salida)
     // ─────────────────────────────────────────────────────────────────────────
-    Connections {
-        target: root.context
-        function onUnlockReady() {
-            if (Theme.animationsEnabled) {
-                unlockFadeOut.start()
-            } else {
-                if (root.context) root.context.completeUnlock()
+    Image {
+        id: screenshotOverlay
+        anchors.fill: parent
+        source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+        z: 2000
+        opacity: (!root.isEditMode && source !== "" && status === Image.Ready && root.context && !root.context.isSuspendLock) ? 1 : 0
+        visible: (opacity > 0 || snapFadeIn.running) && !root.isEditMode
+
+        Timer {
+            id: snapFadeTimer
+            interval: 15
+            repeat: false
+            running: !root.isEditMode && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && root.context && !root.context.isSuspendLock
+            onTriggered: snapFadeOut.start()
+        }
+
+        NumberAnimation {
+            id: snapFadeOut
+            target: screenshotOverlay
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: 180
+            easing.type: Easing.OutCubic
+        }
+
+        Connections {
+            target: root.context
+            function onUnlockReady() {
+                if (root.isEditMode || (root.context && root.context.isSuspendLock)) {
+                    if (root.context) root.context.completeUnlock()
+                    return
+                }
+                if (screenshotOverlay.source === "") {
+                    screenshotOverlay.source = root.context.getScreenshotPath(root.screenName)
+                }
+                if (Theme.animationsEnabled) {
+                    snapFadeIn.start()
+                } else {
+                    if (root.context) root.context.completeUnlock()
+                }
             }
         }
-    }
 
-    NumberAnimation {
-        id: unlockFadeOut
-        target: root
-        property: "opacity"
-        from: 1.0; to: 0.0
-        duration: 160
-        easing.type: Easing.OutCubic
-        onStopped: {
-            if (root.context) {
-                root.context.completeUnlock()
+        NumberAnimation {
+            id: snapFadeIn
+            target: screenshotOverlay
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 200
+            easing.type: Easing.OutCubic
+            onStopped: {
+                if (root.context) {
+                    root.context.completeUnlock()
+                }
             }
         }
     }
