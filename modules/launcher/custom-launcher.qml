@@ -1517,6 +1517,90 @@ ShellRoot {
                         bottom:       parent.bottom;    bottomMargin: 8
                     }
 
+                    Rectangle {
+                        id: hlRect
+                        readonly property int curIdx: resultsList.currentIndex
+                        readonly property real itemTop: curIdx >= 0 && typeof resultsList.getItemTop === "function" ? resultsList.getItemTop(curIdx) : 0
+                        readonly property real itemH: curIdx >= 0 && typeof resultsList.getItemHeight === "function" ? resultsList.getItemHeight(curIdx) : card.itemH
+                        readonly property real targetH: itemH
+                        readonly property real maxTargetY: Math.max(0, resultsClipping.height - targetH)
+                        readonly property real targetY: Math.max(0, Math.min(maxTargetY, itemTop - resultsList.targetContentY))
+                        readonly property real targetW: resultsList.width - (!Theme.hideScrollbars && resultsList.contentHeight > resultsList.height ? 6 : 0)
+
+                        readonly property real distY: Math.abs(targetY - y)
+                        readonly property real maxAnimatedDist: card.itemH * 8
+                        readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._isWrapJump
+                        readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
+                        readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
+                        readonly property bool isAtBottom: resultsList.count > 0 && curIdx >= 0 && (targetY + targetH >= Math.floor(resultsClipping.height - 4))
+                        readonly property real baseRadius: root.effectiveHighlightRadius
+                        readonly property real targetBottomRadius: (isAtBottom && baseRadius < root.effectiveExpandedRadius)
+                            ? root.effectiveExpandedRadius
+                            : baseRadius
+                        property real currentBottomRadius: targetBottomRadius
+
+                        y: targetY
+                        width: targetW
+                        height: targetH
+                        topLeftRadius: baseRadius
+                        topRightRadius: baseRadius
+                        bottomLeftRadius: currentBottomRadius
+                        bottomRightRadius: currentBottomRadius
+                        color: Qt.hsva(Theme.accent.hsvHue,
+                                       Math.min(1, Theme.accent.hsvSaturation),
+                                       Math.min(1, Theme.accent.hsvValue), 0.18)
+                        visible: resultsList.count > 0 && curIdx >= 0
+
+                        Behavior on y {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
+                                damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on height {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.65
+                                mass: 0.75
+                                epsilon: 0.50
+                            }
+                        }
+                        Behavior on currentBottomRadius {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !hlRect.isInstantJump
+                            SpringAnimation {
+                                spring: 12.0
+                                damping: 0.70
+                                mass: 0.60
+                                epsilon: 0.25
+                            }
+                        }
+
+                        Rectangle {
+                            visible: root.showHighlightIndicator
+                            width: 3; height: 22
+                            radius: Math.min(2, root.effectiveHighlightRadius)
+                            color: Theme.accent
+                            anchors {
+                                left: parent.left
+                                leftMargin: Math.round(3 + Math.max(0, root.effectiveHighlightRadius - 6) * 0.25)
+                                verticalCenter: parent.verticalCenter
+                            }
+                        }
+                    }
+
                     ListView {
                         id: resultsList
                         anchors.fill: parent
@@ -1525,6 +1609,8 @@ ShellRoot {
                         model:        filteredItems
                         currentIndex: selectedIndex
                         interactive:  false
+                        highlight: null
+                        highlightFollowsCurrentItem: false
 
                         property real targetContentY: 0
                         property int  _prevIndex: 0
@@ -1611,7 +1697,7 @@ ShellRoot {
                         }
 
                         Behavior on contentY {
-                            enabled: Theme.animationsEnabled && !resultsList._modelResetting && !resultsList._isWrapJump
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !resultsList._modelResetting && !resultsList._isWrapJump
                             SpringAnimation {
                                 spring: resultsList._rapidScrolling ? 18.0 : 9.5
                                 damping: resultsList._rapidScrolling ? 0.85 : 0.70
@@ -1626,95 +1712,6 @@ ShellRoot {
                             onTriggered: {
                                 resultsList._rapidScrolling = false
                                 resultsList._wheelBurstCount = 0
-                            }
-                        }
-
-                        highlightFollowsCurrentItem: false
-                        highlight: Component {
-                            Rectangle {
-                                id: hlRect
-                                readonly property real targetY: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                    ? resultsList.currentItem.y
-                                    : 0
-                                readonly property real targetW: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                    ? resultsList.currentItem.width
-                                    : (width > 0 ? width : resultsList.width)
-                                readonly property real targetH: (resultsList.currentItem && resultsList.currentIndex >= 0)
-                                    ? resultsList.currentItem.height
-                                    : (height > 0 ? height : card.itemH)
-
-                                readonly property real distY: Math.abs(targetY - y)
-                                readonly property real maxAnimatedDist: card.itemH * 8
-                                readonly property bool isInstantJump: distY > maxAnimatedDist || resultsList._rapidScrolling || resultsList._isWrapJump
-                                readonly property real effectiveSpring: 8.5 + Math.min(1.0, (distY || 0) / 320) * 2.5
-                                readonly property real effectiveDamping: 0.65 + Math.min(1.0, (distY || 0) / 320) * 0.08
-                                readonly property bool isAtBottom: resultsList.count > 0 && resultsList.currentIndex >= 0 && (resultsList.currentIndex === resultsList.count - 1 || (targetY + targetH >= Math.floor(resultsList.contentY + resultsList.height - 4)))
-                                readonly property real baseRadius: root.effectiveHighlightRadius
-                                readonly property real targetBottomRadius: (isAtBottom && baseRadius < root.effectiveExpandedRadius)
-                                    ? root.effectiveExpandedRadius
-                                    : baseRadius
-                                property real currentBottomRadius: targetBottomRadius
-
-                                y: targetY
-                                width: targetW
-                                height: targetH
-                                topLeftRadius: baseRadius
-                                topRightRadius: baseRadius
-                                bottomLeftRadius: currentBottomRadius
-                                bottomRightRadius: currentBottomRadius
-                                color: Qt.hsva(Theme.accent.hsvHue,
-                                               Math.min(1, Theme.accent.hsvSaturation),
-                                               Math.min(1, Theme.accent.hsvValue), 0.18)
-                                visible: resultsList.count > 0 && resultsList.currentIndex >= 0
-
-                                Behavior on y {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                    SpringAnimation {
-                                        spring: (hlRect.effectiveSpring !== undefined && !isNaN(hlRect.effectiveSpring)) ? hlRect.effectiveSpring : 8.5
-                                        damping: (hlRect.effectiveDamping !== undefined && !isNaN(hlRect.effectiveDamping)) ? hlRect.effectiveDamping : 0.65
-                                        mass: 0.75
-                                        epsilon: 0.50
-                                    }
-                                }
-                                Behavior on height {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                    SpringAnimation {
-                                        spring: 8.5
-                                        damping: 0.65
-                                        mass: 0.75
-                                        epsilon: 0.50
-                                    }
-                                }
-                                Behavior on width {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                    SpringAnimation {
-                                        spring: 8.5
-                                        damping: 0.65
-                                        mass: 0.75
-                                        epsilon: 0.50
-                                    }
-                                }
-                                Behavior on currentBottomRadius {
-                                    enabled: Theme.animationsEnabled && !resultsList._modelResetting && !hlRect.isInstantJump
-                                    SpringAnimation {
-                                        spring: 12.0
-                                        damping: 0.70
-                                        mass: 0.60
-                                        epsilon: 0.25
-                                    }
-                                }
-
-                                Rectangle {
-                                    visible: root.showHighlightIndicator
-                                    width: 3; height: 22
-                                    radius: Math.min(2, root.effectiveHighlightRadius)
-                                    color: Theme.accent
-                                    anchors {
-                                        left: parent.left
-                                        leftMargin: Math.round(3 + Math.max(0, root.effectiveHighlightRadius - 6) * 0.25)
-                                        verticalCenter: parent.verticalCenter
-                                    }
-                                }
                             }
                         }
 
