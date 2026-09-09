@@ -129,12 +129,12 @@ Item {
         id: wallpaper
         source: root.monitorWallpaperPath
         fillMode: Image.PreserveAspectCrop
-        sourceSize: Qt.size(Math.ceil(root.sWidth * 1.15), Math.ceil(root.sHeight * 1.15))
         smooth: true
         asynchronous: false
+        cache: true
 
-        readonly property real _imgW: sourceSize.width  > 0 ? sourceSize.width  : (implicitWidth  > 0 ? implicitWidth  : 0)
-        readonly property real _imgH: sourceSize.height > 0 ? sourceSize.height : (implicitHeight > 0 ? implicitHeight : 0)
+        readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
+        readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
 
         readonly property real _minScale: {
             if (_imgW <= 0 || _imgH <= 0) return 1
@@ -158,8 +158,8 @@ Item {
 
         property bool useVertical: {
             if (!root.effectiveParallaxEnabled) return false
-            if (WallpaperConfig.autoVertical) {
-                return _imgW > 0 && _imgH > _imgW
+            if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
+                return true
             }
             return WallpaperConfig.direction === "vertical"
         }
