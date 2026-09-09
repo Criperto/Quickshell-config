@@ -108,9 +108,12 @@ Item {
     readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
     readonly property real basePosY: effectiveData ? (clockData ? Math.round((clockData.posY_ratio ?? 0.38) * root.screenHeight) : root.stateRef.posY) : Math.round(root.screenHeight * 0.38)
 
-    // Objetivo instantáneo de parallax (desplazamiento exacto del wallpaper según Background.qml)
-    readonly property real targetParallaxX: isParallaxActive ? (wallpaperParallaxX * parallaxFactor) : 0
-    readonly property real targetParallaxY: isParallaxActive ? (wallpaperParallaxY * parallaxFactor) : 0
+    // Objetivo instantáneo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
+    readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetY: (basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0)
+
+    readonly property real targetParallaxX: isParallaxActive ? ((wallpaperParallaxX + zoomOffsetX) * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? ((wallpaperParallaxY + zoomOffsetY) * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding con suavizado)
     property real effectiveParallaxX: 0

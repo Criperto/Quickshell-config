@@ -93,9 +93,12 @@ Item {
     readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
     readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
 
-    // Objetivo de parallax (desplazamiento exacto del wallpaper según Background.qml)
-    readonly property real targetParallaxX: isParallaxActive ? (wallpaperParallaxX * parallaxFactor) : 0
-    readonly property real targetParallaxY: isParallaxActive ? (wallpaperParallaxY * parallaxFactor) : 0
+    // Objetivo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
+    readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetY: (basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0)
+
+    readonly property real targetParallaxX: isParallaxActive ? ((wallpaperParallaxX + zoomOffsetX) * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? ((wallpaperParallaxY + zoomOffsetY) * parallaxFactor) : 0
 
     // Propiedad animable (recibe el target via Binding)
     property real effectiveParallaxX: 0
@@ -495,6 +498,7 @@ Item {
                         item.wallpaperParallaxX = root.wallpaperParallaxX
                         item.wallpaperParallaxY = root.wallpaperParallaxY
                         item.wallpaperZoomFactor = root.wallpaperZoomFactor
+                        item.parallaxEnabled = root.parallaxEnabled
                     }
                 }
             }

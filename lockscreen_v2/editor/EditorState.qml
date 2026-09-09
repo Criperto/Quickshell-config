@@ -144,7 +144,7 @@ Item {
             radiusBottomLeft: 16.0,
             fillAlpha: 1.0,
             parallaxFollow: false,
-            parallaxFactor: 0.15,
+            parallaxFactor: 1.0,
             fontChoice: 0,
             useSystemFont: false,
             customFontFamily: "",
@@ -256,7 +256,7 @@ Item {
             rotation: 0.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
-            parallaxFactor: 0.15
+            parallaxFactor: 1.0
         }
         var newArr = objects.slice()
         newArr.push(grp)
@@ -293,7 +293,7 @@ Item {
             rotation: 0.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
-            parallaxFactor: 0.15
+            parallaxFactor: 1.0
         }
 
         var newArr = objects.slice()
@@ -647,7 +647,7 @@ Item {
 
     // ── Propiedades de Parallax y Grupos/Máscaras ──
     property bool parallaxFollow: false
-    property real parallaxFactor: 0.15
+    property real parallaxFactor: 1.0
     property bool isMaskGroup: false
     property bool isMask: false
     property string maskTargetId: ""

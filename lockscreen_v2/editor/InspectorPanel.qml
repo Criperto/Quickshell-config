@@ -1568,7 +1568,7 @@ Item {
                                     visible: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
                                     label: "Factor de Profundidad"
                                     value: root.stateRef.parallaxFactor
-                                    from: -1.0; to: 2.0; stepSize: 0.05; decimals: 2; suffix: "x"
+                                    from: -2.0; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
                                     onValueModified: val => root.stateRef.parallaxFactor = val
                                 }
                             }

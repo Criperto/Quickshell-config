@@ -391,8 +391,8 @@ Scope {
 
         property bool useVertical: {
             if (!bgScope.isParallaxEnabled) return false
-            if (WallpaperConfig.autoVertical) {
-                return _imgW > 0 && _imgH > _imgW
+            if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
+                return true
             }
             return WallpaperConfig.direction === "vertical"
         }
