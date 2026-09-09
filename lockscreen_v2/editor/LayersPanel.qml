@@ -422,6 +422,24 @@ Item {
                                     previewText: "▲",
                                     previewSub: "Vectorial",
                                     previewFontBold: true
+                                },
+                                {
+                                    name: "Batería",
+                                    type: "battery",
+                                    baseWidth: 190,
+                                    baseHeight: 64,
+                                    previewText: "🔋",
+                                    previewSub: "Nivel de Carga",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Reproductor",
+                                    type: "media",
+                                    baseWidth: 380,
+                                    baseHeight: 130,
+                                    previewText: "🎵",
+                                    previewSub: "Control MPRIS",
+                                    previewFontBold: true
                                 }
                             ]
 
