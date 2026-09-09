@@ -924,7 +924,7 @@ Item {
                                 var mainMargin = BarStyleConfig.barStyle === "floating" ? BarStyleConfig.floatingMargin : 0
                                 resolvedVal = mainMargin + " px"
                             } else if (sourceName === "Hyprland") {
-                                if (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap") {
+                                if (nf.entry.key === "customMargin" || nf.entry.key === "edgeGap" || nf.entry.key === "osdEdgeGap") {
                                     resolvedVal = HyprlandConfig.gapsOut + " px"
                                 } else {
                                     resolvedVal = HyprlandConfig.rounding + " px"

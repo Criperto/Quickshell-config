@@ -22,6 +22,14 @@ Singleton {
           suffix: " %",
           label: I18n.t("config.general.osd_opacity"),
           comment: I18n.t("config.general.osd_opacity_comment") },
+        { key: "osdRadius", type: "int", min: -1, max: 25, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.general.osd_radius"),
+          comment: I18n.t("config.general.osd_radius_comment") },
+        { key: "osdEdgeGap", type: "int", min: -1, max: 80, default: -1,
+          syncFrom: "Hyprland", suffix: " px",
+          label: I18n.t("config.general.osd_edge_gap"),
+          comment: I18n.t("config.general.osd_edge_gap_comment") },
         { key: "appletOpacity", type: "int", min: 0, max: 100, default: 75,
           suffix: " %",
           label: I18n.t("config.general.applet_opacity"),
@@ -37,11 +45,27 @@ Singleton {
     // ── Properties tunables ──────────────────────────────────────────────
     property int panelOpacity: 80
     property int osdOpacity: 75
+    property int osdRadius: -1
+    property int osdEdgeGap: -1
     property int appletOpacity: 75
     property bool hideScrollbars: false
     property int iconRadius: 45
 
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)
+
+    readonly property int effectiveOsdRadius: {
+        if (osdRadius === -1) {
+            return HyprlandConfig.rounding
+        }
+        return Math.max(0, osdRadius)
+    }
+
+    readonly property int effectiveOsdEdgeGap: {
+        if (osdEdgeGap === -1) {
+            return HyprlandConfig.gapsOut
+        }
+        return Math.max(0, osdEdgeGap)
+    }
 
     ConfigBinder { target: root; configName: "general" }
 }

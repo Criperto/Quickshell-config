@@ -75,7 +75,7 @@ Scope {
             anchors.bottom: true
             anchors.left:   true
             anchors.right:  true
-            margins.bottom: screen.height / 40
+            margins.bottom: GeneralConfig.effectiveOsdEdgeGap
             exclusiveZone:  0
             exclusionMode:  ExclusionMode.Ignore
 
@@ -88,7 +88,12 @@ Scope {
                 id: osdCard
                 anchors.centerIn: parent
                 height: 50
-                radius: height / 2
+                radius: Math.min(height / 2, GeneralConfig.effectiveOsdRadius)
+
+                Behavior on radius {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
 
                 readonly property real targetContentWidth: {
                     var act = root.activeOsd
