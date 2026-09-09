@@ -10,6 +10,8 @@ Item {
     height: root.screenHeight
 
     property var clockData: null
+    property alias objectData: root.clockData
+    property bool isEditMode: false
     property var stateRef: null
     property var wallpaperItem: null
     property string wallpaperPath: ""

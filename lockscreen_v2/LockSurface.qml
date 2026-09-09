@@ -435,7 +435,7 @@ Item {
                         maskEnabled: true
                         maskInverted: true
                     }
-                    sourceComponent: itemContainer.modelData.type === "shape" ? shapeComp : clockComp
+                    sourceComponent: WidgetRegistry.isShape(itemContainer.modelData.type) ? shapeComp : clockComp
                 }
 
                 Component {
@@ -468,6 +468,7 @@ Item {
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                         parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
                     }
                 }
             }
