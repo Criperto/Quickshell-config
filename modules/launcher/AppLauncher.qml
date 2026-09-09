@@ -402,44 +402,56 @@ Scope {
             bangMode = false
         }
 
-        // Filtrado insensible a acentos y puntuación para apps
-        var q = cleanText(query);
-        if (q === "") {
-            baseFiltered = AppService.apps.slice();
+        // Si la query es exactamente un espacio simple (" "), ordenar todas las apps alfabéticamente
+        if (query === " ") {
+            var allSorted = AppService.apps.slice();
+            allSorted.sort((a, b) => {
+                var nameA = (a && a.name) ? String(a.name) : "";
+                var nameB = (b && b.name) ? String(b.name) : "";
+                var cmp = nameA.localeCompare(nameB, undefined, { sensitivity: "base", numeric: true });
+                return cmp !== 0 ? cmp : nameA.localeCompare(nameB);
+            });
+            baseFiltered = allSorted;
         } else {
-            var tokens = q.split(/\s+/).filter(t => t.length > 0);
-            var scoredResults = [];
-            for (var i = 0; i < AppService.apps.length; i++) {
-                var app = AppService.apps[i];
-                var score = 0;
-                var appName = cleanText(app.name || "");
-                var appComment = cleanText(app.comment || "");
-                var appExec = cleanText(app.exec || "");
-                
-                var match = true;
-                for (var t = 0; t < tokens.length; t++) {
-                    var token = tokens[t];
-                    var nameIdx = appName.indexOf(token);
-                    if (nameIdx !== -1) {
-                        if (nameIdx === 0) score += 1000; // Coincidencia al inicio
-                        else score += 500;                 // Subcadena
-                    } else if (appComment.indexOf(token) !== -1) {
-                        score += 100;
-                    } else if (appExec.indexOf(token) !== -1) {
-                        score += 50;
-                    } else {
-                        match = false;
-                        break;
+            // Filtrado insensible a acentos y puntuación para apps
+            var q = cleanText(query);
+            if (q === "") {
+                baseFiltered = AppService.apps.slice();
+            } else {
+                var tokens = q.split(/\s+/).filter(t => t.length > 0);
+                var scoredResults = [];
+                for (var i = 0; i < AppService.apps.length; i++) {
+                    var app = AppService.apps[i];
+                    var score = 0;
+                    var appName = cleanText(app.name || "");
+                    var appComment = cleanText(app.comment || "");
+                    var appExec = cleanText(app.exec || "");
+                    
+                    var match = true;
+                    for (var t = 0; t < tokens.length; t++) {
+                        var token = tokens[t];
+                        var nameIdx = appName.indexOf(token);
+                        if (nameIdx !== -1) {
+                            if (nameIdx === 0) score += 1000; // Coincidencia al inicio
+                            else score += 500;                 // Subcadena
+                        } else if (appComment.indexOf(token) !== -1) {
+                            score += 100;
+                        } else if (appExec.indexOf(token) !== -1) {
+                            score += 50;
+                        } else {
+                            match = false;
+                            break;
+                        }
+                    }
+                    if (match) {
+                        scoredResults.push({ app: app, score: score });
                     }
                 }
-                if (match) {
-                    scoredResults.push({ app: app, score: score });
-                }
+                
+                // Ordenar por score descendente (las mejores coincidencias primero)
+                scoredResults.sort((a, b) => b.score - a.score);
+                baseFiltered = scoredResults.map(r => r.app);
             }
-            
-            // Ordenar por score descendente (las mejores coincidencias primero)
-            scoredResults.sort((a, b) => b.score - a.score);
-            baseFiltered = scoredResults.map(r => r.app);
         }
 
         selectedIndex = 0;
