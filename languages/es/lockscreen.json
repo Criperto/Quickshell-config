@@ -7,5 +7,16 @@
     "shutdown": "Apagar",
     "confirm_title": "¿Estás seguro de querer continuar?",
     "confirm_button": "Confirmar"
+  },
+  "editor": {
+    "mode": "MODO EDITOR",
+    "hide_gui": "Ocultar GUI",
+    "layers": "Capas",
+    "inspector": "Inspector",
+    "guides": "Guías",
+    "parallax": "Parallax",
+    "snapping": "Snapping 15°",
+    "exit": "Salir",
+    "delete": "Borrar"
   }
 }
