@@ -7,5 +7,16 @@
     "shutdown": "シャットダウン",
     "confirm_title": "続行してもよろしいですか？",
     "confirm_button": "確認"
+  },
+  "editor": {
+    "mode": "エディタモード",
+    "hide_gui": "UIを非表示",
+    "layers": "レイヤー",
+    "inspector": "インスペクター",
+    "guides": "ガイド",
+    "parallax": "パララックス",
+    "snapping": "スナップ 15°",
+    "exit": "終了",
+    "delete": "削除"
   }
 }

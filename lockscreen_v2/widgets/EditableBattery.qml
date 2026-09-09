@@ -143,15 +143,19 @@ WidgetWrapper {
                             visible: root.isCharging
                             text: "⚡"
                             color: Theme.accent
-                            font.pixelSize: Math.max(8, Math.round(13 * root.effScaleY))
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(8, Math.round(13 * root.effScaleY))
+                            }
                         }
                     }
 
                     Text {
                         text: {
-                            if (root.isCharging) return "Cargando"
-                            if (root.isFull) return "Carga Completa"
-                            return "Batería"
+                            var _lang = I18n.currentLanguage
+                            if (root.isCharging) return I18n.t("applets.battery.charging")
+                            if (root.isFull) return I18n.t("applets.battery.full")
+                            return I18n.t("common.devices.battery") || "Batería"
                         }
                         color: Theme.muted
                         font {

@@ -12,13 +12,13 @@ Singleton {
         {
             "key": "activePreset",
             "type": "string",
-            "default": "custom",
+            "default": "",
             "label": "Active Preset",
             "comment": "Preset activo del lockscreen guardado en presets/lockscreens/"
         }
     ]
 
-    property string activePreset: "custom"
+    property string activePreset: ""
 
     ConfigBinder {
         id: binder

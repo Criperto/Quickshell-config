@@ -82,13 +82,11 @@ Item {
     readonly property bool isActiveScreen: !isMultiScreen || (context && context.activeScreen === screen)
 
     Component.onCompleted: {
-        if (!root.isEditMode) {
-            hiddenPasswordInput.forceActiveFocus()
-        }
+        hiddenPasswordInput.forceActiveFocus()
     }
 
     onIsActiveScreenChanged: {
-        if (isActiveScreen && !root.isEditMode) {
+        if (isActiveScreen) {
             hiddenPasswordInput.forceActiveFocus()
         }
     }
@@ -96,8 +94,12 @@ Item {
     MouseArea {
         anchors.fill: parent
         z: -1
-        enabled: !root.isEditMode
-        onClicked: hiddenPasswordInput.forceActiveFocus()
+        onClicked: {
+            hiddenPasswordInput.forceActiveFocus()
+            if (root.isEditMode && editorState) {
+                editorState.selectObject("", false)
+            }
+        }
     }
 
     Rectangle {
@@ -149,11 +151,11 @@ Item {
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
 
         Behavior on width {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
@@ -194,11 +196,11 @@ Item {
         }
 
         Behavior on x {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on y {
-            enabled: Theme.animationsEnabled && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
     }
@@ -502,6 +504,87 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // ATAJOS GLOBALES DEL EDITOR
+    // ─────────────────────────────────────────────────────────────────────────
+    Shortcut {
+        sequences: ["Delete", "ForwardDelete"]
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.removeSelectedObjects()
+        }
+    }
+
+    Shortcut {
+        sequence: "H"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.hudVisible = !editorState.hudVisible
+            if (!editorState.hudVisible) hiddenPasswordInput.forceActiveFocus()
+        }
+    }
+
+    Shortcut {
+        sequence: "L"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.layersPanelVisible = !editorState.layersPanelVisible
+        }
+    }
+
+    Shortcut {
+        sequence: "P"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.panelVisible = !editorState.panelVisible
+        }
+    }
+
+    Shortcut {
+        sequence: "G"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.guidelinesVisible = !editorState.guidelinesVisible
+        }
+    }
+
+    Shortcut {
+        sequence: "R"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.resetTransform()
+        }
+    }
+
+    Shortcut {
+        sequence: "X"
+        enabled: root.isEditMode
+        onActivated: {
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            editorState.parallaxPreviewEnabled = !editorState.parallaxPreviewEnabled
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // CAPTURA DE TECLADO / CONTRASEÑA Y ATAJOS
     // ─────────────────────────────────────────────────────────────────────────
     TextInput {
@@ -559,6 +642,11 @@ Item {
             }
 
             if (root.isEditMode) {
+                if (event.key === Qt.Key_Delete) {
+                    editorState.removeSelectedObjects()
+                    event.accepted = true
+                    return
+                }
                 if (event.key === Qt.Key_H) {
                     editorState.hudVisible = !editorState.hudVisible
                     if (!editorState.hudVisible) {

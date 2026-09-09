@@ -5,7 +5,7 @@ import quickshell 1.0
 
 Rectangle {
     id: r9Root
-    property string text: ""
+    property alias text: tInput.text
     property string placeholder: ""
     property bool showClearBtn: false
     property var contextMenu: null
@@ -33,7 +33,6 @@ Rectangle {
             Layout.fillWidth: true
             Layout.fillHeight: true
             verticalAlignment: TextInput.AlignVCenter
-            text: r9Root.text
             color: Theme.text
             selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
             selectedTextColor: Theme.text

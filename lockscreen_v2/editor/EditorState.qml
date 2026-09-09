@@ -14,8 +14,8 @@ Item {
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
     readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
-    property var availablePresets: ["custom"]
-    property string activePresetName: LockscreenConfig.activePreset || "custom"
+    property var availablePresets: []
+    property string activePresetName: LockscreenConfig.activePreset || ""
 
     FileView {
         id: lockscreenConfFile
@@ -559,14 +559,52 @@ Item {
     }
 
     function removeObject(id) {
+        removeFromGroup(id)
         var newArr = []
         for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id !== id) newArr.push(objects[i])
+            var obj = objects[i]
+            if (obj.id !== id) {
+                if (obj.maskTargetId === id) {
+                    obj.maskTargetId = null
+                    obj.isMask = false
+                }
+                newArr.push(obj)
+            }
         }
         objects = newArr
+        if (selectedObjectIds && selectedObjectIds.indexOf(id) !== -1) {
+            selectedObjectIds = selectedObjectIds.filter(function(x) { return x !== id })
+        }
         if (selectedObjectId === id) {
             selectedObjectId = objects.length > 0 ? objects[0].id : ""
         }
+        syncFromSelectedObject()
+    }
+
+    function removeSelectedObjects() {
+        var toRemove = (selectedObjectIds && selectedObjectIds.length > 0)
+            ? selectedObjectIds.slice()
+            : (selectedObjectId ? [selectedObjectId] : [])
+        if (toRemove.length === 0) return
+
+        for (var t = 0; t < toRemove.length; t++) {
+            removeFromGroup(toRemove[t])
+        }
+
+        var newArr = []
+        for (var i = 0; i < objects.length; i++) {
+            var obj = objects[i]
+            if (toRemove.indexOf(obj.id) === -1) {
+                if (obj.maskTargetId && toRemove.indexOf(obj.maskTargetId) !== -1) {
+                    obj.maskTargetId = null
+                    obj.isMask = false
+                }
+                newArr.push(obj)
+            }
+        }
+        objects = newArr
+        selectedObjectIds = []
+        selectedObjectId = objects.length > 0 ? objects[0].id : ""
         syncFromSelectedObject()
     }
 
@@ -1110,17 +1148,20 @@ Item {
 
     // ── Carga Inicial al Completar el Componente ──
     Component.onCompleted: {
-        refreshPresetsList()
+        var txt = ""
+        try { txt = lockscreenConfFile.text() } catch(e) {}
         var confAct = ""
-        try {
-            var txt = lockscreenConfFile.text()
-            if (txt && txt.trim() !== "") {
-                var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
-                if (m && m[1]) confAct = m[1].trim().replace(/^['"]|['"]$/g, "")
-            }
-        } catch(e) {}
-        var initial = confAct || LockscreenConfig.activePreset || "custom"
-        root.activePresetName = initial
-        loadPreset(initial)
+        if (txt && txt.trim() !== "") {
+            var m = txt.match(/^activePreset\s*=\s*([^\r\n#]+)/m)
+            if (m && m[1]) confAct = m[1].trim().replace(/^['"]|['"]$/g, "")
+        }
+        var initial = confAct || LockscreenConfig.activePreset || ""
+        if (initial !== "") {
+            root.activePresetName = initial
+            loadPreset(initial)
+        } else {
+            loadPreset("default")
+        }
+        refreshPresetsList()
     }
 }

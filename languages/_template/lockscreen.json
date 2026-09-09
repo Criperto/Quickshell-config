@@ -7,5 +7,16 @@
     "shutdown": "",
     "confirm_title": "",
     "confirm_button": ""
+  },
+  "editor": {
+    "mode": "",
+    "hide_gui": "",
+    "layers": "",
+    "inspector": "",
+    "guides": "",
+    "parallax": "",
+    "snapping": "",
+    "exit": "",
+    "delete": ""
   }
 }

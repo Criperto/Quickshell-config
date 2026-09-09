@@ -10,6 +10,7 @@ Item {
     opacity: visible ? 1.0 : 0.0
 
     Behavior on opacity {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 

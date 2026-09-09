@@ -51,9 +51,11 @@ Item {
     }
 
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 1. BACKDROP BLUR REAL (Patrón AnimeContent con ShaderEffectSource)
-    // ─────────────────────────────────────────────────────────────────────────
+    readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
+    readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
+    readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+    readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+
     Rectangle {
         id: panelMask
         anchors.fill: parent
@@ -63,43 +65,30 @@ Item {
         layer.smooth: true
     }
 
-    Item {
+    ShaderEffectSource {
+        id: inspectorBlurSrc
         anchors.fill: parent
+        sourceItem: root.underLayer
+        sourceRect: {
+            if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
+            var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
+            var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
+            var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
+            var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
+            return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
+        }
+        live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
         visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        hideSource: false
         layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        layer.smooth: true
         layer.effect: MultiEffect {
+            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            blur: 1.0
+            blurMax: HyprlandConfig.quickshellBlurMax
+            saturation: 0.2
             maskEnabled: true
             maskSource: panelMask
-        }
-
-        Item {
-            anchors.fill: parent
-            clip: true
-
-            ShaderEffectSource {
-                x: -64
-                y: -64
-                width: parent.width + 128
-                height: parent.height + 128
-                sourceItem: root.underLayer
-                sourceRect: root.underLayer ? Qt.rect(
-                    Math.round(parent.mapToItem(root.underLayer, 0, 0).x - 64),
-                    Math.round(parent.mapToItem(root.underLayer, 0, 0).y - 64),
-                    Math.round(parent.width + 128),
-                    Math.round(parent.height + 128)
-                ) : Qt.rect(0, 0, 0, 0)
-                live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                hideSource: false
-                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
-            }
         }
     }
 
@@ -525,7 +514,7 @@ Item {
                                         }
 
                                         Rectangle {
-                                            visible: modelData !== "custom" && modelData !== "default"
+                                            visible: modelData !== "default"
                                             width: 22; height: 22; radius: 4
                                             color: "transparent"
                                             Image {

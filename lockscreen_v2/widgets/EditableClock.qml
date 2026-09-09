@@ -25,6 +25,7 @@ Item {
 
     // ── Formateador de Fecha Localizada (Reutiliza languages/<lang>/common.json) ──
     function getLocalizedDateString(d, formatIdx) {
+        var _lang = I18n.currentLanguage
         var dateObj = d || root.currentDate
         var dayOfWeek = dateObj.getDay()
         var dayOfMonth = dateObj.getDate()
@@ -307,7 +308,7 @@ Item {
         anchors.fill: parent
         visible: false
         source: wallpaperSourceItem
-        blurEnabled: root.objBlurEnabled
+        blurEnabled: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
         blur: root.objBlurAmount
         blurMax: root.objBlurMax
     }

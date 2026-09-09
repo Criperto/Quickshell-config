@@ -12,6 +12,7 @@ Item {
     opacity: visible ? 1.0 : 0.0
 
     Behavior on opacity {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
@@ -469,7 +470,10 @@ Item {
         border.color: "#ffffff"
         border.width: 1
         scale: rHandleMa.pressed ? 1.5 : (rHandleHov.hovered ? 1.3 : 1.0)
-        Behavior on scale { NumberAnimation { duration: 100; easing.type: Easing.OutBack } }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
 
         HoverHandler { id: rHandleHov }
 
@@ -628,21 +632,21 @@ Item {
                 color: Theme.text
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
                 visible: root.stateRef.activeInteractionType !== "radius"
                 text: "W: " + Math.round(root.curW) + " (" + (root.stateRef.scaleX * root.stateRef.uniformScale).toFixed(2) + "x)"
                 color: Theme.accent
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
                 visible: root.stateRef.activeInteractionType !== "radius"
                 text: "H: " + Math.round(root.curH) + " (" + (root.stateRef.scaleY * root.stateRef.uniformScale).toFixed(2) + "x)"
                 color: Theme.accent
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font.pixelSize: 10 }
+            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
                 visible: root.stateRef.activeInteractionType !== "radius"
                 text: "Rot: " + Math.round(root.stateRef.rotation) + "°"
