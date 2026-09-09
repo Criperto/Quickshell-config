@@ -1,0 +1,117 @@
+import QtQuick
+import quickshell 1.0
+import ".."
+
+Item {
+    id: wrapper
+    anchors.fill: parent
+    width: wrapper.screenWidth
+    height: wrapper.screenHeight
+
+    property var objectData: null
+    property var stateRef: null
+    property var wallpaperItem: null
+    property string wallpaperPath: ""
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+
+    property real wallpaperParallaxX: 0
+    property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
+    property bool parallaxEnabled: true
+    property bool isEditMode: false
+
+    property real contentWidth: 100
+    property real contentHeight: 100
+    property real unscaledContentWidth: contentWidth
+    property real unscaledContentHeight: contentHeight
+
+    readonly property var effectiveData: objectData ? objectData : wrapper.stateRef
+
+    // ── Parallax & Zoom radial alrededor del centro ──
+    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
+    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
+    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && wrapper.stateRef && !wrapper.stateRef.isInteracting
+    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (wrapper.wallpaperZoomFactor - 1.0) * wrapper.parallaxFactor) : 1.0
+    property real effectiveParallaxScale: 1.0
+    Binding { target: wrapper; property: "effectiveParallaxScale"; value: wrapper.targetParallaxScale }
+    Behavior on effectiveParallaxScale {
+        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+    }
+
+    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : wrapper.screenWidth / 2
+    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : wrapper.screenHeight * 0.38
+
+    readonly property real zoomOffsetX: (basePosX - wrapper.screenWidth / 2) * (wrapper.wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetY: (basePosY - wrapper.screenHeight / 2) * (wrapper.wallpaperZoomFactor - 1.0)
+
+    readonly property real targetParallaxX: isParallaxActive ? ((wallpaperParallaxX + zoomOffsetX) * parallaxFactor) : 0
+    readonly property real targetParallaxY: isParallaxActive ? ((wallpaperParallaxY + zoomOffsetY) * parallaxFactor) : 0
+
+    property real effectiveParallaxX: 0
+    property real effectiveParallaxY: 0
+    Binding { target: wrapper; property: "effectiveParallaxX"; value: wrapper.targetParallaxX }
+    Binding { target: wrapper; property: "effectiveParallaxY"; value: wrapper.targetParallaxY }
+    Behavior on effectiveParallaxX {
+        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+    }
+    Behavior on effectiveParallaxY {
+        enabled: !wrapper.isParallaxActive && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+    }
+
+    readonly property real objPosX: basePosX + effectiveParallaxX
+    readonly property real objPosY: basePosY + effectiveParallaxY
+
+    readonly property real objScaleX: effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0
+    readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
+    readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
+    readonly property real objRotation: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
+    readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+
+    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id) : true
+
+    function syncDimensionsToState() {
+        if (wrapper.isSelected && wrapper.stateRef) {
+            wrapper.stateRef.activeContentWidth = wrapper.unscaledContentWidth
+            wrapper.stateRef.activeContentHeight = wrapper.unscaledContentHeight
+        }
+    }
+
+    onUnscaledContentWidthChanged: syncDimensionsToState()
+    onUnscaledContentHeightChanged: syncDimensionsToState()
+    onIsSelectedChanged: syncDimensionsToState()
+    Component.onCompleted: syncDimensionsToState()
+
+    // Slot de contenido hijo
+    default property alias content: innerContainer.data
+
+    Item {
+        id: innerContainer
+        anchors.fill: parent
+    }
+
+    // Área táctil local de selección en modo edición
+    Item {
+        x: Math.round(wrapper.objPosX - wrapper.contentWidth / 2)
+        y: Math.round(wrapper.objPosY - wrapper.contentHeight / 2)
+        width: Math.max(20, Math.round(wrapper.contentWidth))
+        height: Math.max(20, Math.round(wrapper.contentHeight))
+        rotation: wrapper.objRotation
+        transformOrigin: Item.Center
+
+        MouseArea {
+            anchors.fill: parent
+            enabled: wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.objectData.locked
+            cursorShape: Qt.PointingHandCursor
+            onPressed: mouse => {
+                if (wrapper.objectData && wrapper.stateRef) {
+                    wrapper.stateRef.selectObject(wrapper.objectData.id)
+                }
+                mouse.accepted = false
+            }
+        }
+    }
+}

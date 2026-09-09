@@ -1,0 +1,99 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import quickshell 1.0
+
+Rectangle {
+    id: r9Root
+    property string text: ""
+    property string placeholder: ""
+    property bool showClearBtn: false
+    property var contextMenu: null
+    ContextMenu {
+        id: defaultContextMenu
+    }
+    readonly property var activeContextMenu: r9Root.contextMenu ? r9Root.contextMenu : defaultContextMenu
+    signal textModified(string newText)
+
+    Layout.fillWidth: true
+    height: 32
+    radius: 8
+    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.85)
+    border.color: tInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+    border.width: tInput.activeFocus ? 1.5 : 1
+
+    RowLayout {
+        anchors.fill: parent
+        anchors.leftMargin: 10
+        anchors.rightMargin: 6
+        spacing: 6
+
+        TextInput {
+            id: tInput
+            Layout.fillWidth: true
+            Layout.fillHeight: true
+            verticalAlignment: TextInput.AlignVCenter
+            text: r9Root.text
+            color: Theme.text
+            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+            selectedTextColor: Theme.text
+            font { family: Theme.fontFamily; pixelSize: Theme.fontSizeBody }
+            selectByMouse: true
+            clip: true
+            onTextEdited: r9Root.textModified(text)
+
+            cursorDelegate: Component {
+                Rectangle {
+                    width: 2.5
+                    radius: 1.25
+                    color: Theme.accent
+                }
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: r9Root.placeholder
+                color: Theme.muted
+                opacity: 0.65
+                font: tInput.font
+                visible: tInput.text === "" && !tInput.activeFocus
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                acceptedButtons: Qt.RightButton
+                onClicked: mouse => {
+                    if (mouse.button === Qt.RightButton) {
+                        tInput.forceActiveFocus()
+                        if (r9Root.activeContextMenu) {
+                            r9Root.activeContextMenu.open(tInput)
+                        }
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            visible: r9Root.showClearBtn && tInput.text !== ""
+            width: 18; height: 18; radius: 9
+            color: clearHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+            HoverHandler { id: clearHover }
+            Image {
+                anchors.centerIn: parent
+                width: 10; height: 10
+                source: Theme.iconsPath + "close.svg"
+                sourceSize: Qt.size(10, 10)
+                layer.enabled: true
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    tInput.text = ""
+                    r9Root.textModified("")
+                }
+            }
+        }
+    }
+}

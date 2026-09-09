@@ -1,0 +1,166 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import quickshell 1.0
+import ".."
+
+WidgetWrapper {
+    id: root
+
+    property var batteryData: null
+    objectData: batteryData
+
+    // Dimensiones efectivas
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 190) : 190
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 64) : 64
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+
+    contentWidth: Math.max(20, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(20, Math.round(baseH * effScaleY))
+    unscaledContentWidth: baseW
+    unscaledContentHeight: baseH
+
+    // ── Datos de Batería (Simulación en EditMode si el host no posee batería) ──
+    readonly property bool hasRealBattery: BatteryState.hasBattery
+    readonly property real batteryPct: hasRealBattery ? BatteryState.percentage : (root.isEditMode ? 85.0 : 100.0)
+    readonly property int batteryState: hasRealBattery ? BatteryState.state : (root.isEditMode ? 1 : 4) // 1=charging
+    readonly property bool isCharging: batteryState === 1
+    readonly property bool isFull: batteryState === 4
+
+    // Colores semánticos reactivos
+    readonly property color statusColor: {
+        if (isCharging) return Theme.accent
+        if (batteryPct <= 20) return Theme.error
+        if (batteryPct <= 40) return Theme.warning
+        return Theme.success
+    }
+
+    readonly property color cardBgColor: {
+        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.82)
+        if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 0.85)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", effectiveData.fillAlpha ?? 0.85)
+    }
+
+    readonly property color borderCol: {
+        if (!effectiveData) return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+        if (effectiveData.strokeEnabled) {
+            if (effectiveData.isCustomStrokeColor) return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 0, 1.0)
+            return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
+        }
+        return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+    }
+
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 1.0
+
+    // ── Tarjeta Visual de Batería ──
+    Item {
+        x: Math.round(root.objPosX - root.contentWidth / 2)
+        y: Math.round(root.objPosY - root.contentHeight / 2)
+        width: root.contentWidth
+        height: root.contentHeight
+        rotation: root.objRotation
+        opacity: root.objOpacity
+        transformOrigin: Item.Center
+
+        Rectangle {
+            id: batteryCard
+            anchors.fill: parent
+            radius: Math.min(width, height) * 0.28
+            color: root.cardBgColor
+            border.color: root.borderCol
+            border.width: root.borderW
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(14 * root.effScaleX)
+                anchors.rightMargin: Math.round(14 * root.effScaleX)
+                spacing: Math.round(10 * root.effScaleX)
+
+                // ── Ícono de Píldora de Batería ──
+                Item {
+                    Layout.preferredWidth: Math.round(36 * root.effScaleX)
+                    Layout.preferredHeight: Math.round(20 * root.effScaleY)
+                    Layout.alignment: Qt.AlignVCenter
+
+                    Rectangle {
+                        id: batteryPill
+                        anchors.fill: parent
+                        anchors.rightMargin: Math.round(3 * root.effScaleX)
+                        radius: 5
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                        border.color: root.statusColor
+                        border.width: 1.5
+
+                        // Nivel de carga interior
+                        Rectangle {
+                            anchors.left: parent.left
+                            anchors.top: parent.top
+                            anchors.bottom: parent.bottom
+                            anchors.margins: 2.5
+                            radius: 3
+                            width: Math.max(0, (parent.width - 5) * (Math.min(100, Math.max(5, root.batteryPct)) / 100.0))
+                            color: root.statusColor
+
+                            Behavior on width {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 300; easing.type: Easing.OutCubic }
+                            }
+                        }
+                    }
+
+                    // Terminal derecho de la pila (+ polo)
+                    Rectangle {
+                        width: Math.max(2, Math.round(3 * root.effScaleX))
+                        height: Math.max(4, Math.round(8 * root.effScaleY))
+                        radius: 1
+                        anchors.left: batteryPill.right
+                        anchors.verticalCenter: batteryPill.verticalCenter
+                        color: root.statusColor
+                    }
+                }
+
+                // ── Texto Porcentual y Estado ──
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    Layout.alignment: Qt.AlignVCenter
+                    spacing: 1
+
+                    RowLayout {
+                        spacing: 4
+                        Text {
+                            text: Math.round(root.batteryPct) + "%"
+                            color: Theme.text
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(10, Math.round(16 * root.effScaleY))
+                                bold: true
+                            }
+                        }
+
+                        // Ícono de rayo cargando
+                        Text {
+                            visible: root.isCharging
+                            text: "⚡"
+                            color: Theme.accent
+                            font.pixelSize: Math.max(8, Math.round(13 * root.effScaleY))
+                        }
+                    }
+
+                    Text {
+                        text: {
+                            if (root.isCharging) return "Cargando"
+                            if (root.isFull) return "Carga Completa"
+                            return "Batería"
+                        }
+                        color: Theme.muted
+                        font {
+                            family: Theme.fontFamily
+                            pixelSize: Math.max(8, Math.round(10 * root.effScaleY))
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -20,14 +20,8 @@ Item {
 
     readonly property var effectiveData: clockData ? clockData : root.stateRef
 
-    property var currentDate: new Date()
+    readonly property var currentDate: TimeProvider.currentDate
 
-    Timer {
-        interval: 1000
-        running: true
-        repeat: true
-        onTriggered: root.currentDate = new Date()
-    }
 
     // ── Formateador de Fecha Localizada (Reutiliza languages/<lang>/common.json) ──
     function getLocalizedDateString(d, formatIdx) {
@@ -221,25 +215,14 @@ Item {
     readonly property color objTextColor: {
         if (!effectiveData) return Theme.text
         if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, 1.0)
-        var tc = effectiveData.textColorChoice ?? "text"
-        if (tc === "accent") return Theme.accent
-        if (tc === "color1") return Theme.color1
-        if (tc === "color2") return Theme.color2
-        if (tc === "color7") return Theme.color7
-        if (tc === "white") return "#ffffff"
-        return Theme.text
+        return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
 
     readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
     readonly property color objStrokeColor: {
         if (!effectiveData) return "#000000"
         if (effectiveData.isCustomStrokeColor) return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 0, 1.0)
-        var sc = effectiveData.strokeColorChoice ?? "black"
-        if (sc === "black") return "#000000"
-        if (sc === "white") return "#ffffff"
-        if (sc === "accent") return Theme.accent
-        if (sc === "text") return Theme.text
-        return "#000000"
+        return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "black")
     }
 
     readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
@@ -250,14 +233,7 @@ Item {
         if (!effectiveData) return Qt.rgba(0, 0, 0, 0.85)
         var a = effectiveData.customShadowAlpha ?? 0.85
         if (effectiveData.isCustomShadowColor) return Qt.hsva(effectiveData.customShadowHue ?? 0, effectiveData.customShadowSat ?? 0, effectiveData.customShadowVal ?? 0, a)
-        var shc = effectiveData.shadowColorChoice ?? "black"
-        if (shc === "black") return Qt.rgba(0, 0, 0, a)
-        if (shc === "accent") return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, a)
-        if (shc === "color1") return Qt.hsva(Theme.color1.hsvHue, Theme.color1.hsvSaturation, Theme.color1.hsvValue, a)
-        if (shc === "color2") return Qt.hsva(Theme.color2.hsvHue, Theme.color2.hsvSaturation, Theme.color2.hsvValue, a)
-        if (shc === "color7") return Qt.hsva(Theme.color7.hsvHue, Theme.color7.hsvSaturation, Theme.color7.hsvValue, a)
-        if (shc === "white") return Qt.rgba(1, 1, 1, a)
-        return Qt.rgba(0, 0, 0, a)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
     }
 
     readonly property bool objBlurEnabled: effectiveData ? (effectiveData.blurEnabled ?? false) : false

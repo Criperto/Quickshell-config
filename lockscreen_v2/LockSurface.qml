@@ -435,13 +435,53 @@ Item {
                         maskEnabled: true
                         maskInverted: true
                     }
-                    sourceComponent: WidgetRegistry.isShape(itemContainer.modelData.type) ? shapeComp : clockComp
+                    sourceComponent: {
+                        var t = itemContainer.modelData.type
+                        if (WidgetRegistry.isShape(t)) return shapeComp
+                        if (WidgetRegistry.isBattery(t)) return batteryComp
+                        if (WidgetRegistry.isMedia(t)) return mediaComp
+                        return clockComp
+                    }
                 }
 
                 Component {
                     id: shapeComp
                     EditableShape {
                         shapeData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                    }
+                }
+
+                Component {
+                    id: batteryComp
+                    EditableBattery {
+                        batteryData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                    }
+                }
+
+                Component {
+                    id: mediaComp
+                    EditableMedia {
+                        mediaData: itemContainer.modelData
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath

@@ -59,6 +59,7 @@ Item {
     }
 
     function selectObject(id, isMulti) {
+        commitObjectsNow()
         if (!id) {
             selectedObjectId = ""
             selectedObjectIds = []
@@ -127,9 +128,9 @@ Item {
             maskTargetId: null,
             maskMode: "cutout",
             posX_ratio: 0.5,
-            posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : 0.38)),
-            baseWidth: t === "date" ? 340 : (t === "custom_text" ? 280 : (t === "shape" ? 240 : 320)),
-            baseHeight: t === "date" ? 60 : (t === "custom_text" ? 50 : (t === "shape" ? 160 : 130)),
+            posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : 0.38)))),
+            baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
+            baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
             scaleY: 1.0,
             uniformScale: 1.0,
@@ -207,6 +208,8 @@ Item {
         if (tpl.dateFormat !== undefined) newObj.dateFormat = tpl.dateFormat
         if (tpl.customContent !== undefined) newObj.customContent = tpl.customContent
         if (tpl.name !== undefined) newObj.name = tpl.name
+        if (tpl.baseWidth !== undefined) newObj.baseWidth = tpl.baseWidth
+        if (tpl.baseHeight !== undefined) newObj.baseHeight = tpl.baseHeight
         if (tpl.baseFontSize !== undefined) newObj.baseFontSize = tpl.baseFontSize
         if (tpl.fontItalic !== undefined) newObj.fontItalic = tpl.fontItalic
         if (tpl.fontWeight !== undefined) newObj.fontWeight = tpl.fontWeight
@@ -784,7 +787,25 @@ Item {
         isSyncing = false
     }
 
-    function syncToSelectedObject() {
+    Timer {
+        id: commitObjectsTimer
+        interval: 16
+        repeat: false
+        onTriggered: {
+            var newArr = root.objects.slice()
+            root.objects = newArr
+        }
+    }
+
+    function commitObjectsNow() {
+        if (commitObjectsTimer.running) {
+            commitObjectsTimer.stop()
+            var newArr = root.objects.slice()
+            root.objects = newArr
+        }
+    }
+
+    function syncToSelectedObject(immediate) {
         if (isSyncing || !selectedObject) return
         var obj = selectedObject
         obj.posX_ratio = Number((posX / screenWidth).toFixed(4))
@@ -855,11 +876,11 @@ Item {
         obj.blurMax = Number(blurMax.toFixed(1))
         obj.glassTintOpacity = Number(glassTintOpacity.toFixed(2))
 
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === obj.id) { newArr[i] = obj; break }
+        if (immediate === true) {
+            commitObjectsNow()
+        } else if (!commitObjectsTimer.running) {
+            commitObjectsTimer.restart()
         }
-        objects = newArr
     }
 
     onPosXChanged: syncToSelectedObject()
