@@ -12,7 +12,6 @@ emoji_picker/recent.txt
 # Presets de lockscreen personalizados (se preservan default.json y custom.json)
 presets/lockscreens/*
 !presets/lockscreens/default.json
-!presets/lockscreens/custom.json
 
 # Agent configurations & skills
 .agents/
