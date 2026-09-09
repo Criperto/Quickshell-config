@@ -7,5 +7,16 @@
     "shutdown": "Éteindre",
     "confirm_title": "Êtes-vous sûr de vouloir continuer ?",
     "confirm_button": "Confirmer"
+  },
+  "editor": {
+    "mode": "MODE ÉDITEUR",
+    "hide_gui": "Masquer l'interface",
+    "layers": "Calques",
+    "inspector": "Inspecteur",
+    "guides": "Repères",
+    "parallax": "Parallaxe",
+    "snapping": "Magnétisme 15°",
+    "exit": "Quitter",
+    "delete": "Supprimer"
   }
 }

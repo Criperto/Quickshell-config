@@ -17,6 +17,7 @@ Item {
     opacity: visible ? 1.0 : 0.0
 
     Behavior on opacity {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
@@ -29,7 +30,12 @@ Item {
     width: hintRow.implicitWidth + 28
     height: 36
 
-    // 1. Backdrop Blur Real (AnimeContent ShaderEffectSource)
+    readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
+    readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
+    readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
+    readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+
+    // 1. Backdrop Blur Real
     Rectangle {
         id: hintMask
         anchors.fill: parent
@@ -39,43 +45,30 @@ Item {
         layer.smooth: true
     }
 
-    Item {
+    ShaderEffectSource {
+        id: hintBlurSrc
         anchors.fill: parent
+        sourceItem: root.underLayer
+        sourceRect: {
+            if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
+            var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
+            var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
+            var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
+            var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
+            return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
+        }
+        live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
         visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        hideSource: false
         layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        layer.smooth: true
         layer.effect: MultiEffect {
+            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            blur: 1.0
+            blurMax: HyprlandConfig.quickshellBlurMax
+            saturation: 0.2
             maskEnabled: true
             maskSource: hintMask
-        }
-
-        Item {
-            anchors.fill: parent
-            clip: true
-
-            ShaderEffectSource {
-                x: -64
-                y: -64
-                width: parent.width + 128
-                height: parent.height + 128
-                sourceItem: root.underLayer
-                sourceRect: root.underLayer ? Qt.rect(
-                    Math.round(parent.mapToItem(root.underLayer, 0, 0).x - 64),
-                    Math.round(parent.mapToItem(root.underLayer, 0, 0).y - 64),
-                    Math.round(parent.width + 128),
-                    Math.round(parent.height + 128)
-                ) : Qt.rect(0, 0, 0, 0)
-                live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                visible: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                hideSource: false
-                layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
-                layer.smooth: true
-                layer.effect: MultiEffect {
-                    blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-                    blur: 1.0
-                    blurMax: HyprlandConfig.quickshellBlurMax
-                    saturation: 0.2
-                }
-            }
         }
     }
 
@@ -118,88 +111,98 @@ Item {
                 }
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "MODO EDITOR"
+                    text: I18n.t("lockscreen.editor.mode") || "MODO EDITOR"
                     color: Theme.accent
                     font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                 }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [H] Ocultar UI
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[H]: Ocultar GUI"
+                text: "[H]: " + (I18n.t("lockscreen.editor.hide_gui") || "Ocultar GUI")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11 }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [L] Capas
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[L]: Capas (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
+                text: "[L]: " + (I18n.t("lockscreen.editor.layers") || "Capas") + " (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.layersPanelVisible ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.layersPanelVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [P] Panel Inspector
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[P]: Inspector (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
+                text: "[P]: " + (I18n.t("lockscreen.editor.inspector") || "Inspector") + " (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.panelVisible ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.panelVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [G] Guías
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[G]: Guías (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
+                text: "[G]: " + (I18n.t("lockscreen.editor.guides") || "Guías") + " (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.guidelinesVisible ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.guidelinesVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [R] Reset
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[R]: Reset"
+                text: "[R]: " + (I18n.t("common.actions.reset") || "Reset")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: 11 }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [X] Parallax Preview
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[X]: Parallax (" + (root.stateRef.parallaxPreviewEnabled ? "ON" : "OFF") + ")"
+                text: "[X]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.stateRef.parallaxPreviewEnabled ? "ON" : "OFF") + ")"
                 color: root.stateRef.parallaxPreviewEnabled ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.parallaxPreviewEnabled }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+
+            // [Supr] Borrar
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[Supr]: " + (I18n.t("lockscreen.editor.delete") || "Borrar")
+                color: Theme.danger
+                font { family: Theme.fontFamily; pixelSize: 11 }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [Shift] Precisión
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[Shift]: Snapping 15°"
+                text: "[Shift]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
                 color: root.stateRef.shiftPressed ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.shiftPressed }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
             // [Esc] Salir
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[Esc]: Salir"
+                text: "[Esc]: " + (I18n.t("lockscreen.editor.exit") || "Salir")
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11 }
             }

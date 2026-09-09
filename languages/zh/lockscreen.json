@@ -7,5 +7,16 @@
     "shutdown": "关机",
     "confirm_title": "确定要继续吗？",
     "confirm_button": "确认"
+  },
+  "editor": {
+    "mode": "编辑器模式",
+    "hide_gui": "隐藏界面",
+    "layers": "图层",
+    "inspector": "检查器",
+    "guides": "参考线",
+    "parallax": "视差",
+    "snapping": "吸附 15°",
+    "exit": "退出",
+    "delete": "删除"
   }
 }

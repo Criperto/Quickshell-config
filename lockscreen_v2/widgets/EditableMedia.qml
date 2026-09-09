@@ -103,7 +103,10 @@ WidgetWrapper {
                             visible: root.coverUrl === ""
                             anchors.centerIn: parent
                             text: "🎵"
-                            font.pixelSize: Math.max(12, Math.round(28 * root.effScaleY))
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(12, Math.round(28 * root.effScaleY))
+                            }
                         }
                     }
 
@@ -154,7 +157,10 @@ WidgetWrapper {
                                 anchors.centerIn: parent
                                 text: "⏮"
                                 color: Theme.text
-                                font.pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                }
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -179,7 +185,10 @@ WidgetWrapper {
                                 anchors.centerIn: parent
                                 text: root.isPlaying ? "⏸" : "▶"
                                 color: Theme.background
-                                font.pixelSize: Math.max(11, Math.round(15 * root.effScaleY))
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Math.max(11, Math.round(15 * root.effScaleY))
+                                }
                             }
                             MouseArea {
                                 anchors.fill: parent
@@ -199,7 +208,10 @@ WidgetWrapper {
                                 anchors.centerIn: parent
                                 text: "⏭"
                                 color: Theme.text
-                                font.pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                font {
+                                    family: Theme.fontFamily
+                                    pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                                }
                             }
                             MouseArea {
                                 anchors.fill: parent

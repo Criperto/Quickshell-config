@@ -326,7 +326,7 @@ Item {
         height: root.screenHeight
         visible: false
         source: wallpaperSourceItem
-        blurEnabled: root.objBlurEnabled
+        blurEnabled: root.objBlurEnabled && HyprlandConfig.blurEnabled && !GamemodeService.gamemodeActive
         blur: root.objBlurAmount
         blurMax: root.objBlurMax
     }
