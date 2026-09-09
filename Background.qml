@@ -104,6 +104,12 @@ Scope {
             try { p = monitorCacheFile.text().trim() } catch (e) {}
             if (!p && sName !== "") {
                 p = WallpaperConfig.getWallpaperForMonitor(sName) || ""
+                if (p !== "" && _monitorCachePath !== _cachePath) {
+                    syncCacheProc.targetFile = _monitorCachePath
+                    syncCacheProc.targetContent = p
+                    syncCacheProc.running = false
+                    syncCacheProc.running = true
+                }
             }
             if (!p) {
                 try { p = cacheFile.text().trim() } catch (e) {}
@@ -111,19 +117,40 @@ Scope {
             return p !== "" ? "file://" + p : ""
         }
 
+    Process {
+        id: syncCacheProc
+        command: ["python3", "-c", "import sys; open(sys.argv[1], 'w').write(sys.argv[2] + '\\n')", targetFile, targetContent]
+        property string targetFile: ""
+        property string targetContent: ""
+        running: false
+    }
+
+    property int _wsEventTrigger: 0
+
     // ── Monitor y workspace del scope (este monitor) ───────────────────────
-    readonly property var _monitor: HyprlandEvents.getMonitor(modelData)
+    readonly property var _monitor: {
+        var _e = _wsEventTrigger
+        var _mv = HyprlandEvents.monitorsVersion
+        var _mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+        return HyprlandEvents.getMonitor(screenName !== "" ? screenName : (modelData ? modelData.name : ""))
+    }
 
     // Trigger reactivo: QML re-evalúa los bindings que dependen de _wsTrigger
     // cuando cambia el workspace activo (focusedWorkspace o monitor.activeWorkspace)
-    // o cuando cambian las asignaciones en OverviewState.workspaceMonitors.
+    // o cuando cambian las asignaciones en OverviewState.workspaceMonitors o eventos de Hyprland.
     readonly property var _wsRulesTrigger: (typeof OverviewState !== "undefined") ? OverviewState.workspaceMonitors : ({})
-    readonly property int _wsTrigger: (Hyprland.focusedWorkspace?.id ?? 0) | ((_monitor?.activeWorkspace?.id ?? 0) << 16)
+    readonly property int _wsTrigger: {
+        var _e = _wsEventTrigger
+        var _wv = HyprlandEvents.workspacesVersion
+        var _fw = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id !== undefined) ? Hyprland.focusedWorkspace.id : 0
+        var _aw = (_monitor && _monitor.activeWorkspace && _monitor.activeWorkspace.id !== undefined) ? _monitor.activeWorkspace.id : 0
+        return _fw | (_aw << 16) | ((_e & 0xFF) << 24)
+    }
 
     readonly property int _currentWs: {
         var _t = _wsTrigger
         var _r = _wsRulesTrigger
-        return HyprlandEvents.getActiveWorkspaceId(modelData, 1)
+        return HyprlandEvents.getActiveWorkspaceId(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 1)
     }
     readonly property int _totalWs: {
         var _t = _wsTrigger
@@ -150,7 +177,7 @@ Scope {
         var _t = _wsTrigger
         var _r = _wsRulesTrigger
         if (!isParallaxEnabled) return 0
-        return HyprlandEvents.getWorkspaceFraction(modelData, 10)
+        return HyprlandEvents.getWorkspaceFraction(screenName !== "" ? screenName : (modelData ? modelData.name : ""), 10)
     }
 
     // Cuando la transición termina, sincronizar _oldPath con _newPath
@@ -206,9 +233,27 @@ Scope {
 
     Connections {
         target: HyprlandEvents
+        function onWorkspaceChanged() {
+            bgScope._wsEventTrigger++
+        }
+        function onFocusedMonChanged() {
+            bgScope._wsEventTrigger++
+        }
         function onMonitorChanged() {
+            bgScope._wsEventTrigger++
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
+            }
             if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
                 hotplugDebounce.restart()
+            }
+        }
+        function onConfigReloaded() {
+            bgScope._wsEventTrigger++
+            var p = bgScope._resolvePath()
+            if (p !== "" && p !== bgScope.currentPath) {
+                bgScope.currentPath = p
             }
         }
     }
