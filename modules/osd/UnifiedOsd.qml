@@ -38,12 +38,26 @@ Scope {
         onTriggered: root.keepAlive = false
     }
 
+    readonly property bool isBarVisibleOnFocusedScreen: {
+        var scr = root.resolveFocusedScreen();
+        var name = (scr && scr.name) ? scr.name : "";
+        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false;
+        if (isFs) return false;
+        if (!name) return true;
+        var vis = BarStyleConfig.barVisibleByScreen[name];
+        return (vis !== undefined) ? vis : (!BarStyleConfig.autoHide);
+    }
+
+    readonly property bool shouldShowFloatingOsd: !isBarVisibleOnFocusedScreen
+
     Connections {
         target: OsdManager
         function onActiveChanged() {
             if (OsdManager.active !== "") {
-                closeTimer.stop()
-                root.keepAlive = true
+                if (root.shouldShowFloatingOsd) {
+                    closeTimer.stop()
+                    root.keepAlive = true
+                }
             } else {
                 closeTimer.restart()
             }
@@ -51,7 +65,7 @@ Scope {
     }
 
     LazyLoader {
-        active: OsdManager.active !== "" || root.keepAlive
+        active: root.shouldShowFloatingOsd && (OsdManager.active !== "" || root.keepAlive)
 
         PanelWindow {
             screen:                  root.resolveFocusedScreen()
