@@ -220,10 +220,33 @@ Singleton {
         }
     }
 
+    Timer {
+        id: wsRulesDebounce
+        interval: 150
+        repeat: false
+        onTriggered: {
+            wsRulesRefresh.running = false
+            wsRulesRefresh.running = true
+        }
+    }
+
     Connections {
         target: HyprlandEvents
         function onWindowChanged() {
             if (root.visible) debounceClientsTimer.restart()
+        }
+        function onMonitorChanged() {
+            wsRulesDebounce.restart()
+        }
+        function onConfigReloaded() {
+            wsRulesDebounce.restart()
+        }
+    }
+
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            wsRulesDebounce.restart()
         }
     }
 

@@ -41,10 +41,15 @@ Singleton {
     signal windowChanged()
     signal activelayout(string keyboard, string layout)
 
+    // ── Contadores reactivos para bindings de QML ───────────────────────────
+    property int monitorsVersion: 0
+    property int workspacesVersion: 0
+
     // ── Helpers unificados de Monitores y Workspaces ─────────────────────────
 
     // Resuelve el objeto HyprlandMonitor a partir de un ShellScreen o string con su nombre
     function getMonitor(screenOrName) {
+        var _mv = root.monitorsVersion
         var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
         if (!sName) return null
         var mons = Hyprland.monitors?.values ?? []
@@ -56,6 +61,7 @@ Singleton {
 
     // Devuelve el ID del workspace activo en el monitor especificado
     function getActiveWorkspaceId(screenOrName, fallbackId) {
+        var _wv = root.workspacesVersion
         var mon = getMonitor(screenOrName)
         var actWs = mon?.activeWorkspace?.id
         if (actWs !== undefined && actWs > 0) return actWs
@@ -65,6 +71,7 @@ Singleton {
 
     // Devuelve el ID máximo de workspace encontrado en Hyprland (con un piso mínimo como 10)
     function getTotalWorkspaces(minCount) {
+        var _wv = root.workspacesVersion
         var floor = minCount !== undefined ? minCount : 10
         var ws = Hyprland.workspaces?.values ?? []
         var m = 0
@@ -77,6 +84,7 @@ Singleton {
 
     // Devuelve un mapa { [wsId]: true } de todos los workspaces ocupados/activos
     function getOccupiedWorkspacesMap() {
+        var _wv = root.workspacesVersion
         var map = {}
         var list = Hyprland.workspaces?.values ?? []
         for (var i = 0; i < list.length; i++) {
@@ -87,6 +95,8 @@ Singleton {
 
     // Calcula la fracción de desplazamiento para parallax en el rango [-0.5, 0.5]
     function getWorkspaceFraction(screenOrName, minCount) {
+        var _wv = root.workspacesVersion
+        var _mv = root.monitorsVersion
         var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
         var wsList = (sName && typeof OverviewState !== "undefined") ? (OverviewState.getWorkspacesForMonitor(sName) || []) : []
 
@@ -123,10 +133,22 @@ Singleton {
         function onRawEvent(event) {
             var name = event.name
             if (name === "fullscreen") root.fullscreenChanged()
-            else if (name === "workspace" || name === "workspacev2") root.workspaceChanged()
-            else if (name === "focusedmon") root.focusedMonChanged()
-            else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved") root.monitorChanged()
-            else if (name === "configreloaded") root.configReloaded()
+            else if (name === "workspace" || name === "workspacev2") {
+                root.workspacesVersion++
+                root.workspaceChanged()
+            }
+            else if (name === "focusedmon") {
+                root.workspacesVersion++
+                root.focusedMonChanged()
+            }
+            else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved") {
+                root.monitorsVersion++
+                root.monitorChanged()
+            }
+            else if (name === "configreloaded") {
+                root.monitorsVersion++
+                root.configReloaded()
+            }
             else if (name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)

@@ -22,6 +22,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Widgets
+import Quickshell.Hyprland
 import QtQuick.Effects
 
 ShellRoot {
@@ -401,6 +402,17 @@ ShellRoot {
     // ── Ventana ───────────────────────────────────────────────────────────────
     PanelWindow {
         id: win
+
+        screen: {
+            var fName = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) ? Hyprland.focusedMonitor.name : ""
+            if (fName !== "") {
+                var screens = Quickshell.screens || []
+                for (var i = 0; i < screens.length; i++) {
+                    if (screens[i] && screens[i].name === fName) return screens[i]
+                }
+            }
+            return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
+        }
 
         // Layer shell: siempre encima, en todos los workspaces
         WlrLayershell.layer:         WlrLayer.Overlay
@@ -1041,12 +1053,13 @@ ShellRoot {
 
                     // Opción: Todos los monitores
                     Rectangle {
+                        id: allMonOption
                         readonly property bool isSelected: root.selectedTargetMonitor === "all"
 
                         Layout.fillWidth: true
                         implicitHeight:   30
                         radius: 6
-                        color: isSelected
+                        color: allMonOption.isSelected
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                             : allMonHov.containsMouse
                               ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -1061,16 +1074,16 @@ ShellRoot {
 
                             Rectangle {
                                 width: 6; height: 6; radius: 3
-                                color: isSelected ? Theme.accent : "transparent"
-                                border.color: isSelected ? "transparent"
+                                color: allMonOption.isSelected ? Theme.accent : "transparent"
+                                border.color: allMonOption.isSelected ? "transparent"
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
                                 border.width: 1
                             }
 
                             Text {
                                 text:  I18n.t("config.wallpaper.all_monitors", "Todos los monitores")
-                                color: isSelected ? Theme.accent : Theme.text
-                                font { pixelSize: 12; family: Theme.fontFamily; bold: isSelected }
+                                color: allMonOption.isSelected ? Theme.accent : Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily; bold: allMonOption.isSelected }
                                 Layout.fillWidth: true
                             }
                         }
@@ -1090,13 +1103,14 @@ ShellRoot {
                         model: Quickshell.screens || []
 
                         delegate: Rectangle {
+                            id: monOption
                             required property var modelData
                             readonly property bool isSelected: modelData.name === root.selectedTargetMonitor
 
                             Layout.fillWidth: true
                             implicitHeight:   30
                             radius: 6
-                            color: isSelected
+                            color: monOption.isSelected
                                 ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                                 : itemMonHov.containsMouse
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -1109,21 +1123,21 @@ ShellRoot {
                                 anchors { fill: parent; leftMargin: 10; rightMargin: 8 }
                                 spacing: 8
 
-                                Rectangle {
-                                    width: 6; height: 6; radius: 3
-                                    color: isSelected ? Theme.accent : "transparent"
-                                    border.color: isSelected ? "transparent"
-                                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
-                                    border.width: 1
-                                }
-
-                                Text {
-                                    text:  modelData.name + (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === modelData.name ? " (" + I18n.t("config.displays.focused", "enfocada") + ")" : "")
-                                    color: isSelected ? Theme.accent : Theme.text
-                                    font { pixelSize: 12; family: Theme.fontFamily; bold: isSelected }
-                                    Layout.fillWidth: true
-                                }
+                            Rectangle {
+                                width: 6; height: 6; radius: 3
+                                color: monOption.isSelected ? Theme.accent : "transparent"
+                                border.color: monOption.isSelected ? "transparent"
+                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                                border.width: 1
                             }
+
+                            Text {
+                                text:  modelData.name + (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name === modelData.name ? " (" + I18n.t("config.displays.focused", "enfocada") + ")" : "")
+                                color: monOption.isSelected ? Theme.accent : Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily; bold: monOption.isSelected }
+                                Layout.fillWidth: true
+                            }
+                        }
 
                             MouseArea {
                                 anchors.fill: parent
