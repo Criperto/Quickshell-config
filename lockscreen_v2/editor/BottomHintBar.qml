@@ -176,6 +176,16 @@ Item {
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
 
+            // [X] Parallax Preview
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[X]: Parallax (" + (root.stateRef.parallaxPreviewEnabled ? "ON" : "OFF") + ")"
+                color: root.stateRef.parallaxPreviewEnabled ? Theme.accent : Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.parallaxPreviewEnabled }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font.pixelSize: 11 }
+
             // [Shift] Precisión
             Text {
                 anchors.verticalCenter: parent.verticalCenter
