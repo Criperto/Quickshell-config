@@ -11,6 +11,7 @@ Item {
     height: root.screenHeight
 
     property var shapeData: null
+    property alias objectData: root.shapeData
     property var stateRef: null
     property var wallpaperItem: null
     property string wallpaperPath: ""
