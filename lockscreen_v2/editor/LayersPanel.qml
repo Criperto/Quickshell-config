@@ -422,24 +422,6 @@ Item {
                                     previewText: "▲",
                                     previewSub: "Vectorial",
                                     previewFontBold: true
-                                },
-                                {
-                                    name: "Batería",
-                                    type: "battery",
-                                    baseWidth: 190,
-                                    baseHeight: 64,
-                                    previewText: "🔋",
-                                    previewSub: "Nivel de Carga",
-                                    previewFontBold: true
-                                },
-                                {
-                                    name: "Reproductor",
-                                    type: "media",
-                                    baseWidth: 380,
-                                    baseHeight: 130,
-                                    previewText: "🎵",
-                                    previewSub: "Control MPRIS",
-                                    previewFontBold: true
                                 }
                             ]
 
@@ -615,6 +597,7 @@ Item {
                                     return null
                                 }
                                 property bool groupMenuOpen: false
+                                property bool isRenaming: false
 
                                 // Relación de Máscaras bidireccional
                                 readonly property var maskingObject: {
@@ -702,11 +685,11 @@ Item {
                                             Layout.fillWidth: true
                                             spacing: 6
 
-                                            // Título con Marquee
+                                            // Título con Marquee o Renombrado Inline
                                             Item {
                                                 id: layerTitleClip
                                                 Layout.fillWidth: true
-                                                height: 18
+                                                height: 20
                                                 clip: true
 
                                                 readonly property bool overflows: layerTitleText.implicitWidth > layerTitleClip.width
@@ -715,7 +698,7 @@ Item {
                                                 property real offset: 0
 
                                                 SequentialAnimation on offset {
-                                                    running: layerTitleClip.overflows && layerHover.hovered
+                                                    running: !layerDelegate.isRenaming && layerTitleClip.overflows && layerHover.hovered
                                                     loops: Animation.Infinite
                                                     PauseAnimation { duration: 1200 }
                                                     NumberAnimation {
@@ -727,18 +710,103 @@ Item {
 
                                                 Text {
                                                     id: layerTitleText
+                                                    visible: !layerDelegate.isRenaming
                                                     x: layerTitleClip.overflows ? layerTitleClip.offset : 0
+                                                    anchors.verticalCenter: parent.verticalCenter
                                                     text: modelData.name || ("Objeto " + (realIndex + 1))
                                                     color: isSelected ? Theme.accent : Theme.text
                                                     font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                                                     onTextChanged: layerTitleClip.offset = 0
                                                 }
                                                 Text {
+                                                    visible: !layerDelegate.isRenaming && layerTitleClip.overflows
                                                     x: layerTitleClip.overflows ? (layerTitleClip.offset + layerTitleClip.stride) : 0
-                                                    visible: layerTitleClip.overflows
+                                                    anchors.verticalCenter: parent.verticalCenter
                                                     text: layerTitleText.text
                                                     color: layerTitleText.color
                                                     font: layerTitleText.font
+                                                }
+
+                                                Rectangle {
+                                                    id: renameBox
+                                                    visible: layerDelegate.isRenaming
+                                                    anchors.fill: parent
+                                                    radius: 4
+                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                                                    border.color: Theme.accent
+                                                    border.width: 1.5
+
+                                                    TextInput {
+                                                        id: renameInput
+                                                        anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                                                        verticalAlignment: TextInput.AlignVCenter
+                                                        color: Theme.text
+                                                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                                                        selectByMouse: true
+                                                        clip: true
+
+                                                        function commitRename() {
+                                                            if (layerDelegate.isRenaming) {
+                                                                if (text.trim().length > 0) {
+                                                                    root.stateRef.renameObject(modelData.id, text.trim())
+                                                                }
+                                                                layerDelegate.isRenaming = false
+                                                            }
+                                                        }
+
+                                                        onAccepted: commitRename()
+                                                        onActiveFocusChanged: {
+                                                            if (!activeFocus && layerDelegate.isRenaming) {
+                                                                commitRename()
+                                                            }
+                                                        }
+                                                        Keys.onEscapePressed: {
+                                                            layerDelegate.isRenaming = false
+                                                        }
+                                                    }
+                                                }
+
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    enabled: !layerDelegate.isRenaming
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onDoubleClicked: {
+                                                        renameInput.text = modelData.name || ("Objeto " + (realIndex + 1))
+                                                        layerDelegate.isRenaming = true
+                                                        renameInput.forceActiveFocus()
+                                                        renameInput.selectAll()
+                                                    }
+                                                }
+                                            }
+
+                                            // Botón de Renombrar (ícono lápiz) visible en hover
+                                            Rectangle {
+                                                visible: !layerDelegate.isRenaming && layerHover.hovered
+                                                width: 18; height: 18; radius: 4
+                                                color: editNameHover.hovered
+                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                                    : "transparent"
+                                                HoverHandler { id: editNameHover }
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    width: 12; height: 12
+                                                    source: Theme.iconsPath + "edit.svg"
+                                                    sourceSize: Qt.size(12, 12)
+                                                    layer.enabled: true
+                                                    layer.effect: MultiEffect {
+                                                        colorization: 1.0
+                                                        colorizationColor: editNameHover.hovered ? Theme.accent : Theme.muted
+                                                    }
+                                                }
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        renameInput.text = modelData.name || ("Objeto " + (realIndex + 1))
+                                                        layerDelegate.isRenaming = true
+                                                        renameInput.forceActiveFocus()
+                                                        renameInput.selectAll()
+                                                    }
                                                 }
                                             }
 

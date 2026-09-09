@@ -15,15 +15,29 @@ Item {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
+    property real wallpaperParallaxX: 0
+    property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
+
+    readonly property bool pFollow: stateRef ? (stateRef.parallaxFollow ?? false) : false
+    readonly property real pFactor: stateRef ? (stateRef.parallaxFactor ?? 1.0) : 1.0
+    readonly property real pScale: pFollow ? (1.0 + (wallpaperZoomFactor - 1.0) * pFactor) : 1.0
+
+    readonly property real zoomOffsetX: stateRef ? ((stateRef.posX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)) : 0
+    readonly property real zoomOffsetY: stateRef ? ((stateRef.posY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)) : 0
+
+    readonly property real effParallaxX: pFollow ? ((wallpaperParallaxX + zoomOffsetX) * pFactor) : 0
+    readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
+
     // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
     readonly property real effBaseW: (stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
     readonly property real effBaseH: (stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
-    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale)
-    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale)
+    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale)
+    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale)
 
-    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY)
-    x: Math.round(stateRef.posX - curW / 2)
-    y: Math.round(stateRef.posY - curH / 2)
+    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax)
+    x: Math.round((stateRef.posX + effParallaxX) - curW / 2)
+    y: Math.round((stateRef.posY + effParallaxY) - curH / 2)
     width: curW
     height: curH
     rotation: stateRef.rotation
