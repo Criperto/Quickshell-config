@@ -1,0 +1,237 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Services.Mpris
+import quickshell 1.0
+import ".."
+
+WidgetWrapper {
+    id: root
+
+    property var mediaData: null
+    objectData: mediaData
+
+    // Dimensiones efectivas
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 380) : 380
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 130) : 130
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+
+    contentWidth: Math.max(40, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(30, Math.round(baseH * effScaleY))
+    unscaledContentWidth: baseW
+    unscaledContentHeight: baseH
+
+    // ── Estado MPRIS (Mock en EditMode si no hay reproductor activo) ──
+    property MprisPlayer player: MediaPrefs.pick(Mpris.players.values)
+    readonly property bool hasPlayer: player !== null
+    readonly property bool isPlaying: hasPlayer ? (player.playbackState === MprisPlaybackState.Playing) : false
+
+    readonly property string trackTitle: hasPlayer ? (player.trackTitle || "Sin Reproducción") : (root.isEditMode ? "Never Gonna Give You Up" : "Sin Reproducción")
+    readonly property string trackArtist: hasPlayer ? (player.trackArtist || "") : (root.isEditMode ? "Rick Astley" : "")
+    readonly property string coverUrl: hasPlayer ? (player.trackArtUrl || "") : ""
+    readonly property real trackPosition: hasPlayer ? (player.position || 0) : 45
+    readonly property real trackLength: (hasPlayer && player.length > 0) ? player.length : 213
+    readonly property real progressFraction: trackLength > 0 ? Math.max(0, Math.min(1, trackPosition / trackLength)) : 0.0
+
+    // Colores de la tarjeta
+    readonly property color cardBgColor: {
+        if (!effectiveData) return Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.85)
+        if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, effectiveData.fillAlpha ?? 0.85)
+        return ColorUtils.resolveColorWithAlpha(effectiveData.textColorChoice ?? "surface", effectiveData.fillAlpha ?? 0.85)
+    }
+
+    readonly property color borderCol: {
+        if (!effectiveData) return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+        if (effectiveData.strokeEnabled) {
+            if (effectiveData.isCustomStrokeColor) return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 0, 1.0)
+            return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
+        }
+        return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+    }
+
+    readonly property real borderW: (effectiveData && effectiveData.strokeEnabled) ? (effectiveData.strokeWidth ?? 1.5) : 1.0
+
+    // ── Tarjeta Visual Multimedia ──
+    Item {
+        x: Math.round(root.objPosX - root.contentWidth / 2)
+        y: Math.round(root.objPosY - root.contentHeight / 2)
+        width: root.contentWidth
+        height: root.contentHeight
+        rotation: root.objRotation
+        opacity: root.objOpacity
+        transformOrigin: Item.Center
+
+        Rectangle {
+            id: mediaCard
+            anchors.fill: parent
+            radius: Math.min(24, Math.round(18 * root.effScaleY))
+            color: root.cardBgColor
+            border.color: root.borderCol
+            border.width: root.borderW
+
+            ColumnLayout {
+                anchors.fill: parent
+                anchors.margins: Math.round(12 * Math.min(root.effScaleX, root.effScaleY))
+                spacing: Math.round(8 * root.effScaleY)
+
+                // Fila Superior: Portada + Info Canción + Botones
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    spacing: Math.round(12 * root.effScaleX)
+
+                    // ── Carátula del Álbum ──
+                    Rectangle {
+                        Layout.preferredWidth: Math.round(68 * root.effScaleY)
+                        Layout.preferredHeight: Math.round(68 * root.effScaleY)
+                        Layout.alignment: Qt.AlignVCenter
+                        radius: 12
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                        clip: true
+
+                        Image {
+                            anchors.fill: parent
+                            source: root.coverUrl !== "" ? root.coverUrl : ""
+                            fillMode: Image.PreserveAspectCrop
+                            visible: root.coverUrl !== ""
+                        }
+
+                        // Placeholder si no hay carátula
+                        Text {
+                            visible: root.coverUrl === ""
+                            anchors.centerIn: parent
+                            text: "🎵"
+                            font.pixelSize: Math.max(12, Math.round(28 * root.effScaleY))
+                        }
+                    }
+
+                    // ── Metadatos del Tema ──
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
+
+                        Text {
+                            text: root.trackTitle
+                            color: Theme.text
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(10, Math.round(14 * root.effScaleY))
+                                bold: true
+                            }
+                        }
+
+                        Text {
+                            visible: root.trackArtist !== ""
+                            text: root.trackArtist
+                            color: Theme.muted
+                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(9, Math.round(11 * root.effScaleY))
+                            }
+                        }
+                    }
+
+                    // ── Controles de Reproducción ──
+                    RowLayout {
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: Math.round(6 * root.effScaleX)
+
+                        // Anterior
+                        Rectangle {
+                            width: Math.round(30 * root.effScaleY)
+                            height: Math.round(30 * root.effScaleY)
+                            radius: width / 2
+                            color: prevHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                            HoverHandler { id: prevHover }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "⏮"
+                                color: Theme.text
+                                font.pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (root.player) root.player.previous()
+                            }
+                        }
+
+                        // Play / Pause
+                        Rectangle {
+                            width: Math.round(36 * root.effScaleY)
+                            height: Math.round(36 * root.effScaleY)
+                            radius: width / 2
+                            color: Theme.accent
+                            scale: playHover.hovered ? 1.08 : 1.0
+                            Behavior on scale {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                            }
+                            HoverHandler { id: playHover }
+                            Text {
+                                anchors.centerIn: parent
+                                text: root.isPlaying ? "⏸" : "▶"
+                                color: Theme.background
+                                font.pixelSize: Math.max(11, Math.round(15 * root.effScaleY))
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (root.player) root.player.playPause()
+                            }
+                        }
+
+                        // Siguiente
+                        Rectangle {
+                            width: Math.round(30 * root.effScaleY)
+                            height: Math.round(30 * root.effScaleY)
+                            radius: width / 2
+                            color: nextHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                            HoverHandler { id: nextHover }
+                            Text {
+                                anchors.centerIn: parent
+                                text: "⏭"
+                                color: Theme.text
+                                font.pixelSize: Math.max(10, Math.round(13 * root.effScaleY))
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: if (root.player) root.player.next()
+                            }
+                        }
+                    }
+                }
+
+                // ── Barra de Progreso ──
+                Rectangle {
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: Math.max(3, Math.round(4 * root.effScaleY))
+                    radius: height / 2
+                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.20)
+
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.top: parent.top
+                        anchors.bottom: parent.bottom
+                        radius: parent.radius
+                        width: parent.width * root.progressFraction
+                        color: Theme.accent
+
+                        Behavior on width {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
