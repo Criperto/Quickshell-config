@@ -83,6 +83,17 @@ Singleton {
     property bool showWorkspaceLabelsOnSuper: false
     property bool superPressed: false
 
+    // ── Registro de visibilidad real de la barra por monitor (para OSDs) ────
+    property var barVisibleByScreen: ({})
+
+    function setScreenBarVisibility(screenName, visible) {
+        if (!screenName) return
+        if (barVisibleByScreen[screenName] === visible) return
+        var copy = Object.assign({}, barVisibleByScreen)
+        copy[screenName] = visible
+        barVisibleByScreen = copy
+    }
+
     Timer {
         id: comboReleaseTimer
         interval: 550

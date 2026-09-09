@@ -101,6 +101,25 @@ Scope {
     readonly property bool _hasFullscreenWindow: overlapController.hasFullscreenWindow
     readonly property rect _barRect: overlapController.barRect
     readonly property bool _anyOverlap: overlapController.anyOverlap
+    readonly property bool _isBarVisibleToUser: screenScope._barShown && !screenScope._hasFullscreenWindow
+
+    on_IsBarVisibleToUserChanged: {
+        if (screenScope.modelData && screenScope.modelData.name) {
+            BarStyleConfig.setScreenBarVisibility(screenScope.modelData.name, _isBarVisibleToUser)
+        }
+    }
+
+    Component.onCompleted: {
+        if (screenScope.modelData && screenScope.modelData.name) {
+            BarStyleConfig.setScreenBarVisibility(screenScope.modelData.name, _isBarVisibleToUser)
+        }
+    }
+
+    Component.onDestruction: {
+        if (screenScope.modelData && screenScope.modelData.name) {
+            BarStyleConfig.setScreenBarVisibility(screenScope.modelData.name, false)
+        }
+    }
 
 
 
