@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
@@ -210,6 +211,159 @@ Item {
         anchors.fill: parent
         z: 1
 
+        Component {
+            id: maskStencilComp
+
+            Item {
+                id: stencilItem
+                required property var modelData
+
+                readonly property bool isMaskSelected: editorState ? (editorState.selectedObjectId === modelData.id) : false
+
+                readonly property real sW: root.sWidth
+                readonly property real sH: root.sHeight
+
+                readonly property bool pFollow: isMaskSelected ? editorState.parallaxFollow : (modelData.parallaxFollow ?? false)
+                readonly property real pFactor: isMaskSelected ? editorState.parallaxFactor : (modelData.parallaxFactor ?? 1.0)
+                readonly property bool pActive: pFollow && root.effectiveParallaxEnabled && editorState && !editorState.isInteracting
+
+                readonly property real wZoom: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
+                readonly property real wParX: wallpaper.x - wallpaper._centerX
+                readonly property real wParY: wallpaper.y - wallpaper._centerY
+
+                readonly property real pScale: pActive ? (1.0 + (wZoom - 1.0) * pFactor) : 1.0
+
+                readonly property real bW: isMaskSelected ? editorState.baseWidth : (modelData.baseWidth ?? 240)
+                readonly property real bH: isMaskSelected ? editorState.baseHeight : (modelData.baseHeight ?? 160)
+                readonly property real sX: isMaskSelected ? editorState.scaleX : (modelData.scaleX ?? 1.0)
+                readonly property real sY: isMaskSelected ? editorState.scaleY : (modelData.scaleY ?? 1.0)
+                readonly property real uS: isMaskSelected ? editorState.uniformScale : (modelData.uniformScale ?? 1.0)
+
+                readonly property real cW: Math.max(10, bW * sX * uS * pScale)
+                readonly property real cH: Math.max(10, bH * sY * uS * pScale)
+
+                readonly property real bPosX: isMaskSelected ? editorState.posX : ((modelData.posX_ratio ?? 0.5) * sW)
+                readonly property real bPosY: isMaskSelected ? editorState.posY : ((modelData.posY_ratio ?? 0.5) * sH)
+
+                readonly property real zoomOffsetX: (bPosX - sW / 2) * (wZoom - 1.0)
+                readonly property real zoomOffsetY: (bPosY - sH / 2) * (wZoom - 1.0)
+
+                readonly property real effParX: pActive ? ((wParX + zoomOffsetX) * pFactor) : 0
+                readonly property real effParY: pActive ? ((wParY + zoomOffsetY) * pFactor) : 0
+
+                readonly property real oPosX: bPosX + effParX
+                readonly property real oPosY: bPosY + effParY
+
+                x: Math.round(oPosX - cW / 2)
+                y: Math.round(oPosY - cH / 2)
+                width: cW
+                height: cH
+                rotation: isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0)
+                transformOrigin: Item.Center
+                opacity: isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0)
+
+                readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
+                readonly property bool radIndep: isMaskSelected ? editorState.radiusIndependent : (modelData.radiusIndependent ?? false)
+                readonly property real radUni: isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)
+                readonly property real radTL: isMaskSelected ? editorState.radiusTopLeft : (modelData.radiusTopLeft ?? radUni)
+                readonly property real radTR: isMaskSelected ? editorState.radiusTopRight : (modelData.radiusTopRight ?? radUni)
+                readonly property real radBR: isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? radUni)
+                readonly property real radBL: isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? radUni)
+
+                // Rectangle (Unified Radius)
+                Rectangle {
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "rectangle" && !stencilItem.radIndep
+                    color: "#ffffff"
+                    radius: stencilItem.radUni
+                }
+
+                // Rectangle (Independent Radius)
+                Shape {
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "rectangle" && stencilItem.radIndep
+
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+
+                        startX: stencilItem.radTL; startY: 0
+                        PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
+                        PathArc {
+                            x: stencilItem.width; y: stencilItem.radTR
+                            radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
+                        }
+                        PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
+                        PathArc {
+                            x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
+                            radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
+                        }
+                        PathLine { x: stencilItem.radBL; y: stencilItem.height }
+                        PathArc {
+                            x: 0; y: stencilItem.height - stencilItem.radBL
+                            radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
+                        }
+                        PathLine { x: 0; y: stencilItem.radTL }
+                        PathArc {
+                            x: stencilItem.radTL; y: 0
+                            radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
+                        }
+                    }
+                }
+
+                // Circle / Ellipse
+                Shape {
+                    id: stencilCircle
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "circle"
+
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+
+                        startX: stencilCircle.width / 2
+                        startY: 0
+                        PathArc {
+                            x: stencilCircle.width / 2
+                            y: stencilCircle.height
+                            radiusX: stencilCircle.width / 2
+                            radiusY: stencilCircle.height / 2
+                            direction: PathArc.Clockwise
+                        }
+                        PathArc {
+                            x: stencilCircle.width / 2
+                            y: 0
+                            radiusX: stencilCircle.width / 2
+                            radiusY: stencilCircle.height / 2
+                            direction: PathArc.Clockwise
+                        }
+                    }
+                }
+
+                // Triangle
+                Shape {
+                    id: stencilTri
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "triangle"
+
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+
+                        startX: stencilTri.width / 2; startY: 0
+                        PathLine { x: stencilTri.width; y: stencilTri.height }
+                        PathLine { x: 0; y: stencilTri.height }
+                        PathLine { x: stencilTri.width / 2; y: 0 }
+                    }
+                }
+            }
+        }
+
         Repeater {
             id: objectsRepeater
             model: editorState.objects
@@ -221,6 +375,7 @@ Item {
                 anchors.fill: parent
                 width: root.sWidth
                 height: root.sHeight
+
                 readonly property var maskTargetObj: {
                     if (!modelData.isMask || !modelData.maskTargetId) return null
                     for (var i = 0; i < editorState.objects.length; i++) {
@@ -229,7 +384,7 @@ Item {
                     return null
                 }
 
-                // Si es máscara, se renderiza justo por encima del elemento objetivo
+                // Si es máscara, se renderiza justo por encima del elemento objetivo para recibir clics en edición
                 z: {
                     var baseZ = modelData.zIndex ?? (index + 1)
                     if (modelData.isMask && maskTargetObj) {
@@ -242,37 +397,44 @@ Item {
                 // Todas las capas normales y máscaras son visibles
                 visible: modelData.visible !== false && modelData.type !== "group"
 
-                // Cálculo de capas inferiores para alimentar a la máscara de profundidad
-                readonly property var lowerObjectsForMask: {
-                    if (!itemContainer.modelData.isMask || !itemContainer.modelData.maskTargetId) return []
-                    var targetId = itemContainer.modelData.maskTargetId
-                    var targetZ = 0
-                    var found = false
+                // Máscaras activas que recortan a este objeto
+                readonly property var activeMasks: {
+                    var list = []
+                    if (!editorState || !editorState.objects) return list
                     for (var i = 0; i < editorState.objects.length; i++) {
-                        if (editorState.objects[i].id === targetId) {
-                            targetZ = editorState.objects[i].zIndex ?? (i + 1)
-                            found = true
-                            break
+                        var o = editorState.objects[i]
+                        if (o.isMask === true && o.maskTargetId === itemContainer.modelData.id && o.visible !== false) {
+                            list.push(o)
                         }
                     }
-                    if (!found) return []
-                    var res = []
-                    for (var j = 0; j < editorState.objects.length; j++) {
-                        var o = editorState.objects[j]
-                        if (o.id !== targetId && o.id !== itemContainer.modelData.id && !o.isMask && o.type !== "group" && o.visible !== false) {
-                            var oz = o.zIndex ?? (j + 1)
-                            if (oz < targetZ) {
-                                res.push(o)
-                            }
-                        }
+                    return list
+                }
+                readonly property bool hasActiveMask: activeMasks.length > 0
+
+                // Contenedor del stencil de recorte (solo se activa cuando hay máscaras que afectan a este objeto)
+                Item {
+                    id: maskStencilContainer
+                    anchors.fill: parent
+                    visible: false
+                    layer.enabled: itemContainer.hasActiveMask
+                    layer.smooth: true
+
+                    Repeater {
+                        model: itemContainer.activeMasks
+                        delegate: maskStencilComp
                     }
-                    res.sort(function(a, b) { return (a.zIndex ?? 0) - (b.zIndex ?? 0); })
-                    return res
                 }
 
                 Loader {
                     id: itemLoader
                     anchors.fill: parent
+                    layer.enabled: itemContainer.hasActiveMask
+                    layer.smooth: true
+                    layer.effect: MultiEffect {
+                        maskSource: maskStencilContainer
+                        maskEnabled: true
+                        maskInverted: true
+                    }
                     sourceComponent: itemContainer.modelData.type === "shape" ? shapeComp : clockComp
                 }
 
@@ -289,7 +451,7 @@ Item {
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._minScale > 0) ? (wallpaper._finalScale / wallpaper._minScale) : 1.0
                         parallaxEnabled: root.effectiveParallaxEnabled
-                        lowerObjects: itemContainer.lowerObjectsForMask
+                        isEditMode: root.isEditMode
                     }
                 }
 

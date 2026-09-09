@@ -1379,10 +1379,14 @@ Item {
                                 }
 
                                 // ── Borde y Contorno de Forma ────────────────
-                                SectionDivider { label: "Borde y Contorno" }
+                                SectionDivider {
+                                    label: "Borde y Contorno"
+                                    visible: !root.stateRef.isMask
+                                }
 
                                 SquishySwitch {
                                     label: "Habilitar Borde / Contorno"
+                                    visible: !root.stateRef.isMask
                                     checked: root.stateRef.strokeEnabled
                                     onToggled: val => root.stateRef.strokeEnabled = val
                                 }
@@ -1390,7 +1394,7 @@ Item {
                                 ColumnLayout {
                                     Layout.fillWidth: true
                                     spacing: 6
-                                    visible: root.stateRef.strokeEnabled
+                                    visible: !root.stateRef.isMask && root.stateRef.strokeEnabled
 
                                     KitchenSinkSlider {
                                         label: "Grosor del Borde"
@@ -2137,17 +2141,21 @@ Item {
                         // ═════════════════════════════════════════════════════
                         // SOMBRA PROYECTADA (DROP SHADOW)
                         // ═════════════════════════════════════════════════════
-                        SectionDivider { label: "Sombra Proyectada" }
+                        SectionDivider {
+                            label: "Sombra Proyectada"
+                            visible: !root.stateRef.isMask
+                        }
 
                         SquishySwitch {
                             label: "Activar Sombra Proyectada"
+                            visible: !root.stateRef.isMask
                             checked: root.stateRef.shadowEnabled
                             onToggled: val => root.stateRef.shadowEnabled = val
                         }
 
                         ColumnLayout {
                             Layout.fillWidth: true
-                            visible: root.stateRef.shadowEnabled
+                            visible: !root.stateRef.isMask && root.stateRef.shadowEnabled
                             spacing: 8
 
                             KitchenSinkSlider {

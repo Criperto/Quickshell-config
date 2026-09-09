@@ -21,7 +21,7 @@ Item {
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
     property real wallpaperZoomFactor: 1.0
-    property var lowerObjects: []
+    property bool isEditMode: false
 
     readonly property var effectiveData: shapeData ? shapeData : root.stateRef
     readonly property bool isMask: effectiveData ? (effectiveData.isMask ?? false) : false
@@ -135,7 +135,7 @@ Item {
         ? Qt.hsva(objFillColor.hsvHue, objFillColor.hsvSaturation, objFillColor.hsvValue, root.objGlassTintOpacity)
         : objFillColor
 
-    readonly property bool objStrokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
+    readonly property bool objStrokeEnabled: (!root.isMask) && (effectiveData ? (effectiveData.strokeEnabled ?? false) : false)
     readonly property real objStrokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
     readonly property color objStrokeColor: {
         if (!effectiveData) return Theme.accent
@@ -146,7 +146,7 @@ Item {
     }
 
     // ── Sombra Proyectada ──
-    readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
+    readonly property bool objShadowEnabled: (!root.isMask) && (effectiveData ? (effectiveData.shadowEnabled ?? false) : false)
     readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
     readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
     readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
@@ -160,7 +160,7 @@ Item {
     }
 
     // ── Frosted Glass ──
-    readonly property bool objBlurEnabled: effectiveData ? (effectiveData.blurEnabled ?? false) : false
+    readonly property bool objBlurEnabled: (!root.isMask) && (effectiveData ? (effectiveData.blurEnabled ?? false) : false)
     readonly property real objBlurAmount: effectiveData ? (effectiveData.blurAmount ?? 0.85) : 0.85
     readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
@@ -449,75 +449,6 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1.8. CAPA DE MÁSCARA DE PROFUNDIDAD (RECORTA WALLPAPER + CAPAS INFERIORES)
-    // ─────────────────────────────────────────────────────────────────────────
-    Item {
-        id: maskCutoutSourceItem
-        anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: false
-        layer.enabled: true
-        layer.smooth: true
-        clip: true
-
-        Image {
-            source: root.wallpaperPath
-            fillMode: Image.PreserveAspectCrop
-            smooth: true
-            x: root.wallpaperItem ? root.wallpaperItem.x : 0
-            y: root.wallpaperItem ? root.wallpaperItem.y : 0
-            width: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
-            height: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
-            sourceSize: root.wallpaperItem ? root.wallpaperItem.sourceSize : Qt.size(Math.ceil(root.screenWidth * 1.15), Math.ceil(root.screenHeight * 1.15))
-        }
-
-        Repeater {
-            model: root.lowerObjects
-            delegate: Item {
-                id: lowerDelegate
-                required property var modelData
-                anchors.fill: parent
-                width: root.screenWidth
-                height: root.screenHeight
-                Loader {
-                    anchors.fill: parent
-                    active: root.isMask && lowerDelegate.modelData !== null
-                    source: lowerDelegate.modelData ? (lowerDelegate.modelData.type === "shape" ? Qt.resolvedUrl("EditableShape.qml") : Qt.resolvedUrl("EditableClock.qml")) : ""
-                    onLoaded: {
-                        if (lowerDelegate.modelData.type === "shape") {
-                            item.shapeData = lowerDelegate.modelData
-                        } else {
-                            item.clockData = lowerDelegate.modelData
-                        }
-                        item.stateRef = root.stateRef
-                        item.wallpaperItem = root.wallpaperItem
-                        item.wallpaperPath = root.wallpaperPath
-                        item.screenWidth = root.screenWidth
-                        item.screenHeight = root.screenHeight
-                        item.wallpaperParallaxX = root.wallpaperParallaxX
-                        item.wallpaperParallaxY = root.wallpaperParallaxY
-                        item.wallpaperZoomFactor = root.wallpaperZoomFactor
-                        item.parallaxEnabled = root.parallaxEnabled
-                    }
-                }
-            }
-        }
-    }
-
-    MultiEffect {
-        id: maskCutoutEffect
-        anchors.fill: parent
-        width: root.screenWidth
-        height: root.screenHeight
-        visible: root.isMask && (root.wallpaperPath !== "" || root.wallpaperItem !== null)
-        source: maskCutoutSourceItem
-        maskSource: shapeStencilMask
-        maskEnabled: true
-        opacity: root.objOpacity
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
     // 2. FORMA GEOMÉTRICA PRINCIPAL
     // ─────────────────────────────────────────────────────────────────────────
     Item {
@@ -654,13 +585,12 @@ Item {
                 }
             }
 
-            // Indicador sutil para máscaras en Modo Edición cuando no están seleccionadas
+            // Indicador sutil para máscaras en Modo Edición cuando no están seleccionadas (sin borde)
             Rectangle {
                 anchors.fill: parent
-                visible: root.isMask && !root.isSelected && root.stateRef && root.stateRef.hudVisible
+                visible: root.isMask && root.isEditMode && !root.isSelected && root.stateRef && root.stateRef.hudVisible
                 color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
-                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.5)
-                border.width: 1
+                border.width: 0
                 radius: root.shapeType === "rectangle" ? (!root.radiusIndependent ? root.radiusUniform : 0) : (root.isCircle ? width / 2 : 0)
             }
         }
