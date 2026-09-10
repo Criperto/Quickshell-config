@@ -22,6 +22,7 @@ Item {
 
     readonly property bool pFollow: stateRef ? (stateRef.parallaxFollow ?? false) : false
     readonly property real pFactor: stateRef ? (stateRef.parallaxFactor ?? 1.0) : 1.0
+    readonly property real pScale: pFollow ? (1.0 + (wallpaperZoomFactor - 1.0) * pFactor) : 1.0
     readonly property real localBasePosX: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posX_ratio ?? 0.5) * root.screenWidth) : (stateRef ? stateRef.posX : Math.round(root.screenWidth / 2))
     readonly property real localBasePosY: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posY_ratio ?? 0.5) * root.screenHeight) : (stateRef ? stateRef.posY : Math.round(root.screenHeight / 2))
 
