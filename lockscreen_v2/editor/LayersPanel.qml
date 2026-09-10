@@ -13,6 +13,7 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property string screenName: ""
 
     property bool addMenuOpen: false
 
@@ -184,6 +185,55 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.addMenuOpen = !root.addMenuOpen
+                    }
+                }
+            }
+
+            // ── Filtro de Pantalla para Capas ──
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 6
+
+                Text {
+                    text: "Ver:"
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 10 }
+                }
+
+                component FilterTabBtn: Rectangle {
+                    id: ftb
+                    required property string filterId
+                    required property string label
+                    readonly property bool isCur: (root.stateRef.layersFilterScreen ?? "all") === filterId
+                    height: 22
+                    implicitWidth: ftbTxt.implicitWidth + 12
+                    radius: 6
+                    color: isCur ? Theme.accent : (ftbHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                    border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                    border.width: 1
+
+                    HoverHandler { id: ftbHov }
+                    Text {
+                        id: ftbTxt
+                        anchors.centerIn: parent
+                        text: ftb.label
+                        color: ftb.isCur ? Theme.surface : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: ftb.isCur }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.stateRef.layersFilterScreen = ftb.filterId
+                    }
+                }
+
+                FilterTabBtn { filterId: "all"; label: "Todas" }
+                Repeater {
+                    model: Quickshell.screens ?? []
+                    delegate: FilterTabBtn {
+                        required property var modelData
+                        filterId: modelData ? modelData.name : ""
+                        label: modelData ? modelData.name : ""
                     }
                 }
             }
@@ -566,6 +616,13 @@ Item {
                         Repeater {
                             model: {
                                 var arr = root.stateRef.objects.slice()
+                                var filter = root.stateRef.layersFilterScreen ?? "all"
+                                if (filter !== "all") {
+                                    arr = arr.filter(function(o) {
+                                        var ts = o.targetScreen ?? "all"
+                                        return ts === "all" || ts === filter
+                                    })
+                                }
                                 return arr.reverse()
                             }
 
@@ -575,7 +632,12 @@ Item {
                                 required property int index
 
                                 readonly property bool isSelected: root.stateRef.isObjectSelected(modelData.id)
-                                readonly property int realIndex: root.stateRef.objects.length - 1 - index
+                                readonly property int realIndex: {
+                                    for (var i = 0; i < root.stateRef.objects.length; i++) {
+                                        if (root.stateRef.objects[i].id === modelData.id) return i
+                                    }
+                                    return index
+                                }
                                 readonly property bool isInsideGroup: modelData.groupId !== null && modelData.groupId !== undefined && modelData.groupId !== ""
                                 readonly property var parentGroup: {
                                     if (!isInsideGroup) return null
@@ -852,6 +914,46 @@ Item {
                                                     anchors.centerIn: parent
                                                     text: "🎭 Grupo Máscara"
                                                     color: Theme.warning
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                }
+                                            }
+
+                                            // Badge Pantalla Asignada
+                                            Rectangle {
+                                                visible: (modelData.targetScreen ?? "all") !== "all"
+                                                height: 16
+                                                implicitWidth: scrTagTxt.implicitWidth + 8
+                                                radius: 4
+                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                                border.color: Theme.accent
+                                                border.width: 1
+                                                Text {
+                                                    id: scrTagTxt
+                                                    anchors.centerIn: parent
+                                                    text: "🖥️ " + (modelData.targetScreen === "primary" ? "Principal" : modelData.targetScreen)
+                                                    color: Theme.accent
+                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                }
+                                            }
+
+                                            // Badge Modo Enfoque
+                                            Rectangle {
+                                                visible: (modelData.focusMode ?? "always") !== "always"
+                                                height: 16
+                                                implicitWidth: focTagTxt.implicitWidth + 8
+                                                radius: 4
+                                                color: modelData.focusMode === "focused_only"
+                                                    ? Qt.rgba(0.1, 0.7, 0.4, 0.25)
+                                                    : Qt.rgba(0.6, 0.3, 0.9, 0.25)
+                                                border.color: modelData.focusMode === "focused_only"
+                                                    ? Qt.rgba(0.1, 0.8, 0.4, 0.8)
+                                                    : Qt.rgba(0.7, 0.4, 0.9, 0.8)
+                                                border.width: 1
+                                                Text {
+                                                    id: focTagTxt
+                                                    anchors.centerIn: parent
+                                                    text: modelData.focusMode === "focused_only" ? "🎯 Con Foco" : "🌙 Ambiente"
+                                                    color: modelData.focusMode === "focused_only" ? "#4ade80" : "#c084fc"
                                                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                 }
                                             }
