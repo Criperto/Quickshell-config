@@ -256,6 +256,8 @@
     "pos_right": "右侧",
     "auto_hide": "自动隐藏",
     "auto_hide_comment": "当工作区有平铺或浮动窗口遮挡 Dock 区域时，Dock 会隐藏直到你将鼠标悬停在边缘。",
+    "multi_monitor_debounce": "多显示器触发延迟",
+    "multi_monitor_debounce_comment": "连接2台或更多屏幕时，光标停留在边缘以显示Dock的时间（毫秒）。防止在屏幕间移动时意外弹出。",
     "focus_restore_cursor": "聚焦窗口时恢复光标位置",
     "focus_restore_cursor_comment": "点击已打开应用的图标以聚焦其窗口时，光标保持在原位，而不是跳转到窗口。",
     "scope": "显示的应用",

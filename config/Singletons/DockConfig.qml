@@ -34,6 +34,10 @@ Singleton {
         { key: "autoHide", type: "bool", default: true,
           label: I18n.t("config.dock.auto_hide"),
           comment: I18n.t("config.dock.auto_hide_comment") },
+        { key: "multiMonitorDebounce", type: "int", min: 0, max: 500, default: 120, suffix: " ms",
+          label: I18n.t("config.dock.multi_monitor_debounce"),
+          comment: I18n.t("config.dock.multi_monitor_debounce_comment"),
+          disabledWhen: { key: "autoHide", equals: false } },
         { key: "focusRestoreCursor", type: "bool", default: false,
           label: I18n.t("config.dock.focus_restore_cursor"),
           comment: I18n.t("config.dock.focus_restore_cursor_comment") },
@@ -114,6 +118,7 @@ Singleton {
     property bool enabled: false
     property string position: BarStyleConfig.barPosition === "bottom" ? "top" : "bottom"
     property bool autoHide: true
+    property int multiMonitorDebounce: 120
     property bool focusRestoreCursor: false
     property string scope: "all_workspaces"
     property real bgOpacity: 0.25

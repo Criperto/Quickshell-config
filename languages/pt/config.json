@@ -256,6 +256,8 @@
     "pos_right": "Direita",
     "auto_hide": "Auto-ocultar",
     "auto_hide_comment": "Quando o workspace tem janelas lado a lado ou flutuantes que cobrem o dock, ele se oculta até você passar o mouse pela borda.",
+    "multi_monitor_debounce": "Atraso de ativação multimonitor",
+    "multi_monitor_debounce_comment": "Tempo em ms que o cursor deve repousar na borda para exibir o dock quando 2 ou mais telas estão conectadas. Evita aberturas acidentais ao cruzar entre monitores.",
     "focus_restore_cursor": "Restaurar cursor ao focar janela",
     "focus_restore_cursor_comment": "Ao clicar no ícone de um app aberto para focar sua janela, o cursor permanece na posição original em vez de saltar para a janela.",
     "scope": "Apps a mostrar",
