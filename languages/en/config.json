@@ -256,6 +256,8 @@
     "pos_right": "Right",
     "auto_hide": "Auto-hide",
     "auto_hide_comment": "When the workspace has tiled or floating windows overlapping the dock area, it hides until you hover the edge.",
+    "multi_monitor_debounce": "Multi-monitor reveal delay",
+    "multi_monitor_debounce_comment": "Time in ms the cursor must rest on the edge to reveal the dock when 2 or more screens are connected. Prevents accidental opens when crossing between monitors.",
     "focus_restore_cursor": "Restore cursor on window focus",
     "focus_restore_cursor_comment": "When clicking an open app icon to focus its window, keep the cursor in its original position instead of warping to the window.",
     "scope": "Apps to show",

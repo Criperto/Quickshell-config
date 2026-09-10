@@ -256,6 +256,8 @@
     "pos_right": "Derecha",
     "auto_hide": "Ocultar automáticamente",
     "auto_hide_comment": "Cuando el workspace tiene ventanas tiled o flotantes que tapan el dock, se oculta hasta que pasás el mouse por el borde.",
+    "multi_monitor_debounce": "Retardo de activación multimonitor",
+    "multi_monitor_debounce_comment": "Tiempo en ms que el cursor debe reposar en el borde para abrir el dock cuando hay 2 o más pantallas conectadas. Evita aperturas accidentales al cruzar entre pantallas.",
     "focus_restore_cursor": "Restaurar cursor al enfocar ventana",
     "focus_restore_cursor_comment": "Al hacer clic en un icono con ventana abierta para enfocarla, el cursor permanece en su posición original en lugar de saltar a la ventana.",
     "scope": "Apps a mostrar",

@@ -256,6 +256,8 @@
     "pos_right": "右",
     "auto_hide": "自動非表示",
     "auto_hide_comment": "ワークスペースにドックエリアを覆うタイル型または浮動ウィンドウがある場合、端にホバーするまで非表示になります。",
+    "multi_monitor_debounce": "マルチモニター表示遅延",
+    "multi_monitor_debounce_comment": "2台以上の画面が接続されている場合、ドックを表示するためにカーソルを端に置く時間 (ms)。画面間を移動する際の誤作動を防ぎます。",
     "focus_restore_cursor": "フォーカス時にカーソルを復元",
     "focus_restore_cursor_comment": "開いているアプリのアイコンをクリックしてウィンドウをフォーカスする際、カーソルをウィンドウに移動させずに元の位置に保ちます。",
     "scope": "表示するアプリ",
