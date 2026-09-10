@@ -143,9 +143,6 @@ Singleton {
         { key: "shadowRenderPower", type: "int", min: 1, max: 4, default: 3,
           label: I18n.t("config.hyprland.shadow_render_power"),
           comment: I18n.t("config.hyprland.shadow_render_power_comment") },
-        { key: "shadowIgnoreWindow", type: "bool", default: true,
-          label: I18n.t("config.hyprland.shadow_ignore_window"),
-          comment: I18n.t("config.hyprland.shadow_ignore_window_comment") },
         { key: "shadowScale", type: "real", min: 0.0, max: 2.0, default: 1.0,
           label: I18n.t("config.hyprland.shadow_scale"),
           comment: I18n.t("config.hyprland.shadow_scale_comment") },
@@ -166,9 +163,6 @@ Singleton {
           comment: I18n.t("config.hyprland.rounding_power_comment") },
 
         // ── Dwindle & Master Layout ──
-        { key: "dwindlePseudotile", type: "bool", default: true,
-          label: I18n.t("config.hyprland.dwindle_pseudotile"),
-          comment: I18n.t("config.hyprland.dwindle_pseudotile_comment") },
         { key: "dwindleForceSplit", type: "enum", default: "0",
           values: ["0", "1", "2"],
           labels: [
@@ -290,9 +284,6 @@ Singleton {
           ],
           label: I18n.t("config.hyprland.misc_vrr"),
           comment: I18n.t("config.hyprland.misc_vrr_comment") },
-        { key: "miscVfr", type: "bool", default: true,
-          label: I18n.t("config.hyprland.misc_vfr"),
-          comment: I18n.t("config.hyprland.misc_vfr_comment") },
         { key: "mouseMoveEnablesDpms", type: "bool", default: false,
           label: I18n.t("config.hyprland.mouse_move_enables_dpms"),
           comment: I18n.t("config.hyprland.mouse_move_enables_dpms_comment") },
@@ -377,7 +368,6 @@ Singleton {
     property bool shadowEnabled: true
     property int shadowRange: 4
     property int shadowRenderPower: 3
-    property bool shadowIgnoreWindow: true
     property real shadowScale: 1.0
 
     // Atenuación y Curvatura
@@ -387,7 +377,6 @@ Singleton {
     property real roundingPower: 2.0
 
     // Dwindle & Master extras
-    property bool dwindlePseudotile: true
     property string dwindleForceSplit: "0"
     property real dwindleDefaultSplitRatio: 1.0
     property string masterOrientation: "left"
@@ -423,7 +412,6 @@ Singleton {
 
     // Rendimiento y Pantalla (Misc)
     property string miscVrr: "1"
-    property bool miscVfr: true
     property bool mouseMoveEnablesDpms: false
     property bool keyPressEnablesDpms: true
     property bool focusOnActivate: false
@@ -627,9 +615,6 @@ Singleton {
         var mShRp = content.match(/shadow\s*=\s*\\{[^}]*render_power\s*=\s*(\\d+)/)
         if (mShRp) shadowRenderPower = parseInt(mShRp[1])
 
-        var mShIw = content.match(/shadow\s*=\s*\\{[^}]*ignore_window\s*=\s*(true|false)/)
-        if (mShIw) shadowIgnoreWindow = (mShIw[1] === "true")
-
         var mShSc = content.match(/shadow\s*=\s*\\{[^}]*scale\s*=\s*([\\d.]+)/)
         if (mShSc) shadowScale = parseFloat(mShSc[1])
 
@@ -652,9 +637,6 @@ Singleton {
 
         var mSmartSplit = content.match(/dwindle\s*=\s*\\{[^}]*smart_split\s*=\s*(true|false)/)
         if (mSmartSplit) smartSplit = (mSmartSplit[1] === "true")
-
-        var mPseudo = content.match(/dwindle\s*=\s*\\{[^}]*pseudotile\s*=\s*(true|false)/)
-        if (mPseudo) dwindlePseudotile = (mPseudo[1] === "true")
 
         var mForceSp = content.match(/dwindle\s*=\s*\\{[^}]*force_split\s*=\s*(\\d+)/)
         if (mForceSp) dwindleForceSplit = mForceSp[1]
@@ -766,9 +748,6 @@ Singleton {
         var mVrr = content.match(/misc\s*=\s*\\{[^}]*vrr\s*=\s*(\\d+)/)
         if (mVrr) miscVrr = mVrr[1]
 
-        var mVfr = content.match(/misc\s*=\s*\\{[^}]*vfr\s*=\s*(true|false)/)
-        if (mVfr) miscVfr = (mVfr[1] === "true")
-
         var mMoveDpms = content.match(/misc\s*=\s*\\{[^}]*mouse_move_enables_dpms\s*=\s*(true|false)/)
         if (mMoveDpms) mouseMoveEnablesDpms = (mMoveDpms[1] === "true")
 
@@ -838,14 +817,12 @@ Singleton {
         content = _setSubTableField(content, "decoration", "shadow", "enabled", shadowEnabled)
         content = _setSubTableField(content, "decoration", "shadow", "range", shadowRange)
         content = _setSubTableField(content, "decoration", "shadow", "render_power", shadowRenderPower)
-        content = _setSubTableField(content, "decoration", "shadow", "ignore_window", shadowIgnoreWindow)
         content = _setSubTableField(content, "decoration", "shadow", "scale", shadowScale.toFixed(2))
 
         // Animations, Dwindle, Master, Misc
         content = _setSubTableField(content, "hl\\.config", "animations", "enabled", animationsEnabled)
         content = _setSubTableField(content, "hl\\.config", "dwindle", "preserve_split", preserveSplit)
         content = _setSubTableField(content, "hl\\.config", "dwindle", "smart_split", smartSplit)
-        content = _setSubTableField(content, "hl\\.config", "dwindle", "pseudotile", dwindlePseudotile)
         content = _setSubTableField(content, "hl\\.config", "dwindle", "force_split", dwindleForceSplit)
         content = _setSubTableField(content, "hl\\.config", "dwindle", "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2))
 
@@ -908,7 +885,6 @@ Singleton {
         content = _setSubTableField(content, "hl\\.config", "ecosystem", "no_donation_nag", noDonationNag)
         content = _setSubTableField(content, "hl\\.config", "misc", "enable_swallow", enableSwallow)
         content = _setSubTableField(content, "hl\\.config", "misc", "vrr", miscVrr)
-        content = _setSubTableField(content, "hl\\.config", "misc", "vfr", miscVfr)
         content = _setSubTableField(content, "hl\\.config", "misc", "mouse_move_enables_dpms", mouseMoveEnablesDpms)
         content = _setSubTableField(content, "hl\\.config", "misc", "key_press_enables_dpms", keyPressEnablesDpms)
         content = _setSubTableField(content, "hl\\.config", "misc", "focus_on_activate", focusOnActivate)
@@ -936,7 +912,6 @@ Singleton {
     onAnimationsEnabledChanged: writeTheme()
     onPreserveSplitChanged: writeTheme()
     onSmartSplitChanged: writeTheme()
-    onDwindlePseudotileChanged: writeTheme()
     onDwindleForceSplitChanged: writeTheme()
     onDwindleDefaultSplitRatioChanged: writeTheme()
     onMasterOrientationChanged: writeTheme()
@@ -956,7 +931,6 @@ Singleton {
     onShadowEnabledChanged: writeTheme()
     onShadowRangeChanged: writeTheme()
     onShadowRenderPowerChanged: writeTheme()
-    onShadowIgnoreWindowChanged: writeTheme()
     onShadowScaleChanged: writeTheme()
 
     // Dimming
@@ -1009,7 +983,6 @@ Singleton {
     onNoDonationNagChanged: writeWindows()
     onEnableSwallowChanged: writeWindows()
     onMiscVrrChanged: writeWindows()
-    onMiscVfrChanged: writeWindows()
     onMouseMoveEnablesDpmsChanged: writeWindows()
     onKeyPressEnablesDpmsChanged: writeWindows()
     onFocusOnActivateChanged: writeWindows()
