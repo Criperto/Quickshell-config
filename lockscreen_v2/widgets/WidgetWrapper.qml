@@ -33,7 +33,7 @@ Item {
     // ── Parallax & Zoom radial alrededor del centro ──
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
     readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
-    readonly property bool isParallaxActive: parallaxFollow && parallaxEnabled && wrapper.stateRef && !wrapper.stateRef.isInteracting
+    readonly property bool isParallaxActive: parallaxFollow && wrapper.parallaxEnabled && (!wrapper.stateRef || !wrapper.stateRef.isInteracting)
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (wrapper.wallpaperZoomFactor - 1.0) * wrapper.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: wrapper; property: "effectiveParallaxScale"; value: wrapper.targetParallaxScale }
@@ -113,7 +113,7 @@ Item {
                 if (wrapper.objectData && wrapper.stateRef) {
                     wrapper.stateRef.selectObject(wrapper.objectData.id)
                 }
-                mouse.accepted = false
+                mouse.accepted = true
             }
         }
     }

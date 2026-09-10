@@ -103,10 +103,11 @@ Item {
 
     // Objeto activo seleccionado actualmente
     readonly property var selectedObject: {
+        if (!selectedObjectId || selectedObjectId === "") return null
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === selectedObjectId) return objects[i]
         }
-        return objects.length > 0 ? objects[0] : null
+        return null
     }
 
     function getDefaultNameForType(type) {
@@ -825,7 +826,7 @@ Item {
         fillAlpha = obj.fillAlpha ?? 1.0
 
         parallaxFollow = obj.parallaxFollow ?? false
-        parallaxFactor = obj.parallaxFactor ?? 0.15
+        parallaxFactor = obj.parallaxFactor ?? 1.0
         isMaskGroup = obj.isMaskGroup ?? false
         isMask = obj.isMask ?? false
         maskTargetId = obj.maskTargetId ?? ""
