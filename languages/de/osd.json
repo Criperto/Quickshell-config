@@ -1,12 +1,17 @@
 {
-  "capslock_on": "Feststelltaste: EIN",
+  "capslock_on": "Feststelltaste: AN",
   "capslock_off": "Feststelltaste: AUS",
   "urgency_critical": "kritisch",
+  "urgency_normal": "normal",
   "urgency_low": "niedrig",
+  "bluetooth": {
+    "connected": "Verbunden",
+    "disconnected": "Getrennt"
+  },
   "kblayout": {
     "spanish": "Spanisch",
     "english_us": "Englisch (US)",
-    "english_uk": "Englisch (Großbritannien)",
+    "english_uk": "Englisch (UK)",
     "french": "Französisch",
     "german": "Deutsch",
     "italian": "Italienisch",
@@ -16,6 +21,5 @@
     "chinese": "Chinesisch",
     "korean": "Koreanisch",
     "arabic": "Arabisch"
-  },
-  "urgency_normal": "normal"
+  }
 }

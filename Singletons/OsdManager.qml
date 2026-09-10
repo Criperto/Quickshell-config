@@ -3,13 +3,14 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Services.Pipewire
+import Quickshell.Bluetooth
 import QtQuick
 import quickshell 1.0
 
 Singleton {
     id: root
 
-    // "volume" | "brightness" | "capslock" | "kblayout" | ""
+    // "volume" | "brightness" | "capslock" | "kblayout" | "bluetooth" | ""
     property string active: ""
 
     // ── Estado de Volumen ───────────────────────────────────────────────────
@@ -30,6 +31,25 @@ Singleton {
     // ── Estado de Keyboard Layout ───────────────────────────────────────────
     property string currentLayout: ""
     property bool layoutInitialized: false
+
+    // ── Estado de Bluetooth ─────────────────────────────────────────────────
+    readonly property BluetoothAdapter btAdapter: Bluetooth.defaultAdapter
+    property string btDeviceName: ""
+    property string btDeviceIcon: Theme.iconsPath + "bluetooth.svg"
+    property bool btConnected: false
+    property string btStatusText: ""
+    readonly property string btText: btDeviceName !== "" ? (btDeviceName + " · " + btStatusText) : ""
+
+    function triggerBluetoothOsd(dev, isConnected) {
+        if (!dev) return
+        if (!btAdapter || !btAdapter.enabled) return
+        btDeviceName = dev.name || dev.alias || dev.address || "Bluetooth"
+        btDeviceIcon = Theme.getBtDeviceIcon(dev)
+        btConnected = isConnected
+        btStatusText = isConnected ? I18n.t("osd.bluetooth.connected", "Conectado")
+                                   : I18n.t("osd.bluetooth.disconnected", "Desconectado")
+        show("bluetooth")
+    }
 
     // ── Timer de ocultación ────────────────────────────────────────────────
     Timer {
@@ -262,6 +282,41 @@ Singleton {
             if (layout !== "" && layout !== root.currentLayout) {
                 root.currentLayout = layout
                 root.show("kblayout")
+            }
+        }
+    }
+
+    // ── Monitor Reactivo de Dispositivos Bluetooth ──────────────────────────
+    Item {
+        visible: false
+
+        Repeater {
+            model: root.btAdapter ? root.btAdapter.devices : null
+
+            delegate: Item {
+                id: devItem
+                required property BluetoothDevice modelData
+                readonly property BluetoothDevice _dev: modelData
+                property bool _lastConnected: _dev ? _dev.connected : false
+
+                Component.onCompleted: {
+                    if (startupTimer.ready && _dev && _dev.connected) {
+                        _lastConnected = true
+                        root.triggerBluetoothOsd(_dev, true)
+                    }
+                }
+
+                Connections {
+                    target: _dev
+                    function onConnectedChanged() {
+                        if (!_dev || !startupTimer.ready) return
+                        var cur = _dev.connected
+                        if (cur !== devItem._lastConnected) {
+                            devItem._lastConnected = cur
+                            root.triggerBluetoothOsd(_dev, cur)
+                        }
+                    }
+                }
             }
         }
     }

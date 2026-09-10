@@ -1,12 +1,17 @@
 {
-  "capslock_on": "Verr Maj : ACTIVÉ",
-  "capslock_off": "Verr Maj : DÉSACTIVÉ",
+  "capslock_on": "Verr. Maj. : ACTIVÉ",
+  "capslock_off": "Verr. Maj. : DÉSACTIVÉ",
   "urgency_critical": "critique",
-  "urgency_low": "faible",
+  "urgency_normal": "normale",
+  "urgency_low": "basse",
+  "bluetooth": {
+    "connected": "Connecté",
+    "disconnected": "Déconnecté"
+  },
   "kblayout": {
     "spanish": "Espagnol",
-    "english_us": "Anglais (É-U)",
-    "english_uk": "Anglais (R-U)",
+    "english_us": "Anglais (US)",
+    "english_uk": "Anglais (UK)",
     "french": "Français",
     "german": "Allemand",
     "italian": "Italien",
@@ -16,6 +21,5 @@
     "chinese": "Chinois",
     "korean": "Coréen",
     "arabic": "Arabe"
-  },
-  "urgency_normal": "normal"
+  }
 }

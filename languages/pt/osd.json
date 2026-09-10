@@ -1,8 +1,13 @@
 {
-  "capslock_on": "Caps Lock: ATIVO",
-  "capslock_off": "Caps Lock: INATIVO",
+  "capslock_on": "Caps Lock: ATIVADO",
+  "capslock_off": "Caps Lock: DESATIVADO",
   "urgency_critical": "crítica",
+  "urgency_normal": "normal",
   "urgency_low": "baixa",
+  "bluetooth": {
+    "connected": "Conectado",
+    "disconnected": "Desconectado"
+  },
   "kblayout": {
     "spanish": "Espanhol",
     "english_us": "Inglês (US)",
@@ -16,6 +21,5 @@
     "chinese": "Chinês",
     "korean": "Coreano",
     "arabic": "Árabe"
-  },
-  "urgency_normal": "normal"
+  }
 }

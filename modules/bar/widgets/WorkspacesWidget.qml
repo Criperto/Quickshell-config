@@ -30,7 +30,7 @@ Item {
     readonly property string effectiveOsdType: (osdType !== "") ? osdType : lastOsdType
 
     readonly property bool isSliderOsd: isOsd && (osdType === "volume" || osdType === "brightness")
-    readonly property bool isTextOsd: isOsd && (osdType === "capslock" || osdType === "kblayout")
+    readonly property bool isTextOsd: isOsd && (osdType === "capslock" || osdType === "kblayout" || osdType === "bluetooth")
 
     property real lastOsdPercent: 0.5
     readonly property real liveOsdPercent: (osdType === "volume" || OsdManager.active === "volume")
@@ -93,7 +93,11 @@ Item {
         readonly property real normalPillW: !showWorkspaceNumbers ? pillH : Math.max(pillH, Math.round(BarStyleConfig.barHeight * (30.0 / 30.0)))
 
         readonly property real sliderTrackW: 220
-        readonly property real textTrackW: effectiveOsdType === "capslock" ? 180 : 130
+        readonly property real textTrackW: {
+            if (effectiveOsdType === "capslock")  return 180
+            if (effectiveOsdType === "bluetooth") return (btRow ? Math.max(160, btRow.implicitWidth + 24) : 180)
+            return 130
+        }
 
         // Transición morphing entre Workspaces y OSD Slider (100% reversible)
         readonly property real targetOsdTransition: isSliderOsd ? 1.0 : 0.0
@@ -354,6 +358,50 @@ Item {
                         color: OsdManager.capsOn ? Theme.accent : Theme.text
                         font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
                         verticalAlignment: Text.AlignVCenter
+                    }
+                }
+
+                // C. BLUETOOTH (Icono CoD + Nombre/Estado + Icono Bluetooth on/off)
+                RowLayout {
+                    id: btRow
+                    anchors.centerIn: parent
+                    spacing: 8
+                    opacity: (isOsd && osdType === "bluetooth") ? 1.0 : 0.0
+                    visible: opacity > 0.001
+                    Behavior on opacity {
+                        enabled: workspacesRoot.animationsEnabled
+                        NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                    }
+
+                    Image {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: OsdManager.btDeviceIcon
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: OsdManager.btText
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: Math.max(10, Math.round(workspacesRoot.pillH * 0.65)); bold: true }
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    Image {
+                        Layout.preferredWidth: 16
+                        Layout.preferredHeight: 16
+                        source: Theme.iconsPath + (OsdManager.btConnected ? "bluetooth.svg" : "bluetooth-off.svg")
+                        sourceSize: Qt.size(16, 16)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1.0
+                            colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
+                        }
                     }
                 }
             }

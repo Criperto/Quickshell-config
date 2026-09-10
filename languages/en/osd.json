@@ -4,6 +4,10 @@
   "urgency_critical": "critical",
   "urgency_normal": "normal",
   "urgency_low": "low",
+  "bluetooth": {
+    "connected": "Connected",
+    "disconnected": "Disconnected"
+  },
   "kblayout": {
     "spanish": "Spanish",
     "english_us": "English (US)",
