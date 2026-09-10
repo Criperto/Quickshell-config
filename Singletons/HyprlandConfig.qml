@@ -2,9 +2,9 @@
 //
 // Se encarga de:
 //   1. Exponer la configuración del compositor bajo el esquema declarativo.
-//   2. Leer y parsear archivos .lua (~/.config/hypr/theme.lua, input.lua, windows.lua).
+//   2. Leer y parsear archivos .lua (~/.config/hypr/theme.lua, input.lua, windows.lua, keybinduser.lua).
 //   3. Actualizar estos archivos en base a cambios reactivos desde la interfaz.
-//   4. Invocar \x27hyprctl reload\x27 con un timer de rebote (debounce).
+//   4. Invocar 'hyprctl reload' con un timer de rebote (debounce).
 
 pragma Singleton
 import QtQuick
@@ -424,6 +424,19 @@ Singleton {
     property bool noUpdateNews: true
     property bool enableSwallow: true
 
+    // ── Propiedades de compatibilidad heredadas de HyprConfig ─────────────
+    property bool activeIsGradient: true
+    property real activeGradientAngle: 90
+
+    // ── Programas de usuario heredados de HyprPrograms (keybinduser.lua) ─
+    property string browser: "zen-browser"
+    property string mail: 'zen-browser "mail.proton.me/u/0/inbox"'
+    property string terminal: "kitty"
+    property string fileManager: "pcmanfm-qt"
+    property string calculator: "gnome-calculator"
+    property string tools: "sone"
+    property string taskManager: "kitty --title btm btm"
+
     // Evita loops infinitos de actualización al leer el archivo.
     property bool _loading: false
 
@@ -472,6 +485,21 @@ Singleton {
                 root.parseWindows(text())
             } finally {
                 root._loading = false
+            }
+        }
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: keybindUserFile
+        path: root.homeDir + "/.config/hypr/keybinduser.lua"
+        watchChanges: true
+        preload: true
+        onLoaded: {
+            try {
+                root.parseKeybindUser(text())
+            } catch (e) {
+                console.error("Failed to parse keybinduser.lua:", e)
             }
         }
         onFileChanged: reload()
@@ -659,6 +687,13 @@ Singleton {
 
         var mLogo = content.match(/disable_hyprland_logo\s*=\s*(true|false)/)
         if (mLogo) disableHyprlandLogo = (mLogo[1] === "true")
+
+        var mActBorder = content.match(/active_border\s*=\s*\{[^}]*\}/)
+        if (mActBorder) {
+            activeIsGradient = mActBorder[0].indexOf("colors") !== -1
+            var mAng = mActBorder[0].match(/angle\s*=\s*(\d+)/)
+            if (mAng) activeGradientAngle = parseInt(mAng[1])
+        }
     }
 
     function parseInput(content) {
@@ -762,6 +797,35 @@ Singleton {
 
         var mAnimDrag = content.match(/misc\s*=\s*\\{[^}]*animate_mouse_windowdragging\s*=\s*(true|false)/)
         if (mAnimDrag) animateMouseWindowdragging = (mAnimDrag[1] === "true")
+    }
+
+    function parseKeybindUser(content) {
+        if (!content) return
+        var lines = content.split("\n")
+        var lastName = ""
+        for (var i = 0; i < lines.length; i++) {
+            var l = lines[i].trim()
+            if (l === "") continue
+            if (l.startsWith("--Name:")) {
+                var mName = l.match(/--Name:\s*"([^"]*)"/)
+                if (mName) lastName = mName[1]
+                continue
+            }
+            if (lastName !== "" && l.indexOf("hl.bind") !== -1) {
+                var mCmd = l.match(/hl\.dsp\.exec_cmd\(\s*(?:(["'])(.*)\1|\[\[([\s\S]*?)\]\])\s*\)/)
+                if (mCmd) {
+                    var val = mCmd[2] || mCmd[3]
+                    if (lastName === "config.shortcuts.browser") root.browser = val
+                    else if (lastName === "config.shortcuts.mail") root.mail = val
+                    else if (lastName === "config.shortcuts.terminal") root.terminal = val
+                    else if (lastName === "config.shortcuts.filemanager") root.fileManager = val
+                    else if (lastName === "config.shortcuts.calculator") root.calculator = val
+                    else if (lastName === "config.shortcuts.tools") root.tools = val
+                    else if (lastName === "config.shortcuts.taskmanager") root.taskManager = val
+                }
+                lastName = ""
+            }
+        }
     }
 
     // ── Escritura y reemplazo Regex en archivos ──────────────────────────
