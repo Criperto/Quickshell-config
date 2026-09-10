@@ -13,6 +13,8 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
 
+    property bool isParallaxPreviewEnabled: true
+
     visible: stateRef.hudVisible
     opacity: visible ? 1.0 : 0.0
 
@@ -27,7 +29,7 @@ Item {
         horizontalCenter: parent.horizontalCenter
     }
 
-    width: hintRow.implicitWidth + 28
+    width: Math.min(hintRow.implicitWidth + 28, root.screenWidth - 32)
     height: 36
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
@@ -172,9 +174,9 @@ Item {
             // [X] Parallax Preview
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[X]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.stateRef.parallaxPreviewEnabled ? "ON" : "OFF") + ")"
-                color: root.stateRef.parallaxPreviewEnabled ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.parallaxPreviewEnabled }
+                text: "[X]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.isParallaxPreviewEnabled ? "ON" : "OFF") + ")"
+                color: root.isParallaxPreviewEnabled ? Theme.accent : Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 11; bold: root.isParallaxPreviewEnabled }
             }
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
@@ -195,16 +197,6 @@ Item {
                 text: "[Shift]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
                 color: root.stateRef.shiftPressed ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.shiftPressed }
-            }
-
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
-
-            // [F11] Ventana / Fullscreen
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: "[F11]: " + (I18n.t("lockscreen.editor.fullscreen") || "Ventana / Fullscreen")
-                color: Theme.text
-                font { family: Theme.fontFamily; pixelSize: 11 }
             }
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }

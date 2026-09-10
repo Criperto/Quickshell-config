@@ -37,8 +37,8 @@ Item {
         return res
     }
 
-    width: 380
-    height: Math.min(840, root.screenHeight - 80)
+    width: Math.min(380, Math.max(290, Math.round(root.screenWidth * 0.28)))
+    height: Math.min(840, Math.max(360, root.screenHeight - 64))
 
     visible: root.stateRef.panelVisible && root.stateRef.hudVisible
 

@@ -18,17 +18,6 @@ ShellRoot {
 		|| Quickshell.env("LOCK_TEST") === "1"
 		|| Quickshell.env("TEST") === "1"
 
-	// ── Estado de la Pantalla de Carga Overlay ──
-	property bool splashActive: root.isTest
-	property bool splashDone: false
-
-	Timer {
-		id: splashTimer
-		interval: 350
-		running: root.isTest
-		repeat: false
-		onTriggered: root.splashDone = true
-	}
 
 	LockContext {
 		id: lockContext
@@ -113,16 +102,5 @@ ShellRoot {
 		}
 	}
 
-	// ── PANTALLA DE CARGA OVERLAY (Cubre brevemente con Theme.color0 y oculta el mouse) ──
-	Variants {
-		model: (root.isTest && root.splashActive) ? Quickshell.screens : []
-
-		TestLoadingOverlay {
-			required property ShellScreen modelData
-			screenTarget: modelData
-			isEdit: root.isEdit
-			isDone: root.splashDone
-			onDismissed: root.splashActive = false
-		}
-	}
 }
+

@@ -12,6 +12,8 @@ Item {
     property real screenHeight: 1080
     property string screenName: ""
     property bool isPrimaryScreen: false
+    property real monitorScaleFactor: 1.0
+    property bool isParallaxPreviewEnabled: true
     property bool isGlobalParallaxEnabled: true
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
@@ -60,7 +62,7 @@ Item {
 
         anchors {
             left: parent.left
-            leftMargin: 24
+            leftMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
             verticalCenter: parent.verticalCenter
         }
     }
@@ -79,7 +81,7 @@ Item {
 
         anchors {
             right: parent.right
-            rightMargin: 24
+            rightMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
             verticalCenter: parent.verticalCenter
         }
     }
@@ -93,5 +95,6 @@ Item {
         wallpaperPath: root.wallpaperPath
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
+        isParallaxPreviewEnabled: root.isParallaxPreviewEnabled
     }
 }
