@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import quickshell 1.0
 
 Item {
@@ -83,7 +84,8 @@ Item {
         anchors {
             left: parent.left
             leftMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
-            verticalCenter: parent.verticalCenter
+            top: parent.top
+            topMargin: Math.max(12, Math.round((root.screenHeight - (hintBar.height + 28) - height) / 2))
         }
     }
 
@@ -102,7 +104,8 @@ Item {
         anchors {
             right: parent.right
             rightMargin: Math.max(12, Math.min(24, Math.round(root.screenWidth * 0.015)))
-            verticalCenter: parent.verticalCenter
+            top: parent.top
+            topMargin: Math.max(12, Math.round((root.screenHeight - (hintBar.height + 28) - height) / 2))
         }
     }
 
