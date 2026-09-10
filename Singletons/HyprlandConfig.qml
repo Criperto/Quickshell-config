@@ -4,13 +4,14 @@
 //   1. Exponer la configuración del compositor bajo el esquema declarativo.
 //   2. Leer y parsear archivos .lua (~/.config/hypr/theme.lua, input.lua, windows.lua).
 //   3. Actualizar estos archivos en base a cambios reactivos desde la interfaz.
-//   4. Invocar 'hyprctl reload' con un timer de rebote (debounce).
+//   4. Invocar \x27hyprctl reload\x27 con un timer de rebote (debounce).
 
 pragma Singleton
 import QtQuick
 import Quickshell
 import Quickshell.Io
 import quickshell 1.0
+
 Singleton {
     id: root
 
@@ -18,6 +19,7 @@ Singleton {
 
     // ── Schema declarativo para SchemaForm ───────────────────────────────
     readonly property var schema: [
+        // ── Aspecto y Tema ──
         { header: I18n.t("config.hyprland.header_theme"),
           key: "borderSize", type: "int", min: 0, max: 20, default: 3,
           label: I18n.t("config.hyprland.border_size"),
@@ -31,6 +33,12 @@ Singleton {
         { key: "resizeOnBorder", type: "bool", default: false,
           label: I18n.t("config.hyprland.resize_on_border"),
           comment: I18n.t("config.hyprland.resize_on_border_comment") },
+        { key: "extendBorderGrabArea", type: "int", min: 0, max: 50, default: 15,
+          label: I18n.t("config.hyprland.extend_border_grab_area"),
+          comment: I18n.t("config.hyprland.extend_border_grab_area_comment") },
+        { key: "hoverIconOnBorder", type: "bool", default: true,
+          label: I18n.t("config.hyprland.hover_icon_on_border"),
+          comment: I18n.t("config.hyprland.hover_icon_on_border_comment") },
         { key: "allowTearing", type: "bool", default: true,
           label: I18n.t("config.hyprland.allow_tearing"),
           comment: I18n.t("config.hyprland.allow_tearing_comment") },
@@ -106,6 +114,83 @@ Singleton {
           label: I18n.t("config.hyprland.inactive_opacity"),
           comment: I18n.t("config.hyprland.inactive_opacity_comment") },
 
+        // ── Magnetismo (Snap) ──
+        { header: I18n.t("config.hyprland.header_snap"),
+          key: "snapEnabled", type: "bool", default: false,
+          label: I18n.t("config.hyprland.snap_enabled"),
+          comment: I18n.t("config.hyprland.snap_enabled_comment") },
+        { key: "snapWindowGap", type: "int", min: 0, max: 50, default: 10,
+          label: I18n.t("config.hyprland.snap_window_gap"),
+          comment: I18n.t("config.hyprland.snap_window_gap_comment") },
+        { key: "snapMonitorGap", type: "int", min: 0, max: 50, default: 10,
+          label: I18n.t("config.hyprland.snap_monitor_gap"),
+          comment: I18n.t("config.hyprland.snap_monitor_gap_comment") },
+        { key: "snapBorderOverlap", type: "bool", default: false,
+          label: I18n.t("config.hyprland.snap_border_overlap"),
+          comment: I18n.t("config.hyprland.snap_border_overlap_comment") },
+        { key: "snapRespectGaps", type: "bool", default: false,
+          label: I18n.t("config.hyprland.snap_respect_gaps"),
+          comment: I18n.t("config.hyprland.snap_respect_gaps_comment") },
+
+        // ── Sombras ──
+        { header: I18n.t("config.hyprland.header_shadows"),
+          key: "shadowEnabled", type: "bool", default: true,
+          label: I18n.t("config.hyprland.shadow_enabled"),
+          comment: I18n.t("config.hyprland.shadow_enabled_comment") },
+        { key: "shadowRange", type: "int", min: 0, max: 60, default: 4,
+          label: I18n.t("config.hyprland.shadow_range"),
+          comment: I18n.t("config.hyprland.shadow_range_comment") },
+        { key: "shadowRenderPower", type: "int", min: 1, max: 4, default: 3,
+          label: I18n.t("config.hyprland.shadow_render_power"),
+          comment: I18n.t("config.hyprland.shadow_render_power_comment") },
+        { key: "shadowIgnoreWindow", type: "bool", default: true,
+          label: I18n.t("config.hyprland.shadow_ignore_window"),
+          comment: I18n.t("config.hyprland.shadow_ignore_window_comment") },
+        { key: "shadowScale", type: "real", min: 0.0, max: 2.0, default: 1.0,
+          label: I18n.t("config.hyprland.shadow_scale"),
+          comment: I18n.t("config.hyprland.shadow_scale_comment") },
+
+        // ── Atenuación y Curvatura ──
+        { header: I18n.t("config.hyprland.header_dimming"),
+          key: "dimInactive", type: "bool", default: false,
+          label: I18n.t("config.hyprland.dim_inactive"),
+          comment: I18n.t("config.hyprland.dim_inactive_comment") },
+        { key: "dimStrength", type: "real", min: 0.0, max: 1.0, default: 0.5,
+          label: I18n.t("config.hyprland.dim_strength"),
+          comment: I18n.t("config.hyprland.dim_strength_comment") },
+        { key: "dimSpecial", type: "real", min: 0.0, max: 1.0, default: 0.2,
+          label: I18n.t("config.hyprland.dim_special"),
+          comment: I18n.t("config.hyprland.dim_special_comment") },
+        { key: "roundingPower", type: "real", min: 1.0, max: 10.0, default: 2.0,
+          label: I18n.t("config.hyprland.rounding_power"),
+          comment: I18n.t("config.hyprland.rounding_power_comment") },
+
+        // ── Dwindle & Master Layout ──
+        { key: "dwindlePseudotile", type: "bool", default: true,
+          label: I18n.t("config.hyprland.dwindle_pseudotile"),
+          comment: I18n.t("config.hyprland.dwindle_pseudotile_comment") },
+        { key: "dwindleForceSplit", type: "enum", default: "0",
+          values: ["0", "1", "2"],
+          labels: [
+              I18n.t("config.hyprland.dwindle_split_mouse"),
+              I18n.t("config.hyprland.dwindle_split_left_top"),
+              I18n.t("config.hyprland.dwindle_split_right_bottom")
+          ],
+          label: I18n.t("config.hyprland.dwindle_force_split"),
+          comment: I18n.t("config.hyprland.dwindle_force_split_comment") },
+        { key: "dwindleDefaultSplitRatio", type: "real", min: 0.1, max: 1.9, default: 1.0,
+          label: I18n.t("config.hyprland.dwindle_split_ratio"),
+          comment: I18n.t("config.hyprland.dwindle_split_ratio_comment") },
+        { key: "masterOrientation", type: "enum", default: "left",
+          values: ["left", "right", "top", "bottom", "center"],
+          labels: ["Left", "Right", "Top", "Bottom", "Center"],
+          label: I18n.t("config.hyprland.master_orientation"),
+          comment: I18n.t("config.hyprland.master_orientation_comment") },
+        { key: "masterMfact", type: "real", min: 0.1, max: 0.9, default: 0.55,
+          label: I18n.t("config.hyprland.master_mfact"),
+          comment: I18n.t("config.hyprland.master_mfact_comment") },
+
+        // ── Dispositivos de Entrada (Básico) ──
         { header: I18n.t("config.hyprland.header_input"),
           key: "followMouse", type: "enum", default: "1",
           values: ["0", "1", "2", "3"],
@@ -133,6 +218,101 @@ Singleton {
           label: I18n.t("config.hyprland.workspace_swipe"),
           comment: I18n.t("config.hyprland.workspace_swipe_comment") },
 
+        // ── Entrada Avanzada y Touchpad ──
+        { header: I18n.t("config.hyprland.header_input_advanced"),
+          key: "accelProfile", type: "enum", default: "flat",
+          values: ["flat", "adaptive", "custom"],
+          labels: [
+              I18n.t("config.hyprland.accel_profile_flat"),
+              I18n.t("config.hyprland.accel_profile_adaptive"),
+              I18n.t("config.hyprland.accel_profile_custom")
+          ],
+          label: I18n.t("config.hyprland.accel_profile"),
+          comment: I18n.t("config.hyprland.accel_profile_comment") },
+        { key: "forceNoAccel", type: "bool", default: true,
+          label: I18n.t("config.hyprland.force_no_accel"),
+          comment: I18n.t("config.hyprland.force_no_accel_comment") },
+        { key: "scrollFactor", type: "real", min: 0.1, max: 5.0, default: 1.0,
+          label: I18n.t("config.hyprland.scroll_factor"),
+          comment: I18n.t("config.hyprland.scroll_factor_comment") },
+        { key: "leftHanded", type: "bool", default: false,
+          label: I18n.t("config.hyprland.left_handed"),
+          comment: I18n.t("config.hyprland.left_handed_comment") },
+        { key: "mouseRefocus", type: "bool", default: true,
+          label: I18n.t("config.hyprland.mouse_refocus"),
+          comment: I18n.t("config.hyprland.mouse_refocus_comment") },
+        { key: "numlockByDefault", type: "bool", default: true,
+          label: I18n.t("config.hyprland.numlock_by_default"),
+          comment: I18n.t("config.hyprland.numlock_by_default_comment") },
+        { key: "repeatRate", type: "int", min: 10, max: 100, default: 40,
+          label: I18n.t("config.hyprland.repeat_rate"),
+          comment: I18n.t("config.hyprland.repeat_rate_comment") },
+        { key: "repeatDelay", type: "int", min: 100, max: 1000, default: 300,
+          label: I18n.t("config.hyprland.repeat_delay"),
+          comment: I18n.t("config.hyprland.repeat_delay_comment") },
+        { key: "touchpadClickfinger", type: "bool", default: false,
+          label: I18n.t("config.hyprland.touchpad_clickfinger"),
+          comment: I18n.t("config.hyprland.touchpad_clickfinger_comment") },
+        { key: "touchpadDragLock", type: "bool", default: false,
+          label: I18n.t("config.hyprland.touchpad_drag_lock"),
+          comment: I18n.t("config.hyprland.touchpad_drag_lock_comment") },
+        { key: "touchpadScrollFactor", type: "real", min: 0.1, max: 5.0, default: 1.0,
+          label: I18n.t("config.hyprland.touchpad_scroll_factor"),
+          comment: I18n.t("config.hyprland.touchpad_scroll_factor_comment") },
+
+        // ── Gestos Táctiles Avanzados ──
+        { header: I18n.t("config.hyprland.header_gestures"),
+          key: "workspaceSwipeForever", type: "bool", default: false,
+          label: I18n.t("config.hyprland.workspace_swipe_forever"),
+          comment: I18n.t("config.hyprland.workspace_swipe_forever_comment") },
+        { key: "workspaceSwipeCancelRatio", type: "real", min: 0.0, max: 1.0, default: 0.5,
+          label: I18n.t("config.hyprland.workspace_swipe_cancel_ratio"),
+          comment: I18n.t("config.hyprland.workspace_swipe_cancel_ratio_comment") },
+        { key: "workspaceSwipeMinSpeed", type: "int", min: 0, max: 100, default: 10,
+          label: I18n.t("config.hyprland.workspace_swipe_min_speed"),
+          comment: I18n.t("config.hyprland.workspace_swipe_min_speed_comment") },
+        { key: "workspaceSwipeDirectionLock", type: "bool", default: true,
+          label: I18n.t("config.hyprland.workspace_swipe_direction_lock"),
+          comment: I18n.t("config.hyprland.workspace_swipe_direction_lock_comment") },
+        { key: "workspaceSwipeUseR", type: "bool", default: false,
+          label: I18n.t("config.hyprland.workspace_swipe_use_r"),
+          comment: I18n.t("config.hyprland.workspace_swipe_use_r_comment") },
+
+        // ── Rendimiento y Pantalla (Misc) ──
+        { header: I18n.t("config.hyprland.header_performance"),
+          key: "miscVrr", type: "enum", default: "1",
+          values: ["0", "1", "2", "3"],
+          labels: [
+              I18n.t("config.hyprland.misc_vrr_off"),
+              I18n.t("config.hyprland.misc_vrr_on"),
+              I18n.t("config.hyprland.misc_vrr_fullscreen"),
+              I18n.t("config.hyprland.misc_vrr_gaming")
+          ],
+          label: I18n.t("config.hyprland.misc_vrr"),
+          comment: I18n.t("config.hyprland.misc_vrr_comment") },
+        { key: "miscVfr", type: "bool", default: true,
+          label: I18n.t("config.hyprland.misc_vfr"),
+          comment: I18n.t("config.hyprland.misc_vfr_comment") },
+        { key: "mouseMoveEnablesDpms", type: "bool", default: false,
+          label: I18n.t("config.hyprland.mouse_move_enables_dpms"),
+          comment: I18n.t("config.hyprland.mouse_move_enables_dpms_comment") },
+        { key: "keyPressEnablesDpms", type: "bool", default: true,
+          label: I18n.t("config.hyprland.key_press_enables_dpms"),
+          comment: I18n.t("config.hyprland.key_press_enables_dpms_comment") },
+        { key: "focusOnActivate", type: "bool", default: false,
+          label: I18n.t("config.hyprland.focus_on_activate"),
+          comment: I18n.t("config.hyprland.focus_on_activate_comment") },
+        { key: "animateManualResizes", type: "bool", default: false,
+          label: I18n.t("config.hyprland.animate_manual_resizes"),
+          comment: I18n.t("config.hyprland.animate_manual_resizes_comment") },
+        { key: "animateMouseWindowdragging", type: "bool", default: false,
+          label: I18n.t("config.hyprland.animate_mouse_windowdragging"),
+          comment: I18n.t("config.hyprland.animate_mouse_windowdragging_comment") },
+        { key: "noDonationNag", type: "bool", default: true,
+          label: I18n.t("config.hyprland.no_donation_nag"),
+          comment: I18n.t("config.hyprland.no_donation_nag_comment") },
+
+        // ── Ecosistema y XWayland ──
         { header: I18n.t("config.hyprland.header_windows"),
           key: "xwaylandZeroScaling", type: "bool", default: true,
           label: I18n.t("config.hyprland.xwayland_zero_scaling"),
@@ -149,6 +329,7 @@ Singleton {
     ]
 
     // ── Properties reactivas ─────────────────────────────────────────────
+    // Tema y Ventanas básicas
     property int borderSize: 3
     property int gapsIn: 3
     property int gapsOut: 10
@@ -163,22 +344,8 @@ Singleton {
     property bool animationsEnabled: true
     property bool preserveSplit: true
     property bool smartSplit: false
-
-    property string followMouse: "1"
-    property real sensitivity: 0.0
-    property bool naturalScroll: false
-
-    property bool xwaylandZeroScaling: true
-    property bool noUpdateNews: true
-
     property real activeOpacity: 1.0
     property real inactiveOpacity: 0.9
-
-    property bool tapToClick: true
-    property bool disableWhileTyping: true
-    property bool workspaceSwipe: true
-
-    property bool enableSwallow: true
     property bool disableHyprlandLogo: true
 
     property bool ignore_opacity: true
@@ -194,6 +361,80 @@ Singleton {
     property real popups_ignorealpha: 0.2
     property bool input_methods: false
     property real input_methods_ignorealpha: 0.2
+
+    // Magnetismo (Snap)
+    property bool snapEnabled: false
+    property int snapWindowGap: 10
+    property int snapMonitorGap: 10
+    property bool snapBorderOverlap: false
+    property bool snapRespectGaps: false
+
+    // Bordes Extras
+    property int extendBorderGrabArea: 15
+    property bool hoverIconOnBorder: true
+
+    // Sombras
+    property bool shadowEnabled: true
+    property int shadowRange: 4
+    property int shadowRenderPower: 3
+    property bool shadowIgnoreWindow: true
+    property real shadowScale: 1.0
+
+    // Atenuación y Curvatura
+    property bool dimInactive: false
+    property real dimStrength: 0.5
+    property real dimSpecial: 0.2
+    property real roundingPower: 2.0
+
+    // Dwindle & Master extras
+    property bool dwindlePseudotile: true
+    property string dwindleForceSplit: "0"
+    property real dwindleDefaultSplitRatio: 1.0
+    property string masterOrientation: "left"
+    property real masterMfact: 0.55
+
+    // Input básico
+    property string followMouse: "1"
+    property real sensitivity: 0.0
+    property bool naturalScroll: false
+    property bool tapToClick: true
+    property bool disableWhileTyping: true
+    property bool workspaceSwipe: true
+
+    // Input avanzado y Touchpad
+    property string accelProfile: "flat"
+    property bool forceNoAccel: true
+    property real scrollFactor: 1.0
+    property bool leftHanded: false
+    property bool mouseRefocus: true
+    property bool numlockByDefault: true
+    property int repeatRate: 40
+    property int repeatDelay: 300
+    property bool touchpadClickfinger: false
+    property bool touchpadDragLock: false
+    property real touchpadScrollFactor: 1.0
+
+    // Gestos avanzados
+    property bool workspaceSwipeForever: false
+    property real workspaceSwipeCancelRatio: 0.5
+    property int workspaceSwipeMinSpeed: 10
+    property bool workspaceSwipeDirectionLock: true
+    property bool workspaceSwipeUseR: false
+
+    // Rendimiento y Pantalla (Misc)
+    property string miscVrr: "1"
+    property bool miscVfr: true
+    property bool mouseMoveEnablesDpms: false
+    property bool keyPressEnablesDpms: true
+    property bool focusOnActivate: false
+    property bool animateManualResizes: false
+    property bool animateMouseWindowdragging: false
+    property bool noDonationNag: true
+
+    // Ecosistema y XWayland
+    property bool xwaylandZeroScaling: true
+    property bool noUpdateNews: true
+    property bool enableSwallow: true
 
     // Evita loops infinitos de actualización al leer el archivo.
     property bool _loading: false
@@ -248,37 +489,77 @@ Singleton {
         onFileChanged: reload()
     }
 
+    // ── Helper functions para reemplazo e inserción en tablas Lua ──────────
+    function _setField(content, parentRegex, key, valueStr) {
+        var kr = new RegExp("(" + key + "\\s*=\\s*)[^,\\n}]+");
+        if (kr.test(content)) {
+            return content.replace(kr, "$1" + valueStr);
+        }
+        if (parentRegex) {
+            var pr = new RegExp("(" + parentRegex + "\\s*=\\s*\\{)", "m");
+            if (pr.test(content)) {
+                return content.replace(pr, "$1\n        " + key + " = " + valueStr + ",");
+            }
+        }
+        return content;
+    }
+
+    function _setSubTableField(content, parentRegex, subName, key, valueStr) {
+        var subKr = new RegExp("(" + subName + "\\s*=\\s*\\{[^}]*?)(" + key + "\\s*=\\s*)[^,\\n}]+([^}]*\\})");
+        if (subKr.test(content)) {
+            return content.replace(subKr, "$1$2" + valueStr + "$3");
+        }
+        var subOpen = new RegExp("(" + subName + "\\s*=\\s*\\{)");
+        if (subOpen.test(content)) {
+            return content.replace(subOpen, "$1\n            " + key + " = " + valueStr + ",");
+        }
+        var pr = new RegExp("(" + parentRegex + "\\s*=\\s*\\{)", "m");
+        if (pr.test(content)) {
+            return content.replace(pr, "$1\n        " + subName + " = {\n            " + key + " = " + valueStr + ",\n        },");
+        }
+        return content;
+    }
+
     // ── Parseadores Regex de Lua ──────────────────────────────────────────
     function parseTheme(content) {
         if (!content) return
-        var mBorder = content.match(/border_size\s*=\s*(\d+)/)
+        var mBorder = content.match(/border_size\s*=\s*(\\d+)/)
         if (mBorder) borderSize = parseInt(mBorder[1])
 
-        var mGapsIn = content.match(/gaps_in\s*=\s*(\d+)/)
+        var mGapsIn = content.match(/gaps_in\s*=\s*(\\d+)/)
         if (mGapsIn) gapsIn = parseInt(mGapsIn[1])
 
-        var mGapsOut = content.match(/gaps_out\s*=\s*(\d+)/)
+        var mGapsOut = content.match(/gaps_out\s*=\s*(\\d+)/)
         if (mGapsOut) gapsOut = parseInt(mGapsOut[1])
 
         var mResizeOnBorder = content.match(/resize_on_border\s*=\s*(true|false)/)
         if (mResizeOnBorder) resizeOnBorder = (mResizeOnBorder[1] === "true")
 
+        var mExtB = content.match(/extend_border_grab_area\s*=\s*(\\d+)/)
+        if (mExtB) extendBorderGrabArea = parseInt(mExtB[1])
+
+        var mHovB = content.match(/hover_icon_on_border\s*=\s*(true|false)/)
+        if (mHovB) hoverIconOnBorder = (mHovB[1] === "true")
+
         var mAllowTearing = content.match(/allow_tearing\s*=\s*(true|false)/)
         if (mAllowTearing) allowTearing = (mAllowTearing[1] === "true")
 
-        var mLayout = content.match(/layout\s*=\s*["']([^"']+)["']/)
+        var mLayout = content.match(/layout\s*=\s*["\x27]([^"\x27]+)["\x27]/)
         if (mLayout) layout = mLayout[1]
 
-        var mRounding = content.match(/rounding\s*=\s*(\d+)/)
+        var mRounding = content.match(/rounding\s*=\s*(\\d+)/)
         if (mRounding) rounding = parseInt(mRounding[1])
 
-        var mBlurEnabled = content.match(/[bB]lur\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        var mRoundPow = content.match(/rounding_power\s*=\s*([\\d.]+)/)
+        if (mRoundPow) roundingPower = parseFloat(mRoundPow[1])
+
+        var mBlurEnabled = content.match(/[bB]lur\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
         if (mBlurEnabled) blurEnabled = (mBlurEnabled[1] === "true")
 
-        var mBlurSize = content.match(/[bB]lur\s*=\s*\{[^}]*size\s*=\s*(\d+)/)
+        var mBlurSize = content.match(/[bB]lur\s*=\s*\\{[^}]*size\s*=\s*(\\d+)/)
         if (mBlurSize) blurSize = parseInt(mBlurSize[1])
 
-        var mBlurPasses = content.match(/[bB]lur\s*=\s*\{[^}]*passes\s*=\s*(\d+)/)
+        var mBlurPasses = content.match(/[bB]lur\s*=\s*\\{[^}]*passes\s*=\s*(\\d+)/)
         if (mBlurPasses) blurPasses = parseInt(mBlurPasses[1])
 
         var mIgnoreOpacity = content.match(/ignore_opacity\s*=\s*(true|false)/)
@@ -290,19 +571,19 @@ Singleton {
         var mXray = content.match(/xray\s*=\s*(true|false)/)
         if (mXray) xray = (mXray[1] === "true")
 
-        var mNoise = content.match(/noise\s*=\s*([\d.]+)/)
+        var mNoise = content.match(/noise\s*=\s*([\\d.]+)/)
         if (mNoise) noise = parseFloat(mNoise[1])
 
-        var mContrast = content.match(/contrast\s*=\s*([\d.]+)/)
+        var mContrast = content.match(/contrast\s*=\s*([\\d.]+)/)
         if (mContrast) contrast = parseFloat(mContrast[1])
 
-        var mBrightness = content.match(/brightness\s*=\s*([\d.]+)/)
+        var mBrightness = content.match(/brightness\s*=\s*([\\d.]+)/)
         if (mBrightness) brightness = parseFloat(mBrightness[1])
 
-        var mVibrancy = content.match(/vibrancy\s*=\s*([\d.]+)/)
+        var mVibrancy = content.match(/vibrancy\s*=\s*([\\d.]+)/)
         if (mVibrancy) vibrancy = parseFloat(mVibrancy[1])
 
-        var mVibrancyDarkness = content.match(/vibrancy_darkness\s*=\s*([\d.]+)/)
+        var mVibrancyDarkness = content.match(/vibrancy_darkness\s*=\s*([\\d.]+)/)
         if (mVibrancyDarkness) vibrancy_darkness = parseFloat(mVibrancyDarkness[1])
 
         var mSpecial = content.match(/special\s*=\s*(true|false)/)
@@ -311,28 +592,87 @@ Singleton {
         var mPopups = content.match(/popups\s*=\s*(true|false)/)
         if (mPopups) popups = (mPopups[1] === "true")
 
-        var mPopupsIgnoreAlpha = content.match(/popups_ignorealpha\s*=\s*([\d.]+)/)
+        var mPopupsIgnoreAlpha = content.match(/popups_ignorealpha\s*=\s*([\\d.]+)/)
         if (mPopupsIgnoreAlpha) popups_ignorealpha = parseFloat(mPopupsIgnoreAlpha[1])
 
         var mInputMethods = content.match(/input_methods\s*=\s*(true|false)/)
         if (mInputMethods) input_methods = (mInputMethods[1] === "true")
 
-        var mInputMethodsIgnoreAlpha = content.match(/input_methods_ignorealpha\s*=\s*([\d.]+)/)
+        var mInputMethodsIgnoreAlpha = content.match(/input_methods_ignorealpha\s*=\s*([\\d.]+)/)
         if (mInputMethodsIgnoreAlpha) input_methods_ignorealpha = parseFloat(mInputMethodsIgnoreAlpha[1])
 
-        var mAnimEnabled = content.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
+        // Snap
+        var mSnapEn = content.match(/snap\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mSnapEn) snapEnabled = (mSnapEn[1] === "true")
+
+        var mSnapWg = content.match(/snap\s*=\s*\\{[^}]*window_gap\s*=\s*(\\d+)/)
+        if (mSnapWg) snapWindowGap = parseInt(mSnapWg[1])
+
+        var mSnapMg = content.match(/snap\s*=\s*\\{[^}]*monitor_gap\s*=\s*(\\d+)/)
+        if (mSnapMg) snapMonitorGap = parseInt(mSnapMg[1])
+
+        var mSnapBo = content.match(/snap\s*=\s*\\{[^}]*border_overlap\s*=\s*(true|false)/)
+        if (mSnapBo) snapBorderOverlap = (mSnapBo[1] === "true")
+
+        var mSnapRg = content.match(/snap\s*=\s*\\{[^}]*respect_gaps\s*=\s*(true|false)/)
+        if (mSnapRg) snapRespectGaps = (mSnapRg[1] === "true")
+
+        // Shadows
+        var mShEn = content.match(/shadow\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        if (mShEn) shadowEnabled = (mShEn[1] === "true")
+
+        var mShR = content.match(/shadow\s*=\s*\\{[^}]*range\s*=\s*(\\d+)/)
+        if (mShR) shadowRange = parseInt(mShR[1])
+
+        var mShRp = content.match(/shadow\s*=\s*\\{[^}]*render_power\s*=\s*(\\d+)/)
+        if (mShRp) shadowRenderPower = parseInt(mShRp[1])
+
+        var mShIw = content.match(/shadow\s*=\s*\\{[^}]*ignore_window\s*=\s*(true|false)/)
+        if (mShIw) shadowIgnoreWindow = (mShIw[1] === "true")
+
+        var mShSc = content.match(/shadow\s*=\s*\\{[^}]*scale\s*=\s*([\\d.]+)/)
+        if (mShSc) shadowScale = parseFloat(mShSc[1])
+
+        // Dimming
+        var mDimIn = content.match(/dim_inactive\s*=\s*(true|false)/)
+        if (mDimIn) dimInactive = (mDimIn[1] === "true")
+
+        var mDimSt = content.match(/dim_strength\s*=\s*([\\d.]+)/)
+        if (mDimSt) dimStrength = parseFloat(mDimSt[1])
+
+        var mDimSp = content.match(/dim_special\s*=\s*([\\d.]+)/)
+        if (mDimSp) dimSpecial = parseFloat(mDimSp[1])
+
+        // Dwindle
+        var mAnimEnabled = content.match(/animations\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
         if (mAnimEnabled) animationsEnabled = (mAnimEnabled[1] === "true")
 
-        var mPreserveSplit = content.match(/dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*(true|false)/)
+        var mPreserveSplit = content.match(/dwindle\s*=\s*\\{[^}]*preserve_split\s*=\s*(true|false)/)
         if (mPreserveSplit) preserveSplit = (mPreserveSplit[1] === "true")
 
-        var mSmartSplit = content.match(/dwindle\s*=\s*\{[^}]*smart_split\s*=\s*(true|false)/)
+        var mSmartSplit = content.match(/dwindle\s*=\s*\\{[^}]*smart_split\s*=\s*(true|false)/)
         if (mSmartSplit) smartSplit = (mSmartSplit[1] === "true")
 
-        var mActiveOpacity = content.match(/active_opacity\s*=\s*([\d\.]+)/)
+        var mPseudo = content.match(/dwindle\s*=\s*\\{[^}]*pseudotile\s*=\s*(true|false)/)
+        if (mPseudo) dwindlePseudotile = (mPseudo[1] === "true")
+
+        var mForceSp = content.match(/dwindle\s*=\s*\\{[^}]*force_split\s*=\s*(\\d+)/)
+        if (mForceSp) dwindleForceSplit = mForceSp[1]
+
+        var mDefSplit = content.match(/dwindle\s*=\s*\\{[^}]*default_split_ratio\s*=\s*([\\d.]+)/)
+        if (mDefSplit) dwindleDefaultSplitRatio = parseFloat(mDefSplit[1])
+
+        // Master
+        var mMstOr = content.match(/master\s*=\s*\\{[^}]*orientation\s*=\s*["\x27]([^"\x27]+)["\x27]/)
+        if (mMstOr) masterOrientation = mMstOr[1]
+
+        var mMfact = content.match(/master\s*=\s*\\{[^}]*mfact\s*=\s*([\\d.]+)/)
+        if (mMfact) masterMfact = parseFloat(mMfact[1])
+
+        var mActiveOpacity = content.match(/active_opacity\s*=\s*([\\d.]+)/)
         if (mActiveOpacity) activeOpacity = parseFloat(mActiveOpacity[1])
 
-        var mInactiveOpacity = content.match(/inactive_opacity\s*=\s*([\d\.]+)/)
+        var mInactiveOpacity = content.match(/inactive_opacity\s*=\s*([\\d.]+)/)
         if (mInactiveOpacity) inactiveOpacity = parseFloat(mInactiveOpacity[1])
 
         var mLogo = content.match(/disable_hyprland_logo\s*=\s*(true|false)/)
@@ -341,35 +681,108 @@ Singleton {
 
     function parseInput(content) {
         if (!content) return
-        var mFollow = content.match(/follow_mouse\s*=\s*(\d+)/)
+        var mFollow = content.match(/follow_mouse\s*=\s*(\\d+)/)
         if (mFollow) followMouse = mFollow[1]
 
-        var mSens = content.match(/sensitivity\s*=\s*([-\d\.]+)/)
+        var mSens = content.match(/sensitivity\s*=\s*([-\\d.]+)/)
         if (mSens) sensitivity = parseFloat(mSens[1])
 
-        var mNatural = content.match(/touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*(true|false)/)
+        var mAccel = content.match(/accel_profile\s*=\s*["\x27]([^"\x27]+)["\x27]/)
+        if (mAccel) accelProfile = mAccel[1]
+
+        var mForceNoAcc = content.match(/force_no_accel\s*=\s*(true|false)/)
+        if (mForceNoAcc) forceNoAccel = (mForceNoAcc[1] === "true")
+
+        var mScFac = content.match(/(?:^|\n)\s*scroll_factor\s*=\s*([\\d.]+)/)
+        if (mScFac) scrollFactor = parseFloat(mScFac[1])
+
+        var mLeftH = content.match(/left_handed\s*=\s*(true|false)/)
+        if (mLeftH) leftHanded = (mLeftH[1] === "true")
+
+        var mMouseRef = content.match(/mouse_refocus\s*=\s*(true|false)/)
+        if (mMouseRef) mouseRefocus = (mMouseRef[1] === "true")
+
+        var mNumlock = content.match(/numlock_by_default\s*=\s*(true|false)/)
+        if (mNumlock) numlockByDefault = (mNumlock[1] === "true")
+
+        var mRepR = content.match(/repeat_rate\s*=\s*(\\d+)/)
+        if (mRepR) repeatRate = parseInt(mRepR[1])
+
+        var mRepD = content.match(/repeat_delay\s*=\s*(\\d+)/)
+        if (mRepD) repeatDelay = parseInt(mRepD[1])
+
+        var mNatural = content.match(/touchpad\s*=\s*\\{[^}]*natural_scroll\s*=\s*(true|false)/)
         if (mNatural) naturalScroll = (mNatural[1] === "true")
 
-        var mTap = content.match(/touchpad\s*=\s*\{[^}]*tap_to_click\s*=\s*(true|false)/)
+        var mTap = content.match(/touchpad\s*=\s*\\{[^}]*tap_to_click\s*=\s*(true|false)/)
         if (mTap) tapToClick = (mTap[1] === "true")
 
-        var mDwt = content.match(/touchpad\s*=\s*\{[^}]*disable_while_typing\s*=\s*(true|false)/)
+        var mDwt = content.match(/touchpad\s*=\s*\\{[^}]*disable_while_typing\s*=\s*(true|false)/)
         if (mDwt) disableWhileTyping = (mDwt[1] === "true")
 
-        var mSwipe = content.match(/^\s*(-{0,2})\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
+        var mClickF = content.match(/touchpad\s*=\s*\\{[^}]*clickfinger_behavior\s*=\s*(true|false)/)
+        if (mClickF) touchpadClickfinger = (mClickF[1] === "true")
+
+        var mDragL = content.match(/touchpad\s*=\s*\\{[^}]*drag_lock\s*=\s*(true|false)/)
+        if (mDragL) touchpadDragLock = (mDragL[1] === "true")
+
+        var mTpScFac = content.match(/touchpad\s*=\s*\\{[^}]*scroll_factor\s*=\s*([\\d.]+)/)
+        if (mTpScFac) touchpadScrollFactor = parseFloat(mTpScFac[1])
+
+        // Gestures
+        var mSwipe = content.match(/^\s*(-{0,2})\s*hl\.gesture\s*\(\s*\\{[^}]*action\s*=\s*"workspace"/m)
         if (mSwipe) workspaceSwipe = (mSwipe[1] === "")
+
+        var mSwpFor = content.match(/workspace_swipe_forever\s*=\s*(true|false)/)
+        if (mSwpFor) workspaceSwipeForever = (mSwpFor[1] === "true")
+
+        var mSwpRatio = content.match(/workspace_swipe_cancel_ratio\s*=\s*([\\d.]+)/)
+        if (mSwpRatio) workspaceSwipeCancelRatio = parseFloat(mSwpRatio[1])
+
+        var mSwpSpeed = content.match(/workspace_swipe_min_speed_to_force\s*=\s*(\\d+)/)
+        if (mSwpSpeed) workspaceSwipeMinSpeed = parseInt(mSwpSpeed[1])
+
+        var mSwpLock = content.match(/workspace_swipe_direction_lock\s*=\s*(true|false)/)
+        if (mSwpLock) workspaceSwipeDirectionLock = (mSwpLock[1] === "true")
+
+        var mSwpUseR = content.match(/workspace_swipe_use_r\s*=\s*(true|false)/)
+        if (mSwpUseR) workspaceSwipeUseR = (mSwpUseR[1] === "true")
     }
 
     function parseWindows(content) {
         if (!content) return
-        var mZero = content.match(/xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*(true|false)/)
+        var mZero = content.match(/xwayland\s*=\s*\\{[^}]*force_zero_scaling\s*=\s*(true|false)/)
         if (mZero) xwaylandZeroScaling = (mZero[1] === "true")
 
-        var mNews = content.match(/ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*(true|false)/)
+        var mNews = content.match(/ecosystem\s*=\s*\\{[^}]*no_update_news\s*=\s*(true|false)/)
         if (mNews) noUpdateNews = (mNews[1] === "true")
+
+        var mDonNag = content.match(/ecosystem\s*=\s*\\{[^}]*no_donation_nag\s*=\s*(true|false)/)
+        if (mDonNag) noDonationNag = (mDonNag[1] === "true")
 
         var mSwallow = content.match(/enable_swallow\s*=\s*(true|false)/)
         if (mSwallow) enableSwallow = (mSwallow[1] === "true")
+
+        var mVrr = content.match(/misc\s*=\s*\\{[^}]*vrr\s*=\s*(\\d+)/)
+        if (mVrr) miscVrr = mVrr[1]
+
+        var mVfr = content.match(/misc\s*=\s*\\{[^}]*vfr\s*=\s*(true|false)/)
+        if (mVfr) miscVfr = (mVfr[1] === "true")
+
+        var mMoveDpms = content.match(/misc\s*=\s*\\{[^}]*mouse_move_enables_dpms\s*=\s*(true|false)/)
+        if (mMoveDpms) mouseMoveEnablesDpms = (mMoveDpms[1] === "true")
+
+        var mKeyDpms = content.match(/misc\s*=\s*\\{[^}]*key_press_enables_dpms\s*=\s*(true|false)/)
+        if (mKeyDpms) keyPressEnablesDpms = (mKeyDpms[1] === "true")
+
+        var mFocAct = content.match(/misc\s*=\s*\\{[^}]*focus_on_activate\s*=\s*(true|false)/)
+        if (mFocAct) focusOnActivate = (mFocAct[1] === "true")
+
+        var mAnimRes = content.match(/misc\s*=\s*\\{[^}]*animate_manual_resizes\s*=\s*(true|false)/)
+        if (mAnimRes) animateManualResizes = (mAnimRes[1] === "true")
+
+        var mAnimDrag = content.match(/misc\s*=\s*\\{[^}]*animate_mouse_windowdragging\s*=\s*(true|false)/)
+        if (mAnimDrag) animateMouseWindowdragging = (mAnimDrag[1] === "true")
     }
 
     // ── Escritura y reemplazo Regex en archivos ──────────────────────────
@@ -378,37 +791,68 @@ Singleton {
         var content = themeFile.text()
         if (!content) return
 
-        content = content.replace(/(border_size\s*=\s*)\d+/, "$1" + borderSize)
-        content = content.replace(/(gaps_in\s*=\s*)\d+/, "$1" + gapsIn)
-        content = content.replace(/(gaps_out\s*=\s*)\d+/, "$1" + gapsOut)
-        content = content.replace(/(resize_on_border\s*=\s*)(true|false)/, "$1" + resizeOnBorder)
-        content = content.replace(/(allow_tearing\s*=\s*)(true|false)/, "$1" + allowTearing)
-        content = content.replace(/(layout\s*=\s*["'])[^"']+(["'])/, "$1" + layout + "$2")
-        content = content.replace(/(rounding\s*=\s*)\d+/, "$1" + rounding)
+        content = _setField(content, "general", "border_size", borderSize)
+        content = _setField(content, "general", "gaps_in", gapsIn)
+        content = _setField(content, "general", "gaps_out", gapsOut)
+        content = _setField(content, "general", "resize_on_border", resizeOnBorder)
+        content = _setField(content, "general", "extend_border_grab_area", extendBorderGrabArea)
+        content = _setField(content, "general", "hover_icon_on_border", hoverIconOnBorder)
+        content = _setField(content, "general", "allow_tearing", allowTearing)
+        content = _setField(content, "general", "layout", "\"" + layout + "\"")
 
-        content = content.replace(/([bB]lur\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + blurEnabled)
-        content = content.replace(/([bB]lur\s*=\s*\{[^}]*size\s*=\s*)\d+/, "$1" + blurSize)
-        content = content.replace(/([bB]lur\s*=\s*\{[^}]*passes\s*=\s*)\d+/, "$1" + blurPasses)
-        content = content.replace(/ignore_opacity\s*=\s*(true|false)/, "ignore_opacity = " + ignore_opacity)
-        content = content.replace(/new_optimizations\s*=\s*(true|false)/, "new_optimizations = " + new_optimizations)
-        content = content.replace(/xray\s*=\s*(true|false)/, "xray = " + xray)
-        content = content.replace(/noise\s*=\s*[\d.]+/, "noise = " + noise.toFixed(5))
-        content = content.replace(/contrast\s*=\s*[\d.]+/, "contrast = " + contrast.toFixed(3))
-        content = content.replace(/brightness\s*=\s*[\d.]+/, "brightness = " + brightness.toFixed(3))
-        content = content.replace(/vibrancy\s*=\s*[\d.]+/, "vibrancy = " + vibrancy.toFixed(3))
-        content = content.replace(/vibrancy_darkness\s*=\s*[\d.]+/, "vibrancy_darkness = " + vibrancy_darkness.toFixed(1))
-        content = content.replace(/special\s*=\s*(true|false)/, "special = " + special)
-        content = content.replace(/popups\s*=\s*(true|false)/, "popups = " + popups)
-        content = content.replace(/popups_ignorealpha\s*=\s*[\d.]+/, "popups_ignorealpha = " + popups_ignorealpha.toFixed(1))
-        content = content.replace(/input_methods\s*=\s*(true|false)/, "input_methods = " + input_methods)
-        content = content.replace(/input_methods_ignorealpha\s*=\s*[\d.]+/, "input_methods_ignorealpha = " + input_methods_ignorealpha.toFixed(1))
-        content = content.replace(/(animations\s*=\s*\{[^}]*enabled\s*=\s*)(true|false)/, "$1" + animationsEnabled)
-        content = content.replace(/(dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*)(true|false)/, "$1" + preserveSplit)
-        content = content.replace(/(dwindle\s*=\s*\{[^}]*smart_split\s*=\s*)(true|false)/, "$1" + smartSplit)
+        // Snap
+        content = _setSubTableField(content, "general", "snap", "enabled", snapEnabled)
+        content = _setSubTableField(content, "general", "snap", "window_gap", snapWindowGap)
+        content = _setSubTableField(content, "general", "snap", "monitor_gap", snapMonitorGap)
+        content = _setSubTableField(content, "general", "snap", "border_overlap", snapBorderOverlap)
+        content = _setSubTableField(content, "general", "snap", "respect_gaps", snapRespectGaps)
 
-        content = content.replace(/(active_opacity\s*=\s*)[\d\.]+/, "$1" + activeOpacity.toFixed(2))
-        content = content.replace(/(inactive_opacity\s*=\s*)[\d\.]+/, "$1" + inactiveOpacity.toFixed(2))
-        content = content.replace(/(disable_hyprland_logo\s*=\s*)(true|false)/, "$1" + disableHyprlandLogo)
+        // Decoration
+        content = _setField(content, "decoration", "rounding", rounding)
+        content = _setField(content, "decoration", "rounding_power", roundingPower.toFixed(2))
+        content = _setField(content, "decoration", "active_opacity", activeOpacity.toFixed(2))
+        content = _setField(content, "decoration", "inactive_opacity", inactiveOpacity.toFixed(2))
+        content = _setField(content, "decoration", "dim_inactive", dimInactive)
+        content = _setField(content, "decoration", "dim_strength", dimStrength.toFixed(2))
+        content = _setField(content, "decoration", "dim_special", dimSpecial.toFixed(2))
+
+        // Blur
+        content = _setSubTableField(content, "decoration", "blur", "enabled", blurEnabled)
+        content = _setSubTableField(content, "decoration", "blur", "size", blurSize)
+        content = _setSubTableField(content, "decoration", "blur", "passes", blurPasses)
+        content = _setSubTableField(content, "decoration", "blur", "ignore_opacity", ignore_opacity)
+        content = _setSubTableField(content, "decoration", "blur", "new_optimizations", new_optimizations)
+        content = _setSubTableField(content, "decoration", "blur", "xray", xray)
+        content = _setSubTableField(content, "decoration", "blur", "noise", noise.toFixed(5))
+        content = _setSubTableField(content, "decoration", "blur", "contrast", contrast.toFixed(3))
+        content = _setSubTableField(content, "decoration", "blur", "brightness", brightness.toFixed(3))
+        content = _setSubTableField(content, "decoration", "blur", "vibrancy", vibrancy.toFixed(3))
+        content = _setSubTableField(content, "decoration", "blur", "vibrancy_darkness", vibrancy_darkness.toFixed(1))
+        content = _setSubTableField(content, "decoration", "blur", "special", special)
+        content = _setSubTableField(content, "decoration", "blur", "popups", popups)
+        content = _setSubTableField(content, "decoration", "blur", "popups_ignorealpha", popups_ignorealpha.toFixed(1))
+        content = _setSubTableField(content, "decoration", "blur", "input_methods", input_methods)
+        content = _setSubTableField(content, "decoration", "blur", "input_methods_ignorealpha", input_methods_ignorealpha.toFixed(1))
+
+        // Shadows
+        content = _setSubTableField(content, "decoration", "shadow", "enabled", shadowEnabled)
+        content = _setSubTableField(content, "decoration", "shadow", "range", shadowRange)
+        content = _setSubTableField(content, "decoration", "shadow", "render_power", shadowRenderPower)
+        content = _setSubTableField(content, "decoration", "shadow", "ignore_window", shadowIgnoreWindow)
+        content = _setSubTableField(content, "decoration", "shadow", "scale", shadowScale.toFixed(2))
+
+        // Animations, Dwindle, Master, Misc
+        content = _setSubTableField(content, "hl\\.config", "animations", "enabled", animationsEnabled)
+        content = _setSubTableField(content, "hl\\.config", "dwindle", "preserve_split", preserveSplit)
+        content = _setSubTableField(content, "hl\\.config", "dwindle", "smart_split", smartSplit)
+        content = _setSubTableField(content, "hl\\.config", "dwindle", "pseudotile", dwindlePseudotile)
+        content = _setSubTableField(content, "hl\\.config", "dwindle", "force_split", dwindleForceSplit)
+        content = _setSubTableField(content, "hl\\.config", "dwindle", "default_split_ratio", dwindleDefaultSplitRatio.toFixed(2))
+
+        content = _setSubTableField(content, "hl\\.config", "master", "orientation", "\"" + masterOrientation + "\"")
+        content = _setSubTableField(content, "hl\\.config", "master", "mfact", masterMfact.toFixed(2))
+
+        content = _setSubTableField(content, "hl\\.config", "misc", "disable_hyprland_logo", disableHyprlandLogo)
 
         themeFile.setText(content)
         triggerReload()
@@ -419,16 +863,35 @@ Singleton {
         var content = inputFile.text()
         if (!content) return
 
-        content = content.replace(/(follow_mouse\s*=\s*)\d+/, "$1" + followMouse)
-        content = content.replace(/(sensitivity\s*=\s*)[-\d\.]+/, "$1" + sensitivity)
-        content = content.replace(/(touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*)(true|false)/, "$1" + naturalScroll)
-        content = content.replace(/(touchpad\s*=\s*\{[^}]*tap_to_click\s*=\s*)(true|false)/, "$1" + tapToClick)
-        content = content.replace(/(touchpad\s*=\s*\{[^}]*disable_while_typing\s*=\s*)(true|false)/, "$1" + disableWhileTyping)
+        content = _setField(content, "input", "follow_mouse", followMouse)
+        content = _setField(content, "input", "sensitivity", sensitivity.toFixed(2))
+        content = _setField(content, "input", "accel_profile", "\"" + accelProfile + "\"")
+        content = _setField(content, "input", "force_no_accel", forceNoAccel)
+        content = _setField(content, "input", "scroll_factor", scrollFactor.toFixed(2))
+        content = _setField(content, "input", "left_handed", leftHanded)
+        content = _setField(content, "input", "mouse_refocus", mouseRefocus)
+        content = _setField(content, "input", "numlock_by_default", numlockByDefault)
+        content = _setField(content, "input", "repeat_rate", repeatRate)
+        content = _setField(content, "input", "repeat_delay", repeatDelay)
 
-        // Gesture: first uncomment, then re-comment if disabled
-        content = content.replace(/^(\s*)--\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1$2")
+        content = _setSubTableField(content, "input", "touchpad", "natural_scroll", naturalScroll)
+        content = _setSubTableField(content, "input", "touchpad", "tap_to_click", tapToClick)
+        content = _setSubTableField(content, "input", "touchpad", "disable_while_typing", disableWhileTyping)
+        content = _setSubTableField(content, "input", "touchpad", "clickfinger_behavior", touchpadClickfinger)
+        content = _setSubTableField(content, "input", "touchpad", "drag_lock", touchpadDragLock)
+        content = _setSubTableField(content, "input", "touchpad", "scroll_factor", touchpadScrollFactor.toFixed(2))
+
+        // Gestures subtable inside hl.config
+        content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_forever", workspaceSwipeForever)
+        content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_cancel_ratio", workspaceSwipeCancelRatio.toFixed(2))
+        content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_min_speed_to_force", workspaceSwipeMinSpeed)
+        content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_direction_lock", workspaceSwipeDirectionLock)
+        content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_use_r", workspaceSwipeUseR)
+
+        // Gesture call: first uncomment, then re-comment if disabled
+        content = content.replace(/^(\\s*)-{0,2}\\s*(hl\\.gesture\\s*\\(\\s*\\{[^}]*action\\s*=\\s*"workspace")/m, "$1$2")
         if (!workspaceSwipe) {
-            content = content.replace(/^(\s*)(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1--$2")
+            content = content.replace(/^(\\s*)(hl\\.gesture\\s*\\(\\s*\\{[^}]*action\\s*=\\s*"workspace")/m, "$1--$2")
         }
 
         inputFile.setText(content)
@@ -440,45 +903,68 @@ Singleton {
         var content = windowsFile.text()
         if (!content) return
 
-        content = content.replace(/(xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*)(true|false)/, "$1" + xwaylandZeroScaling)
-        content = content.replace(/(ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*)(true|false)/, "$1" + noUpdateNews)
-        content = content.replace(/(enable_swallow\s*=\s*)(true|false)/, "$1" + enableSwallow)
+        content = _setSubTableField(content, "hl\\.config", "xwayland", "force_zero_scaling", xwaylandZeroScaling)
+        content = _setSubTableField(content, "hl\\.config", "ecosystem", "no_update_news", noUpdateNews)
+        content = _setSubTableField(content, "hl\\.config", "ecosystem", "no_donation_nag", noDonationNag)
+        content = _setSubTableField(content, "hl\\.config", "misc", "enable_swallow", enableSwallow)
+        content = _setSubTableField(content, "hl\\.config", "misc", "vrr", miscVrr)
+        content = _setSubTableField(content, "hl\\.config", "misc", "vfr", miscVfr)
+        content = _setSubTableField(content, "hl\\.config", "misc", "mouse_move_enables_dpms", mouseMoveEnablesDpms)
+        content = _setSubTableField(content, "hl\\.config", "misc", "key_press_enables_dpms", keyPressEnablesDpms)
+        content = _setSubTableField(content, "hl\\.config", "misc", "focus_on_activate", focusOnActivate)
+        content = _setSubTableField(content, "hl\\.config", "misc", "animate_manual_resizes", animateManualResizes)
+        content = _setSubTableField(content, "hl\\.config", "misc", "animate_mouse_windowdragging", animateMouseWindowdragging)
 
         windowsFile.setText(content)
         triggerReload()
     }
 
-    // Vinculación de señales onPropertyChanged
+    // ── Vinculación de señales onPropertyChanged ──────────────────────────
     onBorderSizeChanged: writeTheme()
     onGapsInChanged: writeTheme()
     onGapsOutChanged: writeTheme()
     onResizeOnBorderChanged: writeTheme()
+    onExtendBorderGrabAreaChanged: writeTheme()
+    onHoverIconOnBorderChanged: writeTheme()
     onAllowTearingChanged: writeTheme()
     onLayoutChanged: writeTheme()
     onRoundingChanged: writeTheme()
+    onRoundingPowerChanged: writeTheme()
     onBlurEnabledChanged: writeTheme()
     onBlurSizeChanged: writeTheme()
     onBlurPassesChanged: writeTheme()
     onAnimationsEnabledChanged: writeTheme()
     onPreserveSplitChanged: writeTheme()
     onSmartSplitChanged: writeTheme()
-
-    onFollowMouseChanged: writeInput()
-    onSensitivityChanged: writeInput()
-    onNaturalScrollChanged: writeInput()
-
-    onXwaylandZeroScalingChanged: writeWindows()
-    onNoUpdateNewsChanged: writeWindows()
-
+    onDwindlePseudotileChanged: writeTheme()
+    onDwindleForceSplitChanged: writeTheme()
+    onDwindleDefaultSplitRatioChanged: writeTheme()
+    onMasterOrientationChanged: writeTheme()
+    onMasterMfactChanged: writeTheme()
     onActiveOpacityChanged: writeTheme()
     onInactiveOpacityChanged: writeTheme()
     onDisableHyprlandLogoChanged: writeTheme()
 
-    onTapToClickChanged: writeInput()
-    onDisableWhileTypingChanged: writeInput()
-    onWorkspaceSwipeChanged: writeInput()
+    // Snap
+    onSnapEnabledChanged: writeTheme()
+    onSnapWindowGapChanged: writeTheme()
+    onSnapMonitorGapChanged: writeTheme()
+    onSnapBorderOverlapChanged: writeTheme()
+    onSnapRespectGapsChanged: writeTheme()
 
-    onEnableSwallowChanged: writeWindows()
+    // Sombras
+    onShadowEnabledChanged: writeTheme()
+    onShadowRangeChanged: writeTheme()
+    onShadowRenderPowerChanged: writeTheme()
+    onShadowIgnoreWindowChanged: writeTheme()
+    onShadowScaleChanged: writeTheme()
+
+    // Dimming
+    onDimInactiveChanged: writeTheme()
+    onDimStrengthChanged: writeTheme()
+    onDimSpecialChanged: writeTheme()
+
+    // Blur extras
     onIgnore_opacityChanged: writeThemeAndReload()
     onNew_optimizationsChanged: writeThemeAndReload()
     onXrayChanged: writeThemeAndReload()
@@ -492,6 +978,43 @@ Singleton {
     onPopups_ignorealphaChanged: writeThemeAndReload()
     onInput_methodsChanged: writeThemeAndReload()
     onInput_methods_ignorealphaChanged: writeThemeAndReload()
+
+    // Input
+    onFollowMouseChanged: writeInput()
+    onSensitivityChanged: writeInput()
+    onAccelProfileChanged: writeInput()
+    onForceNoAccelChanged: writeInput()
+    onScrollFactorChanged: writeInput()
+    onLeftHandedChanged: writeInput()
+    onMouseRefocusChanged: writeInput()
+    onNumlockByDefaultChanged: writeInput()
+    onRepeatRateChanged: writeInput()
+    onRepeatDelayChanged: writeInput()
+    onNaturalScrollChanged: writeInput()
+    onTapToClickChanged: writeInput()
+    onDisableWhileTypingChanged: writeInput()
+    onTouchpadClickfingerChanged: writeInput()
+    onTouchpadDragLockChanged: writeInput()
+    onTouchpadScrollFactorChanged: writeInput()
+    onWorkspaceSwipeChanged: writeInput()
+    onWorkspaceSwipeForeverChanged: writeInput()
+    onWorkspaceSwipeCancelRatioChanged: writeInput()
+    onWorkspaceSwipeMinSpeedChanged: writeInput()
+    onWorkspaceSwipeDirectionLockChanged: writeInput()
+    onWorkspaceSwipeUseRChanged: writeInput()
+
+    // Windows & Misc
+    onXwaylandZeroScalingChanged: writeWindows()
+    onNoUpdateNewsChanged: writeWindows()
+    onNoDonationNagChanged: writeWindows()
+    onEnableSwallowChanged: writeWindows()
+    onMiscVrrChanged: writeWindows()
+    onMiscVfrChanged: writeWindows()
+    onMouseMoveEnablesDpmsChanged: writeWindows()
+    onKeyPressEnablesDpmsChanged: writeWindows()
+    onFocusOnActivateChanged: writeWindows()
+    onAnimateManualResizesChanged: writeWindows()
+    onAnimateMouseWindowdraggingChanged: writeWindows()
 
     function writeThemeAndReload() {
         writeTheme()

@@ -2461,176 +2461,195 @@ Item {
                     Repeater {
                         model: DisplaysState.workspaceRules.length
 
-                        delegate: RowLayout {
-                            id: wsRow
+                        delegate: ColumnLayout {
+                            id: wsDelegate
 
                             required property int index
                             readonly property int wsIndex: index
+                            property bool detailsOpen: false
                             readonly property var wsRule: {
                                 var v = DisplaysState.workspacesVersion;
                                 return DisplaysState.workspaceRules[index] ?? {
                                     "id": index + 1,
                                     "monitor": "",
-                                    "isDefault": false
+                                    "isDefault": false,
+                                    "persistent": false,
+                                    "onCreatedEmpty": "",
+                                    "defaultName": "",
+                                    "borderOverride": 0,
+                                    "borderSize": -1,
+                                    "gapsIn": -1,
+                                    "gapsOut": -1
                                 };
                             }
 
                             Layout.fillWidth: true
-                            spacing: 8
+                            spacing: 4
 
-                            Text {
-                                text: "WS " + wsRow.wsRule.id
-                                color: Theme.text
-                                font.pixelSize: 12
-                                font.bold: true
-                                font.family: Theme.fontFamily
-                                Layout.preferredWidth: 50
-                            }
+                            RowLayout {
+                                id: wsRow
 
-                            // Enum-style segmented bar para selección de monitor
-                            Rectangle {
-                                id: wsEnumContainer
-
-                                readonly property var wsMonitorValues: {
-                                    var vals = [];
-                                    for (var i = 0; i < DisplaysState.monitorNames.length; i++) vals.push(DisplaysState.monitorNames[i])
-                                    vals.push("");
-                                    return vals;
-                                }
-                                readonly property var wsMonitorLabels: {
-                                    var lbls = [];
-                                    for (var i = 0; i < DisplaysState.monitorNames.length; i++) lbls.push(DisplaysState.monitorNames[i])
-                                    lbls.push(I18n.t("config.displays.none", "ninguno"));
-                                    return lbls;
-                                }
-                                property var segmentRefs: []
-                                readonly property int activeIndex: {
-                                    var v = DisplaysState.workspacesVersion;
-                                    var mon = wsRow.wsRule.monitor || "";
-                                    return wsMonitorValues.indexOf(mon);
-                                }
-                                property bool isLoaded: false
+                                readonly property int wsIndex: wsDelegate.wsIndex
+                                readonly property var wsRule: wsDelegate.wsRule
 
                                 Layout.fillWidth: true
-                                implicitHeight: 32
-                                radius: 10
-                                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
-                                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                                border.width: 1
-                                clip: true
+                                spacing: 8
 
-                                Component.onCompleted: {
-                                    Qt.callLater(function() {
-                                        wsEnumContainer.isLoaded = true;
-                                    });
+                                Text {
+                                    text: "WS " + wsRow.wsRule.id
+                                    color: Theme.text
+                                    font.pixelSize: 12
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                    Layout.preferredWidth: 50
                                 }
 
-                                // Cápsula activa flotante con SpringAnimation
+                                // Enum-style segmented bar para selección de monitor
                                 Rectangle {
-                                    id: wsActiveIndicator
+                                    id: wsEnumContainer
 
-                                    readonly property var activeRef: wsEnumContainer.segmentRefs[wsEnumContainer.activeIndex] ?? null
-                                    property real idealX: activeRef ? activeRef.x + wsEnumRow.x : 2
-                                    property real idealWidth: activeRef ? activeRef.width : 0
-                                    readonly property real leftBound: 2
-                                    readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
-                                    readonly property real visualLeft: Math.max(leftBound, idealX)
-                                    readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+                                    readonly property var wsMonitorValues: {
+                                        var vals = [];
+                                        for (var i = 0; i < DisplaysState.monitorNames.length; i++) vals.push(DisplaysState.monitorNames[i])
+                                        vals.push("");
+                                        return vals;
+                                    }
+                                    readonly property var wsMonitorLabels: {
+                                        var lbls = [];
+                                        for (var i = 0; i < DisplaysState.monitorNames.length; i++) lbls.push(DisplaysState.monitorNames[i])
+                                        lbls.push(I18n.t("config.displays.none", "ninguno"));
+                                        return lbls;
+                                    }
+                                    property var segmentRefs: []
+                                    readonly property int activeIndex: {
+                                        var v = DisplaysState.workspacesVersion;
+                                        var mon = wsRow.wsRule.monitor || "";
+                                        return wsMonitorValues.indexOf(mon);
+                                    }
+                                    property bool isLoaded: false
 
-                                    height: parent.height - 4
-                                    radius: 8
-                                    anchors.verticalCenter: parent.verticalCenter
-                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
-                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                    Layout.fillWidth: true
+                                    implicitHeight: 32
+                                    radius: 10
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
+                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                     border.width: 1
-                                    x: visualLeft
-                                    width: Math.max(0, visualRight - visualLeft)
+                                    clip: true
 
-                                    Behavior on idealX {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
+                                    Component.onCompleted: {
+                                        Qt.callLater(function() {
+                                            wsEnumContainer.isLoaded = true;
+                                        });
+                                    }
 
-                                        SpringAnimation {
-                                            spring: 4.5
-                                            damping: 0.35
-                                            mass: 0.65
-                                            epsilon: 0.25
+                                    // Cápsula activa flotante con SpringAnimation
+                                    Rectangle {
+                                        id: wsActiveIndicator
+
+                                        readonly property var activeRef: wsEnumContainer.segmentRefs[wsEnumContainer.activeIndex] ?? null
+                                        property real idealX: activeRef ? activeRef.x + wsEnumRow.x : 2
+                                        property real idealWidth: activeRef ? activeRef.width : 0
+                                        readonly property real leftBound: 2
+                                        readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
+                                        readonly property real visualLeft: Math.max(leftBound, idealX)
+                                        readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+
+                                        height: parent.height - 4
+                                        radius: 8
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                        border.width: 1
+                                        x: visualLeft
+                                        width: Math.max(0, visualRight - visualLeft)
+
+                                        Behavior on idealX {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
+
+                                            SpringAnimation {
+                                                spring: 8.5
+                                                damping: 0.90
+                                                mass: 0.45
+                                                epsilon: 0.35
+                                            }
+
+                                        }
+
+                                        Behavior on idealWidth {
+                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
+
+                                            SpringAnimation {
+                                                spring: 8.5
+                                                damping: 0.90
+                                                mass: 0.45
+                                                epsilon: 0.35
+                                            }
+
                                         }
 
                                     }
 
-                                    Behavior on idealWidth {
-                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && wsEnumContainer.isLoaded
+                                    RowLayout {
+                                        id: wsEnumRow
 
-                                        SpringAnimation {
-                                            spring: 4.5
-                                            damping: 0.35
-                                            mass: 0.65
-                                            epsilon: 0.25
-                                        }
+                                        z: 1
+                                        anchors.fill: parent
+                                        anchors.margins: 2
+                                        spacing: 4
 
-                                    }
+                                        Repeater {
+                                            model: wsEnumContainer.wsMonitorValues
 
-                                }
+                                            delegate: Rectangle {
+                                                id: wsSegBtn
 
-                                RowLayout {
-                                    id: wsEnumRow
-
-                                    z: 1
-                                    anchors.fill: parent
-                                    anchors.margins: 2
-                                    spacing: 4
-
-                                    Repeater {
-                                        model: wsEnumContainer.wsMonitorValues
-
-                                        delegate: Rectangle {
-                                            id: wsSegBtn
-
-                                            required property var modelData
-                                            required property int index
-                                            readonly property bool selected: {
-                                                var v = DisplaysState.workspacesVersion;
-                                                var currentMon = wsRow.wsRule.monitor || "";
-                                                return currentMon === modelData;
-                                            }
-
-                                            Layout.fillWidth: true
-                                            Layout.fillHeight: true
-                                            color: "transparent"
-                                            Component.onCompleted: {
-                                                var refs = wsEnumContainer.segmentRefs.slice();
-                                                refs[index] = wsSegBtn;
-                                                wsEnumContainer.segmentRefs = refs;
-                                            }
-
-                                            Text {
-                                                anchors.centerIn: parent
-                                                text: wsEnumContainer.wsMonitorLabels[index] || modelData
-                                                color: wsSegBtn.selected ? Theme.accent : Theme.muted
-
-                                                font {
-                                                    pixelSize: 10
-                                                    bold: wsSegBtn.selected
-                                                    family: Theme.fontFamily
+                                                required property var modelData
+                                                required property int index
+                                                readonly property bool selected: {
+                                                    var v = DisplaysState.workspacesVersion;
+                                                    var currentMon = wsRow.wsRule.monitor || "";
+                                                    return currentMon === modelData;
                                                 }
 
-                                                Behavior on color {
-                                                    enabled: Theme.animationsEnabled
+                                                Layout.fillWidth: true
+                                                Layout.fillHeight: true
+                                                color: "transparent"
+                                                Component.onCompleted: {
+                                                    var refs = wsEnumContainer.segmentRefs.slice();
+                                                    refs[index] = wsSegBtn;
+                                                    wsEnumContainer.segmentRefs = refs;
+                                                }
 
-                                                    ColorAnimation {
-                                                        duration: 120
+                                                Text {
+                                                    anchors.centerIn: parent
+                                                    text: wsEnumContainer.wsMonitorLabels[index] || modelData
+                                                    color: wsSegBtn.selected ? Theme.accent : Theme.muted
+
+                                                    font {
+                                                        pixelSize: 10
+                                                        bold: wsSegBtn.selected
+                                                        family: Theme.fontFamily
+                                                    }
+
+                                                    Behavior on color {
+                                                        enabled: Theme.animationsEnabled
+
+                                                        ColorAnimation {
+                                                            duration: 120
+                                                        }
+
                                                     }
 
                                                 }
 
-                                            }
-
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    DisplaysState.setWorkspaceRule(wsRow.wsIndex, "monitor", modelData);
+                                                MouseArea {
+                                                    anchors.fill: parent
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: {
+                                                        DisplaysState.setWorkspaceRule(wsRow.wsIndex, "monitor", modelData);
+                                                    }
                                                 }
+
                                             }
 
                                         }
@@ -2639,58 +2658,370 @@ Item {
 
                                 }
 
-                            }
+                                // Default checkbox
+                                RowLayout {
+                                    spacing: 4
 
-                            // Default checkbox
-                            RowLayout {
-                                spacing: 4
+                                    Rectangle {
+                                        width: 16
+                                        height: 16
+                                        radius: 4
+                                        color: {
+                                            var v = DisplaysState.workspacesVersion;
+                                            return wsRow.wsRule.isDefault ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1);
+                                        }
+                                        border.color: {
+                                            var v = DisplaysState.workspacesVersion;
+                                            return wsRow.wsRule.isDefault ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3);
+                                        }
+                                        border.width: 1
 
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: {
+                                                DisplaysState.setWorkspaceRule(wsRow.wsIndex, "isDefault", !wsRow.wsRule.isDefault);
+                                            }
+                                        }
+
+                                        Text {
+                                            font.family: Theme.fontFamily
+                                            visible: {
+                                                var v = DisplaysState.workspacesVersion;
+                                                return wsRow.wsRule.isDefault;
+                                            }
+                                            anchors.centerIn: parent
+                                            text: "✓"
+                                            color: Theme.surface
+                                            font.pixelSize: 11
+                                            font.bold: true
+                                        }
+
+                                    }
+
+                                    Text {
+                                        text: I18n.t("config.displays.default", "default")
+                                        color: Theme.muted
+                                        font.pixelSize: 10
+                                        font.family: Theme.fontFamily
+                                    }
+
+                                }
+
+                                // Botón Ajustes avanzados
                                 Rectangle {
-                                    width: 16
-                                    height: 16
-                                    radius: 4
-                                    color: {
-                                        var v = DisplaysState.workspacesVersion;
-                                        return wsRow.wsRule.isDefault ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1);
-                                    }
-                                    border.color: {
-                                        var v = DisplaysState.workspacesVersion;
-                                        return wsRow.wsRule.isDefault ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3);
-                                    }
+                                    implicitWidth: wsAdvTxt.implicitWidth + 16
+                                    implicitHeight: 26
+                                    radius: 6
+                                    color: wsDelegate.detailsOpen ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2) : (wsAdvHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                                    border.color: wsDelegate.detailsOpen ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
                                     border.width: 1
+
+                                    HoverHandler {
+                                        id: wsAdvHov
+                                    }
+
+                                    Text {
+                                        id: wsAdvTxt
+                                        anchors.centerIn: parent
+                                        text: (wsDelegate.detailsOpen ? "▲ " : "▼ ") + I18n.t("config.displays.ws_advanced", "Ajustes")
+                                        color: wsDelegate.detailsOpen ? Theme.accent : Theme.muted
+                                        font.pixelSize: 10
+                                        font.bold: wsDelegate.detailsOpen
+                                        font.family: Theme.fontFamily
+                                    }
 
                                     MouseArea {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            DisplaysState.setWorkspaceRule(wsRow.wsIndex, "isDefault", !wsRow.wsRule.isDefault);
-                                        }
+                                        onClicked: wsDelegate.detailsOpen = !wsDelegate.detailsOpen
                                     }
-
-                                    Text {
-                                        font.family: Theme.fontFamily
-                                        visible: {
-                                            var v = DisplaysState.workspacesVersion;
-                                            return wsRow.wsRule.isDefault;
-                                        }
-                                        anchors.centerIn: parent
-                                        text: "✓"
-                                        color: Theme.surface
-                                        font.pixelSize: 11
-                                        font.bold: true
-                                    }
-
-                                }
-
-                                Text {
-                                    text: I18n.t("config.displays.default", "default")
-                                    color: Theme.muted
-                                    font.pixelSize: 10
-                                    font.family: Theme.fontFamily
                                 }
 
                             }
 
+                            // Sub-card expandible con ajustes avanzados
+                            Item {
+                                Layout.fillWidth: true
+                                implicitHeight: wsDelegate.detailsOpen ? wsSubCard.implicitHeight : 0
+                                clip: true
+
+                                Behavior on implicitHeight {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                                    NumberAnimation {
+                                        duration: 180
+                                        easing.type: Easing.OutCubic
+                                    }
+                                }
+
+                                Rectangle {
+                                    id: wsSubCard
+
+                                    anchors.left: parent.left
+                                    anchors.right: parent.right
+                                    anchors.top: parent.top
+                                    anchors.leftMargin: 20
+                                    anchors.rightMargin: 4
+                                    implicitHeight: wsSubCol.implicitHeight + 16
+                                    radius: 8
+                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 0.7)
+                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                    border.width: 1
+
+                                    ColumnLayout {
+                                        id: wsSubCol
+
+                                        anchors.fill: parent
+                                        anchors.margins: 10
+                                        spacing: 8
+
+                                        // Fila 1: Persistent + Nombre
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 12
+
+                                            // Persistent toggle
+                                            RowLayout {
+                                                spacing: 6
+
+                                                Rectangle {
+                                                    width: 32
+                                                    height: 18
+                                                    radius: 9
+                                                    color: wsDelegate.wsRule.persistent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.8) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.35)
+
+                                                    Rectangle {
+                                                        width: 12
+                                                        height: 12
+                                                        radius: 6
+                                                        color: Theme.text
+                                                        anchors.verticalCenter: parent.verticalCenter
+                                                        x: wsDelegate.wsRule.persistent ? parent.width - width - 3 : 3
+
+                                                        Behavior on x {
+                                                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                            NumberAnimation {
+                                                                duration: 150
+                                                                easing.type: Easing.OutCubic
+                                                            }
+                                                        }
+                                                    }
+
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "persistent", !wsDelegate.wsRule.persistent)
+                                                    }
+                                                }
+
+                                                Text {
+                                                    text: I18n.t("config.displays.ws_persistent", "Persistente")
+                                                    color: Theme.text
+                                                    font.pixelSize: 11
+                                                    font.family: Theme.fontFamily
+                                                }
+                                            }
+
+                                            // Custom name text input
+                                            RowLayout {
+                                                Layout.fillWidth: true
+                                                spacing: 6
+
+                                                Text {
+                                                    text: I18n.t("config.displays.ws_default_name", "Nombre") + ":"
+                                                    color: Theme.muted
+                                                    font.pixelSize: 11
+                                                    font.family: Theme.fontFamily
+                                                }
+
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    Layout.preferredHeight: 26
+                                                    radius: 6
+                                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                                    border.color: wsNameInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                                    border.width: 1
+
+                                                    TextInput {
+                                                        id: wsNameInput
+                                                        anchors.fill: parent
+                                                        anchors.leftMargin: 8
+                                                        anchors.rightMargin: 8
+                                                        verticalAlignment: TextInput.AlignVCenter
+                                                        font.pixelSize: 11
+                                                        font.family: Theme.fontFamily
+                                                        color: Theme.text
+                                                        text: wsDelegate.wsRule.defaultName || ""
+                                                        onTextEdited: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "defaultName", text)
+                                                    }
+                                                }
+                                            }
+                                        }
+
+                                        // Fila 2: on-created-empty command
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6
+
+                                            Text {
+                                                text: I18n.t("config.displays.ws_on_created", "Comando al abrir") + ":"
+                                                color: Theme.muted
+                                                font.pixelSize: 11
+                                                font.family: Theme.fontFamily
+                                            }
+
+                                            Rectangle {
+                                                Layout.fillWidth: true
+                                                Layout.preferredHeight: 26
+                                                radius: 6
+                                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                                border.color: wsCmdInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                                border.width: 1
+
+                                                TextInput {
+                                                    id: wsCmdInput
+                                                    anchors.fill: parent
+                                                    anchors.leftMargin: 8
+                                                    anchors.rightMargin: 8
+                                                    verticalAlignment: TextInput.AlignVCenter
+                                                    font.pixelSize: 11
+                                                    font.family: Theme.fontFamily
+                                                    color: Theme.text
+                                                    text: wsDelegate.wsRule.onCreatedEmpty || ""
+                                                    onTextEdited: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "onCreatedEmpty", text)
+                                                }
+                                            }
+                                        }
+
+                                        // Fila 3: Border override & Gaps override
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 12
+
+                                            // Border override 3-state
+                                            RowLayout {
+                                                spacing: 6
+
+                                                Text {
+                                                    text: I18n.t("config.displays.ws_border_override", "Borde") + ":"
+                                                    color: Theme.muted
+                                                    font.pixelSize: 11
+                                                    font.family: Theme.fontFamily
+                                                }
+
+                                                Rectangle {
+                                                    id: wsBorderTriState
+                                                    implicitWidth: 160
+                                                    implicitHeight: 24
+                                                    radius: 6
+                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.05, 1)
+                                                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                    border.width: 1
+
+                                                    RowLayout {
+                                                        anchors.fill: parent
+                                                        spacing: 2
+                                                        anchors.margins: 2
+
+                                                        Repeater {
+                                                            model: [
+                                                                { val: 0, lbl: I18n.t("config.displays.ws_border_global", "Global") },
+                                                                { val: 1, lbl: I18n.t("config.displays.ws_border_on", "Borde") },
+                                                                { val: 2, lbl: I18n.t("config.displays.ws_border_off", "Sin") }
+                                                            ]
+
+                                                            delegate: Rectangle {
+                                                                required property var modelData
+                                                                readonly property bool active: (wsDelegate.wsRule.borderOverride || 0) === modelData.val
+                                                                Layout.fillWidth: true
+                                                                Layout.fillHeight: true
+                                                                radius: 4
+                                                                color: active ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : "transparent"
+
+                                                                Text {
+                                                                    anchors.centerIn: parent
+                                                                    text: parent.modelData.lbl
+                                                                    color: parent.active ? Theme.accent : Theme.muted
+                                                                    font.pixelSize: 10
+                                                                    font.bold: parent.active
+                                                                    font.family: Theme.fontFamily
+                                                                }
+
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "borderOverride", parent.modelData.val)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            // Gaps in & out
+                                            RowLayout {
+                                                spacing: 4
+
+                                                Text {
+                                                    text: "Gaps (In/Out):"
+                                                    color: Theme.muted
+                                                    font.pixelSize: 11
+                                                    font.family: Theme.fontFamily
+                                                }
+
+                                                Rectangle {
+                                                    implicitWidth: 44
+                                                    implicitHeight: 24
+                                                    radius: 6
+                                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                                    border.color: gapsInInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                                    border.width: 1
+
+                                                    TextInput {
+                                                        id: gapsInInput
+                                                        anchors.fill: parent
+                                                        horizontalAlignment: TextInput.AlignHCenter
+                                                        verticalAlignment: TextInput.AlignVCenter
+                                                        font.pixelSize: 11
+                                                        font.family: Theme.fontFamily
+                                                        color: Theme.text
+                                                        text: (wsDelegate.wsRule.gapsIn >= 0) ? String(wsDelegate.wsRule.gapsIn) : ""
+                                                        onTextEdited: {
+                                                            var n = text.trim() === "" ? -1 : parseInt(text, 10);
+                                                            DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "gapsIn", isNaN(n) ? -1 : n);
+                                                        }
+                                                    }
+                                                }
+
+                                                Rectangle {
+                                                    implicitWidth: 44
+                                                    implicitHeight: 24
+                                                    radius: 6
+                                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                                    border.color: gapsOutInput.activeFocus ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                                                    border.width: 1
+
+                                                    TextInput {
+                                                        id: gapsOutInput
+                                                        anchors.fill: parent
+                                                        horizontalAlignment: TextInput.AlignHCenter
+                                                        verticalAlignment: TextInput.AlignVCenter
+                                                        font.pixelSize: 11
+                                                        font.family: Theme.fontFamily
+                                                        color: Theme.text
+                                                        text: (wsDelegate.wsRule.gapsOut >= 0) ? String(wsDelegate.wsRule.gapsOut) : ""
+                                                        onTextEdited: {
+                                                            var n = text.trim() === "" ? -1 : parseInt(text, 10);
+                                                            DisplaysState.setWorkspaceRule(wsDelegate.wsIndex, "gapsOut", isNaN(n) ? -1 : n);
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                         }
 
                     }
@@ -2991,6 +3322,76 @@ Item {
 
                 }
 
+            }
+
+            // ── Identificar por descripción (EDID) ────────────────────
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 10
+                visible: sel && !sel.disabled && !!sel.description
+
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 1
+
+                    Text {
+                        text: I18n.t("config.displays.identify_by_desc", "Identificar por descripción (EDID)")
+                        color: Theme.text
+                        font.pixelSize: 12
+                        font.family: Theme.fontFamily
+                    }
+
+                    Text {
+                        text: sel ? sel.description : ""
+                        color: Theme.muted
+                        font.pixelSize: 10
+                        font.family: Theme.fontFamily
+                        elide: Text.ElideRight
+                        Layout.fillWidth: true
+                    }
+                }
+
+                Rectangle {
+                    width: 38
+                    height: 20
+                    radius: 10
+                    color: sel && sel.identifyByDescription ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.75) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+
+                    Rectangle {
+                        width: 14
+                        height: 14
+                        radius: 7
+                        color: Theme.text
+                        anchors.verticalCenter: parent.verticalCenter
+                        x: (sel && sel.identifyByDescription) ? parent.width - width - 3 : 3
+
+                        Behavior on x {
+                            enabled: Theme.animationsEnabled
+
+                            NumberAnimation {
+                                duration: 200
+                                easing.type: Easing.OutCubic
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (sel)
+                                _set("identifyByDescription", !sel.identifyByDescription);
+                        }
+                    }
+
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled
+
+                        ColorAnimation {
+                            duration: 200
+                        }
+                    }
+                }
             }
 
             // ── Modo (resolución@refresh) — estilo combobox SchemaForm ─────
@@ -3865,31 +4266,729 @@ Item {
 
             }
 
-            // ── Toggles (VRR, 10-bit, DPMS) ───────────────────────────
+            // ── Frecuencia Variable (VRR) ──────────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: sel && !sel.disabled
+
+                Text {
+                    text: I18n.t("config.displays.vrr_title", "VRR (Adaptive Sync)")
+                    color: Theme.muted
+                    font.pixelSize: 10
+                    font.family: Theme.fontFamily
+                }
+
+                Rectangle {
+                    id: vrrEnumContainer
+
+                    readonly property var vrrValues: [0, 1, 2, 3]
+                    readonly property var vrrLabels: [
+                        I18n.t("config.displays.vrr_off", "Desactivado"),
+                        I18n.t("config.displays.vrr_on", "Activado"),
+                        I18n.t("config.displays.vrr_fullscreen", "Fullscreen"),
+                        I18n.t("config.displays.vrr_gaming", "Gaming")
+                    ]
+                    property var segmentRefs: []
+                    property int _animVersion: 0
+                    readonly property int activeIndex: {
+                        var v = _animVersion;
+                        if (!sel)
+                            return 0;
+                        var cur = (typeof sel.vrrMode === "number") ? sel.vrrMode : (sel.vrr ? 1 : 0);
+                        return vrrValues.indexOf(cur);
+                    }
+                    property bool isLoaded: false
+
+                    Layout.fillWidth: true
+                    implicitHeight: 32
+                    radius: 10
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
+                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    border.width: 1
+                    clip: true
+
+                    Component.onCompleted: {
+                        Qt.callLater(function() {
+                            vrrEnumContainer.isLoaded = true;
+                        });
+                    }
+
+                    Rectangle {
+                        id: vrrActiveIndicator
+
+                        readonly property var activeRef: vrrEnumContainer.segmentRefs[vrrEnumContainer.activeIndex] ?? null
+                        property real idealX: activeRef ? activeRef.x + vrrEnumRow.x : 2
+                        property real idealWidth: activeRef ? activeRef.width : 0
+                        readonly property real leftBound: 2
+                        readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
+                        readonly property real visualLeft: Math.max(leftBound, idealX)
+                        readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+
+                        height: parent.height - 4
+                        radius: 8
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        border.width: 1
+                        x: visualLeft
+                        width: Math.max(0, visualRight - visualLeft)
+
+                        Behavior on idealX {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && vrrEnumContainer.isLoaded
+
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.90
+                                mass: 0.45
+                                epsilon: 0.35
+                            }
+                        }
+
+                        Behavior on idealWidth {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && vrrEnumContainer.isLoaded
+
+                            SpringAnimation {
+                                spring: 8.5
+                                damping: 0.90
+                                mass: 0.45
+                                epsilon: 0.35
+                            }
+                        }
+                    }
+
+                    RowLayout {
+                        id: vrrEnumRow
+
+                        z: 1
+                        anchors.fill: parent
+                        anchors.margins: 2
+                        spacing: 4
+
+                        Repeater {
+                            model: vrrEnumContainer.vrrValues
+
+                            delegate: Rectangle {
+                                id: vrrSegBtn
+
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: {
+                                    if (!sel) return false;
+                                    var cur = (typeof sel.vrrMode === "number") ? sel.vrrMode : (sel.vrr ? 1 : 0);
+                                    return cur === modelData;
+                                }
+
+                                Layout.fillWidth: true
+                                Layout.fillHeight: true
+                                color: "transparent"
+                                Component.onCompleted: {
+                                    var refs = vrrEnumContainer.segmentRefs.slice();
+                                    refs[index] = vrrSegBtn;
+                                    vrrEnumContainer.segmentRefs = refs;
+                                }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: vrrEnumContainer.vrrLabels[index] || String(modelData)
+                                    color: vrrSegBtn.selected ? Theme.accent : Theme.muted
+                                    font {
+                                        pixelSize: 11
+                                        bold: vrrSegBtn.selected
+                                        family: Theme.fontFamily
+                                    }
+
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled
+                                        ColorAnimation { duration: 120 }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        _set("vrrMode", modelData);
+                                        vrrEnumContainer._animVersion++;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ── Profundidad de Color y DPMS ────────────────────────────
             RowLayout {
                 Layout.fillWidth: true
-                Layout.topMargin: 6
                 spacing: 16
                 visible: sel && !sel.disabled
 
-                TogglePill {
-                    label: "VRR (adaptive sync)"
-                    checked: sel ? sel.vrr : false
-                    onToggled: _set("vrr", !checked)
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Text {
+                        text: I18n.t("config.displays.bitdepth_title", "Profundidad de Color")
+                        color: Theme.muted
+                        font.pixelSize: 10
+                        font.family: Theme.fontFamily
+                    }
+
+                    Rectangle {
+                        id: bitdepthEnumContainer
+
+                        readonly property var bitdepthValues: ["auto", "8", "10"]
+                        readonly property var bitdepthLabels: [
+                            I18n.t("config.displays.bitdepth_auto", "Auto"),
+                            I18n.t("config.displays.bitdepth_8", "8-bit"),
+                            I18n.t("config.displays.bitdepth_10", "10-bit")
+                        ]
+                        property var segmentRefs: []
+                        property int _animVersion: 0
+                        readonly property int activeIndex: {
+                            var v = _animVersion;
+                            if (!sel) return 0;
+                            var cur = String(sel.bitdepth || "auto");
+                            if (cur === "true" || cur === "10") cur = "10";
+                            else if (cur === "8") cur = "8";
+                            else cur = "auto";
+                            return bitdepthValues.indexOf(cur);
+                        }
+                        property bool isLoaded: false
+
+                        Layout.fillWidth: true
+                        implicitHeight: 32
+                        radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 1)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        border.width: 1
+                        clip: true
+
+                        Component.onCompleted: {
+                            Qt.callLater(function() {
+                                bitdepthEnumContainer.isLoaded = true;
+                            });
+                        }
+
+                        Rectangle {
+                            id: bitdepthActiveIndicator
+
+                            readonly property var activeRef: bitdepthEnumContainer.segmentRefs[bitdepthEnumContainer.activeIndex] ?? null
+                            property real idealX: activeRef ? activeRef.x + bitdepthEnumRow.x : 2
+                            property real idealWidth: activeRef ? activeRef.width : 0
+                            readonly property real leftBound: 2
+                            readonly property real rightBound: Math.max(leftBound, parent ? parent.width - 2 : 2)
+                            readonly property real visualLeft: Math.max(leftBound, idealX)
+                            readonly property real visualRight: Math.min(rightBound, idealX + idealWidth)
+
+                            height: parent.height - 4
+                            radius: 8
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.14)
+                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                            border.width: 1
+                            x: visualLeft
+                            width: Math.max(0, visualRight - visualLeft)
+
+                            Behavior on idealX {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && bitdepthEnumContainer.isLoaded
+
+                                SpringAnimation {
+                                    spring: 8.5
+                                    damping: 0.90
+                                    mass: 0.45
+                                    epsilon: 0.35
+                                }
+                            }
+
+                            Behavior on idealWidth {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && bitdepthEnumContainer.isLoaded
+
+                                SpringAnimation {
+                                    spring: 8.5
+                                    damping: 0.90
+                                    mass: 0.45
+                                    epsilon: 0.35
+                                }
+                            }
+                        }
+
+                        RowLayout {
+                            id: bitdepthEnumRow
+
+                            z: 1
+                            anchors.fill: parent
+                            anchors.margins: 2
+                            spacing: 4
+
+                            Repeater {
+                                model: bitdepthEnumContainer.bitdepthValues
+
+                                delegate: Rectangle {
+                                    id: bitdepthSegBtn
+
+                                    required property var modelData
+                                    required property int index
+                                    readonly property bool selected: {
+                                        if (!sel) return false;
+                                        var cur = String(sel.bitdepth || "auto");
+                                        if (cur === "true" || cur === "10") cur = "10";
+                                        else if (cur === "8") cur = "8";
+                                        else cur = "auto";
+                                        return cur === modelData;
+                                    }
+
+                                    Layout.fillWidth: true
+                                    Layout.fillHeight: true
+                                    color: "transparent"
+                                    Component.onCompleted: {
+                                        var refs = bitdepthEnumContainer.segmentRefs.slice();
+                                        refs[index] = bitdepthSegBtn;
+                                        bitdepthEnumContainer.segmentRefs = refs;
+                                    }
+
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: bitdepthEnumContainer.bitdepthLabels[index] || modelData
+                                        color: bitdepthSegBtn.selected ? Theme.accent : Theme.muted
+                                        font {
+                                            pixelSize: 11
+                                            bold: bitdepthSegBtn.selected
+                                            family: Theme.fontFamily
+                                        }
+
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                            ColorAnimation { duration: 120 }
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            _set("bitdepth", modelData);
+                                            bitdepthEnumContainer._animVersion++;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
 
                 TogglePill {
-                    label: "10-bit (bitdepth)"
-                    checked: sel ? sel.bitdepth : false
-                    onToggled: _set("bitdepth", !checked)
-                }
-
-                TogglePill {
+                    Layout.alignment: Qt.AlignBottom
                     label: "DPMS"
                     checked: sel ? sel.dpms : true
                     onToggled: _set("dpms", !checked)
                 }
+            }
 
+            // ── Gestión de Color y HDR (Expander) ──────────────────────
+            ColumnLayout {
+                id: hdrExpanderSec
+
+                property bool expanded: false
+                Layout.fillWidth: true
+                spacing: 8
+                visible: sel && !sel.disabled
+
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 34
+                    radius: 8
+                    color: hdrExpMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
+                    border.color: hdrExpanderSec.expanded ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 12
+                        anchors.rightMargin: 12
+
+                        Text {
+                            text: I18n.t("config.displays.color_hdr_section", "Gestión de Color y HDR")
+                            color: hdrExpanderSec.expanded ? Theme.accent : Theme.text
+                            font.pixelSize: 12
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                            Layout.fillWidth: true
+                        }
+
+                        Text {
+                            text: (sel && sel.colorManagement) ? String(sel.colorManagement).toUpperCase() : "AUTO"
+                            color: Theme.muted
+                            font.pixelSize: 10
+                            font.bold: true
+                            font.family: Theme.fontFamily
+                        }
+
+                        Image {
+                            width: 12
+                            height: 12
+                            sourceSize: Qt.size(12, 12)
+                            source: Theme.iconsPath + "chevron-down.svg"
+                            rotation: hdrExpanderSec.expanded ? 180 : 0
+                            layer.enabled: true
+
+                            Behavior on rotation {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                NumberAnimation {
+                                    duration: 150
+                                    easing.type: Easing.InOutQuad
+                                }
+                            }
+
+                            layer.effect: MultiEffect {
+                                colorization: 1
+                                colorizationColor: hdrExpanderSec.expanded ? Theme.accent : Theme.muted
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        id: hdrExpMA
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: hdrExpanderSec.expanded = !hdrExpanderSec.expanded
+                    }
+                }
+
+                Item {
+                    Layout.fillWidth: true
+                    implicitHeight: hdrExpanderSec.expanded ? hdrContentCol.implicitHeight : 0
+                    clip: true
+
+                    Behavior on implicitHeight {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation {
+                            duration: 200
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
+                    ColumnLayout {
+                        id: hdrContentCol
+
+                        width: parent.width
+                        spacing: 12
+
+                        // Selector de espacio de color
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+
+                            Text {
+                                text: I18n.t("config.displays.cm_mode", "Espacio de Color")
+                                color: Theme.muted
+                                font.pixelSize: 10
+                                font.family: Theme.fontFamily
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                Repeater {
+                                    model: [
+                                        { val: "", lbl: "Auto" },
+                                        { val: "srgb", lbl: "sRGB" },
+                                        { val: "adobe", lbl: "Adobe" },
+                                        { val: "wide", lbl: "Wide" },
+                                        { val: "edid", lbl: "EDID" },
+                                        { val: "hdr", lbl: "HDR" },
+                                        { val: "hdredid", lbl: "HDR (EDID)" }
+                                    ]
+
+                                    delegate: Rectangle {
+                                        id: cmPillBtn
+                                        required property var modelData
+                                        readonly property bool active: (sel ? (sel.colorManagement || "") : "") === modelData.val
+
+                                        implicitWidth: cmPillTxt.implicitWidth + 18
+                                        implicitHeight: 28
+                                        radius: 7
+                                        color: cmPillMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), active ? 0.65 : 0.35) : cmPillHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.42 : 0.2) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, active ? 0.28 : 0.08)
+                                        scale: cmPillMA.pressed ? 0.94 : 1
+
+                                        HoverHandler { id: cmPillHov }
+
+                                        Text {
+                                            id: cmPillTxt
+                                            anchors.centerIn: parent
+                                            text: parent.modelData.lbl
+                                            color: cmPillBtn.active ? Theme.accent : Theme.muted
+                                            font.pixelSize: 10
+                                            font.bold: cmPillBtn.active
+                                            font.family: Theme.fontFamily
+                                        }
+
+                                        MouseArea {
+                                            id: cmPillMA
+                                            anchors.fill: parent
+                                            cursorShape: Qt.PointingHandCursor
+                                            onClicked: _set("colorManagement", parent.modelData.val)
+                                        }
+
+                                        Behavior on color {
+                                            enabled: Theme.animationsEnabled
+                                            ColorAnimation { duration: 80 }
+                                        }
+
+                                        Behavior on scale {
+                                            enabled: Theme.animationsEnabled
+                                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // SDR Brightness Slider
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Text {
+                                    text: I18n.t("config.displays.sdr_brightness", "Brillo SDR en HDR")
+                                    color: Theme.muted
+                                    font.pixelSize: 10
+                                    font.family: Theme.fontFamily
+                                    Layout.fillWidth: true
+                                }
+
+                                Text {
+                                    text: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness.toFixed(2) : "1.00") : "1.00"
+                                    color: Theme.accent
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                }
+                            }
+
+                            Item {
+                                id: sdrBTrack
+                                readonly property real sdrBMin: 0.0
+                                readonly property real sdrBMax: 2.0
+                                readonly property real sdrBVal: sel ? (typeof sel.sdrBrightness === "number" ? sel.sdrBrightness : 1.0) : 1.0
+                                readonly property real sdrBNorm: Math.max(0, Math.min(1, (sdrBVal - sdrBMin) / (sdrBMax - sdrBMin)))
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 6
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 4
+                                Layout.leftMargin: 8
+                                Layout.rightMargin: 8
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 3
+                                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                                }
+
+                                Rectangle {
+                                    width: Math.max(height, sdrBTrack.sdrBNorm * sdrBTrack.width)
+                                    height: parent.height
+                                    radius: 3
+                                    color: Theme.accent
+                                }
+
+                                Rectangle {
+                                    id: sdrBThumb
+                                    z: 1
+                                    width: 8
+                                    height: 18
+                                    radius: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: sdrBTrack.sdrBNorm * sdrBTrack.width - 4
+                                    color: Theme.color2
+                                    scale: sdrBDrag.active ? 1.3 : (sdrBHov.hovered ? 1.15 : 1)
+
+                                    HoverHandler { id: sdrBHov }
+
+                                    DragHandler {
+                                        id: sdrBDrag
+                                        target: null
+                                        xAxis.enabled: true
+                                        yAxis.enabled: false
+                                        onCentroidChanged: {
+                                            if (!active) return;
+                                            var nx = Math.max(0, Math.min(sdrBTrack.width, centroid.position.x + sdrBThumb.x + 4));
+                                            var raw = sdrBTrack.sdrBMin + (nx / sdrBTrack.width) * (sdrBTrack.sdrBMax - sdrBTrack.sdrBMin);
+                                            if (sel)
+                                                _set("sdrBrightness", Math.round(raw * 20) / 20);
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.NoButton
+                                        cursorShape: Qt.SizeHorCursor
+                                    }
+
+                                    Behavior on scale {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 120; easing.type: Easing.OutBack }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: (mouse) => {
+                                        var raw = sdrBTrack.sdrBMin + (mouse.x / sdrBTrack.width) * (sdrBTrack.sdrBMax - sdrBTrack.sdrBMin);
+                                        if (sel)
+                                            _set("sdrBrightness", Math.round(raw * 20) / 20);
+                                    }
+                                }
+                            }
+                        }
+
+                        // SDR Saturation Slider
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 4
+
+                            RowLayout {
+                                Layout.fillWidth: true
+
+                                Text {
+                                    text: I18n.t("config.displays.sdr_saturation", "Saturación SDR en HDR")
+                                    color: Theme.muted
+                                    font.pixelSize: 10
+                                    font.family: Theme.fontFamily
+                                    Layout.fillWidth: true
+                                }
+
+                                Text {
+                                    text: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation.toFixed(2) : "1.00") : "1.00"
+                                    color: Theme.accent
+                                    font.pixelSize: 11
+                                    font.bold: true
+                                    font.family: Theme.fontFamily
+                                }
+                            }
+
+                            Item {
+                                id: sdrSTrack
+                                readonly property real sdrSMin: 0.0
+                                readonly property real sdrSMax: 2.0
+                                readonly property real sdrSVal: sel ? (typeof sel.sdrSaturation === "number" ? sel.sdrSaturation : 1.0) : 1.0
+                                readonly property real sdrSNorm: Math.max(0, Math.min(1, (sdrSVal - sdrSMin) / (sdrSMax - sdrSMin)))
+
+                                Layout.fillWidth: true
+                                Layout.preferredHeight: 6
+                                Layout.topMargin: 4
+                                Layout.bottomMargin: 4
+                                Layout.leftMargin: 8
+                                Layout.rightMargin: 8
+
+                                Rectangle {
+                                    anchors.fill: parent
+                                    radius: 3
+                                    color: Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.16)
+                                }
+
+                                Rectangle {
+                                    width: Math.max(height, sdrSTrack.sdrSNorm * sdrSTrack.width)
+                                    height: parent.height
+                                    radius: 3
+                                    color: Theme.accent
+                                }
+
+                                Rectangle {
+                                    id: sdrSThumb
+                                    z: 1
+                                    width: 8
+                                    height: 18
+                                    radius: 4
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    x: sdrSTrack.sdrSNorm * sdrSTrack.width - 4
+                                    color: Theme.color2
+                                    scale: sdrSDrag.active ? 1.3 : (sdrSHov.hovered ? 1.15 : 1)
+
+                                    HoverHandler { id: sdrSHov }
+
+                                    DragHandler {
+                                        id: sdrSDrag
+                                        target: null
+                                        xAxis.enabled: true
+                                        yAxis.enabled: false
+                                        onCentroidChanged: {
+                                            if (!active) return;
+                                            var nx = Math.max(0, Math.min(sdrSTrack.width, centroid.position.x + sdrSThumb.x + 4));
+                                            var raw = sdrSTrack.sdrSMin + (nx / sdrSTrack.width) * (sdrSTrack.sdrSMax - sdrSTrack.sdrSMin);
+                                            if (sel)
+                                                _set("sdrSaturation", Math.round(raw * 20) / 20);
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.NoButton
+                                        cursorShape: Qt.SizeHorCursor
+                                    }
+
+                                    Behavior on scale {
+                                        enabled: Theme.animationsEnabled
+                                        NumberAnimation { duration: 120; easing.type: Easing.OutBack }
+                                    }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: (mouse) => {
+                                        var raw = sdrSTrack.sdrSMin + (mouse.x / sdrSTrack.width) * (sdrSTrack.sdrSMax - sdrSTrack.sdrSMin);
+                                        if (sel)
+                                            _set("sdrSaturation", Math.round(raw * 20) / 20);
+                                    }
+                                }
+                            }
+                        }
+
+                        // Botón Safe Defaults
+                        Rectangle {
+                            Layout.alignment: Qt.AlignRight
+                            implicitWidth: safeDefTxt.implicitWidth + 20
+                            implicitHeight: 28
+                            radius: 7
+                            color: safeDefMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3) : safeDefHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                            border.width: 1
+
+                            HoverHandler { id: safeDefHov }
+
+                            Text {
+                                id: safeDefTxt
+                                anchors.centerIn: parent
+                                text: I18n.t("config.displays.safe_defaults", "Valores seguros")
+                                color: Theme.accent
+                                font.pixelSize: 10
+                                font.bold: true
+                                font.family: Theme.fontFamily
+                            }
+
+                            MouseArea {
+                                id: safeDefMA
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (sel) {
+                                        _set("sdrBrightness", 0.5);
+                                        _set("sdrSaturation", 1.0);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
             }
 
         }
