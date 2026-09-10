@@ -399,7 +399,7 @@ Item {
     Rectangle {
         id: thumbBg
         anchors.fill: parent
-        anchors.margins: Math.max(2, HyprConfig.borderSize)
+        anchors.margins: Math.max(2, HyprlandConfig.borderSize)
         radius: 4
         color: Qt.rgba(Theme.color8.r, Theme.color8.g, Theme.color8.b, 0.35)
         clip: true
