@@ -17,6 +17,7 @@
     "parallax": "Parallax",
     "snapping": "Einrasten 15°",
     "exit": "Beenden",
-    "delete": "Löschen"
+    "delete": "Löschen",
+    "fullscreen": "Fenster / Vollbild"
   }
 }

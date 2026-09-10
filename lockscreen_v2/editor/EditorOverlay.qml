@@ -10,12 +10,24 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property string screenName: ""
+    property bool isPrimaryScreen: false
     property bool isGlobalParallaxEnabled: true
     property real wallpaperParallaxX: 0
     property real wallpaperParallaxY: 0
     property real wallpaperZoomFactor: 1.0
 
     anchors.fill: parent
+
+    function isObjectVisibleOnThisScreen(obj) {
+        if (!obj) return false
+        var ts = obj.targetScreen ?? "all"
+        if (ts !== "all") {
+            if (ts === "primary" && !root.isPrimaryScreen) return false
+            if (ts !== "primary" && ts !== root.screenName) return false
+        }
+        return true
+    }
 
     // 1. Guías de Cámara y Composición
     CameraGuidelines {
@@ -27,6 +39,7 @@ Item {
     TransformGizmo {
         id: gizmo
         stateRef: root.stateRef
+        visible: root.stateRef.hudVisible && root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject)
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
         wallpaperParallaxX: root.wallpaperParallaxX
@@ -43,6 +56,7 @@ Item {
         wallpaperPath: root.wallpaperPath
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
+        screenName: root.screenName
 
         anchors {
             left: parent.left
@@ -60,6 +74,7 @@ Item {
         wallpaperPath: root.wallpaperPath
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
+        screenName: root.screenName
         isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
 
         anchors {

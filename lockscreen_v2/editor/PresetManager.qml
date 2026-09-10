@@ -79,7 +79,8 @@ Item {
                           "customVal","strokeEnabled","strokeWidth","strokeColorChoice",
                           "shadowEnabled","shadowOffsetX","shadowOffsetY","shadowBlur",
                           "shadowColorChoice","customShadowHex","customShadowAlpha",
-                          "blurEnabled","blurAmount","blurMax","glassTintOpacity"]
+                          "blurEnabled","blurAmount","blurMax","glassTintOpacity",
+                          "targetScreen","focusMode","responsiveScale"]
             for (var i = 0; i < fields.length; i++) {
                 var f = fields[i]
                 if (obj[f] !== undefined) single[f] = obj[f]

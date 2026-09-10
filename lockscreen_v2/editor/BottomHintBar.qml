@@ -199,6 +199,16 @@ Item {
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
 
+            // [F11] Ventana / Fullscreen
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[F11]: " + (I18n.t("lockscreen.editor.fullscreen") || "Ventana / Fullscreen")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11 }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+
             // [Esc] Salir
             Text {
                 anchors.verticalCenter: parent.verticalCenter

@@ -17,6 +17,7 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property real monitorScaleFactor: 1.0
 
     readonly property var effectiveData: clockData ? clockData : root.stateRef
 
@@ -125,16 +126,18 @@ Item {
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     // ── Escalas efectivas para Renderizado Vectorial Nítido ──
+    readonly property bool responsiveScale: effectiveData ? (effectiveData.responsiveScale ?? true) : true
+    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : 110)) : 110) * effScaleY))
+    readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : 110)) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
-    readonly property real unscaledContentW: Math.max(40, Math.ceil((timeText.implicitWidth / effScaleY) + 24))
-    readonly property real unscaledContentH: Math.max(20, Math.ceil((timeText.implicitHeight / effScaleY) + 14))
+    readonly property real unscaledContentW: Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
+    readonly property real unscaledContentH: Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
 
-    readonly property real contentW: Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY)))
-    readonly property real contentH: Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY)))
+    readonly property real contentW: Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
+    readonly property real contentH: Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
 
     readonly property bool isSelected: root.clockData ? (root.stateRef && root.stateRef.selectedObjectId === root.clockData.id) : true
 

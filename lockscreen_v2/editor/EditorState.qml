@@ -8,8 +8,16 @@ Item {
     id: root
 
     // ── Referencia de pantalla y contenedor ─────────────────────────────────
-    property real screenWidth: 1920
-    property real screenHeight: 1080
+    property var activeScreen: null
+    property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
+    property real screenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
+
+    // ── Propiedades de Selección y Filtros Multi-Pantalla ───────────────────
+    property string targetScreen: "all"
+    property string focusMode: "always"
+    property bool responsiveScale: true
+    property string previewFocusFilter: "all" // "all" | "realistic"
+    property string layersFilterScreen: "all" // "all" | "<screenName>"
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
@@ -126,7 +134,9 @@ Item {
             isMaskGroup: false,
             isMask: false,
             maskTargetId: null,
-            maskMode: "cutout",
+            targetScreen: "all",
+            focusMode: "always",
+            responsiveScale: true,
             posX_ratio: 0.5,
             posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : 0.38)))),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
@@ -224,6 +234,9 @@ Item {
         if (tpl.fillAlpha !== undefined) newObj.fillAlpha = tpl.fillAlpha
         if (tpl.parallaxFollow !== undefined) newObj.parallaxFollow = tpl.parallaxFollow
         if (tpl.parallaxFactor !== undefined) newObj.parallaxFactor = tpl.parallaxFactor
+        if (tpl.targetScreen !== undefined) newObj.targetScreen = tpl.targetScreen
+        if (tpl.focusMode !== undefined) newObj.focusMode = tpl.focusMode
+        if (tpl.responsiveScale !== undefined) newObj.responsiveScale = tpl.responsiveScale
 
         if (objects.length > 0) {
             newObj.posX_ratio = Math.min(0.85, Math.max(0.15, 0.50 + (objects.length * 0.04)))
@@ -845,6 +858,10 @@ Item {
         blurAmount = obj.blurAmount ?? 0.85
         blurMax = obj.blurMax ?? 48.0
         glassTintOpacity = obj.glassTintOpacity ?? 0.35
+
+        targetScreen = obj.targetScreen ?? "all"
+        focusMode = obj.focusMode ?? "always"
+        responsiveScale = obj.responsiveScale ?? true
         isSyncing = false
     }
 
@@ -937,6 +954,10 @@ Item {
         obj.blurMax = Number(blurMax.toFixed(1))
         obj.glassTintOpacity = Number(glassTintOpacity.toFixed(2))
 
+        obj.targetScreen = targetScreen
+        obj.focusMode = focusMode
+        obj.responsiveScale = responsiveScale
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
@@ -951,6 +972,9 @@ Item {
     onUniformScaleChanged: syncToSelectedObject()
     onRotationChanged: syncToSelectedObject()
     onElementOpacityChanged: syncToSelectedObject()
+    onTargetScreenChanged: syncToSelectedObject()
+    onFocusModeChanged: syncToSelectedObject()
+    onResponsiveScaleChanged: syncToSelectedObject()
     onFontChoiceChanged: syncToSelectedObject()
     onUseSystemFontChanged: syncToSelectedObject()
     onCustomFontFamilyChanged: syncToSelectedObject()
@@ -1144,6 +1168,64 @@ Item {
         uniformScale = 1.0
         rotation = 0.0
         elementOpacity = 1.0
+    }
+
+    // ── Manipulación de Pantallas y Foco ───────────────────────────────────────
+    function setObjectTargetScreen(id, tScreen) {
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === id) {
+                objects[i].targetScreen = tScreen
+                if (selectedObjectId === id) root.targetScreen = tScreen
+                break
+            }
+        }
+        commitObjectsNow()
+    }
+
+    function setObjectFocusMode(id, fMode) {
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === id) {
+                objects[i].focusMode = fMode
+                if (selectedObjectId === id) root.focusMode = fMode
+                break
+            }
+        }
+        commitObjectsNow()
+    }
+
+    function setObjectResponsiveScale(id, resp) {
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === id) {
+                objects[i].responsiveScale = resp
+                if (selectedObjectId === id) root.responsiveScale = resp
+                break
+            }
+        }
+        commitObjectsNow()
+    }
+
+    function moveObjectToScreen(id, targetMon) {
+        setObjectTargetScreen(id, targetMon)
+    }
+
+    function duplicateObjectToScreen(id, targetMon) {
+        commitObjectsNow()
+        var src = null
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === id) { src = objects[i]; break }
+        }
+        if (!src) return
+        var clone = JSON.parse(JSON.stringify(src))
+        clone.id = src.type + "_" + Date.now()
+        var monLabel = targetMon === "all" ? "Todas" : targetMon
+        clone.name = src.name + " (" + monLabel + ")"
+        clone.targetScreen = targetMon
+        clone.zIndex = objects.length + 1
+        var newArr = objects.slice()
+        newArr.push(clone)
+        objects = newArr
+        selectedObjectId = clone.id
+        syncFromSelectedObject()
     }
 
     // ── Carga Inicial al Completar el Componente ──
