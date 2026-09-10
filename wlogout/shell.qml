@@ -101,7 +101,7 @@ ShellRoot {
 		}
 
 		LogoutButton {
-			command:   HyprPrograms.taskManager
+			command:   HyprlandConfig.taskManager
 			keybind:   Qt.Key_T
 			text:      I18n.t("wlogout.buttons.task_manager")
 			icon:      "settings"
