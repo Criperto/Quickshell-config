@@ -1,7 +1,6 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
-import Quickshell.Hyprland
 import quickshell 1.0
 import "editor"
 
@@ -18,6 +17,18 @@ ShellRoot {
 		|| Quickshell.env("QS_LOCK_TEST") === "1"
 		|| Quickshell.env("LOCK_TEST") === "1"
 		|| Quickshell.env("TEST") === "1"
+
+	// ── Estado de la Pantalla de Carga Overlay ──
+	property bool splashActive: root.isTest
+	property bool splashDone: false
+
+	Timer {
+		id: splashTimer
+		interval: 350
+		running: root.isTest
+		repeat: false
+		onTriggered: root.splashDone = true
+	}
 
 	LockContext {
 		id: lockContext
@@ -68,24 +79,27 @@ ShellRoot {
 		}
 	}
 
-	// ── MODO TEST / EDITOR: Ventana flotante fullscreen con salida por Escape y F11 ──
+	// ── MODO TEST / EDITOR: Capa Wayland Layer-Shell Overlay (Una por monitor) ──
+	// Al usar PanelWindow con WlrLayer.Overlay, Wayland asigna cada superficie
+	// directamente al monitor nativo especificado, cubriendo el 100% de la pantalla
+	// con foco exclusivo y sin requerir reposicionamiento manual de ventanas XDG.
 	Variants {
 		model: root.isTest ? Quickshell.screens : []
 
-		FloatingWindow {
+		PanelWindow {
 			id: testWindow
 			required property ShellScreen modelData
 			screen: modelData
-			title: "qs-lock-v2-" + (root.isEdit ? "edit" : "test") + "-" + (modelData ? modelData.name : "default")
 
-			fullscreen: false
+			exclusionMode: ExclusionMode.Ignore
+			WlrLayershell.layer: WlrLayer.Overlay
+			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+			WlrLayershell.namespace: "qs-lock-v2-" + (root.isEdit ? "edit" : "test")
+			anchors { top: true; bottom: true; left: true; right: true }
 			color: "transparent"
 
-			implicitWidth: Math.min(1600, Math.round((modelData ? modelData.width : 1920) * 0.85))
-			implicitHeight: Math.min(900, Math.round((modelData ? modelData.height : 1080) * 0.85))
-			minimumSize: Qt.size(800, 480)
-
 			LockSurface {
+				id: surface
 				anchors.fill: parent
 				context: lockContext
 				screen: testWindow.screen
@@ -94,69 +108,21 @@ ShellRoot {
 				isEditMode: root.isEdit
 				isTestMode: root.isTest
 				windowRef: testWindow
+				focus: true
 			}
 		}
 	}
 
-	// Vigilante de colocación automática de ventanas por monitor en Hyprland
-	Timer {
-		id: monitorPlacementTimer
-		interval: 100
-		repeat: true
-		running: root.isTest
-		property int _ticks: 0
-		property var _fullscreenedAddrs: ({})
+	// ── PANTALLA DE CARGA OVERLAY (Cubre brevemente con Theme.color0 y oculta el mouse) ──
+	Variants {
+		model: (root.isTest && root.splashActive) ? Quickshell.screens : []
 
-		onTriggered: {
-			_ticks++
-			if (_ticks > 35) { running = false; return }
-			var tls = (Hyprland.toplevels && Hyprland.toplevels.values) ? Hyprland.toplevels.values : []
-			var prefix = "qs-lock-v2-" + (root.isEdit ? "edit" : "test") + "-"
-			var allOnTarget = true
-			var matchedCount = 0
-
-			for (var i = 0; i < tls.length; i++) {
-				var tl = tls[i]
-				if (!tl.title || tl.title.indexOf(prefix) !== 0) continue
-				matchedCount++
-				var targetMonName = tl.title.substring(prefix.length)
-				var targetMon = HyprlandEvents.getMonitor(targetMonName)
-				if (targetMon && targetMon.activeWorkspace) {
-					var targetWsId = targetMon.activeWorkspace.id
-					if (!tl.workspace || tl.workspace.id !== targetWsId) {
-						allOnTarget = false
-						var moveAddr = tl.address || ""
-						if (moveAddr && !moveAddr.startsWith("0x")) moveAddr = "0x" + moveAddr
-						Hyprland.dispatch('hl.dsp.window.move({ workspace = ' + targetWsId + ', silent = true, window = "address:' + moveAddr + '" })')
-					}
-				}
-			}
-
-			// Una vez que cada ventana está en el workspace de su monitor respectivo, pasarlas a fullscreen
-			if (allOnTarget && matchedCount >= (Quickshell.screens ? Quickshell.screens.length : 1)) {
-				for (var j = 0; j < tls.length; j++) {
-					var tlj = tls[j]
-					if (!tlj.title || tlj.title.indexOf(prefix) !== 0) continue
-					var fsAddr = tlj.address || ""
-					if (fsAddr && !fsAddr.startsWith("0x")) fsAddr = "0x" + fsAddr
-					if (!_fullscreenedAddrs[fsAddr]) {
-						_fullscreenedAddrs[fsAddr] = true
-						Hyprland.dispatch('hl.dsp.window.fullscreen({ action = "set", mode = "fullscreen", window = "address:' + fsAddr + '" })')
-					}
-				}
-				if (_ticks > 3) {
-					running = false
-				}
-			}
-		}
-	}
-
-	Connections {
-		target: Quickshell
-		function onLastWindowClosed() {
-			if (root.isTest) {
-				Qt.quit()
-			}
+		TestLoadingOverlay {
+			required property ShellScreen modelData
+			screenTarget: modelData
+			isEdit: root.isEdit
+			isDone: root.splashDone
+			onDismissed: root.splashActive = false
 		}
 	}
 }
