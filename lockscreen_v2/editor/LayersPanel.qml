@@ -17,8 +17,8 @@ Item {
 
     property bool addMenuOpen: false
 
-    width: 395
-    height: Math.min(700, root.screenHeight - 100)
+    width: Math.min(360, Math.max(260, Math.round(root.screenWidth * 0.26)))
+    height: Math.min(700, Math.max(340, root.screenHeight - 80))
 
     visible: root.stateRef.layersPanelVisible && root.stateRef.hudVisible
 

@@ -22,10 +22,11 @@ Item {
 
     readonly property bool pFollow: stateRef ? (stateRef.parallaxFollow ?? false) : false
     readonly property real pFactor: stateRef ? (stateRef.parallaxFactor ?? 1.0) : 1.0
-    readonly property real pScale: pFollow ? (1.0 + (wallpaperZoomFactor - 1.0) * pFactor) : 1.0
+    readonly property real localBasePosX: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posX_ratio ?? 0.5) * root.screenWidth) : (stateRef ? stateRef.posX : Math.round(root.screenWidth / 2))
+    readonly property real localBasePosY: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posY_ratio ?? 0.5) * root.screenHeight) : (stateRef ? stateRef.posY : Math.round(root.screenHeight / 2))
 
-    readonly property real zoomOffsetX: stateRef ? ((stateRef.posX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)) : 0
-    readonly property real zoomOffsetY: stateRef ? ((stateRef.posY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)) : 0
+    readonly property real zoomOffsetX: (localBasePosX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetY: (localBasePosY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)
 
     readonly property real effParallaxX: pFollow ? ((wallpaperParallaxX + zoomOffsetX) * pFactor) : 0
     readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
@@ -37,8 +38,8 @@ Item {
     readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale)
 
     // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax)
-    x: Math.round((stateRef.posX + effParallaxX) - curW / 2)
-    y: Math.round((stateRef.posY + effParallaxY) - curH / 2)
+    x: Math.round((localBasePosX + effParallaxX) - curW / 2)
+    y: Math.round((localBasePosY + effParallaxY) - curH / 2)
     width: curW
     height: curH
     rotation: stateRef.rotation
@@ -157,8 +158,8 @@ Item {
             var gp = mapToItem(null, mouse.x, mouse.y)
             startMouseX = gp.x
             startMouseY = gp.y
-            startPosX = root.stateRef.posX
-            startPosY = root.stateRef.posY
+            startPosX = root.localBasePosX
+            startPosY = root.localBasePosY
             root.stateRef.isInteracting = true
             root.stateRef.activeInteractionType = "drag"
 
@@ -190,8 +191,15 @@ Item {
                 var deltaRatioX = (newX - startPosX) / root.screenWidth
                 var deltaRatioY = (newY - startPosY) / root.screenHeight
 
-                root.stateRef.posX = newX
-                root.stateRef.posY = newY
+                var newRatioX = Math.max(0.02, Math.min(0.98, newX / root.screenWidth))
+                var newRatioY = Math.max(0.02, Math.min(0.98, newY / root.screenHeight))
+
+                if (root.stateRef.selectedObject) {
+                    root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
+                    root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
+                }
+                root.stateRef.posX = Math.round(newRatioX * root.stateRef.screenWidth)
+                root.stateRef.posY = Math.round(newRatioY * root.stateRef.screenHeight)
 
                 // Mover los demás objetos seleccionados proporcionalmente
                 if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
