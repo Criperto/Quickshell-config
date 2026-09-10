@@ -1,12 +1,17 @@
 {
-  "capslock_on": "大写锁定: 开启",
-  "capslock_off": "大写锁定: 关闭",
-  "urgency_critical": "紧急",
+  "capslock_on": "大写锁定：开启",
+  "capslock_off": "大写锁定：关闭",
+  "urgency_critical": "严重",
+  "urgency_normal": "普通",
   "urgency_low": "低",
+  "bluetooth": {
+    "connected": "已连接",
+    "disconnected": "已断开"
+  },
   "kblayout": {
     "spanish": "西班牙语",
-    "english_us": "英语 (美国)",
-    "english_uk": "英语 (英国)",
+    "english_us": "英语 (US)",
+    "english_uk": "英语 (UK)",
     "french": "法语",
     "german": "德语",
     "italian": "意大利语",
@@ -16,6 +21,5 @@
     "chinese": "中文",
     "korean": "韩语",
     "arabic": "阿拉伯语"
-  },
-  "urgency_normal": "普通"
+  }
 }

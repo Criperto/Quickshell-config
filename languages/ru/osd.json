@@ -1,12 +1,17 @@
 {
   "capslock_on": "Caps Lock: ВКЛ",
   "capslock_off": "Caps Lock: ВЫКЛ",
-  "urgency_critical": "критическое",
-  "urgency_low": "низкое",
+  "urgency_critical": "критический",
+  "urgency_normal": "обычный",
+  "urgency_low": "низкий",
+  "bluetooth": {
+    "connected": "Подключено",
+    "disconnected": "Отключено"
+  },
   "kblayout": {
     "spanish": "Испанский",
-    "english_us": "Английский (США)",
-    "english_uk": "Английский (Великобритания)",
+    "english_us": "Английский (US)",
+    "english_uk": "Английский (UK)",
     "french": "Французский",
     "german": "Немецкий",
     "italian": "Итальянский",
@@ -16,6 +21,5 @@
     "chinese": "Китайский",
     "korean": "Корейский",
     "arabic": "Арабский"
-  },
-  "urgency_normal": "обычный"
+  }
 }

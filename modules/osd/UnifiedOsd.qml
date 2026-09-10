@@ -101,6 +101,7 @@ Scope {
                     if (act === "brightness") return brightnessRow.implicitWidth
                     if (act === "capslock")   return capsRow.implicitWidth
                     if (act === "kblayout")   return kbRow.implicitWidth
+                    if (act === "bluetooth")  return btRow ? btRow.implicitWidth : 200
                     return 200
                 }
 
@@ -299,6 +300,40 @@ Scope {
 
                         Text {
                             text:              OsdManager.translateLayout(OsdManager.currentLayout)
+                            color:             Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 15; bold: true }
+                            verticalAlignment: Text.AlignVCenter
+                        }
+                    }
+
+                    // ── 5. BLUETOOTH (Icono CoD + Texto, sin icono derecho) ──
+                    RowLayout {
+                        id: btRow
+                        anchors.centerIn: parent
+                        height: parent.height
+                        spacing: 10
+
+                        opacity: OsdManager.active === "bluetooth" ? 1.0 : 0.0
+                        visible: opacity > 0.001
+                        Behavior on opacity {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                        }
+
+                        Image {
+                            width:      26
+                            height:     26
+                            source:     OsdManager.btDeviceIcon
+                            sourceSize: Qt.size(26, 26)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization:      1.0
+                                colorizationColor: OsdManager.btConnected ? Theme.accent : Theme.muted
+                            }
+                        }
+
+                        Text {
+                            text:              OsdManager.btText
                             color:             Theme.text
                             font { family: Theme.fontFamily; pixelSize: 15; bold: true }
                             verticalAlignment: Text.AlignVCenter
