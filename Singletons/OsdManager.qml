@@ -2,6 +2,7 @@ pragma Singleton
 import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
+import Quickshell.Hyprland
 import Quickshell.Services.Pipewire
 import Quickshell.Bluetooth
 import QtQuick
@@ -51,6 +52,23 @@ Singleton {
         show("bluetooth")
     }
 
+    // ── Detección de visibilidad de la barra (OSD Nuevo vs Viejo) ──────────
+    readonly property bool isBarVisibleOnFocusedScreen: {
+        var scrs = Quickshell.screens
+        if (!scrs || scrs.length === 0) return true
+        var scr = scrs[0]
+        if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            var found = scrs.find(s => s.name === Hyprland.focusedMonitor.name)
+            if (found) scr = found
+        }
+        var name = (scr && scr.name) ? scr.name : ""
+        var isFs = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+        if (isFs) return false
+        if (!name) return true
+        var vis = BarStyleConfig.barVisibleByScreen[name]
+        return (vis !== undefined) ? vis : (!BarStyleConfig.autoHide)
+    }
+
     // ── Timer de ocultación ────────────────────────────────────────────────
     Timer {
         id: hideTimer
@@ -58,9 +76,23 @@ Singleton {
         onTriggered: root.active = ""
     }
 
-    function show(name) {
+    function show(name, customDuration) {
         if (name === "volume" && !AudioConfig.osdEnabled) return
         active = name
+
+        var baseDuration = AudioConfig.osdDuration
+        if (customDuration !== undefined && customDuration > 0) {
+            hideTimer.interval = customDuration
+        } else if (name === "bluetooth") {
+            // En el OSD nuevo (barra), un toquesito más (3500ms) para lectura cómoda
+            hideTimer.interval = isBarVisibleOnFocusedScreen
+                ? Math.max(baseDuration + 1500, 3500)
+                : Math.max(baseDuration + 800, 2800)
+        } else if (isBarVisibleOnFocusedScreen && (name === "capslock" || name === "kblayout")) {
+            hideTimer.interval = Math.max(baseDuration + 600, 2600)
+        } else {
+            hideTimer.interval = baseDuration
+        }
         hideTimer.restart()
     }
 
