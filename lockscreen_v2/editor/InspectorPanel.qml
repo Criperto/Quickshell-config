@@ -18,11 +18,20 @@ Item {
     property string screenName: ""
     property bool isGlobalParallaxEnabled: true
 
-    // Fuentes del sistema filtradas
+    // Fuentes del sistema filtradas con carga perezosa
     property string fontSearchText: ""
     property bool fontDropdownOpen: false
-    property var systemFonts: Qt.fontFamilies().sort()
+    property var systemFonts: []
+    function ensureSystemFontsLoaded() {
+        if (!systemFonts || systemFonts.length === 0) {
+            systemFonts = Qt.fontFamilies().sort()
+        }
+    }
     property var filteredSystemFonts: {
+        if (fontDropdownOpen || (fontSearchText && fontSearchText.trim() !== "")) {
+            ensureSystemFontsLoaded()
+        }
+        if (!systemFonts || systemFonts.length === 0) return []
         if (!fontSearchText || fontSearchText.trim() === "") {
             return systemFonts.slice(0, 100)
         }
@@ -643,6 +652,7 @@ Item {
 
                                 ScreenTargetBtn { screenId: "all"; label: "Todas" }
                                 ScreenTargetBtn { screenId: "primary"; label: "Primaria" }
+                                ScreenTargetBtn { screenId: "secondary"; label: "Secundaria" }
                                 Repeater {
                                     model: Quickshell.screens ?? []
                                     delegate: ScreenTargetBtn {

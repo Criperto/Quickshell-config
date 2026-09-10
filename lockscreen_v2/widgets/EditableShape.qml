@@ -56,7 +56,7 @@ Item {
     // position simultaneously so zoom + displacement animate in parallel
     property bool parallaxEnabled: true
 
-    readonly property bool isParallaxActive: parallaxFollow && root.stateRef
+    readonly property bool isParallaxActive: parallaxFollow && root.parallaxEnabled && (!root.stateRef || !root.stateRef.isInteracting)
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
@@ -632,7 +632,7 @@ Item {
                 if (root.shapeData) {
                     root.stateRef.selectObject(root.shapeData.id)
                 }
-                mouse.accepted = false
+                mouse.accepted = true
             }
         }
     }

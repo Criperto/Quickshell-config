@@ -11,6 +11,7 @@ Singleton {
     FileView {
         id: pywalFile
         path: homeDir + "/.cache/wal/colors.json"
+        preload: true
         watchChanges: true
         onFileChanged: pywalDebounceTimer.restart()
     }

@@ -66,10 +66,25 @@ Item {
     }
 
     // ── Parallax y Dinámica de Workspaces (Idéntico al original) ─────────────
+    property int _wsEventTrigger: 0
+
+    Connections {
+        target: HyprlandEvents
+        function onWorkspaceChanged() { root._wsEventTrigger++ }
+        function onFocusedMonChanged() { root._wsEventTrigger++ }
+        function onMonitorChanged() { root._wsEventTrigger++ }
+    }
+
     readonly property var _monitor: HyprlandEvents.getMonitor(screen)
     readonly property var _focusedWs: Hyprland.focusedWorkspace
     readonly property var _activeWs: _monitor ? _monitor.activeWorkspace : null
-    readonly property int _wsTrigger: ((_focusedWs ? _focusedWs.id : 0) | ((_activeWs ? _activeWs.id : 0) << 16))
+    readonly property int _wsTrigger: {
+        var _e = root._wsEventTrigger
+        var _wv = HyprlandEvents.workspacesVersion
+        var _fw = (_focusedWs && _focusedWs.id !== undefined) ? _focusedWs.id : 0
+        var _aw = (_activeWs && _activeWs.id !== undefined) ? _activeWs.id : 0
+        return _fw | (_aw << 16) | ((_e & 0xFF) << 24)
+    }
 
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
@@ -94,16 +109,44 @@ Item {
     // Motor de escalado responsivo respecto a altura base 1080p
     readonly property real monitorScaleFactor: (root.sHeight > 0 ? root.sHeight : 1080) / 1080.0
 
+    // Helper de coincidencia de pantalla destino con soporte semántico y fallback
+    function isScreenTargetMatch(targetScreen) {
+        var ts = targetScreen ?? "all"
+        if (ts === "all") return true
+        if (ts === "primary") return root.isPrimaryScreen
+        if (ts === "secondary") {
+            var screens = Quickshell.screens ?? []
+            if (screens.length > 1) {
+                return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
+            }
+            // Si solo hay 1 pantalla conectada, fallback a la primaria para no perder el elemento
+            return root.isPrimaryScreen
+        }
+        // Si se especificó un nombre de monitor explícito (ej. "HEADLESS-1")
+        if (root.screenName !== "" && ts === root.screenName) return true
+
+        // Comprobar si el monitor especificado existe físicamente en Quickshell.screens
+        var allScreens = Quickshell.screens ?? []
+        var exists = false
+        for (var i = 0; i < allScreens.length; i++) {
+            if (allScreens[i] && allScreens[i].name === ts) {
+                exists = true
+                break
+            }
+        }
+        // Si el monitor no existe en esta máquina, fallback a la pantalla primaria
+        if (!exists) {
+            return root.isPrimaryScreen
+        }
+        return false
+    }
+
     // Filtrado de objetos por pantalla destino y regla de foco
     function isObjectVisibleForScreen(obj) {
         if (!obj || obj.visible === false || obj.type === "group") return false
 
         // 1. Verificación de pantalla destino
-        var ts = obj.targetScreen ?? "all"
-        if (ts !== "all") {
-            if (ts === "primary" && !root.isPrimaryScreen) return false
-            if (ts !== "primary" && ts !== root.screenName) return false
-        }
+        if (!isScreenTargetMatch(obj.targetScreen)) return false
 
         // 2. Verificación de modo de enfoque / interacción
         var fm = obj.focusMode ?? "always"
@@ -539,7 +582,7 @@ Item {
             isPrimaryScreen: root.isPrimaryScreen
             monitorScaleFactor: root.monitorScaleFactor
             isParallaxPreviewEnabled: root.parallaxPreviewEnabled
-            isGlobalParallaxEnabled: root.effectiveParallaxEnabled
+            isGlobalParallaxEnabled: root.isParallaxEnabled
             wallpaperParallaxX: wallpaper.x - wallpaper._centerX
             wallpaperParallaxY: wallpaper.y - wallpaper._centerY
             wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
