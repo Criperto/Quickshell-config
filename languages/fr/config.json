@@ -256,6 +256,8 @@
     "pos_right": "Droite",
     "auto_hide": "Masquage automatique",
     "auto_hide_comment": "Lorsque l'espace de travail a des fenêtres en tuiles ou flottantes qui couvrent le dock, il se masque jusqu'à ce que vous survoliez le bord.",
+    "multi_monitor_debounce": "Délai d'activation multi-écrans",
+    "multi_monitor_debounce_comment": "Temps en ms pendant lequel le curseur doit rester sur le bord pour afficher le dock lorsque 2 écrans ou plus sont connectés. Évite les ouvertures accidentelles lors du passage entre les écrans.",
     "focus_restore_cursor": "Restaurer le curseur lors du focus",
     "focus_restore_cursor_comment": "En cliquant sur l'icône d'une app ouverte pour la mettre au premier plan, le curseur reste à sa position d'origine au lieu de se téléporter vers la fenêtre.",
     "scope": "Apps à afficher",

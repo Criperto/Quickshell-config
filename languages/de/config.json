@@ -256,6 +256,8 @@
     "pos_right": "Rechts",
     "auto_hide": "Automatisch ausblenden",
     "auto_hide_comment": "Wenn der Arbeitsbereich gekachelte oder schwebende Fenster hat, die das Dock überdecken, wird es ausgeblendet, bis du den Rand mit der Maus berührst.",
+    "multi_monitor_debounce": "Multimonitor-Aktivierungsverzögerung",
+    "multi_monitor_debounce_comment": "Zeit in ms, die der Cursor am Rand verweilen muss, um das Dock einzublenden, wenn 2 oder mehr Bildschirme verbunden sind. Verhindert versehentliches Öffnen beim Wechseln zwischen Bildschirmen.",
     "focus_restore_cursor": "Cursor beim Fokuswechsel wiederherstellen",
     "focus_restore_cursor_comment": "Beim Klicken auf ein App-Symbol mit geöffnetem Fenster bleibt der Cursor an seiner ursprünglichen Position, statt zum Fenster zu springen.",
     "scope": "Anzuzeigende Apps",

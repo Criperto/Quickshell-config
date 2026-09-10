@@ -256,6 +256,8 @@
     "pos_right": "",
     "auto_hide": "",
     "auto_hide_comment": "",
+    "multi_monitor_debounce": "",
+    "multi_monitor_debounce_comment": "",
     "focus_restore_cursor": "",
     "focus_restore_cursor_comment": "",
     "scope": "",

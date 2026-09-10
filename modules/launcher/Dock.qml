@@ -892,6 +892,33 @@ Scope {
 
             readonly property bool _shouldShow: root._isReady && (!DockConfig.autoHide || _hovered || !_stableOverlap || previewMenu.active)
 
+            // Retardo de dwell/debounce para multimonitor (evita aperturas accidentales al cruzar entre pantallas)
+            readonly property int _effectiveDwellInterval: {
+                if (Quickshell.screens.length > 1 && DockConfig.autoHide) {
+                    return Math.max(0, DockConfig.multiMonitorDebounce)
+                }
+                return 0
+            }
+
+            function _activateHover() {
+                hideDebounce.stop()
+                revealGuard.restart()
+                screenScope._hovered = true
+            }
+
+            Timer {
+                id: edgeDwellTimer
+                interval: screenScope._effectiveDwellInterval
+                repeat: false
+                onTriggered: {
+                    var fMon = Hyprland.focusedMonitor?.name ?? ""
+                    var isThisMon = !fMon || fMon === (screenScope.modelData?.name ?? "")
+                    if (edgeSensor.isHoveredNow && isThisMon) {
+                        screenScope._activateHover()
+                    }
+                }
+            }
+
             Timer {
                 id: hideDebounce
                 interval: 400
@@ -914,12 +941,32 @@ Scope {
                 }
             }
 
+            // Si el foco de monitor pasa a otra pantalla, cancelar aperturas pendientes y ocultar si estaba abierto por hover
+            Connections {
+                target: HyprlandEvents
+                function onFocusedMonChanged() {
+                    var currentMon = Hyprland.focusedMonitor?.name ?? ""
+                    if (currentMon && currentMon !== (screenScope.modelData?.name ?? "")) {
+                        edgeDwellTimer.stop()
+                        if (screenScope._hovered && !previewMenu.active) {
+                            edgeSensor.isHoveredNow = false
+                            hideDebounce.restart()
+                        }
+                    }
+                }
+            }
+
             // Bloquea el debounce durante la animación de slide-in (slide duration + buffer).
-            // Solo bloquea - NO inicia debounce al terminar (eso lo hace el HoverHandler).
             Timer {
                 id: revealGuard
                 interval: Math.max(100, Math.round(screenScope._animSlideResizeDuration * 1.5))
                 repeat: false
+                onTriggered: {
+                    // Al terminar la animación de apertura, si el mouse ya no está en el dock ni en el sensor, ocultar
+                    if (!dockWin.isHoveredNow && !edgeSensor.isHoveredNow && !previewMenu.active) {
+                        hideDebounce.restart()
+                    }
+                }
             }
 
             // ── Edge sensor invisible ──────────────────────────────────────
@@ -944,7 +991,12 @@ Scope {
 
                 // El HoverHandler no notifica hovered=false cuando la ventana se oculta.
                 // Resetear manualmente para que hideDebounce no quede bloqueado.
-                onVisibleChanged: { if (!visible) isHoveredNow = false }
+                onVisibleChanged: {
+                    if (!visible) {
+                        isHoveredNow = false
+                        edgeDwellTimer.stop()
+                    }
+                }
 
                 Item {
                     id: edgeHoverItem
@@ -958,9 +1010,13 @@ Scope {
                             edgeSensor.isHoveredNow = hovered
                             if (hovered) {
                                 hideDebounce.stop()
-                                revealGuard.restart()
-                                screenScope._hovered = true
+                                if (screenScope._hovered || screenScope._effectiveDwellInterval <= 0) {
+                                    screenScope._activateHover()
+                                } else {
+                                    edgeDwellTimer.restart()
+                                }
                             } else {
+                                edgeDwellTimer.stop()
                                 if (!dockWin.isHoveredNow && !revealGuard.running && !previewMenu.active)
                                     hideDebounce.restart()
                             }
@@ -1101,6 +1157,7 @@ Scope {
                         id: cardHoverHandler
                         onHoveredChanged: {
                             if (hovered) {
+                                edgeDwellTimer.stop()
                                 hideDebounce.stop()
                                 revealGuard.stop()
                                 screenScope._hovered = true
