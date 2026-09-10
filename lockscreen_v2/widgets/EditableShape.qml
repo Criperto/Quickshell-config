@@ -18,6 +18,7 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property real monitorScaleFactor: 1.0
+    property var screen: null
 
     // Parallax del fondo de pantalla
     property real wallpaperParallaxX: 0
@@ -25,7 +26,7 @@ Item {
     property real wallpaperZoomFactor: 1.0
     property bool isEditMode: false
 
-    readonly property var effectiveData: shapeData ? shapeData : root.stateRef
+    readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (shapeData ? shapeData : null)
     readonly property bool isMask: effectiveData ? (effectiveData.isMask ?? false) : false
     readonly property string maskTargetId: effectiveData ? (effectiveData.maskTargetId ?? "") : ""
 
@@ -91,8 +92,8 @@ Item {
         }
     }
 
-    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : root.screenWidth / 2
-    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : root.screenHeight / 2
+    readonly property real basePosX: effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
+    readonly property real basePosY: effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
 
     // Objetivo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
     readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
@@ -155,7 +156,7 @@ Item {
     readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
 
-    visible: effectiveData ? (effectiveData.visible !== false) : true
+    visible: shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR
@@ -625,6 +626,9 @@ Item {
             enabled: root.shapeData !== null && root.stateRef.hudVisible && !root.shapeData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
+                if (root.screen && root.stateRef) {
+                    root.stateRef.setActiveScreenDirectly(root.screen)
+                }
                 if (root.shapeData) {
                     root.stateRef.selectObject(root.shapeData.id)
                 }

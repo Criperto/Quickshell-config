@@ -13,6 +13,7 @@ Item {
     property string screenName: ""
     property bool isPrimaryScreen: false
     property real monitorScaleFactor: 1.0
+    property var screen: null
     property bool isParallaxPreviewEnabled: true
     property bool isGlobalParallaxEnabled: true
     property real wallpaperParallaxX: 0
@@ -41,9 +42,13 @@ Item {
     TransformGizmo {
         id: gizmo
         stateRef: root.stateRef
-        visible: root.stateRef.hudVisible && root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject)
+        visible: root.stateRef.hudVisible && (root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject) || gizmo.isDragging)
+        screen: root.screen
+        screenName: root.screenName
+        isPrimaryScreen: root.isPrimaryScreen
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
+        monitorScaleFactor: root.monitorScaleFactor
         wallpaperParallaxX: root.wallpaperParallaxX
         wallpaperParallaxY: root.wallpaperParallaxY
         wallpaperZoomFactor: root.wallpaperZoomFactor

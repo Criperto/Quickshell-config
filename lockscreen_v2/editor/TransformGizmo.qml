@@ -1,4 +1,5 @@
 import QtQuick
+import Quickshell
 import quickshell 1.0
 
 Item {
@@ -7,9 +8,23 @@ Item {
     required property var stateRef
     property real screenWidth: parent.width > 0 ? parent.width : 1920
     property real screenHeight: parent.height > 0 ? parent.height : 1080
+    property real monitorScaleFactor: 1.0
+    property var screen: null
+    property string screenName: ""
+    property bool isPrimaryScreen: false
+    readonly property bool isDragging: dragBody.pressed
 
+    readonly property bool isObjectVisibleHere: {
+        if (!root.stateRef || !root.stateRef.selectedObject) return false
+        var ts = root.stateRef.selectedObject.targetScreen ?? "all"
+        if (ts === "all") return true
+        if (ts === "primary") return root.isPrimaryScreen
+        return ts === root.screenName
+    }
+
+    enabled: root.isObjectVisibleHere || root.isDragging
     visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false)
-    opacity: visible ? 1.0 : 0.0
+    opacity: (visible && root.isObjectVisibleHere) ? 1.0 : 0.0
 
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -23,8 +38,8 @@ Item {
     readonly property bool pFollow: stateRef ? (stateRef.parallaxFollow ?? false) : false
     readonly property real pFactor: stateRef ? (stateRef.parallaxFactor ?? 1.0) : 1.0
     readonly property real pScale: pFollow ? (1.0 + (wallpaperZoomFactor - 1.0) * pFactor) : 1.0
-    readonly property real localBasePosX: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posX_ratio ?? 0.5) * root.screenWidth) : (stateRef ? stateRef.posX : Math.round(root.screenWidth / 2))
-    readonly property real localBasePosY: (stateRef && stateRef.selectedObject) ? Math.round((stateRef.selectedObject.posY_ratio ?? 0.5) * root.screenHeight) : (stateRef ? stateRef.posY : Math.round(root.screenHeight / 2))
+    readonly property real localBasePosX: stateRef ? Math.round((stateRef.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
+    readonly property real localBasePosY: stateRef ? Math.round((stateRef.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
 
     readonly property real zoomOffsetX: (localBasePosX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)
     readonly property real zoomOffsetY: (localBasePosY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)
@@ -33,10 +48,12 @@ Item {
     readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
 
     // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
+    readonly property bool responsiveScale: stateRef ? (stateRef.responsiveScale ?? true) : true
+    readonly property real effMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property real effBaseW: (stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
     readonly property real effBaseH: (stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
-    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale)
-    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale)
+    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
+    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
 
     // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax)
     x: Math.round((localBasePosX + effParallaxX) - curW / 2)
@@ -49,7 +66,10 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // LÓGICA DE SNAPPING MAGNÉTICO
     // ─────────────────────────────────────────────────────────────────────────
-    function checkSnapping(rawX, rawY) {
+    function checkSnapping(rawX, rawY, w, h) {
+        var sW = w || root.screenWidth
+        var sH = h || root.screenHeight
+
         if (!stateRef.snapEnabled) {
             stateRef.snappedCenterX = false
             stateRef.snappedCenterY = false
@@ -65,8 +85,8 @@ Item {
         var finalY = rawY
 
         // Snap a Centro
-        var cX = root.screenWidth / 2.0
-        var cY = root.screenHeight / 2.0
+        var cX = sW / 2.0
+        var cY = sH / 2.0
         if (Math.abs(rawX - cX) <= thresh) {
             finalX = cX
             stateRef.snappedCenterX = true
@@ -82,10 +102,10 @@ Item {
         }
 
         // Snap a Tercios
-        var tX1 = root.screenWidth / 3.0
-        var tX2 = (root.screenWidth * 2.0) / 3.0
-        var tY1 = root.screenHeight / 3.0
-        var tY2 = (root.screenHeight * 2.0) / 3.0
+        var tX1 = sW / 3.0
+        var tX2 = (sW * 2.0) / 3.0
+        var tY1 = sH / 3.0
+        var tY2 = (sH * 2.0) / 3.0
 
         if (Math.abs(rawX - tX1) <= thresh) {
             finalX = tX1
@@ -185,17 +205,63 @@ Item {
                 var rawX = startPosX + dx
                 var rawY = startPosY + dy
 
-                var snapped = root.checkSnapping(rawX, rawY)
-                var newX = Math.round(Math.max(20, Math.min(root.screenWidth - 20, snapped.x)))
-                var newY = Math.round(Math.max(20, Math.min(root.screenHeight - 20, snapped.y)))
+                // Global compositor coordinates
+                var originX = (root.screen && root.screen.x !== undefined) ? root.screen.x : 0
+                var originY = (root.screen && root.screen.y !== undefined) ? root.screen.y : 0
+                var globalX = originX + rawX
+                var globalY = originY + rawY
 
-                var deltaRatioX = (newX - startPosX) / root.screenWidth
-                var deltaRatioY = (newY - startPosY) / root.screenHeight
+                // Find screen containing (globalX, globalY)
+                var targetScreen = root.screen
+                if (Quickshell.screens && Quickshell.screens.length > 0) {
+                    targetScreen = Quickshell.screens[0]
+                    var minDistanceSq = Number.MAX_VALUE
+                    for (var sIdx = 0; sIdx < Quickshell.screens.length; sIdx++) {
+                        var sc = Quickshell.screens[sIdx]
+                        if (globalX >= sc.x && globalX < (sc.x + sc.width) &&
+                            globalY >= sc.y && globalY < (sc.y + sc.height)) {
+                            targetScreen = sc
+                            minDistanceSq = 0
+                            break
+                        }
+                        var cx = Math.max(sc.x, Math.min(sc.x + sc.width, globalX))
+                        var cy = Math.max(sc.y, Math.min(sc.y + sc.height, globalY))
+                        var dSq = (globalX - cx) * (globalX - cx) + (globalY - cy) * (globalY - cy)
+                        if (dSq < minDistanceSq) {
+                            minDistanceSq = dSq
+                            targetScreen = sc
+                        }
+                    }
+                }
 
-                var newRatioX = Math.max(0.02, Math.min(0.98, newX / root.screenWidth))
-                var newRatioY = Math.max(0.02, Math.min(0.98, newY / root.screenHeight))
+                var tWidth = (targetScreen && targetScreen.width > 0) ? targetScreen.width : root.screenWidth
+                var tHeight = (targetScreen && targetScreen.height > 0) ? targetScreen.height : root.screenHeight
+                var tOriginX = (targetScreen && targetScreen.x !== undefined) ? targetScreen.x : originX
+                var tOriginY = (targetScreen && targetScreen.y !== undefined) ? targetScreen.y : originY
+
+                var localX = globalX - tOriginX
+                var localY = globalY - tOriginY
+
+                var snapped = root.checkSnapping(localX, localY, tWidth, tHeight)
+                var newX = Math.round(Math.max(20, Math.min(tWidth - 20, snapped.x)))
+                var newY = Math.round(Math.max(20, Math.min(tHeight - 20, snapped.y)))
+
+                var newRatioX = Math.max(0.02, Math.min(0.98, newX / tWidth))
+                var newRatioY = Math.max(0.02, Math.min(0.98, newY / tHeight))
+
+                var isPrimary = (Quickshell.screens && Quickshell.screens.length > 0 && targetScreen === Quickshell.screens[0])
+                var targetScreenId = isPrimary ? "primary" : (targetScreen ? (targetScreen.name || "primary") : "primary")
+
+                if (targetScreen && root.stateRef.activeScreen !== targetScreen) {
+                    root.stateRef.setActiveScreenDirectly(targetScreen)
+                }
 
                 if (root.stateRef.selectedObject) {
+                    var curTs = root.stateRef.selectedObject.targetScreen ?? "all"
+                    if (curTs !== "all" && curTs !== targetScreenId) {
+                        root.stateRef.selectedObject.targetScreen = targetScreenId
+                        root.stateRef.targetScreen = targetScreenId
+                    }
                     root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
                     root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
                 }
@@ -204,10 +270,17 @@ Item {
 
                 // Mover los demás objetos seleccionados proporcionalmente
                 if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
+                    var deltaRatioX = (newX - startPosX) / tWidth
+                    var deltaRatioY = (newY - startPosY) / tHeight
                     var newObjs = root.stateRef.objects.slice()
                     for (var i = 0; i < newObjs.length; i++) {
                         var oId = newObjs[i].id
                         if (oId !== root.stateRef.selectedObjectId && startPositions[oId]) {
+                            newObjs[i] = Object.assign({}, newObjs[i])
+                            var curTsMulti = newObjs[i].targetScreen ?? "all"
+                            if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {
+                                newObjs[i].targetScreen = targetScreenId
+                            }
                             newObjs[i].posX_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].x + deltaRatioX)).toFixed(4))
                             newObjs[i].posY_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].y + deltaRatioY)).toFixed(4))
                         }
@@ -222,6 +295,7 @@ Item {
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             startPositions = {}
+            root.stateRef.commitObjectsNow()
         }
     }
 
@@ -426,8 +500,10 @@ Item {
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
-                var dx = gp.x - root.stateRef.posX
-                var dy = gp.y - root.stateRef.posY
+                var cX = root.localBasePosX + root.effParallaxX
+                var cY = root.localBasePosY + root.effParallaxY
+                var dx = gp.x - cX
+                var dy = gp.y - cY
                 startDist = Math.sqrt(dx * dx + dy * dy)
                 origUniformScale = root.stateRef.uniformScale
                 root.stateRef.isInteracting = true
@@ -437,8 +513,10 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed && startDist > 0) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - root.stateRef.posX
-                    var dy = gp.y - root.stateRef.posY
+                    var cX = root.localBasePosX + root.effParallaxX
+                    var cY = root.localBasePosY + root.effParallaxY
+                    var dx = gp.x - cX
+                    var dy = gp.y - cY
                     var curDist = Math.sqrt(dx * dx + dy * dy)
                     var ratio = curDist / startDist
                     var newScale = Math.max(0.2, Math.min(3.0, origUniformScale * ratio))
@@ -579,8 +657,10 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - root.stateRef.posX
-                    var dy = gp.y - root.stateRef.posY
+                    var cX = root.localBasePosX + root.effParallaxX
+                    var cY = root.localBasePosY + root.effParallaxY
+                    var dx = gp.x - cX
+                    var dy = gp.y - cY
                     // Ángulo en radianes y luego a grados
                     var rad = Math.atan2(dy, dx)
                     var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
