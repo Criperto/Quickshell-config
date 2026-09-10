@@ -3109,11 +3109,6 @@ Item {
 
         }
 
-        layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-            blur: 0.65
-            blurMax: HyprlandConfig.quickshellBlurMax
-        }
         ScrollBar.vertical: ScrollBar {
             policy: ScrollBar.AsNeeded
             visible: !Theme.hideScrollbars && (size < 1)
@@ -3132,7 +3127,7 @@ Item {
     Rectangle {
         id: floatingActionDock
 
-        z: 30
+        z: 100
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.rightMargin: 24
@@ -3142,21 +3137,24 @@ Item {
         implicitHeight: dockRow.implicitHeight + 12
         radius: 12
 
-        color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.88)
+        // Fondo 100% opaco para tapar limpiamente el contenido que pase por debajo
+        color: Qt.hsva(Theme.surface.hsvHue,
+                       Math.min(1, Theme.surface.hsvSaturation),
+                       Math.min(1, Theme.surface.hsvValue + 0.08),
+                       1.0)
         border.width: 1
         border.color: DisplaysState.hasChanges
-            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
-            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+            ? Theme.accent
+            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.18)
 
+        // Sombra proyectada (drop shadow) limpia hacia abajo, SIN desenfocar el dock ni su texto
         layer.enabled: true
         layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
-            blur: 0.65
-            blurMax: HyprlandConfig.quickshellBlurMax
             shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, 0.45)
-            shadowBlur: 0.5
-            shadowVerticalOffset: 3
+            shadowColor: "#90000000"
+            shadowBlur: 0.6
+            shadowVerticalOffset: 4
+            shadowHorizontalOffset: 0
         }
 
         Behavior on border.color {
@@ -3189,12 +3187,12 @@ Item {
                 implicitHeight: 34
                 radius: 8
                 color: cancelMA.pressed
-                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.22)
                     : cancelHov.hovered
-                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                 border.width: 1
-                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.15)
                 scale: cancelMA.pressed ? 0.94 : 1
 
                 HoverHandler {
@@ -3259,14 +3257,20 @@ Item {
                 implicitHeight: 34
                 radius: 8
                 color: saveMA.pressed
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.7)
+                    ? (DisplaysState.hasChanges
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 1.0)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35))
                     : saveHov.hovered
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, DisplaysState.hasChanges ? 0.55 : 0.4)
-                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, DisplaysState.hasChanges ? 0.38 : 0.22)
+                        ? (DisplaysState.hasChanges
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.08), 1.0)
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25))
+                        : (DisplaysState.hasChanges
+                            ? Theme.accent
+                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18))
                 border.width: 1
                 border.color: DisplaysState.hasChanges
                     ? Theme.accent
-                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
                 scale: saveMA.pressed ? 0.94 : 1
 
                 HoverHandler {
@@ -3283,7 +3287,9 @@ Item {
                         id: saveTxt
 
                         text: I18n.t("config.displays.apply", "Aplicar")
-                        color: Theme.accent
+                        color: DisplaysState.hasChanges
+                            ? (Theme.contrastRatio(Theme.accent, "#000000") > Theme.contrastRatio(Theme.accent, "#ffffff") ? "#000000" : "#ffffff")
+                            : Theme.accent
                         font.pixelSize: 12
                         font.bold: true
                         font.family: Theme.fontFamily
@@ -3294,7 +3300,7 @@ Item {
                         Layout.preferredWidth: 6
                         Layout.preferredHeight: 6
                         radius: 3
-                        color: Theme.accent
+                        color: Theme.contrastRatio(Theme.accent, "#000000") > Theme.contrastRatio(Theme.accent, "#ffffff") ? "#000000" : "#ffffff"
                     }
 
                 }
