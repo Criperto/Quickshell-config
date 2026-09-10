@@ -3101,124 +3101,10 @@ Item {
 
             }
 
-            // ── Footer: botones ──────────────────────────────────────────
-            RowLayout {
+            // Espaciador inferior para no solapar con el dock flotante de Aplicar/Cancelar
+            Item {
                 Layout.fillWidth: true
-                Layout.topMargin: 10
-                Layout.bottomMargin: 8
-                spacing: 8
-
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Rectangle {
-                    id: cancelBtn
-
-                    visible: DisplaysState.hasChanges
-                    implicitWidth: cancelTxt.implicitWidth + 28
-                    implicitHeight: 32
-                    radius: 8
-                    color: cancelMA.pressed ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18) : cancelHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                    scale: cancelMA.pressed ? 0.94 : 1
-
-                    HoverHandler {
-                        id: cancelHov
-                    }
-
-                    Text {
-                        id: cancelTxt
-
-                        anchors.centerIn: parent
-                        text: I18n.t("config.displays.cancel", "Cancelar")
-                        color: Theme.text
-                        font.pixelSize: 12
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                    }
-
-                    MouseArea {
-                        id: cancelMA
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: DisplaysState.refresh()
-                    }
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-
-                        ColorAnimation {
-                            duration: 80
-                        }
-
-                    }
-
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled
-
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                }
-
-                Rectangle {
-                    id: saveBtn
-
-                    implicitWidth: saveTxt.implicitWidth + 28
-                    implicitHeight: 32
-                    radius: 8
-                    color: saveMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65) : saveHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                    scale: saveMA.pressed ? 0.94 : 1
-
-                    HoverHandler {
-                        id: saveHov
-                    }
-
-                    Text {
-                        id: saveTxt
-
-                        anchors.centerIn: parent
-                        text: I18n.t("config.displays.apply", "Aplicar")
-                        color: Theme.accent
-                        font.pixelSize: 12
-                        font.bold: true
-                        font.family: Theme.fontFamily
-                    }
-
-                    MouseArea {
-                        id: saveMA
-
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: root.saveAndApply()
-                    }
-
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-
-                        ColorAnimation {
-                            duration: 80
-                        }
-
-                    }
-
-                    Behavior on scale {
-                        enabled: Theme.animationsEnabled
-
-                        NumberAnimation {
-                            duration: 80
-                            easing.type: Easing.OutCubic
-                        }
-
-                    }
-
-                }
-
+                Layout.preferredHeight: 72
             }
 
         }
@@ -3236,6 +3122,201 @@ Item {
                 implicitWidth: 4
                 radius: 2
                 color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            }
+
+        }
+
+    }
+
+    // ── Dock flotante de Aplicar y Cancelar (anclado a la esquina inferior derecha) ──
+    Rectangle {
+        id: floatingActionDock
+
+        z: 30
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.rightMargin: 24
+        anchors.bottomMargin: 20
+
+        implicitWidth: dockRow.implicitWidth + 16
+        implicitHeight: dockRow.implicitHeight + 12
+        radius: 12
+
+        color: Qt.rgba(Theme.background.r, Theme.background.g, Theme.background.b, 0.88)
+        border.width: 1
+        border.color: DisplaysState.hasChanges
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
+            : Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.12)
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled
+            blur: 0.65
+            blurMax: HyprlandConfig.quickshellBlurMax
+            shadowEnabled: true
+            shadowColor: Qt.rgba(0, 0, 0, 0.45)
+            shadowBlur: 0.5
+            shadowVerticalOffset: 3
+        }
+
+        Behavior on border.color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: 150 }
+        }
+
+        Behavior on implicitWidth {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+
+        MouseArea {
+            anchors.fill: parent
+            // Absorbe clics para evitar interactuar con el scroll subyacente
+        }
+
+        RowLayout {
+            id: dockRow
+
+            anchors.centerIn: parent
+            spacing: 8
+
+            // Botón Cancelar (solo si hay cambios pendientes)
+            Rectangle {
+                id: cancelBtn
+
+                visible: DisplaysState.hasChanges
+                implicitWidth: cancelRow.implicitWidth + 24
+                implicitHeight: 34
+                radius: 8
+                color: cancelMA.pressed
+                    ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                    : cancelHov.hovered
+                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                border.width: 1
+                border.color: Qt.rgba(Theme.text.r, Theme.text.g, Theme.text.b, 0.1)
+                scale: cancelMA.pressed ? 0.94 : 1
+
+                HoverHandler {
+                    id: cancelHov
+                }
+
+                RowLayout {
+                    id: cancelRow
+
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Image {
+                        source: Theme.iconsPath + "x.svg"
+                        sourceSize: Qt.size(13, 13)
+                        Layout.preferredWidth: 13
+                        Layout.preferredHeight: 13
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        id: cancelTxt
+
+                        text: I18n.t("config.displays.cancel", "Cancelar")
+                        color: Theme.text
+                        font.pixelSize: 12
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
+
+                }
+
+                MouseArea {
+                    id: cancelMA
+
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: DisplaysState.refresh()
+                }
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 80 }
+                }
+
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                }
+
+            }
+
+            // Botón Aplicar
+            Rectangle {
+                id: saveBtn
+
+                implicitWidth: saveContentRow.implicitWidth + 26
+                implicitHeight: 34
+                radius: 8
+                color: saveMA.pressed
+                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.7)
+                    : saveHov.hovered
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, DisplaysState.hasChanges ? 0.55 : 0.4)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, DisplaysState.hasChanges ? 0.38 : 0.22)
+                border.width: 1
+                border.color: DisplaysState.hasChanges
+                    ? Theme.accent
+                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                scale: saveMA.pressed ? 0.94 : 1
+
+                HoverHandler {
+                    id: saveHov
+                }
+
+                RowLayout {
+                    id: saveContentRow
+
+                    anchors.centerIn: parent
+                    spacing: 6
+
+                    Text {
+                        id: saveTxt
+
+                        text: I18n.t("config.displays.apply", "Aplicar")
+                        color: Theme.accent
+                        font.pixelSize: 12
+                        font.bold: true
+                        font.family: Theme.fontFamily
+                    }
+
+                    Rectangle {
+                        visible: DisplaysState.hasChanges
+                        Layout.preferredWidth: 6
+                        Layout.preferredHeight: 6
+                        radius: 3
+                        color: Theme.accent
+                    }
+
+                }
+
+                MouseArea {
+                    id: saveMA
+
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.saveAndApply()
+                }
+
+                Behavior on color {
+                    enabled: Theme.animationsEnabled
+                    ColorAnimation { duration: 80 }
+                }
+
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled
+                    NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                }
+
             }
 
         }
