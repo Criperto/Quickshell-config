@@ -17,6 +17,7 @@
     "parallax": "视差",
     "snapping": "吸附 15°",
     "exit": "退出",
-    "delete": "删除"
+    "delete": "删除",
+    "fullscreen": "窗口 / 全屏"
   }
 }

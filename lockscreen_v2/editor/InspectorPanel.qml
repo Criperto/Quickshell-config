@@ -15,6 +15,7 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property string screenName: ""
     property bool isGlobalParallaxEnabled: true
 
     // Fuentes del sistema filtradas
@@ -592,6 +593,220 @@ Item {
                         Layout.fillWidth: true
                         spacing: 12
                         visible: root.stateRef.activeTab === 1
+
+                        SectionDivider { label: "Pantalla y Visibilidad" }
+
+                        // Selector de Pantalla Destino (targetScreen)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                text: "Pantalla Asignada"
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                            }
+
+                            Flow {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                component ScreenTargetBtn: Rectangle {
+                                    id: stBtn
+                                    required property string screenId
+                                    required property string label
+                                    readonly property bool isCur: (root.stateRef.targetScreen ?? "all") === screenId
+                                    height: 26
+                                    implicitWidth: stText.implicitWidth + 16
+                                    radius: 6
+                                    color: isCur ? Theme.accent : (stHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                                    border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                    border.width: 1
+
+                                    HoverHandler { id: stHover }
+                                    Text {
+                                        id: stText
+                                        anchors.centerIn: parent
+                                        text: stBtn.label
+                                        color: stBtn.isCur ? Theme.surface : Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: 10; bold: stBtn.isCur }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.stateRef.targetScreen = stBtn.screenId
+                                            root.stateRef.setObjectTargetScreen(root.stateRef.selectedObjectId, stBtn.screenId)
+                                        }
+                                    }
+                                }
+
+                                ScreenTargetBtn { screenId: "all"; label: "Todas" }
+                                ScreenTargetBtn { screenId: "primary"; label: "Primaria" }
+                                Repeater {
+                                    model: Quickshell.screens ?? []
+                                    delegate: ScreenTargetBtn {
+                                        required property var modelData
+                                        screenId: modelData ? modelData.name : ""
+                                        label: modelData ? modelData.name : ""
+                                    }
+                                }
+                            }
+                        }
+
+                        // Selector de Regla de Foco / Visibilidad (focusMode)
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Text {
+                                text: "Regla de Enfoque"
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                            }
+
+                            RowLayout {
+                                Layout.fillWidth: true
+                                spacing: 6
+
+                                component FocusModeBtn: Rectangle {
+                                    id: fmBtn
+                                    required property string modeId
+                                    required property string label
+                                    readonly property bool isCur: (root.stateRef.focusMode ?? "always") === modeId
+                                    Layout.fillWidth: true
+                                    height: 26
+                                    radius: 6
+                                    color: isCur ? Theme.accent : (fmHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                                    border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                    border.width: 1
+
+                                    HoverHandler { id: fmHover }
+                                    Text {
+                                        anchors.centerIn: parent
+                                        text: fmBtn.label
+                                        color: fmBtn.isCur ? Theme.surface : Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: 10; bold: fmBtn.isCur }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            root.stateRef.focusMode = fmBtn.modeId
+                                            root.stateRef.setObjectFocusMode(root.stateRef.selectedObjectId, fmBtn.modeId)
+                                        }
+                                    }
+                                }
+
+                                FocusModeBtn { modeId: "always"; label: "Siempre" }
+                                FocusModeBtn { modeId: "focused_only"; label: "Con Foco" }
+                                FocusModeBtn { modeId: "ambient_only"; label: "Ambiente" }
+                            }
+                        }
+
+                        // Toggle de Escalado Responsivo (responsiveScale)
+                        Rectangle {
+                            Layout.fillWidth: true
+                            height: 38
+                            radius: 8
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            border.width: 1
+
+                            RowLayout {
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                spacing: 8
+
+                                ColumnLayout {
+                                    Layout.fillWidth: true
+                                    spacing: 1
+                                    Text {
+                                        text: "Escalado Proporcional (Auto DPI)"
+                                        color: Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                    }
+                                    Text {
+                                        text: "Adapta dimensiones a la altura del monitor"
+                                        color: Theme.muted
+                                        font { family: Theme.fontFamily; pixelSize: 9 }
+                                    }
+                                }
+
+                                Rectangle {
+                                    width: 36; height: 20; radius: 10
+                                    color: root.stateRef.responsiveScale ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                                    Rectangle {
+                                        width: 16; height: 16; radius: 8
+                                        color: root.stateRef.responsiveScale ? Theme.surface : Theme.text
+                                        anchors.verticalCenter: parent.verticalCenter
+                                        x: root.stateRef.responsiveScale ? (parent.width - width - 2) : 2
+                                        Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: {
+                                            var nVal = !root.stateRef.responsiveScale
+                                            root.stateRef.responsiveScale = nVal
+                                            root.stateRef.setObjectResponsiveScale(root.stateRef.selectedObjectId, nVal)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        // Acciones Rápidas de Pantalla (Duplicar para otra pantalla)
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6
+
+                            Repeater {
+                                model: {
+                                    var scrs = Quickshell.screens ?? []
+                                    var cur = root.stateRef.targetScreen ?? "all"
+                                    var list = []
+                                    for (var i = 0; i < scrs.length; i++) {
+                                        if (scrs[i].name !== cur) list.push(scrs[i].name)
+                                    }
+                                    return list
+                                }
+
+                                delegate: Rectangle {
+                                    required property string modelData
+                                    Layout.fillWidth: true
+                                    height: 28
+                                    radius: 6
+                                    color: dupHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                                    border.width: 1
+
+                                    HoverHandler { id: dupHov }
+                                    RowLayout {
+                                        anchors.centerIn: parent
+                                        spacing: 4
+                                        Image {
+                                            width: 11; height: 11
+                                            source: Theme.iconsPath + "content-copy.svg"
+                                            sourceSize: Qt.size(11, 11)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                        }
+                                        Text {
+                                            text: "Duplicar a " + modelData
+                                            color: Theme.accent
+                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                        }
+                                    }
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        cursorShape: Qt.PointingHandCursor
+                                        onClicked: root.stateRef.duplicateObjectToScreen(root.stateRef.selectedObjectId, modelData)
+                                    }
+                                }
+                            }
+                        }
 
                         SectionDivider { label: "Posición en Pantalla" }
 

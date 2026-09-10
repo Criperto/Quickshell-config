@@ -17,6 +17,7 @@
     "parallax": "Parallax",
     "snapping": "Snapping 15°",
     "exit": "Exit",
-    "delete": "Delete"
+    "delete": "Delete",
+    "fullscreen": "Window / Fullscreen"
   }
 }

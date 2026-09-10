@@ -17,6 +17,7 @@ Item {
     property string wallpaperPath: ""
     property real screenWidth: 1920
     property real screenHeight: 1080
+    property real monitorScaleFactor: 1.0
 
     // Parallax del fondo de pantalla
     property real wallpaperParallaxX: 0
@@ -59,8 +60,11 @@ Item {
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
 
-    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property bool responsiveScale: effectiveData ? (effectiveData.responsiveScale ?? true) : true
+    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
+
+    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
     readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id) : true
 

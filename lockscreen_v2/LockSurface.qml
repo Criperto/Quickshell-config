@@ -15,10 +15,13 @@ Item {
 
     required property var screen
     required property var context
+    property string targetScreenName: ""
+    property var windowRef: null
+    property var editorState: null
     property bool isEditMode: false
     property bool isTestMode: false
 
-    readonly property string screenName: root.screen ? root.screen.name : ""
+    readonly property string screenName: targetScreenName !== "" ? targetScreenName : (root.screen ? root.screen.name : "")
 
     // ── Resolucción Reactiva del Wallpaper ──────────────────────────────────
     readonly property string monitorCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : cachePath
@@ -79,7 +82,35 @@ Item {
     readonly property real sHeight: (screen && screen.height > 0) ? screen.height : (root.height > 0 ? root.height : 1080)
 
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
-    readonly property bool isActiveScreen: !isMultiScreen || (context && context.activeScreen === screen)
+    readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)) || (root.screenName !== "" && Quickshell.screens && Quickshell.screens.length > 0 && root.screenName === Quickshell.screens[0].name)
+    readonly property bool isActiveScreen: !isMultiScreen || (context && (context.activeScreen === screen || (context.activeScreen && context.activeScreen.name === root.screenName)))
+
+    // Motor de escalado responsivo respecto a altura base 1080p
+    readonly property real monitorScaleFactor: (root.sHeight > 0 ? root.sHeight : 1080) / 1080.0
+
+    // Filtrado de objetos por pantalla destino y regla de foco
+    function isObjectVisibleForScreen(obj) {
+        if (!obj || obj.visible === false || obj.type === "group") return false
+
+        // 1. Verificación de pantalla destino
+        var ts = obj.targetScreen ?? "all"
+        if (ts !== "all") {
+            if (ts === "primary" && !root.isPrimaryScreen) return false
+            if (ts !== "primary" && ts !== root.screenName) return false
+        }
+
+        // 2. Verificación de modo de enfoque / interacción
+        var fm = obj.focusMode ?? "always"
+        if (fm !== "always") {
+            if (root.isEditMode && editorState && editorState.previewFocusFilter !== "realistic") {
+                return true
+            }
+            if (fm === "focused_only" && !root.isActiveScreen) return false
+            if (fm === "ambient_only" && root.isActiveScreen) return false
+        }
+
+        return true
+    }
 
     Component.onCompleted: {
         hiddenPasswordInput.forceActiveFocus()
@@ -106,13 +137,6 @@ Item {
         anchors.fill: parent
         color: "black"
         z: -2
-    }
-
-    // Instancia del estado del editor
-    EditorState {
-        id: editorState
-        screenWidth: root.sWidth
-        screenHeight: root.sHeight
     }
 
     // Cambio automático de pantalla activa al pasar el puntero del mouse
@@ -396,8 +420,8 @@ Item {
                     return baseZ
                 }
 
-                // Todas las capas normales y máscaras son visibles
-                visible: modelData.visible !== false && modelData.type !== "group"
+                // Visibilidad filtrada por monitor destino y regla de foco
+                visible: root.isObjectVisibleForScreen(modelData)
 
                 // Máscaras activas que recortan a este objeto
                 readonly property var activeMasks: {
@@ -453,6 +477,7 @@ Item {
                         wallpaperPath: root.monitorWallpaperPath
                         screenWidth: root.sWidth
                         screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
@@ -470,6 +495,7 @@ Item {
                         wallpaperPath: root.monitorWallpaperPath
                         screenWidth: root.sWidth
                         screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
@@ -496,6 +522,8 @@ Item {
             wallpaperPath: root.monitorWallpaperPath
             screenWidth: root.sWidth
             screenHeight: root.sHeight
+            screenName: root.screenName
+            isPrimaryScreen: root.isPrimaryScreen
             isGlobalParallaxEnabled: root.isParallaxEnabled
             wallpaperParallaxX: wallpaper.x - wallpaper._centerX
             wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -506,6 +534,16 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // ATAJOS GLOBALES DEL EDITOR
     // ─────────────────────────────────────────────────────────────────────────
+    Shortcut {
+        sequence: "F11"
+        enabled: root.isTestMode
+        onActivated: {
+            if (root.windowRef) {
+                root.windowRef.fullscreen = !root.windowRef.fullscreen
+            }
+        }
+    }
+
     Shortcut {
         sequences: ["Delete", "ForwardDelete"]
         enabled: root.isEditMode
