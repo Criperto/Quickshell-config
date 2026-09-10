@@ -786,14 +786,39 @@ Item {
                                                     border.color: Theme.accent
                                                     border.width: 1.5
 
+                                                    ContextMenu {
+                                                        id: renameContextMenu
+                                                    }
+
                                                     TextInput {
                                                         id: renameInput
                                                         anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
                                                         verticalAlignment: TextInput.AlignVCenter
                                                         color: Theme.text
-                                                        font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+                                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                                        selectedTextColor: Theme.text
+                                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
                                                         selectByMouse: true
                                                         clip: true
+
+                                                        cursorDelegate: Component {
+                                                            Rectangle {
+                                                                width: 2
+                                                                radius: 1
+                                                                color: Theme.accent
+                                                            }
+                                                        }
+
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            acceptedButtons: Qt.RightButton
+                                                            onClicked: mouse => {
+                                                                if (mouse.button === Qt.RightButton) {
+                                                                    renameInput.forceActiveFocus()
+                                                                    renameContextMenu.open(renameInput)
+                                                                }
+                                                            }
+                                                        }
 
                                                         function commitRename() {
                                                             if (layerDelegate.isRenaming) {
@@ -807,6 +832,7 @@ Item {
                                                         onAccepted: commitRename()
                                                         onActiveFocusChanged: {
                                                             if (!activeFocus && layerDelegate.isRenaming) {
+                                                                if (renameContextMenu.visible) return
                                                                 commitRename()
                                                             }
                                                         }

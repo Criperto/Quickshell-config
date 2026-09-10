@@ -134,6 +134,7 @@ Item {
         onClicked: {
             hiddenPasswordInput.forceActiveFocus()
             if (root.isEditMode && editorState) {
+                editorState.setActiveScreenDirectly(root.screen)
                 editorState.selectObject("", false)
             }
         }
@@ -151,6 +152,9 @@ Item {
         onHoveredChanged: {
             if (hovered && root.screen && root.context && root.context.activeScreen !== root.screen) {
                 root.context.activeScreen = root.screen
+            }
+            if (hovered && root.screen && root.editorState) {
+                root.editorState.setActiveScreenDirectly(root.screen)
             }
         }
     }
@@ -477,6 +481,7 @@ Item {
                 Component {
                     id: shapeComp
                     EditableShape {
+                        screen: root.screen
                         shapeData: itemContainer.modelData
                         stateRef: editorState
                         wallpaperItem: wallpaper
@@ -495,6 +500,7 @@ Item {
                 Component {
                     id: clockComp
                     EditableClock {
+                        screen: root.screen
                         clockData: itemContainer.modelData
                         stateRef: editorState
                         wallpaperItem: wallpaper
@@ -522,6 +528,7 @@ Item {
         active: root.isEditMode
         z: 1000
         sourceComponent: EditorOverlay {
+            screen: root.screen
             stateRef: editorState
             underLayer: wallpaper
             wallpaperItem: wallpaper

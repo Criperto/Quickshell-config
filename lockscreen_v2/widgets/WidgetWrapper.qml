@@ -20,13 +20,15 @@ Item {
     property real wallpaperZoomFactor: 1.0
     property bool parallaxEnabled: true
     property bool isEditMode: false
+    property var screen: null
 
     property real contentWidth: 100
     property real contentHeight: 100
     property real unscaledContentWidth: contentWidth
     property real unscaledContentHeight: contentHeight
 
-    readonly property var effectiveData: objectData ? objectData : wrapper.stateRef
+    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id) : true
+    readonly property var effectiveData: (wrapper.isSelected && wrapper.stateRef) ? wrapper.stateRef : (objectData ? objectData : null)
 
     // ── Parallax & Zoom radial alrededor del centro ──
     readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
@@ -40,8 +42,8 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
-    readonly property real basePosX: effectiveData ? ((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : wrapper.screenWidth / 2
-    readonly property real basePosY: effectiveData ? ((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : wrapper.screenHeight * 0.38
+    readonly property real basePosX: effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : Math.round(wrapper.screenWidth / 2)
+    readonly property real basePosY: effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : Math.round(wrapper.screenHeight * 0.38)
 
     readonly property real zoomOffsetX: (basePosX - wrapper.screenWidth / 2) * (wrapper.wallpaperZoomFactor - 1.0)
     readonly property real zoomOffsetY: (basePosY - wrapper.screenHeight / 2) * (wrapper.wallpaperZoomFactor - 1.0)
@@ -70,8 +72,6 @@ Item {
     readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
     readonly property real objRotation: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
-
-    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id) : true
 
     function syncDimensionsToState() {
         if (wrapper.isSelected && wrapper.stateRef) {
@@ -107,6 +107,9 @@ Item {
             enabled: wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.objectData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
+                if (wrapper.screen && wrapper.stateRef) {
+                    wrapper.stateRef.setActiveScreenDirectly(wrapper.screen)
+                }
                 if (wrapper.objectData && wrapper.stateRef) {
                     wrapper.stateRef.selectObject(wrapper.objectData.id)
                 }
