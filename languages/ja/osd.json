@@ -1,8 +1,13 @@
 {
   "capslock_on": "Caps Lock: オン",
   "capslock_off": "Caps Lock: オフ",
-  "urgency_critical": "緊急",
+  "urgency_critical": "重大",
+  "urgency_normal": "通常",
   "urgency_low": "低",
+  "bluetooth": {
+    "connected": "接続済み",
+    "disconnected": "切断"
+  },
   "kblayout": {
     "spanish": "スペイン語",
     "english_us": "英語 (US)",
@@ -16,6 +21,5 @@
     "chinese": "中国語",
     "korean": "韓国語",
     "arabic": "アラビア語"
-  },
-  "urgency_normal": "通常"
+  }
 }
