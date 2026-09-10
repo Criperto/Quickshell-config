@@ -162,9 +162,17 @@ Singleton {
             var tStr = root.transformLabels[tCode] || "normal";
             var mirror = (m.mirrorOf && m.mirrorOf !== "none") ? String(m.mirrorOf) : "";
             var bit10 = (m.currentFormat === "XRGB2101010" || m.currentFormat === "XBGR2101010");
+            var bitStr = bit10 ? "10" : "auto";
+            var vrrRaw = (typeof m.vrr === "number") ? m.vrr : (m.vrr ? 1 : 0);
+            var cmPreset = (m.colorManagementPreset && m.colorManagementPreset !== "none") ? String(m.colorManagementPreset).toLowerCase() : "";
+            var sdrB = (typeof m.sdrBrightness === "number") ? m.sdrBrightness : 1.0;
+            var sdrS = (typeof m.sdrSaturation === "number") ? m.sdrSaturation : 1.0;
+            var sdrMinL = (typeof m.sdrMinLuminance === "number") ? m.sdrMinLuminance : 0.0;
+            var sdrMaxL = (typeof m.sdrMaxLuminance === "number") ? m.sdrMaxLuminance : 800.0;
             out.push({
                 "name": String(m.name || ""),
                 "description": String(m.description || ""),
+                "identifyByDescription": false,
                 "make": String(m.make || ""),
                 "model": String(m.model || ""),
                 "serial": String(m.serial || ""),
@@ -175,10 +183,19 @@ Singleton {
                 "y": parseInt(m.y || 0, 10),
                 "scale": parseFloat(m.scale || 1),
                 "transform": tStr,
-                "vrr": !!m.vrr,
+                "vrr": vrrRaw > 0,
+                "vrrMode": vrrRaw,
                 "dpms": m.dpmsStatus !== false,
                 "mirror": mirror,
-                "bitdepth": bit10,
+                "bitdepth": bitStr,
+                "colorManagement": cmPreset,
+                "sdrBrightness": sdrB,
+                "sdrSaturation": sdrS,
+                "sdrMinLuminance": sdrMinL,
+                "sdrMaxLuminance": sdrMaxL,
+                "minLuminance": 0.0,
+                "maxLuminance": 800.0,
+                "maxAvgLuminance": 500.0,
                 "focused": !!m.focused,
                 "disabled": !!m.disabled,
                 "availableModes": avail,
@@ -195,15 +212,20 @@ Singleton {
 
     }
 
-    // Parsea líneas hl.monitor({...}) buscando output/mirror.
-    function _applyMirrorFromLua(luaText) {
+    // Parsea líneas hl.monitor({...}) buscando overrides persistidos en monitors.lua (mirror, desc:, vrr, bitdepth, cm, hdr)
+    function _applyLuaOverrides(luaText) {
         if (!luaText)
-            return ;
+            return;
 
-        var byName = {
-        };
-        for (var i = 0; i < root.monitors.length; i++) byName[root.monitors[i].name] = root.monitors[i]
-        // Cada bloque hl.monitor({ ... })
+        var byName = {};
+        var byDesc = {};
+        for (var i = 0; i < root.monitors.length; i++) {
+            var mon = root.monitors[i];
+            byName[mon.name] = mon;
+            if (mon.description)
+                byDesc[mon.description] = mon;
+        }
+
         var blocks = luaText.split("hl.monitor");
         for (var b = 1; b < blocks.length; b++) {
             var blk = blocks[b];
@@ -213,17 +235,82 @@ Singleton {
 
             var body = blk.substring(0, endIdx);
             var outMatch = body.match(/output\s*=\s*["']([^"']+)["']/);
-            var mirMatch = body.match(/mirror\s*=\s*["']([^"']+)["']/);
             if (!outMatch)
                 continue;
 
-            var name = outMatch[1];
-            if (mirMatch && byName[name]) {
-                // Solo sobrescribimos si la mirror del IPC vino vacía.
-                if (!byName[name].mirror)
-                    byName[name].mirror = mirMatch[1];
+            var outStr = outMatch[1];
+            var targetMon = null;
+            var isDesc = false;
 
+            if (outStr.indexOf("desc:") === 0) {
+                var descVal = outStr.substring(5).trim();
+                isDesc = true;
+                if (byDesc[descVal]) {
+                    targetMon = byDesc[descVal];
+                } else {
+                    for (var d in byDesc) {
+                        if (d === descVal || d.indexOf(descVal) >= 0 || descVal.indexOf(d) >= 0) {
+                            targetMon = byDesc[d];
+                            break;
+                        }
+                    }
+                }
+            } else {
+                targetMon = byName[outStr];
             }
+
+            if (!targetMon)
+                continue;
+
+            if (isDesc)
+                targetMon.identifyByDescription = true;
+
+            var mirMatch = body.match(/mirror\s*=\s*["']([^"']+)["']/);
+            if (mirMatch && !targetMon.mirror)
+                targetMon.mirror = mirMatch[1];
+
+            var vrrMatch = body.match(/vrr\s*=\s*([0-3])/);
+            if (vrrMatch) {
+                var v = parseInt(vrrMatch[1], 10);
+                targetMon.vrrMode = v;
+                targetMon.vrr = (v > 0);
+            }
+
+            var bitMatch = body.match(/bitdepth\s*=\s*([0-9]+)/);
+            if (bitMatch)
+                targetMon.bitdepth = bitMatch[1];
+
+            var cmMatch = body.match(/cm\s*=\s*["']([^"']+)["']/);
+            if (cmMatch)
+                targetMon.colorManagement = cmMatch[1];
+
+            var sdrBMatch = body.match(/sdr_brightness\s*=\s*([0-9.]+)/);
+            if (sdrBMatch)
+                targetMon.sdrBrightness = parseFloat(sdrBMatch[1]);
+
+            var sdrSMatch = body.match(/sdr_saturation\s*=\s*([0-9.]+)/);
+            if (sdrSMatch)
+                targetMon.sdrSaturation = parseFloat(sdrSMatch[1]);
+
+            var sdrMinLMatch = body.match(/sdr_min_luminance\s*=\s*([0-9.]+)/);
+            if (sdrMinLMatch)
+                targetMon.sdrMinLuminance = parseFloat(sdrMinLMatch[1]);
+
+            var sdrMaxLMatch = body.match(/sdr_max_luminance\s*=\s*([0-9.]+)/);
+            if (sdrMaxLMatch)
+                targetMon.sdrMaxLuminance = parseFloat(sdrMaxLMatch[1]);
+
+            var minLMatch = body.match(/min_luminance\s*=\s*([0-9.]+)/);
+            if (minLMatch)
+                targetMon.minLuminance = parseFloat(minLMatch[1]);
+
+            var maxLMatch = body.match(/max_luminance\s*=\s*([0-9.]+)/);
+            if (maxLMatch)
+                targetMon.maxLuminance = parseFloat(maxLMatch[1]);
+
+            var maxAvgLMatch = body.match(/max_avg_luminance\s*=\s*([0-9.]+)/);
+            if (maxAvgLMatch)
+                targetMon.maxAvgLuminance = parseFloat(maxAvgLMatch[1]);
         }
         // Reasignar para disparar onChange en QML.
         root.monitors = root.monitors.slice();
@@ -235,17 +322,28 @@ Singleton {
         var maxWsId = 0;
         var addedNew = false;
 
+        function _defaultRule(id, mon, isDef) {
+            return {
+                "id": id,
+                "monitor": mon || "",
+                "isDefault": !!isDef,
+                "persistent": false,
+                "onCreatedEmpty": "",
+                "defaultName": "",
+                "borderOverride": 0,
+                "borderSize": -1,
+                "gapsIn": -1,
+                "gapsOut": -1
+            };
+        }
+
         if (isMissing && numMons > 0) {
             for (var m = 0; m < numMons; m++) {
                 var monName = root.monitors[m].name;
                 var startId = m * 10 + 1;
                 for (var w = 0; w < 10; w++) {
                     var curId = startId + w;
-                    rulesById[curId] = {
-                        "id": curId,
-                        "monitor": monName,
-                        "isDefault": (w === 0)
-                    };
+                    rulesById[curId] = _defaultRule(curId, monName, w === 0);
                 }
             }
             maxWsId = numMons * 10;
@@ -260,16 +358,36 @@ Singleton {
                 var body = blk.substring(0, endIdx);
                 var monMatch = body.match(/monitor\s*=\s*["']([^"']+)["']/);
                 var defMatch = body.match(/default\s*=\s*(true|\(i\s*==\s*1\)|i\s*==\s*1)/);
+                var perMatch = body.match(/persistent\s*=\s*true/);
+                var onCreatedMatch = body.match(/on_created_empty\s*=\s*["']([^"']+)["']/);
+                var defNameMatch = body.match(/default_name\s*=\s*["']([^"']+)["']/);
+                var noBorderMatch = body.match(/no_border\s*=\s*(true|false)/);
+                var borderOverrideVal = 0;
+                if (noBorderMatch) {
+                    borderOverrideVal = (noBorderMatch[1] === "true") ? 2 : 1;
+                }
+                var borderSizeMatch = body.match(/bordersize\s*=\s*([0-9]+)/);
+                var gapsInMatch = body.match(/gapsin\s*=\s*([0-9]+)/);
+                var gapsOutMatch = body.match(/gapsout\s*=\s*([0-9]+)/);
+
+                var ruleData = {
+                    "monitor": monMatch ? monMatch[1] : "",
+                    "isDefault": !!defMatch && defMatch[1] === "true",
+                    "persistent": !!perMatch,
+                    "onCreatedEmpty": onCreatedMatch ? onCreatedMatch[1] : "",
+                    "defaultName": defNameMatch ? defNameMatch[1] : "",
+                    "borderOverride": borderOverrideVal,
+                    "borderSize": borderSizeMatch ? parseInt(borderSizeMatch[1], 10) : -1,
+                    "gapsIn": gapsInMatch ? parseInt(gapsInMatch[1], 10) : -1,
+                    "gapsOut": gapsOutMatch ? parseInt(gapsOutMatch[1], 10) : -1
+                };
+
                 // Workspace number explícito: workspace = "N"
                 var wsMatch = body.match(/workspace\s*=\s*["']([0-9]+)["']/);
                 if (wsMatch) {
                     var wsId = parseInt(wsMatch[1], 10);
                     if (!isNaN(wsId) && wsId >= 1) {
-                        rulesById[wsId] = {
-                            "id": wsId,
-                            "monitor": monMatch ? monMatch[1] : "",
-                            "isDefault": !!defMatch && defMatch[1] === "true"
-                        };
+                        rulesById[wsId] = Object.assign({ "id": wsId }, ruleData);
                         if (wsId > maxWsId) maxWsId = wsId;
                     }
                     continue;
@@ -279,11 +397,7 @@ Singleton {
                 if (tsNumMatch) {
                     var wsId2 = parseInt(tsNumMatch[1], 10);
                     if (!isNaN(wsId2) && wsId2 >= 1) {
-                        rulesById[wsId2] = {
-                            "id": wsId2,
-                            "monitor": monMatch ? monMatch[1] : "",
-                            "isDefault": !!defMatch && defMatch[1] === "true"
-                        };
+                        rulesById[wsId2] = Object.assign({ "id": wsId2 }, ruleData);
                         if (wsId2 > maxWsId) maxWsId = wsId2;
                     }
                     continue;
@@ -300,11 +414,8 @@ Singleton {
                             continue;
 
                         var isDef = defMatch && (defMatch[1] === "true" || (defMatch[0].indexOf("== 1") >= 0 && k === 1));
-                        rulesById[k] = {
-                            "id": k,
-                            "monitor": monMatch ? monMatch[1] : "",
-                            "isDefault": !!isDef
-                        };
+                        var kRule = Object.assign({ "id": k }, ruleData, { "isDefault": !!isDef });
+                        rulesById[k] = kRule;
                         if (k > maxWsId) maxWsId = k;
                     }
                 }
@@ -328,11 +439,7 @@ Singleton {
 
                 for (var w = 0; w < 10; w++) {
                     var curId = startId + w;
-                    rulesById[curId] = {
-                        "id": curId,
-                        "monitor": monName,
-                        "isDefault": (w === 0)
-                    };
+                    rulesById[curId] = _defaultRule(curId, monName, w === 0);
                 }
                 maxWsId = startId + 9;
                 configuredMonitors[monName] = true;
@@ -343,11 +450,7 @@ Singleton {
         var totalCount = Math.max(10, maxWsId);
         var rules = [];
         for (var i = 1; i <= totalCount; i++) {
-            rules.push(rulesById[i] || {
-                "id": i,
-                "monitor": "",
-                "isDefault": false
-            });
+            rules.push(rulesById[i] || _defaultRule(i, "", false));
         }
 
         root.workspaceRules = rules;
@@ -561,25 +664,41 @@ Singleton {
     // Aplica un monitor (entry del modelo) via hyprctl.
     function applyMonitor(m) {
         var cmds = [];
+        var targetOutput = (m.identifyByDescription && m.description) ? ("desc:" + m.description) : m.name;
         if (m.disabled) {
-            cmds.push("hyprctl keyword monitor " + _q(m.name + ",disable"));
+            cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",disable"));
         } else {
             var mode = m.width + "x" + m.height + "@" + m.refresh;
             var pos = m.x + "x" + m.y;
-            var line = m.name + "," + mode + "," + pos + "," + m.scale;
+            var line = targetOutput + "," + mode + "," + pos + "," + m.scale;
             if (m.mirror)
                 line += ",mirror," + m.mirror;
 
-            if (m.bitdepth)
+            if (m.bitdepth === "10" || m.bitdepth === 10 || m.bitdepth === true)
                 line += ",bitdepth,10";
+            else if (m.bitdepth === "8" || m.bitdepth === 8)
+                line += ",bitdepth,8";
+
+            if (m.colorManagement)
+                line += ",cm," + m.colorManagement;
 
             cmds.push("hyprctl keyword monitor " + _q(line));
             if (m.transform && m.transform !== "normal") {
                 var t = root.transformCodes[m.transform] || 0;
-                cmds.push("hyprctl keyword monitor " + _q(m.name + ",transform," + t));
+                cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",transform," + t));
             }
-            // VRR (per-monitor en Hyprland 0.55 ya se setea con keyword)
-            cmds.push("hyprctl keyword monitor " + _q(m.name + ",vrr," + (m.vrr ? 1 : 0)));
+            // VRR
+            var vrrVal = (typeof m.vrrMode === "number") ? m.vrrMode : (m.vrr ? 1 : 0);
+            cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",vrr," + vrrVal));
+
+            // CM & HDR extra properties if active
+            if (m.colorManagement) {
+                if (typeof m.sdrBrightness === "number")
+                    cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",sdr_brightness," + m.sdrBrightness));
+                if (typeof m.sdrSaturation === "number")
+                    cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",sdr_saturation," + m.sdrSaturation));
+            }
+
             // DPMS
             cmds.push("hyprctl dispatch dpms " + (m.dpms ? "on" : "off") + " " + m.name);
         }
@@ -686,9 +805,10 @@ Singleton {
         var lines = ["-- Generated by Quickshell Config (DisplaysManager) on " + ts + ". Editá manual con cuidado."];
         for (var i = 0; i < root.monitors.length; i++) {
             var m = root.monitors[i];
+            var targetOutput = (m.identifyByDescription && m.description) ? ("desc:" + m.description) : m.name;
             if (m.disabled) {
                 lines.push("hl.monitor({");
-                lines.push('    output   = "' + m.name + '",');
+                lines.push('    output   = "' + targetOutput + '",');
                 lines.push("    disabled = true,");
                 lines.push("})");
                 continue;
@@ -696,7 +816,7 @@ Singleton {
             var mode = m.width + "x" + m.height + "@" + m.refresh;
             var pos = m.x + "x" + m.y;
             lines.push("hl.monitor({");
-            lines.push('    output    = "' + m.name + '",');
+            lines.push('    output    = "' + targetOutput + '",');
             lines.push('    mode      = "' + mode + '",');
             lines.push('    position  = "' + pos + '",');
             lines.push("    scale     = " + m.scale + ",");
@@ -707,11 +827,32 @@ Singleton {
             if (m.mirror)
                 lines.push('    mirror    = "' + m.mirror + '",');
 
-            if (m.bitdepth)
+            if (m.bitdepth === "10" || m.bitdepth === 10 || m.bitdepth === true)
                 lines.push("    bitdepth  = 10,");
+            else if (m.bitdepth === "8" || m.bitdepth === 8)
+                lines.push("    bitdepth  = 8,");
 
-            if (m.vrr)
-                lines.push("    vrr       = 1,");
+            var vrrVal = (typeof m.vrrMode === "number") ? m.vrrMode : (m.vrr ? 1 : 0);
+            if (vrrVal > 0)
+                lines.push("    vrr       = " + vrrVal + ",");
+
+            if (m.colorManagement) {
+                lines.push('    cm        = "' + m.colorManagement + '",');
+                if (typeof m.sdrBrightness === "number")
+                    lines.push("    sdr_brightness = " + m.sdrBrightness + ",");
+                if (typeof m.sdrSaturation === "number")
+                    lines.push("    sdr_saturation = " + m.sdrSaturation + ",");
+                if (typeof m.sdrMinLuminance === "number" && m.sdrMinLuminance > 0)
+                    lines.push("    sdr_min_luminance = " + m.sdrMinLuminance + ",");
+                if (typeof m.sdrMaxLuminance === "number" && m.sdrMaxLuminance !== 800)
+                    lines.push("    sdr_max_luminance = " + m.sdrMaxLuminance + ",");
+                if (typeof m.minLuminance === "number" && m.minLuminance > 0)
+                    lines.push("    min_luminance = " + m.minLuminance + ",");
+                if (typeof m.maxLuminance === "number" && m.maxLuminance !== 800)
+                    lines.push("    max_luminance = " + m.maxLuminance + ",");
+                if (typeof m.maxAvgLuminance === "number" && m.maxAvgLuminance !== 500)
+                    lines.push("    max_avg_luminance = " + m.maxAvgLuminance + ",");
+            }
 
             lines.push("})");
         }
@@ -732,6 +873,22 @@ Singleton {
             parts.push('monitor = "' + r.monitor + '"');
             if (r.isDefault)
                 parts.push("default = true");
+            if (r.persistent)
+                parts.push("persistent = true");
+            if (r.onCreatedEmpty)
+                parts.push('on_created_empty = "' + r.onCreatedEmpty + '"');
+            if (r.defaultName)
+                parts.push('default_name = "' + r.defaultName + '"');
+            if (r.borderOverride === 2)
+                parts.push("no_border = true");
+            else if (r.borderOverride === 1)
+                parts.push("no_border = false");
+            if (typeof r.borderSize === "number" && r.borderSize >= 0)
+                parts.push("bordersize = " + r.borderSize);
+            if (typeof r.gapsIn === "number" && r.gapsIn >= 0)
+                parts.push("gapsin = " + r.gapsIn);
+            if (typeof r.gapsOut === "number" && r.gapsOut >= 0)
+                parts.push("gapsout = " + r.gapsOut);
 
             lines.push("hl.workspace_rule({ " + parts.join(", ") + " })");
         }
@@ -786,12 +943,18 @@ Singleton {
     }
 
     function setField(name, key, value) {
-        for (var i = 0; i < root.monitors.length; i++) if (root.monitors[i].name === name) {
-            var p = {
-            };
-            p[key] = value;
-            _replace(i, p);
-            return ;
+        for (var i = 0; i < root.monitors.length; i++) {
+            if (root.monitors[i].name === name) {
+                var p = {};
+                p[key] = value;
+                if (key === "vrr") {
+                    p["vrrMode"] = value ? ((root.monitors[i].vrrMode > 0) ? root.monitors[i].vrrMode : 1) : 0;
+                } else if (key === "vrrMode") {
+                    p["vrr"] = (value > 0);
+                }
+                _replace(i, p);
+                return;
+            }
         }
     }
 
@@ -809,11 +972,7 @@ Singleton {
             return ;
 
         var rules = root.workspaceRules.slice();
-        var obj = {
-            "id": rules[idx].id,
-            "monitor": rules[idx].monitor,
-            "isDefault": rules[idx].isDefault
-        };
+        var obj = Object.assign({}, rules[idx]);
         obj[key] = value;
         rules[idx] = obj;
         root.workspaceRules = rules;
@@ -827,7 +986,14 @@ Singleton {
         rules.push({
             "id": nextId,
             "monitor": defaultMon,
-            "isDefault": !!isDefault
+            "isDefault": !!isDefault,
+            "persistent": false,
+            "onCreatedEmpty": "",
+            "defaultName": "",
+            "borderOverride": 0,
+            "borderSize": -1,
+            "gapsIn": -1,
+            "gapsOut": -1
         });
         root.workspaceRules = rules;
         root.workspacesVersion++;
@@ -1092,7 +1258,7 @@ Singleton {
                     root.writeMonitorsLua();
                     root._wasAutogenerated = true;
                 } else {
-                    root._applyMirrorFromLua(buf);
+                    root._applyLuaOverrides(buf);
                 }
                 // Y workspaces
                 wsReadProc.buf = "";
