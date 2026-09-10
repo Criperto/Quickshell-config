@@ -1537,7 +1537,7 @@ Item {
                                     id: dfb
                                     property string label: ""
                                     property int formatIndex: 0
-                                    readonly property bool isSelected: (root.stateRef.selectedObject ? root.stateRef.selectedObject.dateFormat : 0) === formatIndex
+                                    readonly property bool isSelected: (root.stateRef ? root.stateRef.dateFormat : 0) === formatIndex
 
                                     implicitWidth: dfbTxt.implicitWidth + 14
                                     height: 26
@@ -1551,9 +1551,8 @@ Item {
                                         anchors.fill: parent
                                         cursorShape: Qt.PointingHandCursor
                                         onClicked: {
-                                            if (root.stateRef.selectedObject) {
-                                                root.stateRef.selectedObject.dateFormat = dfb.formatIndex
-                                                root.stateRef.syncToSelectedObject()
+                                            if (root.stateRef) {
+                                                root.stateRef.dateFormat = dfb.formatIndex
                                             }
                                         }
                                     }
@@ -1574,13 +1573,12 @@ Item {
                             Text { text: "Contenido del Texto"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
 
                             Rule9TextInput {
-                                text: root.stateRef.selectedObject ? (root.stateRef.selectedObject.customContent || "") : ""
+                                text: root.stateRef ? (root.stateRef.customContent || "") : ""
                                 placeholder: "Escribe tu texto personalizado…"
                                 showClearBtn: true
                                 onTextModified: newTxt => {
-                                    if (root.stateRef.selectedObject) {
-                                        root.stateRef.selectedObject.customContent = newTxt
-                                        root.stateRef.syncToSelectedObject()
+                                    if (root.stateRef) {
+                                        root.stateRef.customContent = newTxt
                                     }
                                 }
                             }

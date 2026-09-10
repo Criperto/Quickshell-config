@@ -18,8 +18,9 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property real monitorScaleFactor: 1.0
+    property var screen: null
 
-    readonly property var effectiveData: clockData ? clockData : root.stateRef
+    readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
 
     readonly property var currentDate: TimeProvider.currentDate
 
@@ -57,7 +58,7 @@ Item {
     }
 
     // ── Texto / Contenido a Renderizar según Tipo de Objeto ──
-    readonly property string objType: effectiveData ? (effectiveData.type ?? "clock") : "clock"
+    readonly property string objType: root.clockData ? (root.clockData.type ?? "clock") : (effectiveData ? (effectiveData.type ?? effectiveData.objectType ?? "clock") : "clock")
 
     readonly property string displayString: {
         if (objType === "date") {
@@ -99,8 +100,8 @@ Item {
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
 
     // ── Propiedades de Posición y Transformación ──
-    readonly property real basePosX: effectiveData ? (clockData ? Math.round((clockData.posX_ratio ?? 0.5) * root.screenWidth) : root.stateRef.posX) : Math.round(root.screenWidth / 2)
-    readonly property real basePosY: effectiveData ? (clockData ? Math.round((clockData.posY_ratio ?? 0.38) * root.screenHeight) : root.stateRef.posY) : Math.round(root.screenHeight * 0.38)
+    readonly property real basePosX: effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
+    readonly property real basePosY: effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * root.screenHeight) : Math.round(root.screenHeight * 0.38)
 
     // Objetivo instantáneo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
     readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
@@ -229,7 +230,7 @@ Item {
     readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
 
-    visible: effectiveData ? (effectiveData.visible !== false) : true
+    visible: clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida con misma distorsión)
@@ -428,6 +429,9 @@ Item {
             enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
+                if (root.screen && root.stateRef) {
+                    root.stateRef.setActiveScreenDirectly(root.screen)
+                }
                 if (root.clockData) {
                     root.stateRef.selectObject(root.clockData.id)
                 }

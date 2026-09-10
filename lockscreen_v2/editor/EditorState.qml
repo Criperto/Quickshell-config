@@ -12,6 +12,12 @@ Item {
     property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
     property real screenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
 
+    function setActiveScreenDirectly(s) {
+        if (s && activeScreen !== s) {
+            activeScreen = s
+        }
+    }
+
     // ── Propiedades de Selección y Filtros Multi-Pantalla ───────────────────
     property string targetScreen: "all"
     property string focusMode: "always"
@@ -675,24 +681,26 @@ Item {
     }
 
     function toggleObjectVisibility(id) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === id) {
-                newArr[i].visible = !newArr[i].visible
-                break
+        var newArr = objects.map(function(o) {
+            if (o.id === id) {
+                var copy = Object.assign({}, o)
+                copy.visible = !copy.visible
+                return copy
             }
-        }
+            return o
+        })
         objects = newArr
     }
 
     function toggleObjectLock(id) {
-        var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (newArr[i].id === id) {
-                newArr[i].locked = !newArr[i].locked
-                break
+        var newArr = objects.map(function(o) {
+            if (o.id === id) {
+                var copy = Object.assign({}, o)
+                copy.locked = !copy.locked
+                return copy
             }
-        }
+            return o
+        })
         objects = newArr
     }
 
@@ -704,6 +712,8 @@ Item {
 
     property real posX: Math.round(screenWidth / 2)
     property real posY: Math.round(screenHeight * 0.38)
+    readonly property real posX_ratio: screenWidth > 0 ? (posX / screenWidth) : 0.5
+    readonly property real posY_ratio: screenHeight > 0 ? (posY / screenHeight) : 0.38
     property real baseWidth: 320
     property real baseHeight: 130
     property real scaleX: 1.0
@@ -711,6 +721,10 @@ Item {
     property real uniformScale: 1.0
     property real rotation: 0.0
     property real elementOpacity: 1.0
+    property string type: "clock"
+    property alias objectType: root.type
+    property int dateFormat: 0
+    property string customContent: "Quickshell Lockscreen"
 
     // ── Propiedades de Formas Geométricas ──
     property string shapeType: "rectangle"
@@ -822,7 +836,7 @@ Item {
         customFontFamily = obj.customFontFamily ?? ""
         fontWeight = obj.fontWeight ?? Font.Bold
         fontItalic = obj.fontItalic ?? false
-        baseFontSize = obj.baseFontSize ?? 110
+        baseFontSize = obj.baseFontSize ?? (obj.type === "date" ? 32 : (obj.type === "custom_text" ? 24 : 110))
         timeFormat = obj.timeFormat ?? 0
         letterSpacing = obj.letterSpacing ?? 0.0
 
@@ -862,6 +876,9 @@ Item {
         targetScreen = obj.targetScreen ?? "all"
         focusMode = obj.focusMode ?? "always"
         responsiveScale = obj.responsiveScale ?? true
+        type = obj.type ?? "clock"
+        dateFormat = obj.dateFormat ?? 0
+        customContent = obj.customContent ?? "Quickshell Lockscreen"
         isSyncing = false
     }
 
@@ -870,7 +887,7 @@ Item {
         interval: 16
         repeat: false
         onTriggered: {
-            var newArr = root.objects.slice()
+            var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
             root.objects = newArr
         }
     }
@@ -878,9 +895,9 @@ Item {
     function commitObjectsNow() {
         if (commitObjectsTimer.running) {
             commitObjectsTimer.stop()
-            var newArr = root.objects.slice()
-            root.objects = newArr
         }
+        var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
+        root.objects = newArr
     }
 
     function syncToSelectedObject(immediate) {
@@ -911,6 +928,7 @@ Item {
         obj.isMask = isMask
         obj.maskTargetId = maskTargetId
         obj.maskMode = maskMode
+        obj.type = type
 
         obj.fontChoice = fontChoice
         obj.useSystemFont = useSystemFont
@@ -919,6 +937,8 @@ Item {
         obj.fontItalic = fontItalic
         obj.baseFontSize = Math.round(baseFontSize)
         obj.timeFormat = timeFormat
+        obj.dateFormat = dateFormat
+        obj.customContent = customContent
         obj.letterSpacing = Number(letterSpacing.toFixed(1))
 
         obj.textColorChoice = textColorChoice
@@ -972,6 +992,7 @@ Item {
     onUniformScaleChanged: syncToSelectedObject()
     onRotationChanged: syncToSelectedObject()
     onElementOpacityChanged: syncToSelectedObject()
+    onTypeChanged: syncToSelectedObject()
     onTargetScreenChanged: syncToSelectedObject()
     onFocusModeChanged: syncToSelectedObject()
     onResponsiveScaleChanged: syncToSelectedObject()
@@ -982,6 +1003,8 @@ Item {
     onFontItalicChanged: syncToSelectedObject()
     onBaseFontSizeChanged: syncToSelectedObject()
     onTimeFormatChanged: syncToSelectedObject()
+    onDateFormatChanged: syncToSelectedObject()
+    onCustomContentChanged: syncToSelectedObject()
     onLetterSpacingChanged: syncToSelectedObject()
     onTextColorChoiceChanged: syncToSelectedObject()
     onIsCustomColorChanged: syncToSelectedObject()
