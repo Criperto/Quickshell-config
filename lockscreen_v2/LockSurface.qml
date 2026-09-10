@@ -12,6 +12,7 @@ import "editor"
 
 Item {
     id: root
+    focus: true
 
     required property var screen
     required property var context
@@ -20,6 +21,10 @@ Item {
     property var editorState: null
     property bool isEditMode: false
     property bool isTestMode: false
+
+    function grabFocus() {
+        root.forceActiveFocus()
+    }
 
     readonly property string screenName: targetScreenName !== "" ? targetScreenName : (root.screen ? root.screen.name : "")
 
@@ -539,7 +544,11 @@ Item {
         enabled: root.isTestMode
         onActivated: {
             if (root.windowRef) {
-                root.windowRef.fullscreen = !root.windowRef.fullscreen
+                if (root.windowRef.isWindowFullscreen !== undefined) {
+                    root.windowRef.isWindowFullscreen = !root.windowRef.isWindowFullscreen
+                } else {
+                    root.windowRef.fullscreen = !root.windowRef.fullscreen
+                }
             }
         }
     }

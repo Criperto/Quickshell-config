@@ -16,6 +16,4 @@ singleton WidgetRegistry 1.0 widgets/WidgetRegistry.qml
 singleton TimeProvider 1.0 TimeProvider.qml
 WidgetWrapper 1.0 widgets/WidgetWrapper.qml
 PresetManager 1.0 editor/PresetManager.qml
-
-
-
+TestLoadingOverlay 1.0 TestLoadingOverlay.qml
