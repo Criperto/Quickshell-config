@@ -711,10 +711,25 @@ Item {
     // ── Propiedades Reactivas del Objeto Activo ─────────────────────────────
     property bool isSyncing: false
 
-    property real posX: Math.round(screenWidth / 2)
-    property real posY: Math.round(screenHeight * 0.38)
-    readonly property real posX_ratio: screenWidth > 0 ? (posX / screenWidth) : 0.5
-    readonly property real posY_ratio: screenHeight > 0 ? (posY / screenHeight) : 0.38
+    property real posX_ratio: 0.5
+    property real posY_ratio: 0.38
+    property real posX: Math.round(posX_ratio * screenWidth)
+    property real posY: Math.round(posY_ratio * screenHeight)
+
+    onPosXChanged: {
+        if (!isSyncing && screenWidth > 0) {
+            var r = Number((posX / screenWidth).toFixed(4))
+            if (Math.abs(r - posX_ratio) > 0.0001) posX_ratio = r
+        }
+        syncToSelectedObject()
+    }
+    onPosYChanged: {
+        if (!isSyncing && screenHeight > 0) {
+            var r = Number((posY / screenHeight).toFixed(4))
+            if (Math.abs(r - posY_ratio) > 0.0001) posY_ratio = r
+        }
+        syncToSelectedObject()
+    }
     property real baseWidth: 320
     property real baseHeight: 130
     property real scaleX: 1.0
@@ -791,6 +806,8 @@ Item {
         var obj = selectedObject
         if (!obj) {
             isSyncing = true
+            posX_ratio = 0.5
+            posY_ratio = 0.38
             posX = Math.round(screenWidth / 2)
             posY = Math.round(screenHeight * 0.38)
             baseWidth = 320
@@ -801,8 +818,10 @@ Item {
             return
         }
         isSyncing = true
-        posX = Math.round((obj.posX_ratio ?? 0.5) * screenWidth)
-        posY = Math.round((obj.posY_ratio ?? 0.38) * screenHeight)
+        posX_ratio = obj.posX_ratio ?? 0.5
+        posY_ratio = obj.posY_ratio ?? 0.38
+        posX = Math.round(posX_ratio * screenWidth)
+        posY = Math.round(posY_ratio * screenHeight)
         baseWidth = obj.baseWidth ?? 320
         baseHeight = obj.baseHeight ?? 130
         shapeType = obj.shapeType ?? "rectangle"
@@ -904,8 +923,8 @@ Item {
     function syncToSelectedObject(immediate) {
         if (isSyncing || !selectedObject) return
         var obj = selectedObject
-        obj.posX_ratio = Number((posX / screenWidth).toFixed(4))
-        obj.posY_ratio = Number((posY / screenHeight).toFixed(4))
+        obj.posX_ratio = Number(posX_ratio.toFixed(4))
+        obj.posY_ratio = Number(posY_ratio.toFixed(4))
         obj.baseWidth = Math.round(baseWidth)
         obj.baseHeight = Math.round(baseHeight)
         obj.scaleX = Number(scaleX.toFixed(3))
@@ -986,8 +1005,6 @@ Item {
         }
     }
 
-    onPosXChanged: syncToSelectedObject()
-    onPosYChanged: syncToSelectedObject()
     onScaleXChanged: syncToSelectedObject()
     onScaleYChanged: syncToSelectedObject()
     onUniformScaleChanged: syncToSelectedObject()

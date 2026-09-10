@@ -197,7 +197,10 @@ Item {
                 root.context.activeScreen = root.screen
             }
             if (hovered && root.screen && root.editorState) {
-                root.editorState.setActiveScreenDirectly(root.screen)
+                var sel = root.editorState.selectedObject
+                if (!sel || root.isObjectVisibleForScreen(sel)) {
+                    root.editorState.setActiveScreenDirectly(root.screen)
+                }
             }
         }
     }
@@ -507,6 +510,7 @@ Item {
                 Loader {
                     id: itemLoader
                     anchors.fill: parent
+                    active: itemContainer.visible
                     layer.enabled: itemContainer.hasActiveMask
                     layer.smooth: true
                     layer.effect: MultiEffect {
