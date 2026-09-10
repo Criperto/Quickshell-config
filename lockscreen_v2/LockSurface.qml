@@ -74,8 +74,9 @@ Item {
     readonly property bool isParallaxEnabled: Theme.animationsEnabled && WallpaperConfig.isParallaxEnabledFor(root.screenName)
     readonly property int zoomPercent: WallpaperConfig.getZoomForMonitor(root.screenName)
 
-    // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por parallaxPreviewEnabled
-    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && (root.isEditMode ? editorState.parallaxPreviewEnabled : true)
+    // Parallax efectivo: activo en pantalla bloqueada, y en modo editor controlado por parallaxPreviewEnabled local
+    property bool parallaxPreviewEnabled: true
+    readonly property bool effectiveParallaxEnabled: root.isParallaxEnabled && (root.isEditMode ? root.parallaxPreviewEnabled : true)
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
@@ -83,8 +84,8 @@ Item {
         return HyprlandEvents.getWorkspaceFraction(screen, 10)
     }
 
-    readonly property real sWidth: (screen && screen.width > 0) ? screen.width : (root.width > 0 ? root.width : 1920)
-    readonly property real sHeight: (screen && screen.height > 0) ? screen.height : (root.height > 0 ? root.height : 1080)
+    readonly property real sWidth: root.width > 0 ? root.width : ((screen && screen.width > 0) ? screen.width : 1920)
+    readonly property real sHeight: root.height > 0 ? root.height : ((screen && screen.height > 0) ? screen.height : 1080)
 
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)) || (root.screenName !== "" && Quickshell.screens && Quickshell.screens.length > 0 && root.screenName === Quickshell.screens[0].name)
@@ -180,11 +181,11 @@ Item {
         height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
 
         Behavior on width {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on height {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
 
@@ -225,11 +226,11 @@ Item {
         }
 
         Behavior on x {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
         Behavior on y {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim && root.isEditMode
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
         }
     }
@@ -529,7 +530,9 @@ Item {
             screenHeight: root.sHeight
             screenName: root.screenName
             isPrimaryScreen: root.isPrimaryScreen
-            isGlobalParallaxEnabled: root.isParallaxEnabled
+            monitorScaleFactor: root.monitorScaleFactor
+            isParallaxPreviewEnabled: root.parallaxPreviewEnabled
+            isGlobalParallaxEnabled: root.effectiveParallaxEnabled
             wallpaperParallaxX: wallpaper.x - wallpaper._centerX
             wallpaperParallaxY: wallpaper.y - wallpaper._centerY
             wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
@@ -539,19 +542,6 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // ATAJOS GLOBALES DEL EDITOR
     // ─────────────────────────────────────────────────────────────────────────
-    Shortcut {
-        sequence: "F11"
-        enabled: root.isTestMode
-        onActivated: {
-            if (root.windowRef) {
-                if (root.windowRef.isWindowFullscreen !== undefined) {
-                    root.windowRef.isWindowFullscreen = !root.windowRef.isWindowFullscreen
-                } else {
-                    root.windowRef.fullscreen = !root.windowRef.fullscreen
-                }
-            }
-        }
-    }
 
     Shortcut {
         sequences: ["Delete", "ForwardDelete"]
@@ -627,7 +617,7 @@ Item {
             var win = root.Window.window
             var af = win ? win.activeFocusItem : null
             if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
-            editorState.parallaxPreviewEnabled = !editorState.parallaxPreviewEnabled
+            root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
         }
     }
 
@@ -723,7 +713,7 @@ Item {
                     return
                 }
                 if (event.key === Qt.Key_X) {
-                    editorState.parallaxPreviewEnabled = !editorState.parallaxPreviewEnabled
+                    root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
                     event.accepted = true
                     return
                 }

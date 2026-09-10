@@ -134,7 +134,7 @@ Item {
             isMaskGroup: false,
             isMask: false,
             maskTargetId: null,
-            targetScreen: "all",
+            targetScreen: root.activeScreen ? (root.activeScreen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null) ? "primary" : (root.activeScreen.name || "primary")) : "primary",
             focusMode: "always",
             responsiveScale: true,
             posX_ratio: 0.5,
