@@ -82,10 +82,10 @@ ShellRoot {
 
 			exclusionMode: ExclusionMode.Ignore
 			WlrLayershell.layer: WlrLayer.Overlay
-			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+			WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
 			WlrLayershell.namespace: "qs-lock-v2-" + (root.isEdit ? "edit" : "test")
 			anchors { top: true; bottom: true; left: true; right: true }
-			color: "transparent"
+			color: "black"
 
 			LockSurface {
 				id: surface

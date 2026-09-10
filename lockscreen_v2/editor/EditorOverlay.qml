@@ -25,11 +25,26 @@ Item {
     function isObjectVisibleOnThisScreen(obj) {
         if (!obj) return false
         var ts = obj.targetScreen ?? "all"
-        if (ts !== "all") {
-            if (ts === "primary" && !root.isPrimaryScreen) return false
-            if (ts !== "primary" && ts !== root.screenName) return false
+        if (ts === "all") return true
+        if (ts === "primary") return root.isPrimaryScreen
+        if (ts === "secondary") {
+            var screens = Quickshell.screens ?? []
+            if (screens.length > 1) {
+                return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
+            }
+            return root.isPrimaryScreen
         }
-        return true
+        if (root.screenName !== "" && ts === root.screenName) return true
+        var allScreens = Quickshell.screens ?? []
+        var exists = false
+        for (var i = 0; i < allScreens.length; i++) {
+            if (allScreens[i] && allScreens[i].name === ts) {
+                exists = true
+                break
+            }
+        }
+        if (!exists) return root.isPrimaryScreen
+        return false
     }
 
     // 1. Guías de Cámara y Composición
