@@ -164,11 +164,11 @@ Singleton {
             var bit10 = (m.currentFormat === "XRGB2101010" || m.currentFormat === "XBGR2101010");
             var bitStr = bit10 ? "10" : "auto";
             var vrrRaw = (typeof m.vrr === "number") ? m.vrr : (m.vrr ? 1 : 0);
-            var cmPreset = (m.colorManagementPreset && m.colorManagementPreset !== "none") ? String(m.colorManagementPreset).toLowerCase() : "";
+            var cmPreset = "";
             var sdrB = (typeof m.sdrBrightness === "number") ? m.sdrBrightness : 1.0;
             var sdrS = (typeof m.sdrSaturation === "number") ? m.sdrSaturation : 1.0;
-            var sdrMinL = (typeof m.sdrMinLuminance === "number") ? m.sdrMinLuminance : 0.0;
-            var sdrMaxL = (typeof m.sdrMaxLuminance === "number") ? m.sdrMaxLuminance : 800.0;
+            var sdrMinL = (typeof m.sdrMinLuminance === "number") ? m.sdrMinLuminance : 0.2;
+            var sdrMaxL = (typeof m.sdrMaxLuminance === "number") ? m.sdrMaxLuminance : 80.0;
             out.push({
                 "name": String(m.name || ""),
                 "description": String(m.description || ""),
@@ -284,11 +284,11 @@ Singleton {
             if (cmMatch)
                 targetMon.colorManagement = cmMatch[1];
 
-            var sdrBMatch = body.match(/sdr_brightness\s*=\s*([0-9.]+)/);
+            var sdrBMatch = body.match(/sdr_?brightness\s*=\s*([0-9.]+)/);
             if (sdrBMatch)
                 targetMon.sdrBrightness = parseFloat(sdrBMatch[1]);
 
-            var sdrSMatch = body.match(/sdr_saturation\s*=\s*([0-9.]+)/);
+            var sdrSMatch = body.match(/sdr_?saturation\s*=\s*([0-9.]+)/);
             if (sdrSMatch)
                 targetMon.sdrSaturation = parseFloat(sdrSMatch[1]);
 
@@ -661,47 +661,69 @@ Singleton {
         return lines.join("\n") + "\n";
     }
 
-    // Aplica un monitor (entry del modelo) via hyprctl.
-    function applyMonitor(m) {
-        var cmds = [];
+    function _monitorToLuaCall(m) {
         var targetOutput = (m.identifyByDescription && m.description) ? ("desc:" + m.description) : m.name;
         if (m.disabled) {
-            cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",disable"));
-        } else {
-            var mode = m.width + "x" + m.height + "@" + m.refresh;
-            var pos = m.x + "x" + m.y;
-            var line = targetOutput + "," + mode + "," + pos + "," + m.scale;
-            if (m.mirror)
-                line += ",mirror," + m.mirror;
-
-            if (m.bitdepth === "10" || m.bitdepth === 10 || m.bitdepth === true)
-                line += ",bitdepth,10";
-            else if (m.bitdepth === "8" || m.bitdepth === 8)
-                line += ",bitdepth,8";
-
-            if (m.colorManagement)
-                line += ",cm," + m.colorManagement;
-
-            cmds.push("hyprctl keyword monitor " + _q(line));
-            if (m.transform && m.transform !== "normal") {
-                var t = root.transformCodes[m.transform] || 0;
-                cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",transform," + t));
-            }
-            // VRR
-            var vrrVal = (typeof m.vrrMode === "number") ? m.vrrMode : (m.vrr ? 1 : 0);
-            cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",vrr," + vrrVal));
-
-            // CM & HDR extra properties if active
-            if (m.colorManagement) {
-                if (typeof m.sdrBrightness === "number")
-                    cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",sdr_brightness," + m.sdrBrightness));
-                if (typeof m.sdrSaturation === "number")
-                    cmds.push("hyprctl keyword monitor " + _q(targetOutput + ",sdr_saturation," + m.sdrSaturation));
-            }
-
-            // DPMS
-            cmds.push("hyprctl dispatch dpms " + (m.dpms ? "on" : "off") + " " + m.name);
+            return 'hl.monitor({ output = "' + targetOutput + '", disabled = true })';
         }
+        var mode = m.width + "x" + m.height + "@" + m.refresh;
+        var pos = m.x + "x" + m.y;
+        var parts = [
+            'output = "' + targetOutput + '"',
+            'mode = "' + mode + '"',
+            'position = "' + pos + '"',
+            'scale = ' + m.scale
+        ];
+        if (m.transform && m.transform !== "normal") {
+            var t = root.transformCodes[m.transform] || 0;
+            parts.push("transform = " + t);
+        }
+        if (m.mirror)
+            parts.push('mirror = "' + m.mirror + '"');
+
+        if (m.bitdepth === "10" || m.bitdepth === 10 || m.bitdepth === true)
+            parts.push("bitdepth = 10");
+        else if (m.bitdepth === "8" || m.bitdepth === 8)
+            parts.push("bitdepth = 8");
+
+        var vrrVal = (typeof m.vrrMode === "number") ? m.vrrMode : (m.vrr ? 1 : 0);
+        if (vrrVal > 0)
+            parts.push("vrr = " + vrrVal);
+
+        if (m.colorManagement)
+            parts.push('cm = "' + m.colorManagement + '"');
+
+        if (typeof m.sdrBrightness === "number" && Math.abs(m.sdrBrightness - 1.0) > 0.01)
+            parts.push("sdrbrightness = " + m.sdrBrightness);
+
+        if (typeof m.sdrSaturation === "number" && Math.abs(m.sdrSaturation - 1.0) > 0.01)
+            parts.push("sdrsaturation = " + m.sdrSaturation);
+
+        if (typeof m.sdrMinLuminance === "number" && Math.abs(m.sdrMinLuminance - 0.2) > 0.01)
+            parts.push("sdr_min_luminance = " + m.sdrMinLuminance);
+
+        if (typeof m.sdrMaxLuminance === "number" && m.sdrMaxLuminance !== 80)
+            parts.push("sdr_max_luminance = " + m.sdrMaxLuminance);
+
+        if (typeof m.minLuminance === "number" && m.minLuminance > 0)
+            parts.push("min_luminance = " + m.minLuminance);
+
+        if (typeof m.maxLuminance === "number" && m.maxLuminance > 0)
+            parts.push("max_luminance = " + m.maxLuminance);
+
+        if (typeof m.maxAvgLuminance === "number" && m.maxAvgLuminance > 0)
+            parts.push("max_avg_luminance = " + m.maxAvgLuminance);
+
+        return "hl.monitor({ " + parts.join(", ") + " })";
+    }
+
+    // Aplica un monitor (entry del modelo) via hyprctl eval (compatible con Hyprland Lua).
+    function applyMonitor(m) {
+        var cmds = [];
+        var luaCall = _monitorToLuaCall(m);
+        cmds.push("hyprctl eval " + _q(luaCall));
+        var dpmsState = m.dpms ? "on" : "off";
+        cmds.push("hyprctl eval " + _q("hl.dispatch(hl.dsp.dpms({ state = '" + dpmsState + "', monitor = '" + m.name + "' }))"));
         applyKeywordProc.command = ["/bin/sh", "-c", cmds.join(" && ")];
         applyKeywordProc.running = true;
     }
@@ -836,23 +858,29 @@ Singleton {
             if (vrrVal > 0)
                 lines.push("    vrr       = " + vrrVal + ",");
 
-            if (m.colorManagement) {
+            if (m.colorManagement)
                 lines.push('    cm        = "' + m.colorManagement + '",');
-                if (typeof m.sdrBrightness === "number")
-                    lines.push("    sdr_brightness = " + m.sdrBrightness + ",");
-                if (typeof m.sdrSaturation === "number")
-                    lines.push("    sdr_saturation = " + m.sdrSaturation + ",");
-                if (typeof m.sdrMinLuminance === "number" && m.sdrMinLuminance > 0)
-                    lines.push("    sdr_min_luminance = " + m.sdrMinLuminance + ",");
-                if (typeof m.sdrMaxLuminance === "number" && m.sdrMaxLuminance !== 800)
-                    lines.push("    sdr_max_luminance = " + m.sdrMaxLuminance + ",");
-                if (typeof m.minLuminance === "number" && m.minLuminance > 0)
-                    lines.push("    min_luminance = " + m.minLuminance + ",");
-                if (typeof m.maxLuminance === "number" && m.maxLuminance !== 800)
-                    lines.push("    max_luminance = " + m.maxLuminance + ",");
-                if (typeof m.maxAvgLuminance === "number" && m.maxAvgLuminance !== 500)
-                    lines.push("    max_avg_luminance = " + m.maxAvgLuminance + ",");
-            }
+
+            if (typeof m.sdrBrightness === "number" && Math.abs(m.sdrBrightness - 1.0) > 0.01)
+                lines.push("    sdrbrightness = " + m.sdrBrightness + ",");
+
+            if (typeof m.sdrSaturation === "number" && Math.abs(m.sdrSaturation - 1.0) > 0.01)
+                lines.push("    sdrsaturation = " + m.sdrSaturation + ",");
+
+            if (typeof m.sdrMinLuminance === "number" && Math.abs(m.sdrMinLuminance - 0.2) > 0.01)
+                lines.push("    sdr_min_luminance = " + m.sdrMinLuminance + ",");
+
+            if (typeof m.sdrMaxLuminance === "number" && m.sdrMaxLuminance !== 80)
+                lines.push("    sdr_max_luminance = " + m.sdrMaxLuminance + ",");
+
+            if (typeof m.minLuminance === "number" && m.minLuminance > 0)
+                lines.push("    min_luminance = " + m.minLuminance + ",");
+
+            if (typeof m.maxLuminance === "number" && m.maxLuminance > 0)
+                lines.push("    max_luminance = " + m.maxLuminance + ",");
+
+            if (typeof m.maxAvgLuminance === "number" && m.maxAvgLuminance > 0)
+                lines.push("    max_avg_luminance = " + m.maxAvgLuminance + ",");
 
             lines.push("})");
         }
