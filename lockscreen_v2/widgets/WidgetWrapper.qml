@@ -27,7 +27,7 @@ Item {
     property real unscaledContentWidth: contentWidth
     property real unscaledContentHeight: contentHeight
 
-    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id) : true
+    readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : true
     readonly property var effectiveData: (wrapper.isSelected && wrapper.stateRef) ? wrapper.stateRef : (objectData ? objectData : null)
 
     // ── Parallax & Zoom radial alrededor del centro ──
@@ -74,7 +74,7 @@ Item {
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     function syncDimensionsToState() {
-        if (wrapper.isSelected && wrapper.stateRef) {
+        if (wrapper.isSelected && wrapper.visible && wrapper.stateRef) {
             wrapper.stateRef.activeContentWidth = wrapper.unscaledContentWidth
             wrapper.stateRef.activeContentHeight = wrapper.unscaledContentHeight
         }
@@ -83,6 +83,7 @@ Item {
     onUnscaledContentWidthChanged: syncDimensionsToState()
     onUnscaledContentHeightChanged: syncDimensionsToState()
     onIsSelectedChanged: syncDimensionsToState()
+    onVisibleChanged: syncDimensionsToState()
     Component.onCompleted: syncDimensionsToState()
 
     // Slot de contenido hijo

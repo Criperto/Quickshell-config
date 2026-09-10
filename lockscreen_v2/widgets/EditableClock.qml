@@ -140,26 +140,26 @@ Item {
     readonly property real contentW: Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
     readonly property real contentH: Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
 
-    readonly property bool isSelected: root.clockData ? (root.stateRef && root.stateRef.selectedObjectId === root.clockData.id) : true
+    readonly property bool isSelected: root.clockData ? (root.stateRef && root.stateRef.selectedObjectId === root.clockData.id && root.visible) : true
 
     onUnscaledContentWChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.unscaledContentW
         }
     }
     onUnscaledContentHChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentHeight = root.unscaledContentH
         }
     }
     onIsSelectedChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.unscaledContentW
             root.stateRef.activeContentHeight = root.unscaledContentH
         }
     }
     Component.onCompleted: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.unscaledContentW
             root.stateRef.activeContentHeight = root.unscaledContentH
         }

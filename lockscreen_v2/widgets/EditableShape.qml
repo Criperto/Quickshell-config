@@ -67,26 +67,26 @@ Item {
     readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
-    readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id) : true
+    readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id && root.visible) : true
 
     onIsSelectedChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.baseW
             root.stateRef.activeContentHeight = root.baseH
         }
     }
     onContentWChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.baseW
         }
     }
     onContentHChanged: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentHeight = root.baseH
         }
     }
     Component.onCompleted: {
-        if (root.isSelected && root.stateRef) {
+        if (root.isSelected && root.stateRef && root.visible) {
             root.stateRef.activeContentWidth = root.baseW
             root.stateRef.activeContentHeight = root.baseH
         }

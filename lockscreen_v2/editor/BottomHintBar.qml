@@ -23,14 +23,17 @@ Item {
         NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
     }
 
+    readonly property int hintFontSize: Math.max(9, Math.min(11, Math.round(root.screenWidth * 0.0075)))
+    readonly property int hintSpacing: Math.max(6, Math.min(12, Math.round(root.screenWidth * 0.007)))
+
     anchors {
         bottom: parent.bottom
-        bottomMargin: 16
+        bottomMargin: Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015)))
         horizontalCenter: parent.horizontalCenter
     }
 
     width: Math.min(hintRow.implicitWidth + 28, root.screenWidth - 32)
-    height: 36
+    height: Math.max(30, Math.min(36, Math.round(root.screenHeight * 0.045)))
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
@@ -41,7 +44,7 @@ Item {
     Rectangle {
         id: hintMask
         anchors.fill: parent
-        radius: 18
+        radius: root.height / 2
         visible: false
         layer.enabled: true
         layer.smooth: true
@@ -78,7 +81,7 @@ Item {
     Rectangle {
         id: hintCard
         anchors.fill: parent
-        radius: 18
+        radius: root.height / 2
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
@@ -101,7 +104,7 @@ Item {
         Row {
             id: hintRow
             anchors.centerIn: parent
-            spacing: 12
+            spacing: root.hintSpacing
 
             // Modo Editor Badge
             Row {
@@ -115,98 +118,98 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     text: I18n.t("lockscreen.editor.mode") || "MODO EDITOR"
                     color: Theme.accent
-                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
                 }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [H] Ocultar UI
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[H]: " + (I18n.t("lockscreen.editor.hide_gui") || "Ocultar GUI")
                 color: Theme.text
-                font { family: Theme.fontFamily; pixelSize: 11 }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [L] Capas
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[L]: " + (I18n.t("lockscreen.editor.layers") || "Capas") + " (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.layersPanelVisible ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.layersPanelVisible }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.layersPanelVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [P] Panel Inspector
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[P]: " + (I18n.t("lockscreen.editor.inspector") || "Inspector") + " (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.panelVisible ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.panelVisible }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.panelVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [G] Guías
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[G]: " + (I18n.t("lockscreen.editor.guides") || "Guías") + " (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
                 color: root.stateRef.guidelinesVisible ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.guidelinesVisible }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.guidelinesVisible }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [R] Reset
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[R]: " + (I18n.t("common.actions.reset") || "Reset")
                 color: Theme.text
-                font { family: Theme.fontFamily; pixelSize: 11 }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [X] Parallax Preview
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[X]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.isParallaxPreviewEnabled ? "ON" : "OFF") + ")"
                 color: root.isParallaxPreviewEnabled ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.isParallaxPreviewEnabled }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.isParallaxPreviewEnabled }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [Supr] Borrar
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[Supr]: " + (I18n.t("lockscreen.editor.delete") || "Borrar")
                 color: Theme.danger
-                font { family: Theme.fontFamily; pixelSize: 11 }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [Shift] Precisión
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[Shift]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
                 color: root.stateRef.shiftPressed ? Theme.accent : Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11; bold: root.stateRef.shiftPressed }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.shiftPressed }
             }
 
-            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 11 } }
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
             // [Esc] Salir
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: "[Esc]: " + (I18n.t("lockscreen.editor.exit") || "Salir")
                 color: Theme.muted
-                font { family: Theme.fontFamily; pixelSize: 11 }
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
             }
         }
     }

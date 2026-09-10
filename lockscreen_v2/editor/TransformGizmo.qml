@@ -19,11 +19,28 @@ Item {
         var ts = root.stateRef.selectedObject.targetScreen ?? "all"
         if (ts === "all") return true
         if (ts === "primary") return root.isPrimaryScreen
-        return ts === root.screenName
+        if (ts === "secondary") {
+            var screens = Quickshell.screens ?? []
+            if (screens.length > 1) {
+                return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
+            }
+            return root.isPrimaryScreen
+        }
+        if (root.screenName !== "" && ts === root.screenName) return true
+        var allScreens = Quickshell.screens ?? []
+        var exists = false
+        for (var i = 0; i < allScreens.length; i++) {
+            if (allScreens[i] && allScreens[i].name === ts) {
+                exists = true
+                break
+            }
+        }
+        if (!exists) return root.isPrimaryScreen
+        return false
     }
 
     enabled: root.isObjectVisibleHere || root.isDragging
-    visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false)
+    visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
     opacity: (visible && root.isObjectVisibleHere) ? 1.0 : 0.0
 
     Behavior on opacity {
