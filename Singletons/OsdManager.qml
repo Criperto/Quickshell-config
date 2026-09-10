@@ -287,6 +287,12 @@ Singleton {
     }
 
     // ── Monitor Reactivo de Dispositivos Bluetooth ──────────────────────────
+    Timer {
+        id: btStartupTimer
+        interval: 350
+        running: true
+    }
+
     Item {
         visible: false
 
@@ -297,25 +303,32 @@ Singleton {
                 id: devItem
                 required property BluetoothDevice modelData
                 readonly property BluetoothDevice _dev: modelData
-                property bool _lastConnected: _dev ? _dev.connected : false
+                property bool _lastConnected: false
+                property bool _initialized: false
+
+                function checkState() {
+                    if (!_dev || !_initialized || btStartupTimer.running) return
+                    var cur = _dev.connected
+                    if (cur !== devItem._lastConnected) {
+                        devItem._lastConnected = cur
+                        root.triggerBluetoothOsd(_dev, cur)
+                    }
+                }
 
                 Component.onCompleted: {
-                    if (startupTimer.ready && _dev && _dev.connected) {
-                        _lastConnected = true
-                        root.triggerBluetoothOsd(_dev, true)
+                    if (_dev) {
+                        _lastConnected = _dev.connected
+                        _initialized = true
+                        if (!btStartupTimer.running && _dev.connected) {
+                            root.triggerBluetoothOsd(_dev, true)
+                        }
                     }
                 }
 
                 Connections {
                     target: _dev
-                    function onConnectedChanged() {
-                        if (!_dev || !startupTimer.ready) return
-                        var cur = _dev.connected
-                        if (cur !== devItem._lastConnected) {
-                            devItem._lastConnected = cur
-                            root.triggerBluetoothOsd(_dev, cur)
-                        }
-                    }
+                    function onConnectedChanged() { devItem.checkState() }
+                    function onStateChanged()     { devItem.checkState() }
                 }
             }
         }
