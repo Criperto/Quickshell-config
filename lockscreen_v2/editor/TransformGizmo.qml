@@ -233,7 +233,12 @@ Item {
                 for (var i = 0; i < root.stateRef.objects.length; i++) {
                     var o = root.stateRef.objects[i]
                     if (root.stateRef.selectedObjectIds.indexOf(o.id) !== -1) {
-                        sp[o.id] = { x: o.posX_ratio ?? 0.5, y: o.posY_ratio ?? 0.5 }
+                        sp[o.id] = {
+                            x: o.posX_ratio ?? 0.5,
+                            y: o.posY_ratio ?? 0.5,
+                            groupOffsetX: o.groupOffsetX ?? 0,
+                            groupOffsetY: o.groupOffsetY ?? 0
+                        }
                     }
                 }
             }
@@ -335,6 +340,8 @@ Item {
                 if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1 && startPositions) {
                     var deltaRatioX = (newX - startPosX) / tWidth
                     var deltaRatioY = (newY - startPosY) / tHeight
+                    var deltaPxX = dx
+                    var deltaPxY = dy
                     var newObjs = root.stateRef.objects.slice()
                     for (var i = 0; i < newObjs.length; i++) {
                         var oId = newObjs[i].id
@@ -343,6 +350,10 @@ Item {
                             var curTsMulti = newObjs[i].targetScreen ?? "all"
                             if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {
                                 newObjs[i].targetScreen = targetScreenId
+                            }
+                            if (newObjs[i].groupId) {
+                                newObjs[i].groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX)
+                                newObjs[i].groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY)
                             }
                             newObjs[i].posX_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].x + deltaRatioX)).toFixed(4))
                             newObjs[i].posY_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].y + deltaRatioY)).toFixed(4))
@@ -358,8 +369,18 @@ Item {
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             startPositions = {}
+            var affectedGids = {}
             if (root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) {
-                root.stateRef.recalculateGroupBounds(root.stateRef.selectedObject.groupId)
+                affectedGids[root.stateRef.selectedObject.groupId] = true
+            }
+            if (root.stateRef.selectedObjectIds) {
+                for (var s = 0; s < root.stateRef.selectedObjectIds.length; s++) {
+                    var so = root.stateRef.getObjectById(root.stateRef.selectedObjectIds[s])
+                    if (so && so.groupId) affectedGids[so.groupId] = true
+                }
+            }
+            for (var gid in affectedGids) {
+                root.stateRef.recalculateGroupBounds(gid)
             }
             root.stateRef.commitObjectsNow()
         }

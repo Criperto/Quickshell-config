@@ -18,6 +18,25 @@ Item {
         }
     }
 
+    Connections {
+        target: Quickshell
+        function onScreensChanged() {
+            if (root.activeScreen) {
+                var found = false
+                var scList = Quickshell.screens ?? []
+                for (var i = 0; i < scList.length; i++) {
+                    if (scList[i] === root.activeScreen || (scList[i].name && root.activeScreen.name && scList[i].name === root.activeScreen.name)) {
+                        found = true
+                        break
+                    }
+                }
+                if (!found) {
+                    root.activeScreen = (scList.length > 0) ? scList[0] : null
+                }
+            }
+        }
+    }
+
     // ── Propiedades de Selección y Filtros Multi-Pantalla ───────────────────
     property string targetScreen: "all"
     property string focusMode: "always"
@@ -453,6 +472,21 @@ Item {
         commitObjectsNow()
     }
 
+    function ungroupSelectedObjects() {
+        var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
+        if (targets.length === 0) return
+        var processedGroups = {}
+        for (var i = 0; i < targets.length; i++) {
+            var o = getObjectById(targets[i])
+            if (!o) continue
+            var gId = (o.type === "group") ? o.id : o.groupId
+            if (gId && !processedGroups[gId]) {
+                processedGroups[gId] = true
+                ungroupObject(gId)
+            }
+        }
+    }
+
     function copySelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
@@ -518,6 +552,10 @@ Item {
                 item.childrenIds = item.childrenIds.map(function(cid) {
                     return idMap[cid] || cid
                 })
+            }
+
+            if (item.isMask && item.maskTargetId && idMap[item.maskTargetId]) {
+                item.maskTargetId = idMap[item.maskTargetId]
             }
 
             newObjects.push(item)
@@ -829,6 +867,34 @@ Item {
         }
     }
 
+    function deleteGroupAndChildren(groupId) {
+        if (!groupId) return
+        var toDelete = {}
+        toDelete[groupId] = true
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].groupId === groupId) {
+                toDelete[objects[i].id] = true
+            }
+        }
+        var newArr = []
+        for (var j = 0; j < objects.length; j++) {
+            var o = objects[j]
+            if (!toDelete[o.id]) {
+                if (o.maskTargetId && toDelete[o.maskTargetId]) {
+                    o = Object.assign({}, o)
+                    o.maskTargetId = null
+                    o.isMask = false
+                }
+                newArr.push(o)
+            }
+        }
+        objects = newArr
+        selectedObjectId = objects.length > 0 ? objects[0].id : ""
+        selectedObjectIds = selectedObjectId ? [selectedObjectId] : []
+        syncFromSelectedObject()
+        commitObjectsNow()
+    }
+
     function removeObject(id) {
         var targetObj = getObjectById(id)
         if (targetObj && targetObj.type === "group") {
@@ -947,16 +1013,72 @@ Item {
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) { idx = i; break }
         }
-        if (idx < 0 || idx >= objects.length - 1) return
+        if (idx < 0) return
+        var obj = objects[idx]
         var newArr = objects.slice()
-        var temp = newArr[idx]
-        newArr[idx] = newArr[idx + 1]
-        newArr[idx + 1] = temp
+
+        if (obj.groupId) {
+            var targetIdx = -1
+            for (var k = idx + 1; k < newArr.length; k++) {
+                if (newArr[k].groupId === obj.groupId) {
+                    targetIdx = k
+                    break
+                }
+            }
+            if (targetIdx === -1) return
+            var item = newArr.splice(idx, 1)[0]
+            newArr.splice(targetIdx, 0, item)
+        } else {
+            var clusterIds = [obj.id]
+            if (obj.type === "group") {
+                for (var c = 0; c < newArr.length; c++) {
+                    if (newArr[c].groupId === obj.id) clusterIds.push(newArr[c].id)
+                }
+            }
+            var maxClusterIdx = -1
+            for (var m = 0; m < newArr.length; m++) {
+                if (clusterIds.indexOf(newArr[m].id) !== -1 && m > maxClusterIdx) {
+                    maxClusterIdx = m
+                }
+            }
+            var nextTopLevelIdx = -1
+            for (var n = maxClusterIdx + 1; n < newArr.length; n++) {
+                if (!newArr[n].groupId) {
+                    nextTopLevelIdx = n
+                    break
+                }
+            }
+            if (nextTopLevelIdx === -1) return
+            var insertAfterIdx = nextTopLevelIdx
+            if (newArr[nextTopLevelIdx].type === "group") {
+                var nextGrpId = newArr[nextTopLevelIdx].id
+                for (var g = nextTopLevelIdx + 1; g < newArr.length; g++) {
+                    if (newArr[g].groupId === nextGrpId && g > insertAfterIdx) {
+                        insertAfterIdx = g
+                    }
+                }
+            }
+            var targetAnchorObj = newArr[insertAfterIdx]
+            var clusterItems = []
+            var remaining = []
+            for (var r = 0; r < newArr.length; r++) {
+                if (clusterIds.indexOf(newArr[r].id) !== -1) {
+                    clusterItems.push(newArr[r])
+                } else {
+                    remaining.push(newArr[r])
+                }
+            }
+            var newInsertIdx = remaining.indexOf(targetAnchorObj) + 1
+            remaining.splice.apply(remaining, [newInsertIdx, 0].concat(clusterItems))
+            newArr = remaining
+        }
+
         for (var j = 0; j < newArr.length; j++) {
             newArr[j].zIndex = j + 1
         }
         objects = newArr
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function moveLayerDown(id) {
@@ -964,16 +1086,63 @@ Item {
         for (var i = 0; i < objects.length; i++) {
             if (objects[i].id === id) { idx = i; break }
         }
-        if (idx <= 0) return
+        if (idx < 0) return
+        var obj = objects[idx]
         var newArr = objects.slice()
-        var temp = newArr[idx]
-        newArr[idx] = newArr[idx - 1]
-        newArr[idx - 1] = temp
+
+        if (obj.groupId) {
+            var targetIdx = -1
+            for (var k = idx - 1; k >= 0; k--) {
+                if (newArr[k].groupId === obj.groupId) {
+                    targetIdx = k
+                    break
+                }
+            }
+            if (targetIdx === -1) return
+            var item = newArr.splice(idx, 1)[0]
+            newArr.splice(targetIdx, 0, item)
+        } else {
+            var clusterIds = [obj.id]
+            if (obj.type === "group") {
+                for (var c = 0; c < newArr.length; c++) {
+                    if (newArr[c].groupId === obj.id) clusterIds.push(newArr[c].id)
+                }
+            }
+            var minClusterIdx = newArr.length
+            for (var m = 0; m < newArr.length; m++) {
+                if (clusterIds.indexOf(newArr[m].id) !== -1 && m < minClusterIdx) {
+                    minClusterIdx = m
+                }
+            }
+            var prevTopLevelIdx = -1
+            for (var n = minClusterIdx - 1; n >= 0; n--) {
+                if (!newArr[n].groupId) {
+                    prevTopLevelIdx = n
+                    break
+                }
+            }
+            if (prevTopLevelIdx === -1) return
+            var insertBeforeObj = newArr[prevTopLevelIdx]
+            var clusterItems = []
+            var remaining = []
+            for (var r = 0; r < newArr.length; r++) {
+                if (clusterIds.indexOf(newArr[r].id) !== -1) {
+                    clusterItems.push(newArr[r])
+                } else {
+                    remaining.push(newArr[r])
+                }
+            }
+            var newInsertIdx = remaining.indexOf(insertBeforeObj)
+            remaining.splice.apply(remaining, [newInsertIdx, 0].concat(clusterItems))
+            newArr = remaining
+        }
+
         for (var j = 0; j < newArr.length; j++) {
             newArr[j].zIndex = j + 1
         }
         objects = newArr
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function toggleObjectVisibility(id) {
