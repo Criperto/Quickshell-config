@@ -91,12 +91,49 @@ Item {
     readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
     readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
 
-    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax)
-    x: Math.round((localBasePosX + effParallaxX) - curW / 2)
-    y: Math.round((localBasePosY + effParallaxY) - curH / 2)
-    width: curW
-    height: curH
-    rotation: stateRef.rotation
+    readonly property bool hasMultiSelection: stateRef && stateRef.selectedObjectIds && stateRef.selectedObjectIds.length > 1
+
+    readonly property var multiSelectionBounds: {
+        if (!hasMultiSelection || !stateRef.objects) return null
+        var minL = 999999, maxR = -999999, minT = 999999, maxB = -999999
+        var sW = root.screenWidth, sH = root.screenHeight
+        var count = 0
+
+        for (var i = 0; i < stateRef.objects.length; i++) {
+            var o = stateRef.objects[i]
+            if (stateRef.selectedObjectIds.indexOf(o.id) === -1) continue
+
+            var ox = Math.round((o.posX_ratio ?? 0.5) * sW)
+            var oy = Math.round((o.posY_ratio ?? 0.5) * sH)
+            var ow = o.type === "group" ? (o.groupWidth || 200) : Math.max(30, (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 320)) * (o.scaleX || 1.0) * (o.uniformScale || 1.0))
+            var oh = o.type === "group" ? (o.groupHeight || 200) : Math.max(30, (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 130)) * (o.scaleY || 1.0) * (o.uniformScale || 1.0))
+
+            minL = Math.min(minL, ox - ow / 2)
+            maxR = Math.max(maxR, ox + ow / 2)
+            minT = Math.min(minT, oy - oh / 2)
+            maxB = Math.max(maxB, oy + oh / 2)
+            count++
+        }
+
+        if (count <= 1 || minL >= maxR || minT >= maxB) return null
+        return {
+            x: minL,
+            y: minT,
+            w: maxR - minL,
+            h: maxB - minT
+        }
+    }
+
+    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax o envolvente multi-selección)
+    x: (hasMultiSelection && multiSelectionBounds)
+        ? Math.round(multiSelectionBounds.x + effParallaxX)
+        : Math.round((localBasePosX + effParallaxX) - curW / 2)
+    y: (hasMultiSelection && multiSelectionBounds)
+        ? Math.round(multiSelectionBounds.y + effParallaxY)
+        : Math.round((localBasePosY + effParallaxY) - curH / 2)
+    width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
+    height: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.h) : curH
+    rotation: hasMultiSelection ? 0 : stateRef.rotation
     transformOrigin: Item.Center
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -280,6 +317,35 @@ Item {
             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
         border.width: stateRef.isInteracting ? 2 : 1
         radius: 4
+    }
+
+    // Marcos de miembros individuales durante selección múltiple
+    Repeater {
+        model: root.hasMultiSelection ? root.stateRef.selectedObjectIds : []
+        delegate: Item {
+            id: memberHighlight
+            required property string modelData
+            readonly property var mObj: root.stateRef.getObjectById(modelData)
+            visible: mObj !== null
+
+            readonly property real mOx: mObj ? Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth) : 0
+            readonly property real mOy: mObj ? Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight) : 0
+            readonly property real mOw: mObj ? (mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) : 30
+            readonly property real mOh: mObj ? (mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) : 30
+
+            x: Math.round((mOx - mOw / 2) - root.x)
+            y: Math.round((mOy - mOh / 2) - root.y)
+            width: Math.round(mOw)
+            height: Math.round(mOh)
+
+            Rectangle {
+                anchors.fill: parent
+                color: "transparent"
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                border.width: 1
+                radius: 3
+            }
+        }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
