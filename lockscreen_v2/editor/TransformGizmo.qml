@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import quickshell 1.0
+import ".."
 
 Item {
     id: root
@@ -71,6 +72,9 @@ Item {
     readonly property real parentGroupScaleY: parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0
     readonly property real parentGroupUniformScale: parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0
     readonly property real parentGroupRotation: parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0
+    readonly property real parentGroupPerspX: parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0
+    readonly property real parentGroupPerspY: parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0
+    readonly property real parentGroupPerspDist: parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0
     readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
     readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
 
@@ -261,10 +265,22 @@ Item {
             ? Math.round((localBasePosY + effParallaxY + groupRotCenterOffsetY) - curH / 2)
             : Math.round((localBasePosY + effParallaxY) - curH / 2)
 
+    readonly property real gizmoPerspX: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0))
+    readonly property real gizmoPerspY: hasMultiSelection ? 0.0 : ((stateRef ? (stateRef.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0))
+    readonly property real gizmoPerspDist: parentGroup ? parentGroupPerspDist : (stateRef ? (stateRef.perspectiveDistance ?? 800.0) : 800.0)
+
     width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
     height: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.h) : curH
     rotation: hasMultiSelection ? 0 : ((stateRef ? (stateRef.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0))
     transformOrigin: Item.Center
+
+    transform: PerspectiveTransform {
+        originX: root.width / 2
+        originY: root.height / 2
+        perspX: root.gizmoPerspX
+        perspY: root.gizmoPerspY
+        focalDistance: root.gizmoPerspDist
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // LÓGICA DE SNAPPING MAGNÉTICO

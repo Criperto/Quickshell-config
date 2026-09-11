@@ -114,6 +114,9 @@ Item {
     readonly property real parentGroupScaleY: isParentGroupSelected ? (root.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
     readonly property real parentGroupUniformScale: isParentGroupSelected ? (root.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
     readonly property real parentGroupRotation: isParentGroupSelected ? (root.stateRef.rotation ?? 0.0) : (parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspX: isParentGroupSelected ? (root.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspY: isParentGroupSelected ? (root.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspDist: isParentGroupSelected ? (root.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
     readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
 
@@ -161,6 +164,9 @@ Item {
     readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
     readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
     readonly property real objRotation: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+    readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
+    readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
+    readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     readonly property bool responsiveScale: {
@@ -290,12 +296,21 @@ Item {
             transformOrigin: Item.Center
             opacity: root.objOpacity
 
-            transform: Scale {
-                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                yScale: 1.0
-                origin.x: root.contentW / 2
-                origin.y: root.contentH / 2
-            }
+            transform: [
+                Scale {
+                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                    yScale: 1.0
+                    origin.x: root.contentW / 2
+                    origin.y: root.contentH / 2
+                },
+                PerspectiveTransform {
+                    originX: root.contentW / 2
+                    originY: root.contentH / 2
+                    perspX: root.objPerspX
+                    perspY: root.objPerspY
+                    focalDistance: root.objPerspDist
+                }
+            ]
 
             layer.enabled: root.objShadowBlur > 0.0
             layer.smooth: true
@@ -373,12 +388,21 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
 
-            transform: Scale {
-                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                yScale: 1.0
-                origin.x: root.contentW / 2
-                origin.y: root.contentH / 2
-            }
+            transform: [
+                Scale {
+                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                    yScale: 1.0
+                    origin.x: root.contentW / 2
+                    origin.y: root.contentH / 2
+                },
+                PerspectiveTransform {
+                    originX: root.contentW / 2
+                    originY: root.contentH / 2
+                    perspX: root.objPerspX
+                    perspY: root.objPerspY
+                    focalDistance: root.objPerspDist
+                }
+            ]
 
             Text {
                 anchors.centerIn: parent
@@ -420,12 +444,21 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
 
-            transform: Scale {
-                xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                yScale: 1.0
-                origin.x: root.contentW / 2
-                origin.y: root.contentH / 2
-            }
+            transform: [
+                Scale {
+                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                    yScale: 1.0
+                    origin.x: root.contentW / 2
+                    origin.y: root.contentH / 2
+                },
+                PerspectiveTransform {
+                    originX: root.contentW / 2
+                    originY: root.contentH / 2
+                    perspX: root.objPerspX
+                    perspY: root.objPerspY
+                    focalDistance: root.objPerspDist
+                }
+            ]
 
             Text {
                 id: timeText
@@ -465,6 +498,14 @@ Item {
         height: Math.max(20, Math.round(root.contentH))
         rotation: root.objRotation
         transformOrigin: Item.Center
+
+        transform: PerspectiveTransform {
+            originX: clockTouchArea.width / 2
+            originY: clockTouchArea.height / 2
+            perspX: root.objPerspX
+            perspY: root.objPerspY
+            focalDistance: root.objPerspDist
+        }
 
         readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.clockData.id)
 
