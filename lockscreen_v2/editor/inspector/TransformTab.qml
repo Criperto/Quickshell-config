@@ -319,6 +319,62 @@ ColumnLayout {
         }
     }
 
+    SectionDivider { label: "Perspectiva 3D" }
+
+    KitchenSinkSlider {
+        label: "Perspectiva Horizontal (X)"
+        value: root.stateRef.perspectiveX
+        from: -60; to: 60; stepSize: 1; suffix: "°"
+        onValueModified: val => root.stateRef.perspectiveX = val
+    }
+
+    KitchenSinkSlider {
+        label: "Perspectiva Vertical (Y)"
+        value: root.stateRef.perspectiveY
+        from: -60; to: 60; stepSize: 1; suffix: "°"
+        onValueModified: val => root.stateRef.perspectiveY = val
+    }
+
+    KitchenSinkSlider {
+        label: "Distancia Focal (Profundidad)"
+        value: root.stateRef.perspectiveDistance
+        from: 200; to: 2000; stepSize: 25; suffix: " px"
+        onValueModified: val => root.stateRef.perspectiveDistance = val
+    }
+
+    // Botón de Restablecer Perspectiva
+    Rectangle {
+        Layout.fillWidth: true
+        height: 30
+        radius: 8
+        color: resetPerspHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+        border.width: 1
+
+        HoverHandler { id: resetPerspHover }
+        RowLayout {
+            anchors.centerIn: parent
+            spacing: 6
+            Image {
+                width: 13; height: 13
+                source: Theme.iconsPath + "refresh.svg"
+                sourceSize: Qt.size(13, 13)
+                layer.enabled: true
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+            }
+            Text {
+                text: "Restablecer Perspectiva"
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.stateRef.resetActiveObjectPerspective()
+        }
+    }
+
     SectionDivider { label: "Alineaciones Rápidas" }
 
     GridLayout {

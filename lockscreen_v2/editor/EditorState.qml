@@ -233,6 +233,9 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            perspectiveX: 0.0,
+            perspectiveY: 0.0,
+            perspectiveDistance: 800.0,
             elementOpacity: 1.0,
             shapeType: "rectangle",
             radiusUniform: 16.0,
@@ -328,6 +331,9 @@ Item {
         if (tpl.targetScreen !== undefined) newObj.targetScreen = tpl.targetScreen
         if (tpl.focusMode !== undefined) newObj.focusMode = tpl.focusMode
         if (tpl.responsiveScale !== undefined) newObj.responsiveScale = tpl.responsiveScale
+        if (tpl.perspectiveX !== undefined) newObj.perspectiveX = tpl.perspectiveX
+        if (tpl.perspectiveY !== undefined) newObj.perspectiveY = tpl.perspectiveY
+        if (tpl.perspectiveDistance !== undefined) newObj.perspectiveDistance = tpl.perspectiveDistance
 
         if (objects.length > 0) {
             newObj.posX_ratio = Math.min(0.85, Math.max(0.15, 0.50 + (objects.length * 0.04)))
@@ -361,6 +367,9 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            perspectiveX: 0.0,
+            perspectiveY: 0.0,
+            perspectiveDistance: 800.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
             parallaxFactor: 1.0,
@@ -578,6 +587,9 @@ Item {
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
+            perspectiveX: 0.0,
+            perspectiveY: 0.0,
+            perspectiveDistance: 800.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
             parallaxFactor: 1.0,
@@ -637,6 +649,13 @@ Item {
                 while (finalRot > 180) finalRot -= 360
                 while (finalRot < -180) finalRot += 360
                 o.rotation = Number(finalRot.toFixed(1))
+                var finalPerspX = (o.perspectiveX ?? 0.0) + (grp.perspectiveX ?? 0.0)
+                var finalPerspY = (o.perspectiveY ?? 0.0) + (grp.perspectiveY ?? 0.0)
+                o.perspectiveX = Number(finalPerspX.toFixed(1))
+                o.perspectiveY = Number(finalPerspY.toFixed(1))
+                if (grp.perspectiveDistance !== undefined && grp.perspectiveDistance !== 800) {
+                    o.perspectiveDistance = grp.perspectiveDistance
+                }
                 o.groupId = null
                 o.groupOffsetX = null
                 o.groupOffsetY = null
@@ -1027,11 +1046,25 @@ Item {
     function resetActiveObjectTransform() {
         var obj = selectedObject
         if (!obj) return
+        pushHistorySnapshot()
         scaleX = 1.0
         scaleY = 1.0
         uniformScale = 1.0
         rotation = 0.0
+        perspectiveX = 0.0
+        perspectiveY = 0.0
+        perspectiveDistance = 800.0
         elementOpacity = 1.0
+        syncToSelectedObject()
+    }
+
+    function resetActiveObjectPerspective() {
+        var obj = selectedObject
+        if (!obj) return
+        pushHistorySnapshot()
+        perspectiveX = 0.0
+        perspectiveY = 0.0
+        perspectiveDistance = 800.0
         syncToSelectedObject()
     }
 
@@ -1505,6 +1538,9 @@ Item {
     property real scaleY: 1.0
     property real uniformScale: 1.0
     property real rotation: 0.0
+    property real perspectiveX: 0.0
+    property real perspectiveY: 0.0
+    property real perspectiveDistance: 800.0
     property real elementOpacity: 1.0
     property string type: "clock"
     property alias objectType: root.type
@@ -1639,6 +1675,9 @@ Item {
         scaleY = obj.scaleY ?? 1.0
         uniformScale = obj.uniformScale ?? 1.0
         rotation = obj.rotation ?? 0.0
+        perspectiveX = obj.perspectiveX ?? 0.0
+        perspectiveY = obj.perspectiveY ?? 0.0
+        perspectiveDistance = obj.perspectiveDistance ?? 800.0
         elementOpacity = obj.elementOpacity ?? 1.0
 
         radiusUniform = obj.radiusUniform ?? 16.0
@@ -1759,6 +1798,9 @@ Item {
         obj.scaleY = Number(scaleY.toFixed(3))
         obj.uniformScale = Number(uniformScale.toFixed(3))
         obj.rotation = Number(rotation.toFixed(1))
+        obj.perspectiveX = Number(perspectiveX.toFixed(1))
+        obj.perspectiveY = Number(perspectiveY.toFixed(1))
+        obj.perspectiveDistance = Number(perspectiveDistance.toFixed(1))
         obj.elementOpacity = Number(elementOpacity.toFixed(2))
 
         obj.shapeType = shapeType
@@ -1845,6 +1887,9 @@ Item {
     onScaleYChanged: syncToSelectedObject()
     onUniformScaleChanged: syncToSelectedObject()
     onRotationChanged: syncToSelectedObject()
+    onPerspectiveXChanged: syncToSelectedObject()
+    onPerspectiveYChanged: syncToSelectedObject()
+    onPerspectiveDistanceChanged: syncToSelectedObject()
     onElementOpacityChanged: syncToSelectedObject()
     onTypeChanged: syncToSelectedObject()
     onTargetScreenChanged: syncToSelectedObject()
@@ -2113,6 +2158,9 @@ Item {
         scaleY = 1.0
         uniformScale = 1.0
         rotation = 0.0
+        perspectiveX = 0.0
+        perspectiveY = 0.0
+        perspectiveDistance = 800.0
         elementOpacity = 1.0
     }
 
