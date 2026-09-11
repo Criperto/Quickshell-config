@@ -201,17 +201,32 @@ Item {
         }
     }
 
+    readonly property real groupRotCenterOffsetX: {
+        if (!isGroupSelected || !groupChildrenBounds) return 0
+        var rad = (root.stateRef ? (root.stateRef.rotation ?? 0.0) : 0.0) * (Math.PI / 180.0)
+        var ox = groupChildrenBounds.centerOffsetX * pScale * effMonitorScale
+        var oy = groupChildrenBounds.centerOffsetY * pScale * effMonitorScale
+        return ox * Math.cos(rad) - oy * Math.sin(rad)
+    }
+    readonly property real groupRotCenterOffsetY: {
+        if (!isGroupSelected || !groupChildrenBounds) return 0
+        var rad = (root.stateRef ? (root.stateRef.rotation ?? 0.0) : 0.0) * (Math.PI / 180.0)
+        var ox = groupChildrenBounds.centerOffsetX * pScale * effMonitorScale
+        var oy = groupChildrenBounds.centerOffsetY * pScale * effMonitorScale
+        return ox * Math.sin(rad) + oy * Math.cos(rad)
+    }
+
     // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax o envolvente multi-selección/grupo)
     x: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.x + effParallaxX)
         : (isGroupSelected && groupChildrenBounds)
-            ? Math.round((localBasePosX + effParallaxX + groupChildrenBounds.centerOffsetX * pScale * effMonitorScale) - curW / 2)
+            ? Math.round((localBasePosX + effParallaxX + groupRotCenterOffsetX) - curW / 2)
             : Math.round((localBasePosX + effParallaxX) - curW / 2)
 
     y: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.y + effParallaxY)
         : (isGroupSelected && groupChildrenBounds)
-            ? Math.round((localBasePosY + effParallaxY + groupChildrenBounds.centerOffsetY * pScale * effMonitorScale) - curH / 2)
+            ? Math.round((localBasePosY + effParallaxY + groupRotCenterOffsetY) - curH / 2)
             : Math.round((localBasePosY + effParallaxY) - curH / 2)
 
     width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
@@ -418,25 +433,27 @@ Item {
 
             readonly property real mOx: mObj
                 ? (root.isGroupSelected
-                    ? Math.round(root.localBasePosX + (mObj.groupOffsetX ?? 0) * grpScaleX)
+                    ? Math.round(root.width / 2 + ((mObj.groupOffsetX ?? 0) * grpScaleX - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetX : 0)) * root.pScale * root.effMonitorScale)
                     : Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth))
                 : 0
             readonly property real mOy: mObj
                 ? (root.isGroupSelected
-                    ? Math.round(root.localBasePosY + (mObj.groupOffsetY ?? 0) * grpScaleY)
+                    ? Math.round(root.height / 2 + ((mObj.groupOffsetY ?? 0) * grpScaleY - (root.groupChildrenBounds ? root.groupChildrenBounds.centerOffsetY : 0)) * root.pScale * root.effMonitorScale)
                     : Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight))
                 : 0
             readonly property real mOw: mObj
-                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX)
+                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX * (root.isGroupSelected ? root.pScale * root.effMonitorScale : 1.0))
                 : 30
             readonly property real mOh: mObj
-                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY)
+                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY * (root.isGroupSelected ? root.pScale * root.effMonitorScale : 1.0))
                 : 30
 
-            x: Math.round((mOx - mOw / 2) - root.x)
-            y: Math.round((mOy - mOh / 2) - root.y)
+            x: Math.round(root.isGroupSelected ? (mOx - mOw / 2) : ((mOx - mOw / 2) - root.x))
+            y: Math.round(root.isGroupSelected ? (mOy - mOh / 2) : ((mOy - mOh / 2) - root.y))
             width: Math.round(mOw)
             height: Math.round(mOh)
+            rotation: mObj ? (mObj.rotation ?? 0.0) : 0
+            transformOrigin: Item.Center
 
             Rectangle {
                 anchors.fill: parent
@@ -588,8 +605,13 @@ Item {
                             var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
                             if (pScaleX <= 0.001) pScaleX = 1.0
                             if (pScaleY <= 0.001) pScaleY = 1.0
-                            var newOffX = Math.round((newX - pGrpX) / pScaleX)
-                            var newOffY = Math.round((newY - pGrpY) / pScaleY)
+                            var diffX = newX - pGrpX
+                            var diffY = newY - pGrpY
+                            var pRotRad = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
+                            var unrotDiffX = diffX * Math.cos(pRotRad) + diffY * Math.sin(pRotRad)
+                            var unrotDiffY = -diffX * Math.sin(pRotRad) + diffY * Math.cos(pRotRad)
+                            var newOffX = Math.round(unrotDiffX / pScaleX)
+                            var newOffY = Math.round(unrotDiffY / pScaleY)
                             root.stateRef.selectedObject.groupOffsetX = newOffX
                             root.stateRef.selectedObject.groupOffsetY = newOffY
                             root.stateRef.groupOffsetX = newOffX
@@ -673,11 +695,13 @@ Item {
             anchors.margins: -4
             cursorShape: Qt.SizeVerCursor
             preventStealing: true
+            property real startX: 0
             property real startY: 0
             property real origScaleY: 1.0
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
                 root.stateRef.pushHistorySnapshot()
@@ -687,8 +711,11 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dy = startY - gp.y
-                    var deltaFactor = dy / (root.effBaseH / 2.0)
+                    var dx = gp.x - startX
+                    var dy = gp.y - startY
+                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+                    var deltaFactor = -localDeltaY / (root.effBaseH / 2.0)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
@@ -718,11 +745,13 @@ Item {
             anchors.margins: -4
             cursorShape: Qt.SizeVerCursor
             preventStealing: true
+            property real startX: 0
             property real startY: 0
             property real origScaleY: 1.0
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
                 root.stateRef.pushHistorySnapshot()
@@ -732,8 +761,11 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
+                    var dx = gp.x - startX
                     var dy = gp.y - startY
-                    var deltaFactor = dy / (root.effBaseH / 2.0)
+                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+                    var deltaFactor = localDeltaY / (root.effBaseH / 2.0)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
@@ -764,11 +796,13 @@ Item {
             cursorShape: Qt.SizeHorCursor
             preventStealing: true
             property real startX: 0
+            property real startY: 0
             property real origScaleX: 1.0
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startX = gp.x
+                startY = gp.y
                 origScaleX = root.stateRef.scaleX
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
@@ -777,8 +811,11 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = startX - gp.x
-                    var deltaFactor = dx / (root.effBaseW / 2.0)
+                    var dx = gp.x - startX
+                    var dy = gp.y - startY
+                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var deltaFactor = -localDeltaX / (root.effBaseW / 2.0)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
@@ -809,11 +846,13 @@ Item {
             cursorShape: Qt.SizeHorCursor
             preventStealing: true
             property real startX: 0
+            property real startY: 0
             property real origScaleX: 1.0
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startX = gp.x
+                startY = gp.y
                 origScaleX = root.stateRef.scaleX
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
@@ -823,7 +862,10 @@ Item {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     var dx = gp.x - startX
-                    var deltaFactor = dx / (root.effBaseW / 2.0)
+                    var dy = gp.y - startY
+                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var deltaFactor = localDeltaX / (root.effBaseW / 2.0)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
@@ -861,10 +903,9 @@ Item {
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
-                var cX = root.x + root.width / 2
-                var cY = root.y + root.height / 2
-                var dx = gp.x - cX
-                var dy = gp.y - cY
+                var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
+                var dx = gp.x - centerGlobal.x
+                var dy = gp.y - centerGlobal.y
                 startDist = Math.sqrt(dx * dx + dy * dy)
                 origUniformScale = root.stateRef.uniformScale
                 root.stateRef.pushHistorySnapshot()
@@ -875,10 +916,9 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed && startDist > 0) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var cX = root.x + root.width / 2
-                    var cY = root.y + root.height / 2
-                    var dx = gp.x - cX
-                    var dy = gp.y - cY
+                    var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
                     var curDist = Math.sqrt(dx * dx + dy * dy)
                     var ratio = curDist / startDist
                     var newScale = Math.max(0.2, Math.min(3.0, origUniformScale * ratio))
@@ -1022,10 +1062,9 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var cX = root.x + root.width / 2
-                    var cY = root.y + root.height / 2
-                    var dx = gp.x - cX
-                    var dy = gp.y - cY
+                    var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
                     // Ángulo en radianes y luego a grados
                     var rad = Math.atan2(dy, dx)
                     var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
