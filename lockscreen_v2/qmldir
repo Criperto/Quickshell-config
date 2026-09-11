@@ -18,3 +18,4 @@ WidgetWrapper 1.0 widgets/WidgetWrapper.qml
 PresetManager 1.0 editor/PresetManager.qml
 CanvasContextMenu 1.0 editor/CanvasContextMenu.qml
 DepthMaskVisualizer 1.0 editor/DepthMaskVisualizer.qml
+HistoryManager 1.0 editor/HistoryManager.qml
