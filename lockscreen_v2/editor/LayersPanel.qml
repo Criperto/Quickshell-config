@@ -1470,9 +1470,10 @@ Item {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
-                                                            root.stateRef.selectObject(itemObj.id, false)
-                                                            root.stateRef.groupSelectedObjects()
+                                                            var cId = itemObj.id
                                                             root.openGroupMenuId = ""
+                                                            root.stateRef.selectObject(cId, false)
+                                                            root.stateRef.groupSelectedObjects()
                                                         }
                                                     }
                                                 }
@@ -1496,8 +1497,10 @@ Item {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
-                                                                root.stateRef.moveObjectToGroup(itemObj.id, modelData.id)
+                                                                var cId = itemObj.id
+                                                                var targetGId = modelData.id
                                                                 root.openGroupMenuId = ""
+                                                                root.stateRef.moveObjectToGroup(cId, targetGId)
                                                             }
                                                         }
                                                     }
@@ -1515,8 +1518,9 @@ Item {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
-                                                            root.stateRef.removeFromGroup(itemObj.id)
+                                                            var cId = itemObj.id
                                                             root.openGroupMenuId = ""
+                                                            root.stateRef.removeFromGroup(cId)
                                                         }
                                                     }
                                                 }
