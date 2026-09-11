@@ -401,6 +401,36 @@ Item {
             if (top < minY) minY = top
             if (bottom > maxY) maxY = bottom
         }
+        var driftX = Math.round((minX + maxX) / 2)
+        var driftY = Math.round((minY + maxY) / 2)
+        if (driftX !== 0 || driftY !== 0) {
+            var grpRot = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
+            var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
+            var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
+            var worldDriftX = (driftX * grpScaleX) * Math.cos(grpRot) - (driftY * grpScaleY) * Math.sin(grpRot)
+            var worldDriftY = (driftX * grpScaleX) * Math.sin(grpRot) + (driftY * grpScaleY) * Math.cos(grpRot)
+            grp.posX_ratio = Number((((grp.posX_ratio ?? 0.5) * sW + worldDriftX) / sW).toFixed(4))
+            grp.posY_ratio = Number((((grp.posY_ratio ?? 0.5) * sH + worldDriftY) / sH).toFixed(4))
+            if (selectedObjectId === groupId) {
+                posX_ratio = grp.posX_ratio
+                posY_ratio = grp.posY_ratio
+                posX = Math.round(posX_ratio * sW)
+                posY = Math.round(posY_ratio * sH)
+            }
+            for (var dc = 0; dc < children.length; dc++) {
+                children[dc].groupOffsetX = (children[dc].groupOffsetX ?? 0) - driftX
+                children[dc].groupOffsetY = (children[dc].groupOffsetY ?? 0) - driftY
+                if (selectedObjectId === children[dc].id) {
+                    groupOffsetX = children[dc].groupOffsetX
+                    groupOffsetY = children[dc].groupOffsetY
+                }
+            }
+            minX -= driftX
+            maxX -= driftX
+            minY -= driftY
+            maxY -= driftY
+        }
+
         var bw = Math.max(100, Math.round((maxX - minX) + 24))
         var bh = Math.max(60, Math.round((maxY - minY) + 24))
         grp.baseWidth = bw
@@ -590,16 +620,23 @@ Item {
 
         var newArr = []
         var releasedIds = []
+        var grpRotRad = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
         for (var i = 0; i < objects.length; i++) {
             var o = Object.assign({}, objects[i])
             if (o.groupId === groupId) {
-                var absX = grpX + (o.groupOffsetX ?? 0) * grpScaleX
-                var absY = grpY + (o.groupOffsetY ?? 0) * grpScaleY
+                var unrotX = (o.groupOffsetX ?? 0) * grpScaleX
+                var unrotY = (o.groupOffsetY ?? 0) * grpScaleY
+                var absX = grpX + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
+                var absY = grpY + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
                 o.posX_ratio = Number((absX / sW).toFixed(4))
                 o.posY_ratio = Number((absY / sH).toFixed(4))
                 o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
                 o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))
                 o.uniformScale = Number(((o.uniformScale ?? 1.0) * (grp.uniformScale ?? 1.0)).toFixed(3))
+                var finalRot = (o.rotation ?? 0.0) + (grp.rotation ?? 0.0)
+                while (finalRot > 180) finalRot -= 360
+                while (finalRot < -180) finalRot += 360
+                o.rotation = Number(finalRot.toFixed(1))
                 o.groupId = null
                 o.groupOffsetX = null
                 o.groupOffsetY = null
@@ -1698,9 +1735,11 @@ Item {
                 var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
                 var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
                 var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                var absX = pGrpX + obj.groupOffsetX * pScaleX
-                var absY = pGrpY + obj.groupOffsetY * pScaleY
+                var pGrpRot = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
+                var unrotX = obj.groupOffsetX * pScaleX
+                var unrotY = obj.groupOffsetY * pScaleY
+                var absX = pGrpX + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
+                var absY = pGrpY + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
                 obj.posX_ratio = Number((absX / screenWidth).toFixed(4))
                 obj.posY_ratio = Number((absY / screenHeight).toFixed(4))
             }
