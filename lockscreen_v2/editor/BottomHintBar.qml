@@ -194,10 +194,20 @@ Item {
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-            // [Shift] Precisión
+            // [Ctrl+C/V] Copiar / Pegar
             Text {
                 anchors.verticalCenter: parent.verticalCenter
-                text: "[Shift]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
+                text: "[Ctrl+C/V]: " + (I18n.t("lockscreen.editor.copy_paste") || "Copiar/Pegar")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
+            // [Shift] Precisión / Selección múltiple
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección") + " · [Shift+Giro]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
                 color: root.stateRef.shiftPressed ? Theme.accent : Theme.muted
                 font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.shiftPressed }
             }

@@ -24,6 +24,7 @@ Item {
     property bool responsiveScale: true
     property string previewFocusFilter: "all" // "all" | "realistic"
     property string layersFilterScreen: "all" // "all" | "<screenName>"
+    property var clipboardObjects: []
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
@@ -279,7 +280,8 @@ Item {
             rotation: 0.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
-            parallaxFactor: 1.0
+            parallaxFactor: 1.0,
+            responsiveScale: false
         }
         var newArr = objects.slice()
         newArr.push(grp)
@@ -288,9 +290,79 @@ Item {
         syncFromSelectedObject()
     }
 
+    function recalculateGroupBounds(groupId) {
+        if (!groupId) return
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+        var grp = null
+        var children = []
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === groupId) grp = objects[i]
+            if (objects[i].groupId === groupId) children.push(objects[i])
+        }
+        if (!grp || children.length === 0) return
+
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+        for (var c = 0; c < children.length; c++) {
+            var ch = children[c]
+            var offX = ch.groupOffsetX ?? 0
+            var offY = ch.groupOffsetY ?? 0
+            var w = (ch.baseWidth ?? 200) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var h = (ch.baseHeight ?? 100) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var left = offX - w / 2
+            var right = offX + w / 2
+            var top = offY - h / 2
+            var bottom = offY + h / 2
+            if (left < minX) minX = left
+            if (right > maxX) maxX = right
+            if (top < minY) minY = top
+            if (bottom > maxY) maxY = bottom
+        }
+        var bw = Math.max(100, Math.round((maxX - minX) + 24))
+        var bh = Math.max(60, Math.round((maxY - minY) + 24))
+        grp.baseWidth = bw
+        grp.baseHeight = bh
+        if (selectedObjectId === groupId) {
+            baseWidth = bw
+            baseHeight = bh
+        }
+    }
+
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
+
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+
+        var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity
+        var targetObjs = []
+
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (targets.indexOf(o.id) !== -1 && o.type !== "group") {
+                targetObjs.push(o)
+                var cx = (o.posX_ratio ?? 0.5) * sW
+                var cy = (o.posY_ratio ?? 0.5) * sH
+                var w = (o.baseWidth ?? 200) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
+                var h = (o.baseHeight ?? 100) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
+                var left = cx - w / 2
+                var right = cx + w / 2
+                var top = cy - h / 2
+                var bottom = cy + h / 2
+                if (left < minX) minX = left
+                if (right > maxX) maxX = right
+                if (top < minY) minY = top
+                if (bottom > maxY) maxY = bottom
+            }
+        }
+
+        if (targetObjs.length === 0) return
+
+        var groupCenterX = (minX + maxX) / 2
+        var groupCenterY = (minY + maxY) / 2
+        var groupW = Math.max(100, Math.round((maxX - minX) + 24))
+        var groupH = Math.max(60, Math.round((maxY - minY) + 24))
 
         var grp = {
             id: "group_" + Date.now(),
@@ -301,28 +373,37 @@ Item {
             locked: false,
             groupId: null,
             collapsed: false,
-            childrenIds: targets.slice(),
+            childrenIds: targetObjs.map(function(to) { return to.id }),
             isMaskGroup: false,
             isMask: false,
             maskTargetId: null,
             maskMode: "cutout",
-            posX_ratio: 0.5,
-            posY_ratio: 0.4,
-            baseWidth: 360,
-            baseHeight: 200,
+            posX_ratio: Number((groupCenterX / sW).toFixed(4)),
+            posY_ratio: Number((groupCenterY / sH).toFixed(4)),
+            baseWidth: groupW,
+            baseHeight: groupH,
             scaleX: 1.0,
             scaleY: 1.0,
             uniformScale: 1.0,
             rotation: 0.0,
             elementOpacity: 1.0,
             parallaxFollow: false,
-            parallaxFactor: 1.0
+            parallaxFactor: 1.0,
+            targetScreen: targetObjs[0].targetScreen ?? "all",
+            responsiveScale: false
         }
 
         var newArr = objects.slice()
-        for (var i = 0; i < newArr.length; i++) {
-            if (targets.indexOf(newArr[i].id) !== -1) {
-                newArr[i].groupId = grp.id
+        for (var j = 0; j < newArr.length; j++) {
+            if (targets.indexOf(newArr[j].id) !== -1 && newArr[j].type !== "group") {
+                newArr[j] = Object.assign({}, newArr[j])
+                newArr[j].groupId = grp.id
+                newArr[j].targetScreen = grp.targetScreen
+                newArr[j].responsiveScale = false
+                var childCx = (newArr[j].posX_ratio ?? 0.5) * sW
+                var childCy = (newArr[j].posY_ratio ?? 0.5) * sH
+                newArr[j].groupOffsetX = Math.round(childCx - groupCenterX)
+                newArr[j].groupOffsetY = Math.round(childCy - groupCenterY)
             }
         }
         newArr.push(grp)
@@ -330,6 +411,140 @@ Item {
         selectedObjectId = grp.id
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
+        commitObjectsNow()
+    }
+
+    function ungroupObject(groupId) {
+        if (!groupId) return
+        var grp = getObjectById(groupId)
+        if (!grp) return
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+        var grpX = (grp.posX_ratio ?? 0.5) * sW
+        var grpY = (grp.posY_ratio ?? 0.5) * sH
+
+        var newArr = []
+        var releasedIds = []
+        for (var i = 0; i < objects.length; i++) {
+            var o = Object.assign({}, objects[i])
+            if (o.groupId === groupId) {
+                var absX = grpX + (o.groupOffsetX ?? 0)
+                var absY = grpY + (o.groupOffsetY ?? 0)
+                o.posX_ratio = Number((absX / sW).toFixed(4))
+                o.posY_ratio = Number((absY / sH).toFixed(4))
+                o.groupId = null
+                o.groupOffsetX = null
+                o.groupOffsetY = null
+                releasedIds.push(o.id)
+                newArr.push(o)
+            } else if (o.id !== groupId) {
+                newArr.push(o)
+            }
+        }
+        objects = newArr
+        if (releasedIds.length > 0) {
+            selectedObjectId = releasedIds[0]
+            selectedObjectIds = releasedIds
+        } else {
+            selectedObjectId = ""
+            selectedObjectIds = []
+        }
+        syncFromSelectedObject()
+        commitObjectsNow()
+    }
+
+    function copySelectedObjects() {
+        var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
+        if (targets.length === 0) return
+
+        var toCopy = []
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (targets.indexOf(o.id) !== -1) {
+                toCopy.push(JSON.parse(JSON.stringify(o)))
+                if (o.type === "group") {
+                    for (var j = 0; j < objects.length; j++) {
+                        if (objects[j].groupId === o.id && targets.indexOf(objects[j].id) === -1) {
+                            toCopy.push(JSON.parse(JSON.stringify(objects[j])))
+                        }
+                    }
+                }
+            }
+        }
+        clipboardObjects = toCopy
+    }
+
+    function pasteObjects() {
+        if (!clipboardObjects || clipboardObjects.length === 0) return
+
+        var idMap = {}
+        var now = Date.now()
+        for (var i = 0; i < clipboardObjects.length; i++) {
+            var oldItem = clipboardObjects[i]
+            var newId = oldItem.type + "_" + now + "_" + i
+            idMap[oldItem.id] = newId
+        }
+
+        var newObjects = objects.slice()
+        var newSelectedIds = []
+        var primarySelectedId = ""
+
+        for (var k = 0; k < clipboardObjects.length; k++) {
+            var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
+            var oldId = item.id
+            item.id = idMap[oldId]
+            item.name = (item.name || item.type) + " (Copia)"
+            item.zIndex = newObjects.length + 1
+
+            if (item.groupId && idMap[item.groupId]) {
+                item.groupId = idMap[item.groupId]
+            } else if (item.groupId) {
+                item.groupOffsetX = (item.groupOffsetX ?? 0) + 30
+                item.groupOffsetY = (item.groupOffsetY ?? 0) + 30
+                for (var gIdx = 0; gIdx < newObjects.length; gIdx++) {
+                    if (newObjects[gIdx].id === item.groupId) {
+                        newObjects[gIdx] = Object.assign({}, newObjects[gIdx])
+                        if (!newObjects[gIdx].childrenIds) newObjects[gIdx].childrenIds = []
+                        newObjects[gIdx].childrenIds.push(item.id)
+                        break
+                    }
+                }
+            } else {
+                item.posX_ratio = Math.min(0.95, (item.posX_ratio ?? 0.5) + 0.03)
+                item.posY_ratio = Math.min(0.95, (item.posY_ratio ?? 0.5) + 0.03)
+            }
+
+            if (item.type === "group" && item.childrenIds) {
+                item.childrenIds = item.childrenIds.map(function(cid) {
+                    return idMap[cid] || cid
+                })
+            }
+
+            newObjects.push(item)
+
+            if (!item.groupId || !idMap[item.groupId]) {
+                newSelectedIds.push(item.id)
+                if (primarySelectedId === "") primarySelectedId = item.id
+            }
+        }
+
+        objects = newObjects
+
+        for (var n = 0; n < clipboardObjects.length; n++) {
+            var orig = clipboardObjects[n]
+            if (orig.groupId && !idMap[orig.groupId]) {
+                recalculateGroupBounds(orig.groupId)
+            } else if (orig.type === "group" && idMap[orig.id]) {
+                recalculateGroupBounds(idMap[orig.id])
+            }
+        }
+
+        if (primarySelectedId !== "") {
+            selectedObjectId = primarySelectedId
+            selectedObjectIds = newSelectedIds
+            syncFromSelectedObject()
+        }
+        commitObjectsNow()
     }
 
     function moveObjectToGroup(childId, targetGroupId) {
@@ -461,12 +676,26 @@ Item {
     }
 
     function addToGroup(childId, groupId) {
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+        var grp = getObjectById(groupId)
+        if (!grp) return
+        var grpX = (grp.posX_ratio ?? 0.5) * sW
+        var grpY = (grp.posY_ratio ?? 0.5) * sH
+
         var newArr = objects.slice()
         for (var i = 0; i < newArr.length; i++) {
             if (newArr[i].id === childId) {
+                newArr[i] = Object.assign({}, newArr[i])
                 newArr[i].groupId = groupId
+                newArr[i].targetScreen = grp.targetScreen
+                var childX = (newArr[i].posX_ratio ?? 0.5) * sW
+                var childY = (newArr[i].posY_ratio ?? 0.5) * sH
+                newArr[i].groupOffsetX = Math.round(childX - grpX)
+                newArr[i].groupOffsetY = Math.round(childY - grpY)
             }
             if (newArr[i].id === groupId) {
+                newArr[i] = Object.assign({}, newArr[i])
                 if (!newArr[i].childrenIds) newArr[i].childrenIds = []
                 if (newArr[i].childrenIds.indexOf(childId) === -1) {
                     newArr[i].childrenIds.push(childId)
@@ -474,24 +703,46 @@ Item {
             }
         }
         objects = newArr
+        recalculateGroupBounds(groupId)
+        commitObjectsNow()
     }
 
     function removeFromGroup(childId) {
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
         var newArr = objects.slice()
+        var oldGrpId = null
         for (var i = 0; i < newArr.length; i++) {
             if (newArr[i].id === childId) {
-                var oldGrpId = newArr[i].groupId
-                newArr[i].groupId = null
+                newArr[i] = Object.assign({}, newArr[i])
+                oldGrpId = newArr[i].groupId
                 if (oldGrpId) {
-                    for (var j = 0; j < newArr.length; j++) {
-                        if (newArr[j].id === oldGrpId && newArr[j].childrenIds) {
-                            newArr[j].childrenIds = newArr[j].childrenIds.filter(function(id) { return id !== childId })
-                        }
+                    var grp = getObjectById(oldGrpId)
+                    if (grp) {
+                        var grpX = (grp.posX_ratio ?? 0.5) * sW
+                        var grpY = (grp.posY_ratio ?? 0.5) * sH
+                        var absX = grpX + (newArr[i].groupOffsetX ?? 0)
+                        var absY = grpY + (newArr[i].groupOffsetY ?? 0)
+                        newArr[i].posX_ratio = Number((absX / sW).toFixed(4))
+                        newArr[i].posY_ratio = Number((absY / sH).toFixed(4))
                     }
+                }
+                newArr[i].groupId = null
+                newArr[i].groupOffsetX = null
+                newArr[i].groupOffsetY = null
+            }
+        }
+        if (oldGrpId) {
+            for (var j = 0; j < newArr.length; j++) {
+                if (newArr[j].id === oldGrpId && newArr[j].childrenIds) {
+                    newArr[j] = Object.assign({}, newArr[j])
+                    newArr[j].childrenIds = newArr[j].childrenIds.filter(function(id) { return id !== childId })
                 }
             }
         }
         objects = newArr
+        if (oldGrpId) recalculateGroupBounds(oldGrpId)
+        commitObjectsNow()
     }
 
     function toggleGroupCollapse(groupId) {
@@ -579,6 +830,11 @@ Item {
     }
 
     function removeObject(id) {
+        var targetObj = getObjectById(id)
+        if (targetObj && targetObj.type === "group") {
+            ungroupObject(id)
+            return
+        }
         removeFromGroup(id)
         var newArr = []
         for (var i = 0; i < objects.length; i++) {
@@ -599,6 +855,7 @@ Item {
             selectedObjectId = objects.length > 0 ? objects[0].id : ""
         }
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function removeSelectedObjects() {
@@ -608,7 +865,12 @@ Item {
         if (toRemove.length === 0) return
 
         for (var t = 0; t < toRemove.length; t++) {
-            removeFromGroup(toRemove[t])
+            var o = getObjectById(toRemove[t])
+            if (o && o.type === "group") {
+                ungroupObject(toRemove[t])
+            } else {
+                removeFromGroup(toRemove[t])
+            }
         }
 
         var newArr = []
@@ -626,6 +888,7 @@ Item {
         selectedObjectIds = []
         selectedObjectId = objects.length > 0 ? objects[0].id : ""
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function duplicateObject(id) {
@@ -634,17 +897,49 @@ Item {
             if (objects[i].id === id) { src = objects[i]; break }
         }
         if (!src) return
+
+        if (src.type === "group") {
+            var oldSel = selectedObjectId
+            var oldIds = selectedObjectIds.slice()
+            selectedObjectId = src.id
+            selectedObjectIds = [src.id]
+            copySelectedObjects()
+            pasteObjects()
+            return
+        }
+
         var clone = JSON.parse(JSON.stringify(src))
         clone.id = src.type + "_" + Date.now()
-        clone.name = src.name + " (Copia)"
+        clone.name = (src.name || src.type) + " (Copia)"
         clone.zIndex = objects.length + 1
-        clone.posX_ratio = Math.min(0.9, src.posX_ratio + 0.03)
-        clone.posY_ratio = Math.min(0.9, src.posY_ratio + 0.04)
+        if (src.groupId) {
+            clone.groupId = src.groupId
+            clone.groupOffsetX = (src.groupOffsetX ?? 0) + 30
+            clone.groupOffsetY = (src.groupOffsetY ?? 0) + 30
+        } else {
+            clone.posX_ratio = Math.min(0.9, src.posX_ratio + 0.03)
+            clone.posY_ratio = Math.min(0.9, src.posY_ratio + 0.04)
+        }
         var newArr = objects.slice()
+        if (src.groupId) {
+            for (var j = 0; j < newArr.length; j++) {
+                if (newArr[j].id === src.groupId) {
+                    newArr[j] = Object.assign({}, newArr[j])
+                    if (!newArr[j].childrenIds) newArr[j].childrenIds = []
+                    newArr[j].childrenIds.push(clone.id)
+                    break
+                }
+            }
+        }
         newArr.push(clone)
         objects = newArr
         selectedObjectId = clone.id
+        selectedObjectIds = [clone.id]
+        if (clone.groupId) {
+            recalculateGroupBounds(clone.groupId)
+        }
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function moveLayerUp(id) {
@@ -759,6 +1054,9 @@ Item {
     property bool isMask: false
     property string maskTargetId: ""
     property string maskMode: "cutout"
+    property string groupId: ""
+    property real groupOffsetX: 0
+    property real groupOffsetY: 0
 
     property int fontChoice: 0
     property bool useSystemFont: false
@@ -806,6 +1104,9 @@ Item {
         var obj = selectedObject
         if (!obj) {
             isSyncing = true
+            groupId = ""
+            groupOffsetX = 0
+            groupOffsetY = 0
             posX_ratio = 0.5
             posY_ratio = 0.38
             posX = Math.round(screenWidth / 2)
@@ -818,10 +1119,32 @@ Item {
             return
         }
         isSyncing = true
-        posX_ratio = obj.posX_ratio ?? 0.5
-        posY_ratio = obj.posY_ratio ?? 0.38
-        posX = Math.round(posX_ratio * screenWidth)
-        posY = Math.round(posY_ratio * screenHeight)
+        groupId = obj.groupId ?? ""
+        groupOffsetX = obj.groupOffsetX ?? 0
+        groupOffsetY = obj.groupOffsetY ?? 0
+        if (obj.groupId) {
+            var pGrp = getObjectById(obj.groupId)
+            if (pGrp) {
+                var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
+                var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
+                var absX = pGrpX + (obj.groupOffsetX ?? 0)
+                var absY = pGrpY + (obj.groupOffsetY ?? 0)
+                posX_ratio = screenWidth > 0 ? Number((absX / screenWidth).toFixed(4)) : 0.5
+                posY_ratio = screenHeight > 0 ? Number((absY / screenHeight).toFixed(4)) : 0.38
+                posX = Math.round(absX)
+                posY = Math.round(absY)
+            } else {
+                posX_ratio = obj.posX_ratio ?? 0.5
+                posY_ratio = obj.posY_ratio ?? 0.38
+                posX = Math.round(posX_ratio * screenWidth)
+                posY = Math.round(posY_ratio * screenHeight)
+            }
+        } else {
+            posX_ratio = obj.posX_ratio ?? 0.5
+            posY_ratio = obj.posY_ratio ?? 0.38
+            posX = Math.round(posX_ratio * screenWidth)
+            posY = Math.round(posY_ratio * screenHeight)
+        }
         baseWidth = obj.baseWidth ?? 320
         baseHeight = obj.baseHeight ?? 130
         shapeType = obj.shapeType ?? "rectangle"
@@ -923,8 +1246,22 @@ Item {
     function syncToSelectedObject(immediate) {
         if (isSyncing || !selectedObject) return
         var obj = selectedObject
-        obj.posX_ratio = Number(posX_ratio.toFixed(4))
-        obj.posY_ratio = Number(posY_ratio.toFixed(4))
+        if (obj.groupId) {
+            obj.groupOffsetX = Math.round(groupOffsetX)
+            obj.groupOffsetY = Math.round(groupOffsetY)
+            var pGrp = getObjectById(obj.groupId)
+            if (pGrp && screenWidth > 0 && screenHeight > 0) {
+                var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
+                var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
+                var absX = pGrpX + obj.groupOffsetX
+                var absY = pGrpY + obj.groupOffsetY
+                obj.posX_ratio = Number((absX / screenWidth).toFixed(4))
+                obj.posY_ratio = Number((absY / screenHeight).toFixed(4))
+            }
+        } else {
+            obj.posX_ratio = Number(posX_ratio.toFixed(4))
+            obj.posY_ratio = Number(posY_ratio.toFixed(4))
+        }
         obj.baseWidth = Math.round(baseWidth)
         obj.baseHeight = Math.round(baseHeight)
         obj.scaleX = Number(scaleX.toFixed(3))
@@ -995,6 +1332,14 @@ Item {
         obj.glassTintOpacity = Number(glassTintOpacity.toFixed(2))
 
         obj.targetScreen = targetScreen
+        if (obj.type === "group") {
+            for (var c = 0; c < objects.length; c++) {
+                if (objects[c].groupId === obj.id) {
+                    objects[c].targetScreen = targetScreen
+                    objects[c].responsiveScale = responsiveScale
+                }
+            }
+        }
         obj.focusMode = focusMode
         obj.responsiveScale = responsiveScale
 
@@ -1217,6 +1562,13 @@ Item {
             if (objects[i].id === id) {
                 objects[i].targetScreen = tScreen
                 if (selectedObjectId === id) root.targetScreen = tScreen
+                if (objects[i].type === "group") {
+                    for (var j = 0; j < objects.length; j++) {
+                        if (objects[j].groupId === id) {
+                            objects[j].targetScreen = tScreen
+                        }
+                    }
+                }
                 break
             }
         }
@@ -1239,6 +1591,13 @@ Item {
             if (objects[i].id === id) {
                 objects[i].responsiveScale = resp
                 if (selectedObjectId === id) root.responsiveScale = resp
+                if (objects[i].type === "group") {
+                    for (var j = 0; j < objects.length; j++) {
+                        if (objects[j].groupId === id) {
+                            objects[j].responsiveScale = resp
+                        }
+                    }
+                }
                 break
             }
         }

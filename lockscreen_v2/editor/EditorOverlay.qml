@@ -26,6 +26,13 @@ Item {
     function isObjectVisibleOnThisScreen(obj) {
         if (!obj) return false
         var ts = obj.targetScreen ?? "all"
+        if (obj.groupId && root.stateRef) {
+            var grp = root.stateRef.getObjectById(obj.groupId)
+            if (grp) {
+                if (grp.visible === false) return false
+                ts = grp.targetScreen ?? "all"
+            }
+        }
         if (ts === "all") return true
         if (ts === "primary") return root.isPrimaryScreen
         if (ts === "secondary") {
