@@ -685,6 +685,7 @@ Item {
             id: shapeMA
             anchors.fill: parent
             hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: root.shapeData !== null && root.stateRef.hudVisible && !root.shapeData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
@@ -692,6 +693,15 @@ Item {
                     root.stateRef.setActiveScreenDirectly(root.screen)
                 }
                 if (root.shapeData) {
+                    if (mouse.button === Qt.RightButton) {
+                        if (!root.stateRef.isObjectSelected(root.shapeData.id)) {
+                            root.stateRef.selectObject(root.shapeData.id, false)
+                        }
+                        var gPos = mapToItem(null, mouse.x, mouse.y)
+                        root.stateRef.showContextMenu(gPos.x, gPos.y, root.shapeData.id)
+                        mouse.accepted = true
+                        return
+                    }
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
                     if (!isMulti && root.shapeData.groupId && (!root.stateRef.selectedObjectId || (root.stateRef.selectedObjectId !== root.shapeData.groupId && root.stateRef.selectedObjectId !== root.shapeData.id))) {
                         root.stateRef.selectObject(root.shapeData.groupId, false)
