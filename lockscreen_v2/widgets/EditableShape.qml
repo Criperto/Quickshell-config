@@ -61,8 +61,13 @@ Item {
     property real effectiveParallaxScale: 1.0
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
 
-    readonly property bool responsiveScale: effectiveData ? (effectiveData.responsiveScale ?? true) : true
-    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
+    readonly property bool responsiveScale: {
+        if (parentGroup) return parentGroup.responsiveScale ?? false
+        return effectiveData ? (effectiveData.responsiveScale ?? true) : true
+    }
+    readonly property real effectiveMonitorScale: (parentGroup !== null)
+        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
+        : (responsiveScale ? root.monitorScaleFactor : 1.0)
 
     readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
@@ -92,8 +97,30 @@ Item {
         }
     }
 
-    readonly property real basePosX: effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
-    readonly property real basePosY: effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
+    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
+    readonly property var parentGroup: {
+        var _ = _objectsRef
+        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
+        return root.stateRef.getObjectById(effectiveData.groupId)
+    }
+    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
+    readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
+    readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
+
+    readonly property real basePosX: {
+        if (parentGroup) {
+            var grpX = Math.round(groupRatioX * root.screenWidth)
+            return grpX + (effectiveData.groupOffsetX ?? 0)
+        }
+        return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
+    }
+    readonly property real basePosY: {
+        if (parentGroup) {
+            var grpY = Math.round(groupRatioY * root.screenHeight)
+            return grpY + (effectiveData.groupOffsetY ?? 0)
+        }
+        return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
+    }
 
     // Objetivo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
     readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
@@ -630,7 +657,8 @@ Item {
                     root.stateRef.setActiveScreenDirectly(root.screen)
                 }
                 if (root.shapeData) {
-                    root.stateRef.selectObject(root.shapeData.id)
+                    var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
+                    root.stateRef.selectObject(root.shapeData.id, isMulti)
                 }
                 mouse.accepted = true
             }
