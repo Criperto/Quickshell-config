@@ -603,28 +603,78 @@ Item {
         }
     }
 
+    function isTextEditingActive() {
+        var win = root.Window.window
+        var af = win ? win.activeFocusItem : null
+        if (!af || af === hiddenPasswordInput) return false
+        return (af.cursorPosition !== undefined || af.echoMode !== undefined)
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // ATAJOS GLOBALES DEL EDITOR
     // ─────────────────────────────────────────────────────────────────────────
 
     Shortcut {
-        sequences: ["Delete", "ForwardDelete"]
-        enabled: root.isEditMode
+        sequences: [StandardKey.Copy, "Ctrl+C", "Ctrl+Ins"]
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
+            editorState.copySelectedObjects()
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Paste, "Ctrl+V", "Shift+Ins"]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.pasteObjects()
+        }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+D"
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            if (editorState.selectedObjectId) {
+                editorState.duplicateObject(editorState.selectedObjectId)
+            }
+        }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+G"
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.groupSelectedObjects()
+        }
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+Shift+G", "Ctrl+Alt+G"]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.ungroupSelectedObjects()
+        }
+    }
+
+    Shortcut {
+        sequences: ["Delete", "ForwardDelete", StandardKey.Delete]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
             editorState.removeSelectedObjects()
         }
     }
 
     Shortcut {
         sequence: "H"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             editorState.hudVisible = !editorState.hudVisible
             if (!editorState.hudVisible) hiddenPasswordInput.forceActiveFocus()
         }
@@ -632,55 +682,45 @@ Item {
 
     Shortcut {
         sequence: "L"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             editorState.layersPanelVisible = !editorState.layersPanelVisible
         }
     }
 
     Shortcut {
         sequence: "P"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             editorState.panelVisible = !editorState.panelVisible
         }
     }
 
     Shortcut {
         sequence: "G"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             editorState.guidelinesVisible = !editorState.guidelinesVisible
         }
     }
 
     Shortcut {
         sequence: "R"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             editorState.resetTransform()
         }
     }
 
     Shortcut {
         sequence: "X"
-        enabled: root.isEditMode
+        enabled: root.isEditMode && editorState !== null
         onActivated: {
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && (af.cursorPosition !== undefined || af.echoMode !== undefined)) return
+            if (root.isTextEditingActive()) return
             root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
         }
     }
