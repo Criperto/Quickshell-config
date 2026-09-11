@@ -487,6 +487,7 @@ Item {
             id: clockMA
             anchors.fill: parent
             hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
@@ -494,6 +495,15 @@ Item {
                     root.stateRef.setActiveScreenDirectly(root.screen)
                 }
                 if (root.clockData) {
+                    if (mouse.button === Qt.RightButton) {
+                        if (!root.stateRef.isObjectSelected(root.clockData.id)) {
+                            root.stateRef.selectObject(root.clockData.id, false)
+                        }
+                        var gPos = mapToItem(null, mouse.x, mouse.y)
+                        root.stateRef.showContextMenu(gPos.x, gPos.y, root.clockData.id)
+                        mouse.accepted = true
+                        return
+                    }
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
                     if (!isMulti && root.clockData.groupId && (!root.stateRef.selectedObjectId || (root.stateRef.selectedObjectId !== root.clockData.groupId && root.stateRef.selectedObjectId !== root.clockData.id))) {
                         root.stateRef.selectObject(root.clockData.groupId, false)

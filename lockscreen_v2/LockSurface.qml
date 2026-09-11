@@ -184,10 +184,19 @@ Item {
     MouseArea {
         anchors.fill: parent
         z: -1
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         onPressed: mouse => {
             hiddenPasswordInput.forceActiveFocus()
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
+                if (mouse.button === Qt.RightButton) {
+                    editorState.showContextMenu(mouse.x, mouse.y, "")
+                    mouse.accepted = true
+                    return
+                }
+                if (editorState.contextMenuVisible) {
+                    editorState.hideContextMenu()
+                }
                 if (editorLoader.item && editorLoader.item.marquee) {
                     editorLoader.item.marquee.startDrag(mouse.x, mouse.y)
                 }
@@ -700,6 +709,52 @@ Item {
         }
     }
 
+    // ── Orden de Capas (Z-Order Figma Style) ──────────────────────────────────
+    Shortcut {
+        sequence: "Ctrl+]"
+        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.bringToFront(editorState.selectedObjectId)
+        }
+    }
+
+    Shortcut {
+        sequence: "Ctrl+["
+        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.sendToBack(editorState.selectedObjectId)
+        }
+    }
+
+    Shortcut {
+        sequence: "]"
+        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.moveLayerUp(editorState.selectedObjectId)
+        }
+    }
+
+    Shortcut {
+        sequence: "["
+        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.moveLayerDown(editorState.selectedObjectId)
+        }
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+L", "Ctrl+Shift+L"]
+        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.toggleObjectLock(editorState.selectedObjectId)
+        }
+    }
+
     Shortcut {
         sequence: "H"
         enabled: root.isEditMode && editorState !== null
@@ -802,8 +857,12 @@ Item {
     // ── Navegación Jerárquica con Escape (Figma Style) ────────────────────────
     Shortcut {
         sequence: "Escape"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive() && editorState.selectedObjectId !== ""
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive() && (editorState.selectedObjectId !== "" || editorState.contextMenuVisible)
         onActivated: {
+            if (editorState.contextMenuVisible) {
+                editorState.hideContextMenu()
+                return
+            }
             if (editorState.selectedObject && editorState.selectedObject.groupId) {
                 // Sube de nivel: del elemento hijo al grupo padre
                 editorState.selectObject(editorState.selectedObject.groupId, false)

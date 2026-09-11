@@ -100,6 +100,23 @@ Item {
     property string selectedObjectId: ""
     property var selectedObjectIds: []
 
+    // ── Context Menu State ──
+    property bool contextMenuVisible: false
+    property real contextMenuX: 0
+    property real contextMenuY: 0
+    property string contextMenuTargetId: ""
+
+    function showContextMenu(x, y, targetId) {
+        contextMenuX = x
+        contextMenuY = y
+        contextMenuTargetId = targetId || selectedObjectId || ""
+        contextMenuVisible = true
+    }
+
+    function hideContextMenu() {
+        contextMenuVisible = false
+    }
+
     function isObjectSelected(id) {
         if (!id) return false
         if (selectedObjectId === id) return true
@@ -1277,9 +1294,114 @@ Item {
         commitObjectsNow()
     }
 
+    function bringToFront(id) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        var idx = -1
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === targetId) { idx = i; break }
+        }
+        if (idx < 0) return
+        pushHistorySnapshot()
+        var obj = objects[idx]
+        var newArr = objects.slice()
+
+        if (obj.groupId) {
+            var targetIdx = -1
+            for (var k = newArr.length - 1; k >= 0; k--) {
+                if (newArr[k].groupId === obj.groupId) {
+                    targetIdx = k
+                    break
+                }
+            }
+            if (targetIdx > idx) {
+                var item = newArr.splice(idx, 1)[0]
+                newArr.splice(targetIdx, 0, item)
+            }
+        } else {
+            var clusterIds = [obj.id]
+            if (obj.type === "group") {
+                for (var c = 0; c < newArr.length; c++) {
+                    if (newArr[c].groupId === obj.id) clusterIds.push(newArr[c].id)
+                }
+            }
+            var clusterItems = []
+            var remaining = []
+            for (var r = 0; r < newArr.length; r++) {
+                if (clusterIds.indexOf(newArr[r].id) !== -1) {
+                    clusterItems.push(newArr[r])
+                } else {
+                    remaining.push(newArr[r])
+                }
+            }
+            newArr = remaining.concat(clusterItems)
+        }
+
+        for (var j = 0; j < newArr.length; j++) {
+            newArr[j].zIndex = j + 1
+        }
+        objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
+    }
+
+    function sendToBack(id) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        var idx = -1
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].id === targetId) { idx = i; break }
+        }
+        if (idx < 0) return
+        pushHistorySnapshot()
+        var obj = objects[idx]
+        var newArr = objects.slice()
+
+        if (obj.groupId) {
+            var targetIdx = -1
+            for (var k = 0; k < newArr.length; k++) {
+                if (newArr[k].groupId === obj.groupId) {
+                    targetIdx = k
+                    break
+                }
+            }
+            if (targetIdx !== -1 && targetIdx < idx) {
+                var item = newArr.splice(idx, 1)[0]
+                newArr.splice(targetIdx, 0, item)
+            }
+        } else {
+            var clusterIds = [obj.id]
+            if (obj.type === "group") {
+                for (var c = 0; c < newArr.length; c++) {
+                    if (newArr[c].groupId === obj.id) clusterIds.push(newArr[c].id)
+                }
+            }
+            var clusterItems = []
+            var remaining = []
+            for (var r = 0; r < newArr.length; r++) {
+                if (clusterIds.indexOf(newArr[r].id) !== -1) {
+                    clusterItems.push(newArr[r])
+                } else {
+                    remaining.push(newArr[r])
+                }
+            }
+            newArr = clusterItems.concat(remaining)
+        }
+
+        for (var j = 0; j < newArr.length; j++) {
+            newArr[j].zIndex = j + 1
+        }
+        objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
+    }
+
     function toggleObjectVisibility(id) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        pushHistorySnapshot()
         var newArr = objects.map(function(o) {
-            if (o.id === id) {
+            if (o.id === targetId) {
                 var copy = Object.assign({}, o)
                 copy.visible = !copy.visible
                 return copy
@@ -1287,11 +1409,16 @@ Item {
             return o
         })
         objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function toggleObjectLock(id) {
+        var targetId = id || selectedObjectId
+        if (!targetId) return
+        pushHistorySnapshot()
         var newArr = objects.map(function(o) {
-            if (o.id === id) {
+            if (o.id === targetId) {
                 var copy = Object.assign({}, o)
                 copy.locked = !copy.locked
                 return copy
@@ -1299,6 +1426,8 @@ Item {
             return o
         })
         objects = newArr
+        syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     property real activeContentWidth: 320

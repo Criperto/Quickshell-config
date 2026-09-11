@@ -204,6 +204,16 @@ Item {
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
+            // [Clic Der] Menú Contextual
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[Clic Der]: " + (I18n.t("lockscreen.editor.context_menu") || "Menú")
+                color: root.stateRef.contextMenuVisible ? Theme.accent : Theme.text
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.contextMenuVisible }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
             // [Shift] Precisión / Selección múltiple
             Text {
                 anchors.verticalCenter: parent.verticalCenter
