@@ -136,6 +136,35 @@ Item {
         syncFromSelectedObject()
     }
 
+    function selectMultipleObjects(ids, isAdditive) {
+        commitObjectsNow()
+        if (!ids || ids.length === 0) {
+            if (!isAdditive) {
+                selectedObjectId = ""
+                selectedObjectIds = []
+                syncFromSelectedObject()
+            }
+            return
+        }
+
+        if (isAdditive) {
+            var arr = selectedObjectIds.slice()
+            for (var i = 0; i < ids.length; i++) {
+                if (arr.indexOf(ids[i]) === -1) {
+                    arr.push(ids[i])
+                }
+            }
+            selectedObjectIds = arr
+            if (!selectedObjectId || arr.indexOf(selectedObjectId) === -1) {
+                selectedObjectId = arr.length > 0 ? arr[arr.length - 1] : ""
+            }
+        } else {
+            selectedObjectIds = ids.slice()
+            selectedObjectId = ids.length > 0 ? ids[0] : ""
+        }
+        syncFromSelectedObject()
+    }
+
     // Objeto activo seleccionado actualmente
     readonly property var selectedObject: {
         if (!selectedObjectId || selectedObjectId === "") return null
@@ -1948,6 +1977,43 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
+    }
+
+    function nudgeSelectedObjects(deltaPxX, deltaPxY, sW, sH) {
+        if (!selectedObjectId && (!selectedObjectIds || selectedObjectIds.length === 0)) return
+        var sWidth = (sW && sW > 0) ? sW : (activeScreenWidth > 0 ? activeScreenWidth : 1920)
+        var sHeight = (sH && sH > 0) ? sH : (activeScreenHeight > 0 ? activeScreenHeight : 1080)
+
+        var targetIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds : [selectedObjectId]
+        var newArr = objects.slice()
+        var affectedGroups = {}
+
+        for (var k = 0; k < newArr.length; k++) {
+            var item = newArr[k]
+            if (targetIds.indexOf(item.id) !== -1) {
+                if (item.locked) continue
+                item = Object.assign({}, item)
+                if (item.groupId) {
+                    affectedGroups[item.groupId] = true
+                    item.groupOffsetX = (item.groupOffsetX || 0) + deltaPxX
+                    item.groupOffsetY = (item.groupOffsetY || 0) + deltaPxY
+                } else {
+                    var curX = (item.posX_ratio ?? 0.5) * sWidth
+                    var curY = (item.posY_ratio ?? 0.5) * sHeight
+                    var nextX = curX + deltaPxX
+                    var nextY = curY + deltaPxY
+                    item.posX_ratio = Number(Math.max(0.01, Math.min(0.99, nextX / sWidth)).toFixed(4))
+                    item.posY_ratio = Number(Math.max(0.01, Math.min(0.99, nextY / sHeight)).toFixed(4))
+                }
+                newArr[k] = item
+            }
+        }
+        objects = newArr
+        for (var gid in affectedGroups) {
+            recalculateGroupBounds(gid)
+        }
+        syncFromSelectedObject()
+        pushHistorySnapshot()
     }
 
     // ── Manipulación de Pantallas y Foco ───────────────────────────────────────
