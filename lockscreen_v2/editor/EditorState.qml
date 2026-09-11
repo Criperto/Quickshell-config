@@ -394,6 +394,82 @@ Item {
         }
     }
 
+    function applyGroupLayout(groupId, mode, gap, align) {
+        if (!groupId) return
+        var newArr = objects.slice()
+        var grpIdx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === groupId && newArr[i].type === "group") {
+                grpIdx = i
+                break
+            }
+        }
+        if (grpIdx === -1) return
+
+        var grp = Object.assign({}, newArr[grpIdx])
+        if (mode !== undefined && mode !== null) grp.layoutMode = mode
+        if (gap !== undefined && gap !== null) grp.layoutGap = gap
+        if (align !== undefined && align !== null) grp.layoutAlign = align
+        newArr[grpIdx] = grp
+
+        var effMode = grp.layoutMode || "none"
+        var effGap = grp.layoutGap !== undefined ? grp.layoutGap : 16
+        var effAlign = grp.layoutAlign || "center"
+
+        if (effMode !== "none") {
+            var childIndices = []
+            for (var c = 0; c < newArr.length; c++) {
+                if (newArr[c].groupId === groupId) {
+                    childIndices.push(c)
+                }
+            }
+
+            if (childIndices.length > 0) {
+                var totalLength = 0
+                var childSizes = []
+
+                for (var ci = 0; ci < childIndices.length; ci++) {
+                    var ch = newArr[childIndices[ci]]
+                    var cw = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth || 320)) * (ch.scaleX || 1.0) * (ch.uniformScale || 1.0)
+                    var ch_h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight || 130)) * (ch.scaleY || 1.0) * (ch.uniformScale || 1.0)
+                    childSizes.push({ w: cw, h: ch_h })
+                    if (effMode === "row") {
+                        totalLength += cw + (ci > 0 ? effGap : 0)
+                    } else if (effMode === "column") {
+                        totalLength += ch_h + (ci > 0 ? effGap : 0)
+                    }
+                }
+
+                var curOffset = -totalLength / 2
+                for (var k = 0; k < childIndices.length; k++) {
+                    var idx = childIndices[k]
+                    var childItem = Object.assign({}, newArr[idx])
+                    var cSize = childSizes[k]
+
+                    if (effMode === "row") {
+                        childItem.groupOffsetX = Math.round(curOffset + cSize.w / 2)
+                        if (effAlign === "start") childItem.groupOffsetY = Math.round(-cSize.h / 2)
+                        else if (effAlign === "end") childItem.groupOffsetY = Math.round(cSize.h / 2)
+                        else childItem.groupOffsetY = 0
+                        curOffset += cSize.w + effGap
+                    } else if (effMode === "column") {
+                        childItem.groupOffsetY = Math.round(curOffset + cSize.h / 2)
+                        if (effAlign === "start") childItem.groupOffsetX = Math.round(-cSize.w / 2)
+                        else if (effAlign === "end") childItem.groupOffsetX = Math.round(cSize.w / 2)
+                        else childItem.groupOffsetX = 0
+                        curOffset += cSize.h + effGap
+                    }
+                    newArr[idx] = childItem
+                }
+            }
+        }
+
+        objects = newArr
+        recalculateGroupBounds(groupId)
+        syncFromSelectedObject()
+        pushHistorySnapshot()
+    }
+
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
@@ -1282,6 +1358,9 @@ Item {
     property string groupId: ""
     property real groupOffsetX: 0
     property real groupOffsetY: 0
+    property string groupLayoutMode: "none"
+    property int groupLayoutGap: 16
+    property string groupLayoutAlign: "center"
 
     property int fontChoice: 0
     property bool useSystemFont: false
@@ -1398,6 +1477,9 @@ Item {
         isMask = obj.isMask ?? false
         maskTargetId = obj.maskTargetId ?? ""
         maskMode = obj.maskMode ?? "cutout"
+        groupLayoutMode = obj.layoutMode ?? "none"
+        groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
+        groupLayoutAlign = obj.layoutAlign ?? "center"
 
         fontChoice = obj.fontChoice ?? 0
         useSystemFont = obj.useSystemFont ?? false
