@@ -17,6 +17,7 @@ Item {
     property real screenHeight: 1080
     property string screenName: ""
     property bool isGlobalParallaxEnabled: true
+    readonly property bool isCurrentLocked: root.stateRef.selectedObject ? !!root.stateRef.selectedObject.locked : false
 
     // Fuentes del sistema filtradas con carga perezosa
     property string fontSearchText: ""
@@ -172,6 +173,190 @@ Item {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: root.stateRef.panelVisible = false
+                    }
+                }
+            }
+
+            // ── Barra Rápida de Herramientas (Deshacer, Rehacer y Alineación) ───
+            Rectangle {
+                id: quickActionToolbar
+                Layout.fillWidth: true
+                height: 32
+                radius: 8
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.03, 0.40)
+                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                border.width: 1
+
+                RowLayout {
+                    anchors.fill: parent
+                    anchors.margins: 3
+                    spacing: 2
+
+                    // Componente de botón de herramienta compacto
+                    component ToolBtn: Rectangle {
+                        id: tbRoot
+                        property string iconName: ""
+                        property string tooltipText: ""
+                        property bool toolEnabled: true
+                        signal triggered()
+
+                        Layout.fillWidth: true
+                        Layout.fillHeight: true
+                        radius: 5
+                        color: tbHov.hovered && toolEnabled ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                        opacity: toolEnabled ? 1.0 : 0.28
+
+                        Image {
+                            anchors.centerIn: parent
+                            width: 14
+                            height: 14
+                            source: Theme.iconsPath + tbRoot.iconName
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: tbHov.hovered && tbRoot.toolEnabled ? Theme.accent : Theme.text
+                            }
+                        }
+
+                        HoverHandler { id: tbHov }
+                        ToolTip.visible: tbHov.hovered && tooltipText !== ""
+                        ToolTip.text: tooltipText
+                        ToolTip.delay: 400
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: tbRoot.toolEnabled ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            enabled: tbRoot.toolEnabled
+                            onClicked: tbRoot.triggered()
+                        }
+                    }
+
+                    // 1. Deshacer
+                    ToolBtn {
+                        iconName: "undo.svg"
+                        tooltipText: "Deshacer (Ctrl+Z)"
+                        toolEnabled: root.stateRef.canUndo
+                        onTriggered: root.stateRef.undo()
+                    }
+
+                    // 2. Rehacer
+                    ToolBtn {
+                        iconName: "redo.svg"
+                        tooltipText: "Rehacer (Ctrl+Y / Ctrl+Shift+Z)"
+                        toolEnabled: root.stateRef.canRedo
+                        onTriggered: root.stateRef.redo()
+                    }
+
+                    // Separador 1
+                    Rectangle {
+                        width: 1
+                        Layout.fillHeight: true
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 4
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    }
+
+                    // 3. Alinear Izquierda
+                    ToolBtn {
+                        iconName: "align-horizontal-left.svg"
+                        tooltipText: "Alinear a la izquierda"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("left")
+                    }
+
+                    // 4. Centrar Horizontal
+                    ToolBtn {
+                        iconName: "align-horizontal-center.svg"
+                        tooltipText: "Centrar horizontalmente"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("center_h")
+                    }
+
+                    // 5. Alinear Derecha
+                    ToolBtn {
+                        iconName: "align-horizontal-right.svg"
+                        tooltipText: "Alinear a la derecha"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("right")
+                    }
+
+                    // 6. Alinear Arriba
+                    ToolBtn {
+                        iconName: "align-vertical-top.svg"
+                        tooltipText: "Alinear arriba"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("top")
+                    }
+
+                    // 7. Centrar Vertical
+                    ToolBtn {
+                        iconName: "align-vertical-center.svg"
+                        tooltipText: "Centrar verticalmente"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("center_v")
+                    }
+
+                    // 8. Alinear Abajo
+                    ToolBtn {
+                        iconName: "align-vertical-bottom.svg"
+                        tooltipText: "Alinear abajo"
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("bottom")
+                    }
+
+                    // Separador 2
+                    Rectangle {
+                        width: 1
+                        Layout.fillHeight: true
+                        Layout.topMargin: 4
+                        Layout.bottomMargin: 4
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    }
+
+                    // 9. Distribuir Horizontal
+                    ToolBtn {
+                        iconName: "distribute-horizontal.svg"
+                        tooltipText: "Distribuir espacio horizontal (3+ capas)"
+                        toolEnabled: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length >= 3 && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("distribute_h")
+                    }
+
+                    // 10. Distribuir Vertical
+                    ToolBtn {
+                        iconName: "distribute-vertical.svg"
+                        tooltipText: "Distribuir espacio vertical (3+ capas)"
+                        toolEnabled: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length >= 3 && !root.isCurrentLocked
+                        onTriggered: root.stateRef.alignSelectedObjects("distribute_v")
+                    }
+                }
+            }
+
+            // Banner de Bloqueo si la capa seleccionada está bloqueada
+            Rectangle {
+                Layout.fillWidth: true
+                height: 28
+                radius: 6
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
+                border.color: Theme.warning
+                border.width: 1
+                visible: root.isCurrentLocked
+
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 6
+                    Image {
+                        width: 12
+                        height: 12
+                        source: Theme.iconsPath + "lock.svg"
+                        sourceSize: Qt.size(12, 12)
+                        layer.enabled: true
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                    }
+                    Text {
+                        text: "Capa bloqueada: protegida contra edición"
+                        color: Theme.warning
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
                     }
                 }
             }
@@ -602,6 +787,8 @@ Item {
                         Layout.fillWidth: true
                         spacing: 12
                         visible: root.stateRef.activeTab === 1
+                        enabled: !root.isCurrentLocked
+                        opacity: root.isCurrentLocked ? 0.45 : 1.0
 
                         SectionDivider { label: "Pantalla y Visibilidad" }
 
@@ -951,6 +1138,8 @@ Item {
                         Layout.fillWidth: true
                         spacing: 12
                         visible: root.stateRef.activeTab === 2
+                        enabled: !root.isCurrentLocked
+                        opacity: root.isCurrentLocked ? 0.45 : 1.0
 
                         // ── PANEL EXCLUSIVO PARA GRUPOS ───────────────────────
                         ColumnLayout {

@@ -51,6 +51,21 @@ Item {
     property var availablePresets: []
     property string activePresetName: LockscreenConfig.activePreset || ""
 
+    // ── Sistema de Historial (Undo / Redo) ──────────────────────────────────
+    HistoryManager {
+        id: historyManager
+        stateRef: root
+    }
+
+    readonly property alias canUndo: historyManager.canUndo
+    readonly property alias canRedo: historyManager.canRedo
+    readonly property alias isRestoringHistory: historyManager.isRestoring
+
+    function undo() { historyManager.undo() }
+    function redo() { historyManager.redo() }
+    function pushHistorySnapshot() { historyManager.pushSnapshot() }
+    function pushHistorySnapshotDebounced() { historyManager.pushSnapshotDebounced() }
+
     FileView {
         id: lockscreenConfFile
         path: root.lockscreenConfPath
@@ -226,6 +241,7 @@ Item {
     }
 
     function addNewObject(type) {
+        pushHistorySnapshot()
         var newObj = createObjectByType(type || "clock")
         if (objects.length > 0) {
             newObj.posX_ratio = Math.min(0.85, Math.max(0.15, 0.50 + (objects.length * 0.04)))
@@ -236,10 +252,12 @@ Item {
         objects = newArr
         selectedObjectId = newObj.id
         syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return
+        pushHistorySnapshot()
         var newObj = createObjectByType(tpl.type || "clock")
         if (tpl.timeFormat !== undefined) newObj.timeFormat = tpl.timeFormat
         if (tpl.dateFormat !== undefined) newObj.dateFormat = tpl.dateFormat
@@ -350,6 +368,7 @@ Item {
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
+        pushHistorySnapshot()
 
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
@@ -437,6 +456,7 @@ Item {
         if (!groupId) return
         var grp = getObjectById(groupId)
         if (!grp) return
+        pushHistorySnapshot()
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
         var grpX = (grp.posX_ratio ?? 0.5) * sW
@@ -510,6 +530,7 @@ Item {
 
     function pasteObjects() {
         if (!clipboardObjects || clipboardObjects.length === 0) return
+        pushHistorySnapshot()
 
         var idMap = {}
         var now = Date.now()
@@ -869,6 +890,7 @@ Item {
 
     function deleteGroupAndChildren(groupId) {
         if (!groupId) return
+        pushHistorySnapshot()
         var toDelete = {}
         toDelete[groupId] = true
         for (var i = 0; i < objects.length; i++) {
@@ -901,6 +923,7 @@ Item {
             ungroupObject(id)
             return
         }
+        pushHistorySnapshot()
         removeFromGroup(id)
         var newArr = []
         for (var i = 0; i < objects.length; i++) {
@@ -929,6 +952,7 @@ Item {
             ? selectedObjectIds.slice()
             : (selectedObjectId ? [selectedObjectId] : [])
         if (toRemove.length === 0) return
+        pushHistorySnapshot()
 
         for (var t = 0; t < toRemove.length; t++) {
             var o = getObjectById(toRemove[t])
@@ -963,6 +987,7 @@ Item {
             if (objects[i].id === id) { src = objects[i]; break }
         }
         if (!src) return
+        pushHistorySnapshot()
 
         if (src.type === "group") {
             var oldSel = selectedObjectId
@@ -1014,6 +1039,7 @@ Item {
             if (objects[i].id === id) { idx = i; break }
         }
         if (idx < 0) return
+        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -1087,6 +1113,7 @@ Item {
             if (objects[i].id === id) { idx = i; break }
         }
         if (idx < 0) return
+        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -1401,6 +1428,7 @@ Item {
         onTriggered: {
             var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
             root.objects = newArr
+            root.pushHistorySnapshotDebounced()
         }
     }
 
@@ -1716,6 +1744,7 @@ Item {
     }
 
     function resetTransform() {
+        pushHistorySnapshot()
         posX = Math.round(screenWidth / 2)
         posY = Math.round(screenHeight * 0.38)
         scaleX = 1.0
@@ -1723,6 +1752,202 @@ Item {
         uniformScale = 1.0
         rotation = 0.0
         elementOpacity = 1.0
+    }
+
+    function alignSelectedObjects(mode) {
+        var targets = (selectedObjectIds && selectedObjectIds.length > 0)
+            ? selectedObjectIds.slice()
+            : (selectedObjectId ? [selectedObjectId] : [])
+        if (targets.length === 0) return
+
+        pushHistorySnapshot()
+
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+
+        var targetObjs = []
+        var groupMap = {}
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (targets.indexOf(o.id) !== -1) {
+                targetObjs.push(o)
+            }
+            if (o.type === "group") {
+                groupMap[o.id] = o
+            }
+        }
+        if (targetObjs.length === 0) return
+
+        var itemsInfo = []
+        var minLeft = Infinity, maxRight = -Infinity, minTop = Infinity, maxBottom = -Infinity
+
+        for (var j = 0; j < targetObjs.length; j++) {
+            var to = targetObjs[j]
+            var w = (to.baseWidth ?? 200) * (to.scaleX ?? 1.0) * (to.uniformScale ?? 1.0)
+            var h = (to.baseHeight ?? 100) * (to.scaleY ?? 1.0) * (to.uniformScale ?? 1.0)
+            var absX = 0, absY = 0, pGrpX = 0, pGrpY = 0
+
+            if (to.groupId && groupMap[to.groupId]) {
+                var grp = groupMap[to.groupId]
+                pGrpX = (grp.posX_ratio ?? 0.5) * sW
+                pGrpY = (grp.posY_ratio ?? 0.5) * sH
+                absX = pGrpX + (to.groupOffsetX ?? 0)
+                absY = pGrpY + (to.groupOffsetY ?? 0)
+            } else {
+                absX = (to.posX_ratio ?? 0.5) * sW
+                absY = (to.posY_ratio ?? 0.5) * sH
+            }
+
+            var left = absX - w / 2
+            var right = absX + w / 2
+            var top = absY - h / 2
+            var bottom = absY + h / 2
+
+            if (left < minLeft) minLeft = left
+            if (right > maxRight) maxRight = right
+            if (top < minTop) minTop = top
+            if (bottom > maxBottom) maxBottom = bottom
+
+            itemsInfo.push({
+                id: to.id,
+                obj: to,
+                w: w,
+                h: h,
+                absX: absX,
+                absY: absY,
+                pGrpX: pGrpX,
+                pGrpY: pGrpY,
+                hasGroup: !!(to.groupId && groupMap[to.groupId])
+            })
+        }
+
+        var isSingle = (itemsInfo.length === 1)
+        var bboxCenterH = isSingle ? (sW / 2) : ((minLeft + maxRight) / 2)
+        var bboxCenterV = isSingle ? (sH / 2) : ((minTop + maxBottom) / 2)
+        var refLeft = isSingle ? (itemsInfo[0].w / 2 + 24) : minLeft
+        var refRight = isSingle ? (sW - itemsInfo[0].w / 2 - 24) : maxRight
+        var refTop = isSingle ? (itemsInfo[0].h / 2 + 24) : minTop
+        var refBottom = isSingle ? (sH - itemsInfo[0].h / 2 - 24) : maxBottom
+
+        var newPositions = {}
+
+        if (mode === "left") {
+            for (var a = 0; a < itemsInfo.length; a++) {
+                var itL = itemsInfo[a]
+                newPositions[itL.id] = {
+                    x: isSingle ? refLeft : (refLeft + itL.w / 2),
+                    y: itL.absY
+                }
+            }
+        } else if (mode === "center_h") {
+            for (var b = 0; b < itemsInfo.length; b++) {
+                var itCh = itemsInfo[b]
+                newPositions[itCh.id] = {
+                    x: bboxCenterH,
+                    y: itCh.absY
+                }
+            }
+        } else if (mode === "right") {
+            for (var c = 0; c < itemsInfo.length; c++) {
+                var itR = itemsInfo[c]
+                newPositions[itR.id] = {
+                    x: isSingle ? refRight : (refRight - itR.w / 2),
+                    y: itR.absY
+                }
+            }
+        } else if (mode === "top") {
+            for (var d = 0; d < itemsInfo.length; d++) {
+                var itT = itemsInfo[d]
+                newPositions[itT.id] = {
+                    x: itT.absX,
+                    y: isSingle ? refTop : (refTop + itT.h / 2)
+                }
+            }
+        } else if (mode === "center_v") {
+            for (var e = 0; e < itemsInfo.length; e++) {
+                var itCv = itemsInfo[e]
+                newPositions[itCv.id] = {
+                    x: itCv.absX,
+                    y: bboxCenterV
+                }
+            }
+        } else if (mode === "bottom") {
+            for (var f = 0; f < itemsInfo.length; f++) {
+                var itB = itemsInfo[f]
+                newPositions[itB.id] = {
+                    x: itB.absX,
+                    y: isSingle ? refBottom : (refBottom - itB.h / 2)
+                }
+            }
+        } else if (mode === "distribute_h") {
+            if (itemsInfo.length >= 3) {
+                var sortedH = itemsInfo.slice().sort(function(p, q) { return p.absX - q.absX })
+                var totalItemW = 0
+                for (var sh = 0; sh < sortedH.length; sh++) {
+                    totalItemW += sortedH[sh].w
+                }
+                var firstLeft = sortedH[0].absX - sortedH[0].w / 2
+                var lastRight = sortedH[sortedH.length - 1].absX + sortedH[sortedH.length - 1].w / 2
+                var spanH = lastRight - firstLeft
+                var gapH = (spanH - totalItemW) / (sortedH.length - 1)
+
+                var curLeft = firstLeft
+                for (var dh = 0; dh < sortedH.length; dh++) {
+                    var sItemH = sortedH[dh]
+                    var targetCx = curLeft + sItemH.w / 2
+                    newPositions[sItemH.id] = { x: targetCx, y: sItemH.absY }
+                    curLeft += sItemH.w + gapH
+                }
+            }
+        } else if (mode === "distribute_v") {
+            if (itemsInfo.length >= 3) {
+                var sortedV = itemsInfo.slice().sort(function(p, q) { return p.absY - q.absY })
+                var totalItemH = 0
+                for (var sv = 0; sv < sortedV.length; sv++) {
+                    totalItemH += sortedV[sv].h
+                }
+                var firstTop = sortedV[0].absY - sortedV[0].h / 2
+                var lastBottom = sortedV[sortedV.length - 1].absY + sortedV[sortedV.length - 1].h / 2
+                var spanV = lastBottom - firstTop
+                var gapV = (spanV - totalItemH) / (sortedV.length - 1)
+
+                var curTop = firstTop
+                for (var dv = 0; dv < sortedV.length; dv++) {
+                    var sItemV = sortedV[dv]
+                    var targetCy = curTop + sItemV.h / 2
+                    newPositions[sItemV.id] = { x: sItemV.absX, y: targetCy }
+                    curTop += sItemV.h + gapV
+                }
+            }
+        }
+
+        var newArr = objects.slice()
+        var affectedGroups = {}
+        for (var k = 0; k < newArr.length; k++) {
+            var item = newArr[k]
+            if (newPositions[item.id]) {
+                item = Object.assign({}, item)
+                var pos = newPositions[item.id]
+                var nRatioX = Number((pos.x / sW).toFixed(4))
+                var nRatioY = Number((pos.y / sH).toFixed(4))
+                item.posX_ratio = nRatioX
+                item.posY_ratio = nRatioY
+                if (item.groupId) {
+                    affectedGroups[item.groupId] = true
+                    var pGx = (groupMap[item.groupId] ? (groupMap[item.groupId].posX_ratio ?? 0.5) : 0.5) * sW
+                    var pGy = (groupMap[item.groupId] ? (groupMap[item.groupId].posY_ratio ?? 0.5) : 0.5) * sH
+                    item.groupOffsetX = Math.round(pos.x - pGx)
+                    item.groupOffsetY = Math.round(pos.y - pGy)
+                }
+                newArr[k] = item
+            }
+        }
+        objects = newArr
+        for (var gid in affectedGroups) {
+            recalculateGroupBounds(gid)
+        }
+        syncFromSelectedObject()
+        commitObjectsNow()
     }
 
     // ── Manipulación de Pantallas y Foco ───────────────────────────────────────

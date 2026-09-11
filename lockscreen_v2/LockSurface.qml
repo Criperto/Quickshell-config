@@ -615,6 +615,24 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
 
     Shortcut {
+        sequences: [StandardKey.Undo, "Ctrl+Z"]
+        enabled: root.isEditMode && editorState !== null && editorState.canUndo
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.undo()
+        }
+    }
+
+    Shortcut {
+        sequences: [StandardKey.Redo, "Ctrl+Shift+Z", "Ctrl+Y"]
+        enabled: root.isEditMode && editorState !== null && editorState.canRedo
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.redo()
+        }
+    }
+
+    Shortcut {
         sequences: [StandardKey.Copy, "Ctrl+C", "Ctrl+Ins"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
