@@ -1604,8 +1604,13 @@ Item {
             if (pGrp) {
                 var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
                 var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
-                var absX = pGrpX + (obj.groupOffsetX ?? 0)
-                var absY = pGrpY + (obj.groupOffsetY ?? 0)
+                var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                var pGrpRot = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
+                var unrotX = (obj.groupOffsetX ?? 0) * pScaleX
+                var unrotY = (obj.groupOffsetY ?? 0) * pScaleY
+                var absX = pGrpX + (unrotX * Math.cos(pGrpRot) - unrotY * Math.sin(pGrpRot))
+                var absY = pGrpY + (unrotX * Math.sin(pGrpRot) + unrotY * Math.cos(pGrpRot))
                 posX_ratio = screenWidth > 0 ? Number((absX / screenWidth).toFixed(4)) : 0.5
                 posY_ratio = screenHeight > 0 ? Number((absY / screenHeight).toFixed(4)) : 0.38
                 posX = Math.round(absX)
@@ -1735,6 +1740,7 @@ Item {
                 var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
                 var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
                 var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
                 var pGrpRot = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
                 var unrotX = obj.groupOffsetX * pScaleX
                 var unrotY = obj.groupOffsetY * pScaleY
