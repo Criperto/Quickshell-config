@@ -82,6 +82,14 @@ Item {
         screenHeight: root.screenHeight
     }
 
+    // 1.2 Visualizador de Relaciones de Máscara de Profundidad
+    DepthMaskVisualizer {
+        id: depthMaskViz
+        stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+    }
+
     // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
     TransformGizmo {
         id: gizmo
@@ -147,5 +155,13 @@ Item {
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
         isParallaxPreviewEnabled: root.isParallaxPreviewEnabled
+    }
+
+    // 6. Menú Contextual In-Canvas (Estilo Figma y Services/ContextMenu.qml)
+    CanvasContextMenu {
+        id: canvasContextMenu
+        stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
     }
 }

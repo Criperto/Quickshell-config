@@ -355,6 +355,7 @@ Item {
         id: dragBody
         anchors { fill: parent; margins: 12 }
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
         preventStealing: true
 
         property real startMouseX: 0
@@ -364,6 +365,14 @@ Item {
         property var startPositions: ({})
 
         onPressed: mouse => {
+            if (mouse.button === Qt.RightButton) {
+                if (root.stateRef) {
+                    var rgp = mapToItem(null, mouse.x, mouse.y)
+                    root.stateRef.showContextMenu(rgp.x, rgp.y, root.stateRef.selectedObjectId)
+                }
+                mouse.accepted = true
+                return
+            }
             if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
                 if (root.stateRef && root.stateRef.selectedObjectId) {
                     root.stateRef.selectObject(root.stateRef.selectedObjectId, true)
