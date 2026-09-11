@@ -63,8 +63,50 @@ Item {
     readonly property bool pFollow: stateRef ? (stateRef.parallaxFollow ?? false) : false
     readonly property real pFactor: stateRef ? (stateRef.parallaxFactor ?? 1.0) : 1.0
     readonly property real pScale: pFollow ? (1.0 + (wallpaperZoomFactor - 1.0) * pFactor) : 1.0
-    readonly property real localBasePosX: stateRef ? Math.round((stateRef.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
-    readonly property real localBasePosY: stateRef ? Math.round((stateRef.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
+    // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
+    readonly property bool isGroupSelected: stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "group"
+    readonly property bool isGroupChild: !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.groupId)
+    readonly property var parentGroup: (isGroupChild && root.stateRef) ? root.stateRef.getObjectById(root.stateRef.selectedObject.groupId) : null
+    readonly property real parentGroupScaleX: parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0
+    readonly property real parentGroupScaleY: parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0
+    readonly property real parentGroupUniformScale: parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0
+    readonly property real parentGroupRotation: parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0
+    readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
+    readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
+
+    readonly property bool responsiveScale: {
+        if (isGroupSelected) return stateRef.responsiveScale ?? false
+        if (isGroupChild && parentGroup) return parentGroup.responsiveScale ?? false
+        return stateRef ? (stateRef.responsiveScale ?? true) : true
+    }
+    readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
+        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
+        : (responsiveScale ? root.monitorScaleFactor : 1.0)
+
+    readonly property real localBasePosX: {
+        if (!stateRef) return Math.round(root.screenWidth / 2)
+        if (isGroupChild && parentGroup) {
+            var grpX = Math.round((parentGroup.posX_ratio ?? 0.5) * root.screenWidth)
+            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
+            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
+            var rad = parentGroupRotation * (Math.PI / 180.0)
+            var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
+            return grpX + Math.round(rotX)
+        }
+        return Math.round((stateRef.posX_ratio ?? 0.5) * root.screenWidth)
+    }
+    readonly property real localBasePosY: {
+        if (!stateRef) return Math.round(root.screenHeight / 2)
+        if (isGroupChild && parentGroup) {
+            var grpY = Math.round((parentGroup.posY_ratio ?? 0.5) * root.screenHeight)
+            var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
+            var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
+            var rad = parentGroupRotation * (Math.PI / 180.0)
+            var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
+            return grpY + Math.round(rotY)
+        }
+        return Math.round((stateRef.posY_ratio ?? 0.5) * root.screenHeight)
+    }
 
     readonly property real zoomOffsetX: (localBasePosX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)
     readonly property real zoomOffsetY: (localBasePosY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)
@@ -72,20 +114,6 @@ Item {
     readonly property real effParallaxX: pFollow ? ((wallpaperParallaxX + zoomOffsetX) * pFactor) : 0
     readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
 
-    // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
-    readonly property bool isGroupSelected: stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "group"
-    readonly property bool isGroupChild: !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.groupId)
-    readonly property bool responsiveScale: {
-        if (isGroupSelected) return stateRef.responsiveScale ?? false
-        if (isGroupChild) {
-            var p = stateRef.getObjectById(stateRef.selectedObject.groupId)
-            if (p) return p.responsiveScale ?? false
-        }
-        return stateRef ? (stateRef.responsiveScale ?? true) : true
-    }
-    readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
-        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
-        : (responsiveScale ? root.monitorScaleFactor : 1.0)
     // Cálculo reactivo automático de los límites de los hijos de un grupo
     readonly property var groupChildrenBounds: {
         if (!isGroupSelected || !stateRef || !stateRef.selectedObject || !stateRef.objects) return null
@@ -162,11 +190,15 @@ Item {
 
     readonly property real curW: (isGroupSelected && groupChildrenBounds)
         ? Math.max(30, groupChildrenBounds.scaledW * pScale * effMonitorScale)
-        : Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
+        : (isGroupChild
+            ? Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * effGroupScaleX * pScale * effMonitorScale)
+            : Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale))
 
     readonly property real curH: (isGroupSelected && groupChildrenBounds)
         ? Math.max(30, groupChildrenBounds.scaledH * pScale * effMonitorScale)
-        : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
+        : (isGroupChild
+            ? Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * effGroupScaleY * pScale * effMonitorScale)
+            : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale))
 
     readonly property bool hasMultiSelection: stateRef && stateRef.selectedObjectIds && stateRef.selectedObjectIds.length > 1
 
@@ -231,7 +263,7 @@ Item {
 
     width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
     height: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.h) : curH
-    rotation: hasMultiSelection ? 0 : stateRef.rotation
+    rotation: hasMultiSelection ? 0 : ((stateRef ? (stateRef.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0))
     transformOrigin: Item.Center
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -713,9 +745,10 @@ Item {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     var dx = gp.x - startX
                     var dy = gp.y - startY
-                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var deltaFactor = -localDeltaY / (root.effBaseH / 2.0)
+                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
+                    var deltaFactor = -localDeltaY / (denomY > 0 ? denomY : 1)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
@@ -723,6 +756,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
@@ -763,9 +799,10 @@ Item {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     var dx = gp.x - startX
                     var dy = gp.y - startY
-                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var deltaFactor = localDeltaY / (root.effBaseH / 2.0)
+                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
+                    var deltaFactor = localDeltaY / (denomY > 0 ? denomY : 1)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
@@ -773,6 +810,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
@@ -813,9 +853,10 @@ Item {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     var dx = gp.x - startX
                     var dy = gp.y - startY
-                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var deltaFactor = -localDeltaX / (root.effBaseW / 2.0)
+                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
+                    var deltaFactor = -localDeltaX / (denomX > 0 ? denomX : 1)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
@@ -823,6 +864,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
@@ -863,9 +907,10 @@ Item {
                     var gp = mapToItem(null, mouse.x, mouse.y)
                     var dx = gp.x - startX
                     var dy = gp.y - startY
-                    var rotRad = (root.stateRef.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var deltaFactor = localDeltaX / (root.effBaseW / 2.0)
+                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
+                    var deltaFactor = localDeltaX / (denomX > 0 ? denomX : 1)
                     var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
@@ -873,6 +918,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
@@ -929,6 +977,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
@@ -992,11 +1043,14 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var ldx = (gp.x - startX) * Math.cos(rotRad) + (gp.y - startY) * Math.sin(rotRad)
+                    var ldy = -(gp.x - startX) * Math.sin(rotRad) + (gp.y - startY) * Math.cos(rotRad)
                     var delta = 0
-                    if (corner === "tl") delta = (gp.x - startX) + (gp.y - startY)
-                    else if (corner === "tr") delta = (startX - gp.x) + (gp.y - startY)
-                    else if (corner === "br") delta = (startX - gp.x) + (startY - gp.y)
-                    else if (corner === "bl") delta = (gp.x - startX) + (startY - gp.y)
+                    if (corner === "tl") delta = ldx + ldy
+                    else if (corner === "tr") delta = -ldx + ldy
+                    else if (corner === "br") delta = -ldx - ldy
+                    else if (corner === "bl") delta = ldx - ldy
 
                     var maxR = Math.min(root.curW, root.curH) / 2
                     var newR = Math.max(0, Math.min(maxR, origRadius + delta * 0.5))
@@ -1069,6 +1123,10 @@ Item {
                     var rad = Math.atan2(dy, dx)
                     var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
 
+                    if (root.isGroupChild && root.parentGroup) {
+                        deg -= root.parentGroupRotation
+                    }
+
                     // Normalizar a [-180, 180]
                     while (deg > 180) deg -= 360
                     while (deg < -180) deg += 360
@@ -1085,6 +1143,9 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                if (root.isGroupChild && root.parentGroup) {
+                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                }
                 root.stateRef.commitObjectsNow()
             }
         }
