@@ -16,7 +16,15 @@ Item {
 
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
-        var ts = root.stateRef.selectedObject.targetScreen ?? "all"
+        var obj = root.stateRef.selectedObject
+        var ts = obj.targetScreen ?? "all"
+        if (obj.groupId) {
+            var grp = root.stateRef.getObjectById(obj.groupId)
+            if (grp) {
+                if (grp.visible === false) return false
+                ts = grp.targetScreen ?? "all"
+            }
+        }
         if (ts === "all") return true
         if (ts === "primary") return root.isPrimaryScreen
         if (ts === "secondary") {
@@ -65,10 +73,21 @@ Item {
     readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
 
     // Geometría activa — ajuste exacto 1:1 al contenido real del texto y formas
-    readonly property bool responsiveScale: stateRef ? (stateRef.responsiveScale ?? true) : true
-    readonly property real effMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
-    readonly property real effBaseW: (stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
-    readonly property real effBaseH: (stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
+    readonly property bool isGroupSelected: stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "group"
+    readonly property bool isGroupChild: !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.groupId)
+    readonly property bool responsiveScale: {
+        if (isGroupSelected) return stateRef.responsiveScale ?? false
+        if (isGroupChild) {
+            var p = stateRef.getObjectById(stateRef.selectedObject.groupId)
+            if (p) return p.responsiveScale ?? false
+        }
+        return stateRef ? (stateRef.responsiveScale ?? true) : true
+    }
+    readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
+        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
+        : (responsiveScale ? root.monitorScaleFactor : 1.0)
+    readonly property real effBaseW: (!isGroupSelected && stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
+    readonly property real effBaseH: (!isGroupSelected && stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
     readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
     readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
 
@@ -193,6 +212,13 @@ Item {
         property var startPositions: ({})
 
         onPressed: mouse => {
+            if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
+                if (root.stateRef && root.stateRef.selectedObjectId) {
+                    root.stateRef.selectObject(root.stateRef.selectedObjectId, true)
+                    mouse.accepted = true
+                    return
+                }
+            }
             var gp = mapToItem(null, mouse.x, mouse.y)
             startMouseX = gp.x
             startMouseY = gp.y
@@ -278,6 +304,26 @@ Item {
                     if (curTs !== "all" && curTs !== targetScreenId) {
                         root.stateRef.selectedObject.targetScreen = targetScreenId
                         root.stateRef.targetScreen = targetScreenId
+                        if (root.stateRef.selectedObject.type === "group") {
+                            for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
+                                if (root.stateRef.objects[cIdx].groupId === root.stateRef.selectedObject.id) {
+                                    root.stateRef.objects[cIdx].targetScreen = targetScreenId
+                                }
+                            }
+                        }
+                    }
+                    if (root.stateRef.selectedObject.groupId) {
+                        var pGrp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
+                        if (pGrp) {
+                            var pGrpX = (pGrp.posX_ratio ?? 0.5) * tWidth
+                            var pGrpY = (pGrp.posY_ratio ?? 0.5) * tHeight
+                            var newOffX = Math.round(newX - pGrpX)
+                            var newOffY = Math.round(newY - pGrpY)
+                            root.stateRef.selectedObject.groupOffsetX = newOffX
+                            root.stateRef.selectedObject.groupOffsetY = newOffY
+                            root.stateRef.groupOffsetX = newOffX
+                            root.stateRef.groupOffsetY = newOffY
+                        }
                     }
                     root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
                     root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
@@ -312,6 +358,9 @@ Item {
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             startPositions = {}
+            if (root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) {
+                root.stateRef.recalculateGroupBounds(root.stateRef.selectedObject.groupId)
+            }
             root.stateRef.commitObjectsNow()
         }
     }

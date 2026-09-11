@@ -18,6 +18,8 @@
     "snapping": "Snapping 15°",
     "exit": "Salir",
     "delete": "Borrar",
+    "copy_paste": "Copiar/Pegar",
+    "multi_select": "Multiselección",
     "fullscreen": "Ventana / Pantalla completa"
   }
 }

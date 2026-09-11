@@ -42,8 +42,30 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
-    readonly property real basePosX: effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : Math.round(wrapper.screenWidth / 2)
-    readonly property real basePosY: effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : Math.round(wrapper.screenHeight * 0.38)
+    readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : []
+    readonly property var parentGroup: {
+        var _ = _objectsRef
+        if (!effectiveData || !effectiveData.groupId || !wrapper.stateRef) return null
+        return wrapper.stateRef.getObjectById(effectiveData.groupId)
+    }
+    readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
+    readonly property real groupRatioX: isParentGroupSelected ? wrapper.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
+    readonly property real groupRatioY: isParentGroupSelected ? wrapper.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
+
+    readonly property real basePosX: {
+        if (parentGroup) {
+            var grpX = Math.round(groupRatioX * wrapper.screenWidth)
+            return grpX + (effectiveData.groupOffsetX ?? 0)
+        }
+        return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : Math.round(wrapper.screenWidth / 2)
+    }
+    readonly property real basePosY: {
+        if (parentGroup) {
+            var grpY = Math.round(groupRatioY * wrapper.screenHeight)
+            return grpY + (effectiveData.groupOffsetY ?? 0)
+        }
+        return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : Math.round(wrapper.screenHeight * 0.38)
+    }
 
     readonly property real zoomOffsetX: (basePosX - wrapper.screenWidth / 2) * (wrapper.wallpaperZoomFactor - 1.0)
     readonly property real zoomOffsetY: (basePosY - wrapper.screenHeight / 2) * (wrapper.wallpaperZoomFactor - 1.0)
@@ -112,7 +134,8 @@ Item {
                     wrapper.stateRef.setActiveScreenDirectly(wrapper.screen)
                 }
                 if (wrapper.objectData && wrapper.stateRef) {
-                    wrapper.stateRef.selectObject(wrapper.objectData.id)
+                    var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (wrapper.stateRef && wrapper.stateRef.shiftPressed))
+                    wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
                 }
                 mouse.accepted = true
             }

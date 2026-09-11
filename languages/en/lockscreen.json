@@ -18,6 +18,8 @@
     "snapping": "Snapping 15°",
     "exit": "Exit",
     "delete": "Delete",
+    "copy_paste": "Copy/Paste",
+    "multi_select": "Multi-select",
     "fullscreen": "Window / Fullscreen"
   }
 }

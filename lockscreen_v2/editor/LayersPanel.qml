@@ -33,6 +33,112 @@ Item {
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
 
+    function buildLayerTree() {
+        var raw = (root.stateRef && root.stateRef.objects) ? root.stateRef.objects.slice() : []
+        var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
+
+        var groupChildrenMap = {}
+        var maskMap = {}
+        var isChildOfGroup = {}
+        var isMaskOfTarget = {}
+
+        for (var i = 0; i < raw.length; i++) {
+            var o = raw[i]
+            if (o.groupId) {
+                if (!groupChildrenMap[o.groupId]) groupChildrenMap[o.groupId] = []
+                groupChildrenMap[o.groupId].push(o)
+                isChildOfGroup[o.id] = true
+            }
+            if (o.isMask && o.maskTargetId) {
+                if (!maskMap[o.maskTargetId]) maskMap[o.maskTargetId] = []
+                maskMap[o.maskTargetId].push(o)
+                isMaskOfTarget[o.id] = true
+            }
+        }
+
+        var treeList = []
+
+        function addTargetWithMasks(targetItem, indent, parentGroupId, isInsideGroupLast) {
+            var masks = maskMap[targetItem.id] || []
+            // Las máscaras crecen de abajo hacia arriba:
+            // En una lista vertical ordenada de arriba a abajo por Z-index,
+            // la máscara superior (mayor Z) se dibuja ARRIBA del objetivo base,
+            // con un conector invertido (↳) que desciende hacia la capa objetivo base inferior.
+            masks.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
+
+            for (var m = 0; m < masks.length; m++) {
+                var mObj = masks[m]
+                if (filter !== "all") {
+                    var mts = mObj.targetScreen ?? "all"
+                    if (mts !== "all" && mts !== filter) continue
+                }
+                treeList.push({
+                    data: mObj,
+                    treeType: "mask",
+                    treeIndent: indent + 1,
+                    targetId: targetItem.id,
+                    targetName: targetItem.name || "Base",
+                    isFirstMask: (m === 0),
+                    isLastMask: (m === masks.length - 1),
+                    parentGroupId: parentGroupId,
+                    isInsideGroupLast: false
+                })
+            }
+
+            if (filter === "all" || (targetItem.targetScreen ?? "all") === "all" || targetItem.targetScreen === filter) {
+                treeList.push({
+                    data: targetItem,
+                    treeType: masks.length > 0 ? "masked_target" : (parentGroupId ? "group_child" : "root"),
+                    treeIndent: indent,
+                    hasMasks: masks.length > 0,
+                    maskCount: masks.length,
+                    parentGroupId: parentGroupId,
+                    isInsideGroupLast: isInsideGroupLast
+                })
+            }
+        }
+
+        // Ordenar objetos de arriba a abajo por Z-index descendente (mayor Z arriba)
+        var reversed = raw.slice().reverse()
+        for (var j = 0; j < reversed.length; j++) {
+            var item = reversed[j]
+            if (isChildOfGroup[item.id]) continue
+            if (isMaskOfTarget[item.id]) continue
+
+            if (item.type === "group") {
+                if (filter !== "all") {
+                    var gts = item.targetScreen ?? "all"
+                    if (gts !== "all" && gts !== filter) continue
+                }
+                var isCollapsed = !!item.collapsed
+                var children = groupChildrenMap[item.id] || []
+                children.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
+
+                treeList.push({
+                    data: item,
+                    treeType: "group_header",
+                    treeIndent: 0,
+                    isCollapsed: isCollapsed,
+                    childrenCount: children.length,
+                    childrenIds: children.map(function(c) { return c.id })
+                })
+
+                if (!isCollapsed) {
+                    for (var c = 0; c < children.length; c++) {
+                        var child = children[c]
+                        if (isMaskOfTarget[child.id]) continue
+                        var isLastChild = (c === children.length - 1)
+                        addTargetWithMasks(child, 1, item.id, isLastChild)
+                    }
+                }
+            } else {
+                addTargetWithMasks(item, 0, null, false)
+            }
+        }
+
+        return treeList
+    }
+
     Rectangle {
         id: cardMask
         anchors.fill: parent
@@ -614,35 +720,36 @@ Item {
                         spacing: 8
 
                         Repeater {
-                            model: {
-                                var arr = root.stateRef.objects.slice()
-                                var filter = root.stateRef.layersFilterScreen ?? "all"
-                                if (filter !== "all") {
-                                    arr = arr.filter(function(o) {
-                                        var ts = o.targetScreen ?? "all"
-                                        return ts === "all" || ts === filter
-                                    })
-                                }
-                                return arr.reverse()
-                            }
+                            model: root.buildLayerTree()
 
-                            delegate: Rectangle {
+                            delegate: Item {
                                 id: layerDelegate
                                 required property var modelData
                                 required property int index
 
-                                readonly property bool isSelected: root.stateRef.isObjectSelected(modelData.id)
+                                readonly property var itemObj: (modelData && modelData.data) ? modelData.data : modelData
+                                readonly property string treeType: (modelData && modelData.treeType) ? modelData.treeType : "root"
+                                readonly property int treeIndent: (modelData && modelData.treeIndent) ? modelData.treeIndent : 0
+                                readonly property bool isGroupHeader: treeType === "group_header"
+                                readonly property bool isGroupChild: treeType === "group_child"
+                                readonly property bool isMask: treeType === "mask"
+                                readonly property bool isMaskedTarget: treeType === "masked_target"
+                                readonly property bool isCollapsed: modelData.isCollapsed ?? false
+                                readonly property int childrenCount: modelData.childrenCount ?? 0
+                                readonly property bool isInsideGroupLast: modelData.isInsideGroupLast ?? false
+
+                                readonly property bool isSelected: root.stateRef.isObjectSelected(itemObj.id)
                                 readonly property int realIndex: {
                                     for (var i = 0; i < root.stateRef.objects.length; i++) {
-                                        if (root.stateRef.objects[i].id === modelData.id) return i
+                                        if (root.stateRef.objects[i].id === itemObj.id) return i
                                     }
                                     return index
                                 }
-                                readonly property bool isInsideGroup: modelData.groupId !== null && modelData.groupId !== undefined && modelData.groupId !== ""
+                                readonly property bool isInsideGroup: itemObj.groupId !== null && itemObj.groupId !== undefined && itemObj.groupId !== ""
                                 readonly property var parentGroup: {
                                     if (!isInsideGroup) return null
                                     for (var i = 0; i < root.stateRef.objects.length; i++) {
-                                        if (root.stateRef.objects[i].id === modelData.groupId) return root.stateRef.objects[i]
+                                        if (root.stateRef.objects[i].id === itemObj.groupId) return root.stateRef.objects[i]
                                     }
                                     return null
                                 }
@@ -653,603 +760,705 @@ Item {
                                 readonly property var maskingObject: {
                                     for (var i = 0; i < root.stateRef.objects.length; i++) {
                                         var o = root.stateRef.objects[i]
-                                        if (o.isMask && o.maskTargetId === modelData.id) return o
+                                        if (o.isMask && o.maskTargetId === itemObj.id) return o
                                     }
                                     return null
                                 }
                                 readonly property bool isTargetOfSelectedMask: {
                                     var sel = root.stateRef.selectedObject
-                                    return !!(sel && (sel.isMask ?? false) && sel.maskTargetId === modelData.id)
+                                    return !!(sel && (sel.isMask ?? false) && sel.maskTargetId === itemObj.id)
                                 }
                                 readonly property bool isMaskOfSelectedTarget: {
                                     var sel = root.stateRef.selectedObject
-                                    return !!(sel && !(sel.isMask ?? false) && (modelData.isMask ?? false) && modelData.maskTargetId === sel.id)
+                                    return !!(sel && !(sel.isMask ?? false) && (itemObj.isMask ?? false) && itemObj.maskTargetId === sel.id)
                                 }
                                 readonly property bool isLinkedToSelected: isTargetOfSelectedMask || isMaskOfSelectedTarget
 
                                 Layout.fillWidth: true
-                                height: 78
-                                radius: 12
-                                color: isSelected
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                    : (isLinkedToSelected
-                                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
-                                        : (layerHover.hovered
-                                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.45)
-                                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.30)))
-                                border.color: isSelected
-                                    ? Theme.accent
-                                    : (isLinkedToSelected
-                                        ? Theme.warning
-                                        : (isInsideGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)))
-                                border.width: (isSelected || isLinkedToSelected) ? 1.5 : 1
-
-                                HoverHandler { id: layerHover }
-
-                                MouseArea {
-                                    anchors.fill: parent
-                                    onClicked: mouse => {
-                                        root.stateRef.selectObject(modelData.id, (mouse.modifiers & Qt.ShiftModifier))
-                                    }
-                                }
+                                height: cardRect.height
 
                                 RowLayout {
                                     anchors.fill: parent
-                                    anchors.leftMargin: isInsideGroup ? 14 : 10
-                                    anchors.rightMargin: 10
-                                    anchors.topMargin: 8
-                                    anchors.bottomMargin: 8
-                                    spacing: 10
+                                    spacing: 0
 
-                                    // Indicador visual / Icono según tipo
-                                    Rectangle {
-                                        width: 36; height: 36; radius: 9
-                                        Layout.alignment: Qt.AlignVCenter
-                                        color: isSelected
-                                            ? Theme.accent
-                                            : (isLinkedToSelected
-                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
-                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))
+                                    // ── CONECTOR DE ÁRBOL VISUAL ─────────────────────
+                                    Item {
+                                        visible: treeIndent > 0
+                                        Layout.preferredWidth: treeIndent * 20
+                                        Layout.fillHeight: true
 
-                                        Image {
-                                            anchors.centerIn: parent
-                                            width: 18; height: 18
-                                            source: Theme.iconsPath + (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "group" ? "folder.svg" : "watch.svg"))))
-                                            sourceSize: Qt.size(18, 18)
-                                            layer.enabled: true
-                                            layer.effect: MultiEffect {
-                                                colorization: 1.0
-                                                colorizationColor: isSelected ? Theme.surface : (isLinkedToSelected ? Theme.warning : Theme.text)
+                                        // 1. Conector de Rama de Grupo (Desciende de arriba hacia abajo)
+                                        Item {
+                                            anchors.fill: parent
+                                            visible: isGroupChild || (isMaskedTarget && isInsideGroup)
+
+                                            // Línea vertical que baja desde el grupo
+                                            Rectangle {
+                                                width: 2
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.top: parent.top
+                                                anchors.bottom: isInsideGroupLast ? parent.verticalCenter : parent.bottom
+                                                color: isSelected
+                                                    ? Theme.accent
+                                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                            }
+
+                                            // Codo horizontal hacia la tarjeta
+                                            Rectangle {
+                                                height: 2
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 2
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: isSelected
+                                                    ? Theme.accent
+                                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                            }
+                                        }
+
+                                        // 2. Conector de Máscara Invertida (Nace en la máscara y baja hacia la base objetivo)
+                                        Item {
+                                            anchors.fill: parent
+                                            visible: isMask
+
+                                            // Línea horizontal desde la máscara
+                                            Rectangle {
+                                                height: 2
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 2
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                color: isSelected ? Theme.accent : Theme.warning
+                                            }
+
+                                            // Línea vertical que desciende hacia la capa inferior que está siendo recortada
+                                            Rectangle {
+                                                width: 2
+                                                anchors.left: parent.left
+                                                anchors.leftMargin: 8
+                                                anchors.top: parent.verticalCenter
+                                                anchors.bottom: parent.bottom
+                                                color: isSelected ? Theme.accent : Theme.warning
+                                            }
+
+                                            // Flecha curva / indicadora de recorte hacia la base ↳
+                                            Text {
+                                                anchors.right: parent.right
+                                                anchors.rightMargin: 3
+                                                anchors.verticalCenter: parent.verticalCenter
+                                                text: "↳"
+                                                color: isSelected ? Theme.accent : Theme.warning
+                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                             }
                                         }
                                     }
 
-                                    // Columna principal: Fila 1 (Título + Badges) y Fila 2 (Tipo + Botones de Acción)
-                                    ColumnLayout {
+                                    // ── TARJETA DEL OBJETO ───────────────────────────
+                                    Rectangle {
+                                        id: cardRect
                                         Layout.fillWidth: true
-                                        Layout.alignment: Qt.AlignVCenter
-                                        spacing: 4
+                                        height: (isGroupChild || isMask) ? 68 : 76
+                                        radius: 12
+                                        color: isSelected
+                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                            : (isMask
+                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.14)
+                                                : (isLinkedToSelected
+                                                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+                                                    : (isGroupHeader
+                                                        ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.06, 0.55)
+                                                        : (layerHover.hovered
+                                                            ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.45)
+                                                            : (isGroupChild
+                                                                ? Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.02, 0.22)
+                                                                : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.30))))))
+                                        border.color: isSelected
+                                            ? Theme.accent
+                                            : (isMask
+                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50)
+                                                : (isLinkedToSelected
+                                                    ? Theme.warning
+                                                    : (isGroupHeader
+                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                        : (isGroupChild
+                                                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)))))
+                                        border.width: (isSelected || isLinkedToSelected || isGroupHeader) ? 1.5 : 1
 
-                                        // ── FILA 1: TÍTULO Y BADGES ──────────────────
+                                        HoverHandler { id: layerHover }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            onClicked: mouse => {
+                                                root.stateRef.selectObject(itemObj.id, (mouse.modifiers & Qt.ShiftModifier))
+                                            }
+                                        }
+
                                         RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 6
+                                            anchors.fill: parent
+                                            anchors.leftMargin: 8
+                                            anchors.rightMargin: 8
+                                            anchors.topMargin: 6
+                                            anchors.bottomMargin: 6
+                                            spacing: 8
 
-                                            // Título con Marquee o Renombrado Inline
-                                            Item {
-                                                id: layerTitleClip
-                                                Layout.fillWidth: true
-                                                height: 20
-                                                clip: true
-
-                                                readonly property bool overflows: layerTitleText.implicitWidth > layerTitleClip.width
-                                                readonly property real gap: 32
-                                                readonly property real stride: layerTitleText.implicitWidth + gap
-                                                property real offset: 0
-
-                                                SequentialAnimation on offset {
-                                                    running: !layerDelegate.isRenaming && layerTitleClip.overflows && layerHover.hovered
-                                                    loops: Animation.Infinite
-                                                    PauseAnimation { duration: 1200 }
-                                                    NumberAnimation {
-                                                        from: 0; to: -layerTitleClip.stride
-                                                        duration: layerTitleClip.stride * 18
-                                                        easing.type: Easing.Linear
-                                                    }
+                                            // Chevron para Plegar / Desplegar Grupos
+                                            Rectangle {
+                                                visible: isGroupHeader
+                                                width: 18; height: 18; radius: 4
+                                                Layout.alignment: Qt.AlignVCenter
+                                                color: chvHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                                                HoverHandler { id: chvHov }
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    width: 11; height: 11
+                                                    source: Theme.iconsPath + "chevron-down.svg"
+                                                    rotation: isCollapsed ? -90 : 0
+                                                    layer.enabled: true
+                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
                                                 }
-
-                                                Text {
-                                                    id: layerTitleText
-                                                    visible: !layerDelegate.isRenaming
-                                                    x: layerTitleClip.overflows ? layerTitleClip.offset : 0
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: modelData.name || ("Objeto " + (realIndex + 1))
-                                                    color: isSelected ? Theme.accent : Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 12; bold: true }
-                                                    onTextChanged: layerTitleClip.offset = 0
-                                                }
-                                                Text {
-                                                    visible: !layerDelegate.isRenaming && layerTitleClip.overflows
-                                                    x: layerTitleClip.overflows ? (layerTitleClip.offset + layerTitleClip.stride) : 0
-                                                    anchors.verticalCenter: parent.verticalCenter
-                                                    text: layerTitleText.text
-                                                    color: layerTitleText.color
-                                                    font: layerTitleText.font
-                                                }
-
-                                                Rectangle {
-                                                    id: renameBox
-                                                    visible: layerDelegate.isRenaming
+                                                MouseArea {
                                                     anchors.fill: parent
-                                                    radius: 4
-                                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-                                                    border.color: Theme.accent
-                                                    border.width: 1.5
+                                                    cursorShape: Qt.PointingHandCursor
+                                                    onClicked: root.stateRef.toggleGroupCollapse(itemObj.id)
+                                                }
+                                            }
 
-                                                    ContextMenu {
-                                                        id: renameContextMenu
+                                            // Indicador visual / Icono según tipo
+                                            Rectangle {
+                                                width: (isGroupChild || isMask) ? 32 : 36
+                                                height: (isGroupChild || isMask) ? 32 : 36
+                                                radius: 8
+                                                Layout.alignment: Qt.AlignVCenter
+                                                color: isSelected
+                                                    ? Theme.accent
+                                                    : (isMask
+                                                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                                                        : (isLinkedToSelected
+                                                            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                                                            : (isGroupHeader
+                                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08))))
+
+                                                Image {
+                                                    anchors.centerIn: parent
+                                                    width: 16; height: 16
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (isMask ? "adjust.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))
+                                                    sourceSize: Qt.size(16, 16)
+                                                    layer.enabled: true
+                                                    layer.effect: MultiEffect {
+                                                        colorization: 1.0
+                                                        colorizationColor: isSelected ? Theme.surface : (isMask ? Theme.warning : (isLinkedToSelected ? Theme.warning : (isGroupHeader ? Theme.accent : Theme.text)))
                                                     }
+                                                }
+                                            }
 
-                                                    TextInput {
-                                                        id: renameInput
-                                                        anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
-                                                        verticalAlignment: TextInput.AlignVCenter
-                                                        color: Theme.text
-                                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                                                        selectedTextColor: Theme.text
-                                                        font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
-                                                        selectByMouse: true
+                                            // Columna principal: Fila 1 (Título + Badges) y Fila 2 (Tipo + Botones de Acción)
+                                            ColumnLayout {
+                                                Layout.fillWidth: true
+                                                Layout.alignment: Qt.AlignVCenter
+                                                spacing: 3
+
+                                                // ── FILA 1: TÍTULO Y BADGES ──────────────
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 5
+
+                                                    // Título con Marquee o Renombrado Inline
+                                                    Item {
+                                                        id: layerTitleClip
+                                                        Layout.fillWidth: true
+                                                        height: 20
                                                         clip: true
 
-                                                        cursorDelegate: Component {
-                                                            Rectangle {
-                                                                width: 2
-                                                                radius: 1
-                                                                color: Theme.accent
+                                                        readonly property bool overflows: layerTitleText.implicitWidth > layerTitleClip.width
+                                                        readonly property real gap: 32
+                                                        readonly property real stride: layerTitleText.implicitWidth + gap
+                                                        property real offset: 0
+
+                                                        SequentialAnimation on offset {
+                                                            running: !layerDelegate.isRenaming && layerTitleClip.overflows && layerHover.hovered
+                                                            loops: Animation.Infinite
+                                                            PauseAnimation { duration: 1200 }
+                                                            NumberAnimation {
+                                                                from: 0; to: -layerTitleClip.stride
+                                                                duration: layerTitleClip.stride * 18
+                                                                easing.type: Easing.Linear
+                                                            }
+                                                        }
+
+                                                        Text {
+                                                            id: layerTitleText
+                                                            visible: !layerDelegate.isRenaming
+                                                            x: layerTitleClip.overflows ? layerTitleClip.offset : 0
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: itemObj.name || (isGroupHeader ? ("Grupo " + (realIndex + 1)) : ("Objeto " + (realIndex + 1)))
+                                                            color: isSelected ? Theme.accent : (isMask ? Theme.warning : Theme.text)
+                                                            font { family: Theme.fontFamily; pixelSize: (isGroupChild || isMask) ? 11 : 12; bold: true }
+                                                            onTextChanged: layerTitleClip.offset = 0
+                                                        }
+                                                        Text {
+                                                            visible: !layerDelegate.isRenaming && layerTitleClip.overflows
+                                                            x: layerTitleClip.overflows ? (layerTitleClip.offset + layerTitleClip.stride) : 0
+                                                            anchors.verticalCenter: parent.verticalCenter
+                                                            text: layerTitleText.text
+                                                            color: layerTitleText.color
+                                                            font: layerTitleText.font
+                                                        }
+
+                                                        Rectangle {
+                                                            id: renameBox
+                                                            visible: layerDelegate.isRenaming
+                                                            anchors.fill: parent
+                                                            radius: 4
+                                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                                                            border.color: Theme.accent
+                                                            border.width: 1.5
+
+                                                            ContextMenu { id: renameContextMenu }
+
+                                                            TextInput {
+                                                                id: renameInput
+                                                                anchors { fill: parent; leftMargin: 6; rightMargin: 6 }
+                                                                verticalAlignment: TextInput.AlignVCenter
+                                                                color: Theme.text
+                                                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                                                selectedTextColor: Theme.text
+                                                                font { family: Theme.fontFamily; pixelSize: Theme.fontSizeSmall; bold: true }
+                                                                selectByMouse: true
+                                                                clip: true
+
+                                                                cursorDelegate: Component {
+                                                                    Rectangle { width: 2; radius: 1; color: Theme.accent }
+                                                                }
+
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    acceptedButtons: Qt.RightButton
+                                                                    onClicked: mouse => {
+                                                                        if (mouse.button === Qt.RightButton) {
+                                                                            renameInput.forceActiveFocus()
+                                                                            renameContextMenu.open(renameInput)
+                                                                        }
+                                                                    }
+                                                                }
+
+                                                                function commitRename() {
+                                                                    if (layerDelegate.isRenaming) {
+                                                                        if (text.trim().length > 0) {
+                                                                            root.stateRef.renameObject(itemObj.id, text.trim())
+                                                                        }
+                                                                        layerDelegate.isRenaming = false
+                                                                    }
+                                                                }
+
+                                                                onAccepted: commitRename()
+                                                                onActiveFocusChanged: {
+                                                                    if (!activeFocus && layerDelegate.isRenaming) {
+                                                                        if (renameContextMenu.visible) return
+                                                                        commitRename()
+                                                                    }
+                                                                }
+                                                                Keys.onEscapePressed: { layerDelegate.isRenaming = false }
                                                             }
                                                         }
 
                                                         MouseArea {
                                                             anchors.fill: parent
-                                                            acceptedButtons: Qt.RightButton
-                                                            onClicked: mouse => {
-                                                                if (mouse.button === Qt.RightButton) {
-                                                                    renameInput.forceActiveFocus()
-                                                                    renameContextMenu.open(renameInput)
+                                                            enabled: !layerDelegate.isRenaming
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onDoubleClicked: {
+                                                                renameInput.text = itemObj.name || ("Objeto " + (realIndex + 1))
+                                                                layerDelegate.isRenaming = true
+                                                                renameInput.forceActiveFocus()
+                                                                renameInput.selectAll()
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Botón de Renombrar (lápiz) en hover
+                                                    Rectangle {
+                                                        visible: !layerDelegate.isRenaming && layerHover.hovered
+                                                        width: 18; height: 18; radius: 4
+                                                        color: renHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
+                                                        HoverHandler { id: renHov }
+                                                        Image {
+                                                            anchors.centerIn: parent
+                                                            width: 10; height: 10
+                                                            source: Theme.iconsPath + "edit.svg"
+                                                            sourceSize: Qt.size(10, 10)
+                                                            layer.enabled: true
+                                                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                                        }
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                renameInput.text = itemObj.name || ("Objeto " + (realIndex + 1))
+                                                                layerDelegate.isRenaming = true
+                                                                renameInput.forceActiveFocus()
+                                                                renameInput.selectAll()
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Badge Conteo de Elementos en Grupo
+                                                    Rectangle {
+                                                        visible: isGroupHeader
+                                                        height: 16
+                                                        implicitWidth: grpCountTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                                        border.color: Theme.accent
+                                                        border.width: 1
+                                                        Text {
+                                                            id: grpCountTxt
+                                                            anchors.centerIn: parent
+                                                            text: childrenCount + (childrenCount === 1 ? " elemento" : " elementos")
+                                                            color: Theme.accent
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+
+                                                    // Badge si ES MÁSCARA
+                                                    Rectangle {
+                                                        visible: isMask
+                                                        height: 16
+                                                        implicitWidth: maskTagTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                                                        border.color: Theme.warning
+                                                        border.width: 1
+                                                        Text {
+                                                            id: maskTagTxt
+                                                            anchors.centerIn: parent
+                                                            text: "🎭 ➔ " + (modelData.targetName || "Base")
+                                                            color: Theme.warning
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+
+                                                    // Badge si ES CAPA BASE OBJETIVO DE MÁSCARA
+                                                    Rectangle {
+                                                        visible: isMaskedTarget
+                                                        height: 16
+                                                        implicitWidth: targetTagTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                                                        border.color: Theme.accent
+                                                        border.width: 1
+                                                        Text {
+                                                            id: targetTagTxt
+                                                            anchors.centerIn: parent
+                                                            text: "🎯 Base (" + (modelData.maskCount ?? 1) + " máscaras)"
+                                                            color: Theme.accent
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+
+                                                    // Badge Pantalla Asignada
+                                                    Rectangle {
+                                                        visible: (itemObj.targetScreen ?? "all") !== "all"
+                                                        height: 16
+                                                        implicitWidth: scrTagTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                                                        border.color: Theme.accent
+                                                        border.width: 1
+                                                        Text {
+                                                            id: scrTagTxt
+                                                            anchors.centerIn: parent
+                                                            text: "🖥️ " + (itemObj.targetScreen === "primary" ? "Principal" : itemObj.targetScreen)
+                                                            color: Theme.accent
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+
+                                                    // Badge Modo Enfoque
+                                                    Rectangle {
+                                                        visible: (itemObj.focusMode ?? "always") !== "always"
+                                                        height: 16
+                                                        implicitWidth: focTagTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: itemObj.focusMode === "focused_only"
+                                                            ? Qt.rgba(0.1, 0.7, 0.4, 0.25)
+                                                            : Qt.rgba(0.6, 0.3, 0.9, 0.25)
+                                                        border.color: itemObj.focusMode === "focused_only"
+                                                            ? Qt.rgba(0.1, 0.8, 0.4, 0.8)
+                                                            : Qt.rgba(0.7, 0.4, 0.9, 0.8)
+                                                        border.width: 1
+                                                        Text {
+                                                            id: focTagTxt
+                                                            anchors.centerIn: parent
+                                                            text: itemObj.focusMode === "focused_only" ? "🎯 Con Foco" : "🌙 Ambiente"
+                                                            color: itemObj.focusMode === "focused_only" ? "#4ade80" : "#c084fc"
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+
+                                                    // Badge zIndex
+                                                    Rectangle {
+                                                        height: 16
+                                                        implicitWidth: zText.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                                                        Text {
+                                                            id: zText
+                                                            anchors.centerIn: parent
+                                                            text: "z:" + (itemObj.zIndex ?? (realIndex + 1))
+                                                            color: Theme.muted
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
+                                                }
+
+                                                // ── FILA 2: SUBTÍTULO Y BOTONES DE ACCIÓN ──
+                                                RowLayout {
+                                                    Layout.fillWidth: true
+                                                    spacing: 4
+
+                                                    // Tipo / Detalle
+                                                    Text {
+                                                        Layout.fillWidth: true
+                                                        text: isGroupHeader
+                                                            ? (isCollapsed ? "Grupo de Capas (Plegado)" : "Grupo de Capas")
+                                                            : (isMask
+                                                                ? ("Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")")
+                                                                : (itemObj.type === "date"
+                                                                    ? "Widget Fecha"
+                                                                    : (itemObj.type === "custom_text"
+                                                                        ? "Texto Fijo"
+                                                                        : (itemObj.type === "shape"
+                                                                            ? (itemObj.shapeType === "circle" ? "Círculo" : (itemObj.shapeType === "triangle" ? "Triángulo" : "Rectángulo"))
+                                                                            : (itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar"))))))
+                                                        color: Theme.muted
+                                                        font { family: Theme.fontFamily; pixelSize: 10 }
+                                                        elide: Text.ElideRight
+                                                    }
+
+                                                    // Barra de Acciones
+                                                    RowLayout {
+                                                        Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
+                                                        spacing: 2
+
+                                                        // Componente de Botón de Capa con Tooltip
+                                                        component LayerActionBtn: Rectangle {
+                                                            id: labRoot
+                                                            property string iconSource: ""
+                                                            property real iconRotation: 0
+                                                            property color iconColor: Theme.text
+                                                            property string tooltipText: ""
+                                                            property bool activeBadge: false
+                                                            signal actionTriggered()
+
+                                                            width: 22; height: 22; radius: 5
+                                                            color: labHover.hovered
+                                                                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                                                                : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
+                                                            border.color: activeBadge ? Theme.accent : "transparent"
+                                                            border.width: activeBadge ? 1 : 0
+
+                                                            HoverHandler {
+                                                                id: labHover
+                                                                onHoveredChanged: {
+                                                                    if (hovered && labRoot.tooltipText !== "") {
+                                                                        var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
+                                                                        root.activeTooltipGlobalX = p.x
+                                                                        root.activeTooltipGlobalY = p.y
+                                                                        root.activeTooltipText = labRoot.tooltipText
+                                                                        root.activeTooltipVisible = true
+                                                                    } else if (!hovered && root.activeTooltipText === labRoot.tooltipText) {
+                                                                        root.activeTooltipVisible = false
+                                                                    }
                                                                 }
                                                             }
-                                                        }
 
-                                                        function commitRename() {
-                                                            if (layerDelegate.isRenaming) {
-                                                                if (text.trim().length > 0) {
-                                                                    root.stateRef.renameObject(modelData.id, text.trim())
-                                                                }
-                                                                layerDelegate.isRenaming = false
+                                                            Image {
+                                                                anchors.centerIn: parent
+                                                                width: 13; height: 13
+                                                                rotation: labRoot.iconRotation
+                                                                source: labRoot.iconSource
+                                                                sourceSize: Qt.size(13, 13)
+                                                                layer.enabled: true
+                                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: labRoot.iconColor }
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: labRoot.actionTriggered()
                                                             }
                                                         }
 
-                                                        onAccepted: commitRename()
-                                                        onActiveFocusChanged: {
-                                                            if (!activeFocus && layerDelegate.isRenaming) {
-                                                                if (renameContextMenu.visible) return
-                                                                commitRename()
-                                                            }
+                                                        // 1. Subir Capa
+                                                        LayerActionBtn {
+                                                            iconSource: Theme.iconsPath + "chevron-down.svg"
+                                                            iconRotation: 180
+                                                            tooltipText: "Subir capa (Z+)"
+                                                            onActionTriggered: root.stateRef.moveLayerUp(itemObj.id)
                                                         }
-                                                        Keys.onEscapePressed: {
-                                                            layerDelegate.isRenaming = false
+
+                                                        // 2. Bajar Capa
+                                                        LayerActionBtn {
+                                                            iconSource: Theme.iconsPath + "chevron-down.svg"
+                                                            tooltipText: "Bajar capa (Z-)"
+                                                            onActionTriggered: root.stateRef.moveLayerDown(itemObj.id)
+                                                        }
+
+                                                        // 3. Desagrupar (Solo para grupos)
+                                                        LayerActionBtn {
+                                                            visible: isGroupHeader
+                                                            iconSource: Theme.iconsPath + "select-all.svg"
+                                                            iconColor: Theme.accent
+                                                            tooltipText: "Desagrupar elementos"
+                                                            onActionTriggered: root.stateRef.ungroupObject(itemObj.id)
+                                                        }
+
+                                                        // 4. Asignar / Mover a Grupo (Para no grupos)
+                                                        LayerActionBtn {
+                                                            visible: !isGroupHeader
+                                                            iconSource: Theme.iconsPath + "folder.svg"
+                                                            iconColor: isInsideGroup ? Theme.accent : Theme.text
+                                                            tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
+                                                            onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
+                                                        }
+
+                                                        // 5. Duplicar Capa
+                                                        LayerActionBtn {
+                                                            visible: !isGroupHeader
+                                                            iconSource: Theme.iconsPath + "content-copy.svg"
+                                                            tooltipText: "Duplicar capa"
+                                                            onActionTriggered: root.stateRef.duplicateObject(itemObj.id)
+                                                        }
+
+                                                        // 6. Máscara del Elemento Inferior
+                                                        LayerActionBtn {
+                                                            visible: !isGroupHeader
+                                                            iconSource: Theme.iconsPath + "adjust.svg"
+                                                            iconColor: itemObj.isMask ? Theme.warning : Theme.text
+                                                            activeBadge: itemObj.isMask ?? false
+                                                            tooltipText: itemObj.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
+                                                            onActionTriggered: root.stateRef.toggleMaskBelow(itemObj.id)
+                                                        }
+
+                                                        // 7. Visibilidad
+                                                        LayerActionBtn {
+                                                            iconSource: Theme.iconsPath + ((itemObj.visible !== false) ? "visibility.svg" : "visibility-off.svg")
+                                                            iconColor: (itemObj.visible !== false) ? Theme.text : Theme.muted
+                                                            tooltipText: (itemObj.visible !== false) ? "Ocultar capa" : "Mostrar capa"
+                                                            onActionTriggered: root.stateRef.toggleObjectVisibility(itemObj.id)
+                                                        }
+
+                                                        // 8. Bloqueo
+                                                        LayerActionBtn {
+                                                            iconSource: Theme.iconsPath + "lock.svg"
+                                                            iconColor: itemObj.locked ? Theme.warning : Theme.text
+                                                            activeBadge: itemObj.locked ?? false
+                                                            tooltipText: itemObj.locked ? "Desbloquear capa" : "Bloquear posición"
+                                                            onActionTriggered: root.stateRef.toggleObjectLock(itemObj.id)
+                                                        }
+
+                                                        // 9. Eliminar
+                                                        LayerActionBtn {
+                                                            iconSource: Theme.iconsPath + "delete.svg"
+                                                            iconColor: Theme.danger
+                                                            tooltipText: isGroupHeader ? "Eliminar grupo y capas" : "Eliminar capa"
+                                                            onActionTriggered: root.stateRef.removeObject(itemObj.id)
                                                         }
                                                     }
                                                 }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    enabled: !layerDelegate.isRenaming
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onDoubleClicked: {
-                                                        renameInput.text = modelData.name || ("Objeto " + (realIndex + 1))
-                                                        layerDelegate.isRenaming = true
-                                                        renameInput.forceActiveFocus()
-                                                        renameInput.selectAll()
-                                                    }
-                                                }
                                             }
+                                        }
 
-                                            // Botón de Renombrar (ícono lápiz) visible en hover
-                                            Rectangle {
-                                                visible: !layerDelegate.isRenaming && layerHover.hovered
-                                                width: 18; height: 18; radius: 4
-                                                color: editNameHover.hovered
-                                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                                    : "transparent"
-                                                HoverHandler { id: editNameHover }
-                                                Image {
-                                                    anchors.centerIn: parent
-                                                    width: 12; height: 12
-                                                    source: Theme.iconsPath + "edit.svg"
-                                                    sourceSize: Qt.size(12, 12)
-                                                    layer.enabled: true
-                                                    layer.effect: MultiEffect {
-                                                        colorization: 1.0
-                                                        colorizationColor: editNameHover.hovered ? Theme.accent : Theme.muted
-                                                    }
-                                                }
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        renameInput.text = modelData.name || ("Objeto " + (realIndex + 1))
-                                                        layerDelegate.isRenaming = true
-                                                        renameInput.forceActiveFocus()
-                                                        renameInput.selectAll()
-                                                    }
-                                                }
-                                            }
+                                        // Menú Desplegable Flotante para Asignación de Grupos
+                                        Rectangle {
+                                            visible: layerDelegate.groupMenuOpen
+                                            z: 1001
+                                            anchors.right: parent.right
+                                            anchors.top: parent.bottom
+                                            anchors.topMargin: 2
+                                            width: 180
+                                            height: grpCol.implicitHeight + 12
+                                            radius: 8
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
+                                            border.color: Theme.accent
+                                            border.width: 1
 
-                                            // Badge si ES MÁSCARA
-                                            Rectangle {
-                                                visible: modelData.isMask ?? false
-                                                height: 16
-                                                implicitWidth: maskTagTxt.implicitWidth + 10
-                                                radius: 4
-                                                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
-                                                border.color: Theme.warning
-                                                border.width: 1
+                                            ColumnLayout {
+                                                id: grpCol
+                                                anchors.fill: parent
+                                                anchors.margins: 6
+                                                spacing: 3
+
                                                 Text {
-                                                    id: maskTagTxt
-                                                    anchors.centerIn: parent
-                                                    text: {
-                                                        var target = root.stateRef.getObjectById(modelData.maskTargetId)
-                                                        var targetName = target ? (target.name || (target.type === "clock" ? "Reloj" : "Forma")) : "Sin objetivo"
-                                                        return "🎭 Máscara ➔ " + targetName
-                                                    }
-                                                    color: Theme.warning
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Badge si ES OBJETIVO DE UNA MÁSCARA
-                                            Rectangle {
-                                                visible: !modelData.isMask && maskingObject !== null
-                                                height: 16
-                                                implicitWidth: targetTagTxt.implicitWidth + 10
-                                                radius: 4
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                                border.color: Theme.accent
-                                                border.width: 1
-                                                Text {
-                                                    id: targetTagTxt
-                                                    anchors.centerIn: parent
-                                                    text: "🎯 Recorta: " + (maskingObject ? (maskingObject.name || "Máscara") : "")
-                                                    color: Theme.accent
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Badge Grupo Máscara
-                                            Rectangle {
-                                                visible: modelData.type === "group" && modelData.isMaskGroup
-                                                height: 16
-                                                implicitWidth: grpMaskTxt.implicitWidth + 10
-                                                radius: 4
-                                                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
-                                                border.color: Theme.warning
-                                                border.width: 1
-                                                Text {
-                                                    id: grpMaskTxt
-                                                    anchors.centerIn: parent
-                                                    text: "🎭 Grupo Máscara"
-                                                    color: Theme.warning
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Badge Pantalla Asignada
-                                            Rectangle {
-                                                visible: (modelData.targetScreen ?? "all") !== "all"
-                                                height: 16
-                                                implicitWidth: scrTagTxt.implicitWidth + 8
-                                                radius: 4
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
-                                                border.color: Theme.accent
-                                                border.width: 1
-                                                Text {
-                                                    id: scrTagTxt
-                                                    anchors.centerIn: parent
-                                                    text: "🖥️ " + (modelData.targetScreen === "primary" ? "Principal" : modelData.targetScreen)
-                                                    color: Theme.accent
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Badge Modo Enfoque
-                                            Rectangle {
-                                                visible: (modelData.focusMode ?? "always") !== "always"
-                                                height: 16
-                                                implicitWidth: focTagTxt.implicitWidth + 8
-                                                radius: 4
-                                                color: modelData.focusMode === "focused_only"
-                                                    ? Qt.rgba(0.1, 0.7, 0.4, 0.25)
-                                                    : Qt.rgba(0.6, 0.3, 0.9, 0.25)
-                                                border.color: modelData.focusMode === "focused_only"
-                                                    ? Qt.rgba(0.1, 0.8, 0.4, 0.8)
-                                                    : Qt.rgba(0.7, 0.4, 0.9, 0.8)
-                                                border.width: 1
-                                                Text {
-                                                    id: focTagTxt
-                                                    anchors.centerIn: parent
-                                                    text: modelData.focusMode === "focused_only" ? "🎯 Con Foco" : "🌙 Ambiente"
-                                                    color: modelData.focusMode === "focused_only" ? "#4ade80" : "#c084fc"
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Badge zIndex
-                                            Rectangle {
-                                                height: 16
-                                                implicitWidth: zText.implicitWidth + 8
-                                                radius: 4
-                                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                                                Text {
-                                                    id: zText
-                                                    anchors.centerIn: parent
-                                                    text: "z:" + (modelData.zIndex ?? (realIndex + 1))
+                                                    text: "Asignar a Grupo:"
                                                     color: Theme.muted
                                                     font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                 }
-                                            }
-                                        }
 
-                                        // ── FILA 2: SUBTÍTULO Y BOTONES DE ACCIÓN ──────
-                                        RowLayout {
-                                            Layout.fillWidth: true
-                                            spacing: 4
-
-                                            // Tipo / Detalle
-                                            Text {
-                                                Layout.fillWidth: true
-                                                text: modelData.type === "date"
-                                                    ? "Widget Fecha"
-                                                    : (modelData.type === "custom_text"
-                                                        ? "Texto Fijo"
-                                                        : (modelData.type === "shape"
-                                                            ? (modelData.shapeType === "circle" ? "Círculo" : (modelData.shapeType === "triangle" ? "Triángulo" : "Rectángulo"))
-                                                            : (modelData.type === "group"
-                                                                ? "Grupo de Capas"
-                                                                : (modelData.timeFormat === 1 ? "24h + Seg" : (modelData.timeFormat === 2 ? "12h AM/PM" : "24h Estándar")))))
-                                                color: Theme.muted
-                                                font { family: Theme.fontFamily; pixelSize: 10 }
-                                                elide: Text.ElideRight
-                                            }
-
-                                            // Chip de Grupo (si pertenece a uno)
-                                            Rectangle {
-                                                visible: isInsideGroup
-                                                height: 16
-                                                implicitWidth: grpTagTxt.implicitWidth + 8
-                                                radius: 4
-                                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
-                                                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
-                                                border.width: 1
-
-                                                Text {
-                                                    id: grpTagTxt
-                                                    anchors.centerIn: parent
-                                                    text: "📁 " + (parentGroup ? parentGroup.name : "En grupo")
-                                                    color: Theme.accent
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
-                                            }
-
-                                            // Barra de Acciones (24x24 px, 14x14 iconos, spacing 3)
-                                            RowLayout {
-                                                Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
-                                                spacing: 3
-
-                                                // Componente de Botón de Capa con Tooltip
-                                                component LayerActionBtn: Rectangle {
-                                                    id: labRoot
-                                                    property string iconSource: ""
-                                                    property real iconRotation: 0
-                                                    property color iconColor: Theme.text
-                                                    property string tooltipText: ""
-                                                    property bool activeBadge: false
-                                                    signal actionTriggered()
-
-                                                    width: 24; height: 24; radius: 6
-                                                    color: labHover.hovered
-                                                        ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                                                        : (activeBadge ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : "transparent")
-                                                    border.color: activeBadge ? Theme.accent : "transparent"
-                                                    border.width: activeBadge ? 1 : 0
-
-                                                    HoverHandler {
-                                                        id: labHover
-                                                        onHoveredChanged: {
-                                                            if (hovered && labRoot.tooltipText !== "") {
-                                                                var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
-                                                                root.activeTooltipGlobalX = p.x
-                                                                root.activeTooltipGlobalY = p.y
-                                                                root.activeTooltipText = labRoot.tooltipText
-                                                                root.activeTooltipVisible = true
-                                                            } else if (!hovered && root.activeTooltipText === labRoot.tooltipText) {
-                                                                root.activeTooltipVisible = false
-                                                            }
-                                                        }
-                                                    }
-
-                                                    Image {
-                                                        anchors.centerIn: parent
-                                                        width: 14; height: 14
-                                                        rotation: labRoot.iconRotation
-                                                        source: labRoot.iconSource
-                                                        sourceSize: Qt.size(14, 14)
-                                                        layer.enabled: true
-                                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: labRoot.iconColor }
-                                                    }
-
+                                                // Opción: Crear Nuevo Grupo con esta Capa
+                                                Rectangle {
+                                                    Layout.fillWidth: true
+                                                    height: 22; radius: 4
+                                                    color: ngrpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                                                    HoverHandler { id: ngrpHov }
+                                                    Text { anchors.centerIn: parent; text: "➕ Nuevo Grupo"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
                                                     MouseArea {
                                                         anchors.fill: parent
                                                         cursorShape: Qt.PointingHandCursor
-                                                        onClicked: labRoot.actionTriggered()
+                                                        onClicked: {
+                                                            root.stateRef.selectObject(itemObj.id, false)
+                                                            root.stateRef.groupSelectedObjects()
+                                                            layerDelegate.groupMenuOpen = false
+                                                        }
                                                     }
                                                 }
 
-                                                // 1. Subir Capa
-                                                LayerActionBtn {
-                                                    iconSource: Theme.iconsPath + "chevron-down.svg"
-                                                    iconRotation: 180
-                                                    tooltipText: "Subir capa (Z+)"
-                                                    onActionTriggered: root.stateRef.moveLayerUp(modelData.id)
-                                                }
-
-                                                // 2. Bajar Capa
-                                                LayerActionBtn {
-                                                    iconSource: Theme.iconsPath + "chevron-down.svg"
-                                                    tooltipText: "Bajar capa (Z-)"
-                                                    onActionTriggered: root.stateRef.moveLayerDown(modelData.id)
-                                                }
-
-                                                // 3. Asignar / Mover a Grupo
-                                                LayerActionBtn {
-                                                    visible: modelData.type !== "group"
-                                                    iconSource: Theme.iconsPath + "folder.svg"
-                                                    iconColor: isInsideGroup ? Theme.accent : Theme.text
-                                                    tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
-                                                    onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
-                                                }
-
-                                                // 4. Duplicar Capa
-                                                LayerActionBtn {
-                                                    visible: modelData.type !== "group"
-                                                    iconSource: Theme.iconsPath + "content-copy.svg"
-                                                    tooltipText: "Duplicar capa"
-                                                    onActionTriggered: root.stateRef.duplicateObject(modelData.id)
-                                                }
-
-                                                // 5. Máscara del Elemento Inferior
-                                                LayerActionBtn {
-                                                    visible: modelData.type !== "group"
-                                                    iconSource: Theme.iconsPath + "adjust.svg"
-                                                    iconColor: modelData.isMask ? Theme.warning : Theme.text
-                                                    activeBadge: modelData.isMask ?? false
-                                                    tooltipText: modelData.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
-                                                    onActionTriggered: root.stateRef.toggleMaskBelow(modelData.id)
-                                                }
-
-                                                // 6. Visibilidad
-                                                LayerActionBtn {
-                                                    iconSource: Theme.iconsPath + ((modelData.visible !== false) ? "visibility.svg" : "visibility-off.svg")
-                                                    iconColor: (modelData.visible !== false) ? Theme.text : Theme.muted
-                                                    tooltipText: (modelData.visible !== false) ? "Ocultar capa" : "Mostrar capa"
-                                                    onActionTriggered: root.stateRef.toggleObjectVisibility(modelData.id)
-                                                }
-
-                                                // 7. Bloqueo
-                                                LayerActionBtn {
-                                                    iconSource: Theme.iconsPath + "lock.svg"
-                                                    iconColor: modelData.locked ? Theme.warning : Theme.text
-                                                    activeBadge: modelData.locked ?? false
-                                                    tooltipText: modelData.locked ? "Desbloquear capa" : "Bloquear posición"
-                                                    onActionTriggered: root.stateRef.toggleObjectLock(modelData.id)
-                                                }
-
-                                                // 8. Eliminar
-                                                LayerActionBtn {
-                                                    iconSource: Theme.iconsPath + "delete.svg"
-                                                    iconColor: Theme.danger
-                                                    tooltipText: "Eliminar capa"
-                                                    onActionTriggered: root.stateRef.removeObject(modelData.id)
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-
-                                // Menú Desplegable Flotante para Asignación de Grupos
-                                Rectangle {
-                                    visible: layerDelegate.groupMenuOpen
-                                    z: 1001
-                                    anchors.right: parent.right
-                                    anchors.top: parent.bottom
-                                    anchors.topMargin: 2
-                                    width: 180
-                                    height: grpCol.implicitHeight + 12
-                                    radius: 8
-                                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
-                                    border.color: Theme.accent
-                                    border.width: 1
-
-                                    ColumnLayout {
-                                        id: grpCol
-                                        anchors.fill: parent
-                                        anchors.margins: 6
-                                        spacing: 3
-
-                                        Text {
-                                            text: "Asignar a Grupo:"
-                                            color: Theme.muted
-                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                        }
-
-                                        // Opción: Crear Nuevo Grupo con esta Capa
-                                        Rectangle {
-                                            Layout.fillWidth: true
-                                            height: 22; radius: 4
-                                            color: ngrpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
-                                            HoverHandler { id: ngrpHov }
-                                            Text { anchors.centerIn: parent; text: "➕ Nuevo Grupo"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.stateRef.selectObject(modelData.id, false)
-                                                    root.stateRef.groupSelectedObjects()
-                                                    layerDelegate.groupMenuOpen = false
-                                                }
-                                            }
-                                        }
-
-                                        // Grupos Existentes
-                                        Repeater {
-                                            model: root.stateRef.getAvailableGroups()
-                                            delegate: Rectangle {
-                                                required property var modelData
-                                                Layout.fillWidth: true
-                                                height: 22; radius: 4
-                                                color: gHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
-                                                HoverHandler { id: gHov }
-                                                Text {
-                                                    anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                                                    text: "📁 " + modelData.name
-                                                    color: layerDelegate.modelData.groupId === modelData.id ? Theme.accent : Theme.text
-                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: layerDelegate.modelData.groupId === modelData.id }
-                                                }
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    cursorShape: Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        root.stateRef.moveObjectToGroup(layerDelegate.modelData.id, modelData.id)
-                                                        layerDelegate.groupMenuOpen = false
+                                                // Grupos Existentes
+                                                Repeater {
+                                                    model: root.stateRef.getAvailableGroups()
+                                                    delegate: Rectangle {
+                                                        required property var modelData
+                                                        Layout.fillWidth: true
+                                                        height: 22; radius: 4
+                                                        color: gHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                                                        HoverHandler { id: gHov }
+                                                        Text {
+                                                            anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
+                                                            text: "📁 " + modelData.name
+                                                            color: itemObj.groupId === modelData.id ? Theme.accent : Theme.text
+                                                            font { family: Theme.fontFamily; pixelSize: 10; bold: itemObj.groupId === modelData.id }
+                                                        }
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                root.stateRef.moveObjectToGroup(itemObj.id, modelData.id)
+                                                                layerDelegate.groupMenuOpen = false
+                                                            }
+                                                        }
                                                     }
                                                 }
-                                            }
-                                        }
 
-                                        // Opción: Quitar de Grupo (si está en uno)
-                                        Rectangle {
-                                            visible: layerDelegate.isInsideGroup
-                                            Layout.fillWidth: true
-                                            height: 22; radius: 4
-                                            color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
-                                            HoverHandler { id: qgrpHov }
-                                            Text { anchors.centerIn: parent; text: "❌ Quitar del Grupo"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
-                                            MouseArea {
-                                                anchors.fill: parent
-                                                cursorShape: Qt.PointingHandCursor
-                                                onClicked: {
-                                                    root.stateRef.removeFromGroup(modelData.id)
-                                                    layerDelegate.groupMenuOpen = false
+                                                // Opción: Quitar de Grupo (si está en uno)
+                                                Rectangle {
+                                                    visible: layerDelegate.isInsideGroup
+                                                    Layout.fillWidth: true
+                                                    height: 22; radius: 4
+                                                    color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                                    HoverHandler { id: qgrpHov }
+                                                    Text { anchors.centerIn: parent; text: "❌ Quitar del Grupo"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
+                                                    MouseArea {
+                                                        anchors.fill: parent
+                                                        cursorShape: Qt.PointingHandCursor
+                                                        onClicked: {
+                                                            root.stateRef.removeFromGroup(itemObj.id)
+                                                            layerDelegate.groupMenuOpen = false
+                                                        }
+                                                    }
                                                 }
                                             }
                                         }

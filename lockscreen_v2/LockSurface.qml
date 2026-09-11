@@ -145,8 +145,18 @@ Item {
     function isObjectVisibleForScreen(obj) {
         if (!obj || obj.visible === false || obj.type === "group") return false
 
-        // 1. Verificación de pantalla destino
-        if (!isScreenTargetMatch(obj.targetScreen)) return false
+        // Si pertenece a un grupo, la visibilidad y pantalla destino están subordinadas al grupo
+        if (obj.groupId && root.editorState) {
+            var grp = root.editorState.getObjectById(obj.groupId)
+            if (grp) {
+                if (grp.visible === false) return false
+                var grpTs = grp.targetScreen ?? "all"
+                if (!isScreenTargetMatch(grpTs)) return false
+            }
+        } else {
+            // 1. Verificación de pantalla destino para objetos independientes
+            if (!isScreenTargetMatch(obj.targetScreen)) return false
+        }
 
         // 2. Verificación de modo de enfoque / interacción
         var fm = obj.focusMode ?? "always"
@@ -733,6 +743,24 @@ Item {
             }
 
             if (root.isEditMode) {
+                var isCtrl = !!(event.modifiers & Qt.ControlModifier)
+                if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
+                    editorState.copySelectedObjects()
+                    event.accepted = true
+                    return
+                }
+                if (isCtrl && (event.key === Qt.Key_V || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
+                    editorState.pasteObjects()
+                    event.accepted = true
+                    return
+                }
+                if (isCtrl && event.key === Qt.Key_D) {
+                    if (editorState.selectedObjectId) {
+                        editorState.duplicateObject(editorState.selectedObjectId)
+                    }
+                    event.accepted = true
+                    return
+                }
                 if (event.key === Qt.Key_Delete) {
                     editorState.removeSelectedObjects()
                     event.accepted = true
