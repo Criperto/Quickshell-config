@@ -113,19 +113,22 @@ Item {
             stateRef.snappedThirdRight = false
             stateRef.snappedThirdTop = false
             stateRef.snappedThirdBottom = false
+            stateRef.activeSmartGuides = []
             return { x: rawX, y: rawY }
         }
 
         var thresh = stateRef.snapThreshold
         var finalX = rawX
         var finalY = rawY
+        var guides = []
 
-        // Snap a Centro
+        // Snap a Centro de Pantalla
         var cX = sW / 2.0
         var cY = sH / 2.0
         if (Math.abs(rawX - cX) <= thresh) {
             finalX = cX
             stateRef.snappedCenterX = true
+            guides.push({ type: "v", pos: cX, min: 0, max: sH })
         } else {
             stateRef.snappedCenterX = false
         }
@@ -133,6 +136,7 @@ Item {
         if (Math.abs(rawY - cY) <= thresh) {
             finalY = cY
             stateRef.snappedCenterY = true
+            guides.push({ type: "h", pos: cY, min: 0, max: sW })
         } else {
             stateRef.snappedCenterY = false
         }
@@ -171,6 +175,87 @@ Item {
             stateRef.snappedThirdBottom = false
         }
 
+        // ── Smart Guides: Alineación Magnética contra otros objetos visibles ──
+        if (stateRef.objects && stateRef.selectedObjectId) {
+            var myW = root.curW
+            var myH = root.curH
+            var myLeft = rawX - myW / 2
+            var myRight = rawX + myW / 2
+            var myTop = rawY - myH / 2
+            var myBottom = rawY + myH / 2
+
+            var selIds = stateRef.selectedObjectIds || [stateRef.selectedObjectId]
+
+            for (var oi = 0; oi < stateRef.objects.length; oi++) {
+                var other = stateRef.objects[oi]
+                if (selIds.indexOf(other.id) !== -1) continue
+                if (other.groupId && selIds.indexOf(other.groupId) !== -1) continue
+
+                var oX = (other.posX_ratio ?? 0.5) * sW
+                var oY = (other.posY_ratio ?? 0.5) * sH
+                var oW = other.type === "group" ? (other.groupWidth || 200) : Math.max(30, (other.activeContentWidth > 0 ? other.activeContentWidth : (other.baseWidth || 320)) * (other.scaleX || 1.0) * (other.uniformScale || 1.0))
+                var oH = other.type === "group" ? (other.groupHeight || 200) : Math.max(30, (other.activeContentHeight > 0 ? other.activeContentHeight : (other.baseHeight || 130)) * (other.scaleY || 1.0) * (other.uniformScale || 1.0))
+
+                var oLeft = oX - oW / 2
+                var oRight = oX + oW / 2
+                var oTop = oY - oH / 2
+                var oBottom = oY + oH / 2
+
+                // Ejes X: Centro con Centro
+                if (Math.abs(rawX - oX) <= thresh) {
+                    finalX = oX
+                    guides.push({ type: "v", pos: oX, min: Math.min(rawY, oY), max: Math.max(rawY, oY) })
+                }
+                // Izquierda con Izquierda
+                else if (Math.abs(myLeft - oLeft) <= thresh) {
+                    finalX = oLeft + myW / 2
+                    guides.push({ type: "v", pos: oLeft, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
+                }
+                // Derecha con Derecha
+                else if (Math.abs(myRight - oRight) <= thresh) {
+                    finalX = oRight - myW / 2
+                    guides.push({ type: "v", pos: oRight, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
+                }
+                // Izquierda con Derecha
+                else if (Math.abs(myLeft - oRight) <= thresh) {
+                    finalX = oRight + myW / 2
+                    guides.push({ type: "v", pos: oRight, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
+                }
+                // Derecha con Izquierda
+                else if (Math.abs(myRight - oLeft) <= thresh) {
+                    finalX = oLeft - myW / 2
+                    guides.push({ type: "v", pos: oLeft, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
+                }
+
+                // Ejes Y: Centro con Centro
+                if (Math.abs(rawY - oY) <= thresh) {
+                    finalY = oY
+                    guides.push({ type: "h", pos: oY, min: Math.min(rawX, oX), max: Math.max(rawX, oX) })
+                }
+                // Superior con Superior
+                else if (Math.abs(myTop - oTop) <= thresh) {
+                    finalY = oTop + myH / 2
+                    guides.push({ type: "h", pos: oTop, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+                }
+                // Inferior con Inferior
+                else if (Math.abs(myBottom - oBottom) <= thresh) {
+                    finalY = oBottom - myH / 2
+                    guides.push({ type: "h", pos: oBottom, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+                }
+                // Superior con Inferior
+                else if (Math.abs(myTop - oBottom) <= thresh) {
+                    finalY = oBottom + myH / 2
+                    guides.push({ type: "h", pos: oBottom, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+                }
+                // Inferior con Superior
+                else if (Math.abs(myBottom - oTop) <= thresh) {
+                    finalY = oTop - myH / 2
+                    guides.push({ type: "h", pos: oTop, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+                }
+            }
+        }
+
+        stateRef.activeSmartGuides = guides
         return { x: finalX, y: finalY }
     }
 
@@ -181,6 +266,7 @@ Item {
         stateRef.snappedThirdRight = false
         stateRef.snappedThirdTop = false
         stateRef.snappedThirdBottom = false
+        stateRef.activeSmartGuides = []
     }
 
     // ─────────────────────────────────────────────────────────────────────────

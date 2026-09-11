@@ -1701,6 +1701,74 @@ Item {
     property bool snappedThirdTop: false
     property bool snappedThirdBottom: false
 
+    property var activeSmartGuides: []
+    property var altMeasureInfo: null
+    property bool altPressed: false
+
+    function computeAltMeasure(hoveredObjId, sW, sH) {
+        if (!altPressed || !selectedObjectId || selectedObjectId === hoveredObjId) {
+            altMeasureInfo = null
+            return
+        }
+        var sel = selectedObject
+        var hov = getObjectById(hoveredObjId)
+        if (!sel || !hov) {
+            altMeasureInfo = null
+            return
+        }
+
+        var sWidth = (sW && sW > 0) ? sW : (activeScreenWidth > 0 ? activeScreenWidth : 1920)
+        var sHeight = (sH && sH > 0) ? sH : (activeScreenHeight > 0 ? activeScreenHeight : 1080)
+
+        var selW = sel.type === "group" ? (sel.groupWidth || 200) : Math.max(30, (sel.activeContentWidth > 0 ? sel.activeContentWidth : (sel.baseWidth || 320)) * (sel.scaleX || 1.0) * (sel.uniformScale || 1.0))
+        var selH = sel.type === "group" ? (sel.groupHeight || 200) : Math.max(30, (sel.activeContentHeight > 0 ? sel.activeContentHeight : (sel.baseHeight || 130)) * (sel.scaleY || 1.0) * (sel.uniformScale || 1.0))
+        var selCx = (sel.posX_ratio ?? 0.5) * sWidth
+        var selCy = (sel.posY_ratio ?? 0.5) * sHeight
+
+        var hovW = hov.type === "group" ? (hov.groupWidth || 200) : Math.max(30, (hov.activeContentWidth > 0 ? hov.activeContentWidth : (hov.baseWidth || 320)) * (hov.scaleX || 1.0) * (hov.uniformScale || 1.0))
+        var hovH = hov.type === "group" ? (hov.groupHeight || 200) : Math.max(30, (hov.activeContentHeight > 0 ? hov.activeContentHeight : (hov.baseHeight || 130)) * (hov.scaleY || 1.0) * (hov.uniformScale || 1.0))
+        var hovCx = (hov.posX_ratio ?? 0.5) * sWidth
+        var hovCy = (hov.posY_ratio ?? 0.5) * sHeight
+
+        var selL = selCx - selW / 2, selR = selCx + selW / 2
+        var selT = selCy - selH / 2, selB = selCy + selH / 2
+
+        var hovL = hovCx - hovW / 2, hovR = hovCx + hovW / 2
+        var hovT = hovCy - hovH / 2, hovB = hovCy + hovH / 2
+
+        var res = { hasDistX: false, hasDistY: false }
+
+        if (hovL >= selR) {
+            res.hasDistX = true
+            res.distX_start = selR
+            res.distX_len = hovL - selR
+            res.distX_y = (selT + selB) / 2
+        } else if (selL >= hovR) {
+            res.hasDistX = true
+            res.distX_start = hovR
+            res.distX_len = selL - hovR
+            res.distX_y = (selT + selB) / 2
+        }
+
+        if (hovT >= selB) {
+            res.hasDistY = true
+            res.distY_start = selB
+            res.distY_len = hovT - selB
+            res.distY_x = (selL + selR) / 2
+        } else if (selT >= hovB) {
+            res.hasDistY = true
+            res.distY_start = hovB
+            res.distY_len = selT - hovB
+            res.distY_x = (selL + selR) / 2
+        }
+
+        altMeasureInfo = res
+    }
+
+    function clearAltMeasure() {
+        altMeasureInfo = null
+    }
+
     // ── Estado de la Interfaz del Editor (HUD) ──────────────────────────────
     property bool hudVisible: true
     property bool panelVisible: true
