@@ -1366,7 +1366,13 @@ Item {
                                                             iconSource: Theme.iconsPath + "delete.svg"
                                                             iconColor: Theme.danger
                                                             tooltipText: isGroupHeader ? "Eliminar grupo y capas" : "Eliminar capa"
-                                                            onActionTriggered: root.stateRef.removeObject(itemObj.id)
+                                                            onActionTriggered: {
+                                                                if (isGroupHeader) {
+                                                                    root.stateRef.deleteGroupAndChildren(itemObj.id)
+                                                                } else {
+                                                                    root.stateRef.removeObject(itemObj.id)
+                                                                }
+                                                            }
                                                         }
                                                     }
                                                 }
