@@ -63,6 +63,14 @@ WidgetWrapper {
         opacity: root.objOpacity
         transformOrigin: Item.Center
 
+        transform: PerspectiveTransform {
+            originX: root.contentWidth / 2
+            originY: root.contentHeight / 2
+            perspX: root.objPerspX
+            perspY: root.objPerspY
+            focalDistance: root.objPerspDist
+        }
+
         Rectangle {
             id: mediaCard
             anchors.fill: parent

@@ -47,6 +47,9 @@ Item {
     readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
     readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
     readonly property real objRotation: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+    readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
+    readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
+    readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     // ── Posición con Parallax Desacoplable durante la Edición ──
@@ -83,6 +86,9 @@ Item {
     readonly property real parentGroupScaleY: isParentGroupSelected ? (root.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
     readonly property real parentGroupUniformScale: isParentGroupSelected ? (root.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
     readonly property real parentGroupRotation: isParentGroupSelected ? (root.stateRef.rotation ?? 0.0) : (parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspX: isParentGroupSelected ? (root.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspY: isParentGroupSelected ? (root.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspDist: isParentGroupSelected ? (root.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
     readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
 
@@ -218,6 +224,14 @@ Item {
             transformOrigin: Item.Center
             smooth: true
             antialiasing: true
+
+            transform: PerspectiveTransform {
+                originX: shadowInnerContainer.width / 2
+                originY: shadowInnerContainer.height / 2
+                perspX: root.objPerspX
+                perspY: root.objPerspY
+                focalDistance: root.objPerspDist
+            }
 
             // Sombra para Rectángulo (Radio Unificado)
             Rectangle {
@@ -396,6 +410,14 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
 
+            transform: PerspectiveTransform {
+                originX: stencilInnerContainer.width / 2
+                originY: stencilInnerContainer.height / 2
+                perspX: root.objPerspX
+                perspY: root.objPerspY
+                focalDistance: root.objPerspDist
+            }
+
             Rectangle {
                 anchors.fill: parent
                 visible: root.shapeType === "rectangle" && !root.radiusIndependent
@@ -510,6 +532,14 @@ Item {
             transformOrigin: Item.Center
             smooth: true
             antialiasing: true
+
+            transform: PerspectiveTransform {
+                originX: shapeContainer.width / 2
+                originY: shapeContainer.height / 2
+                perspX: root.objPerspX
+                perspY: root.objPerspY
+                focalDistance: root.objPerspDist
+            }
 
             // ── A. RECTÁNGULO CON RADIO UNIFICADO O POR ESQUINA ──
             Item {
@@ -663,6 +693,14 @@ Item {
         height: root.contentH
         rotation: root.objRotation
         transformOrigin: Item.Center
+
+        transform: PerspectiveTransform {
+            originX: shapeTouchArea.width / 2
+            originY: shapeTouchArea.height / 2
+            perspX: root.objPerspX
+            perspY: root.objPerspY
+            focalDistance: root.objPerspDist
+        }
 
         readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.shapeData.id)
 

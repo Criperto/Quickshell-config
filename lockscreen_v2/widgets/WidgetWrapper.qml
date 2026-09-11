@@ -56,6 +56,9 @@ Item {
     readonly property real parentGroupScaleY: isParentGroupSelected ? (wrapper.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
     readonly property real parentGroupUniformScale: isParentGroupSelected ? (wrapper.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
     readonly property real parentGroupRotation: isParentGroupSelected ? (wrapper.stateRef.rotation ?? 0.0) : (parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspX: isParentGroupSelected ? (wrapper.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspY: isParentGroupSelected ? (wrapper.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
+    readonly property real parentGroupPerspDist: isParentGroupSelected ? (wrapper.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
     readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
 
@@ -108,6 +111,9 @@ Item {
     readonly property real objScaleY: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
     readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
     readonly property real objRotation: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
+    readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
+    readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
+    readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     function syncDimensionsToState() {
@@ -139,6 +145,14 @@ Item {
         height: Math.max(20, Math.round(wrapper.contentHeight))
         rotation: wrapper.objRotation
         transformOrigin: Item.Center
+
+        transform: PerspectiveTransform {
+            originX: Math.max(20, Math.round(wrapper.contentWidth)) / 2
+            originY: Math.max(20, Math.round(wrapper.contentHeight)) / 2
+            perspX: wrapper.objPerspX
+            perspY: wrapper.objPerspY
+            focalDistance: wrapper.objPerspDist
+        }
 
         MouseArea {
             anchors.fill: parent
