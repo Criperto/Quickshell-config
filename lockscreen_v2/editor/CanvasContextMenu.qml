@@ -96,10 +96,10 @@ Item {
                 id: hoverBg
                 radius: 6
                 color: itemMA.containsMouse && itemRoot.enabled 
-                    ? (itemRoot.isDestructive ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.15) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12))
+                    ? (itemRoot.isDestructive ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.15) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12))
                     : "transparent"
                 border.color: itemMA.containsMouse && itemRoot.enabled 
-                    ? (itemRoot.isDestructive ? Qt.hsva(Theme.error.hsvHue, Theme.error.hsvSaturation, Theme.error.hsvValue, 0.45) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40))
+                    ? (itemRoot.isDestructive ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.45) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40))
                     : "transparent"
                 border.width: 1
 
@@ -132,8 +132,8 @@ Item {
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: itemMA.containsMouse && itemRoot.enabled 
-                            ? (itemRoot.isDestructive ? Theme.error : Theme.accent)
-                            : (itemRoot.isDestructive ? Theme.error : Theme.text)
+                            ? (itemRoot.isDestructive ? Theme.danger : Theme.accent)
+                            : (itemRoot.isDestructive ? Theme.danger : Theme.text)
                     }
                 }
 
@@ -141,7 +141,7 @@ Item {
                     Layout.fillWidth: true
                     text: itemRoot.label
                     color: itemMA.containsMouse && itemRoot.enabled 
-                        ? (itemRoot.isDestructive ? Theme.error : Theme.accent)
+                        ? (itemRoot.isDestructive ? Theme.danger : Theme.accent)
                         : Theme.text
                     font { family: Theme.fontFamily; pixelSize: 13 }
                     elide: Text.ElideRight
