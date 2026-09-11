@@ -857,6 +857,7 @@ Item {
         Keys.onPressed: (event) => {
             editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier)
             editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier)
+            editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
 
             if (event.key === Qt.Key_Escape) {
                 if (root.isTestMode) {
@@ -934,6 +935,10 @@ Item {
         Keys.onReleased: (event) => {
             editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier)
             editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier)
+            editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
+            if (!editorState.altPressed) {
+                editorState.clearAltMeasure()
+            }
         }
     }
 
