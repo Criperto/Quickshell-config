@@ -184,11 +184,23 @@ Item {
     MouseArea {
         anchors.fill: parent
         z: -1
-        onClicked: {
+        onPressed: mouse => {
             hiddenPasswordInput.forceActiveFocus()
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
-                editorState.selectObject("", false)
+                if (editorLoader.item && editorLoader.item.marquee) {
+                    editorLoader.item.marquee.startDrag(mouse.x, mouse.y)
+                }
+            }
+        }
+        onPositionChanged: mouse => {
+            if (root.isEditMode && editorLoader.item && editorLoader.item.marquee) {
+                editorLoader.item.marquee.updateDrag(mouse.x, mouse.y)
+            }
+        }
+        onReleased: mouse => {
+            if (root.isEditMode && editorLoader.item && editorLoader.item.marquee) {
+                editorLoader.item.marquee.endDrag(mouse.modifiers)
             }
         }
     }
@@ -740,6 +752,65 @@ Item {
         onActivated: {
             if (root.isTextEditingActive()) return
             root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
+        }
+    }
+
+    // ── Ajuste Fino con Flechas (Pixel Nudge Estilo Figma) ───────────────────
+    Shortcut {
+        sequence: "Left"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(-1, 0, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Right"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(1, 0, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Up"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(0, -1, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Down"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(0, 1, root.sWidth, root.sHeight)
+    }
+
+    // ── Nudge Rápido (10px con Shift) ─────────────────────────────────────────
+    Shortcut {
+        sequence: "Shift+Left"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(-10, 0, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Shift+Right"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(10, 0, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Shift+Up"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(0, -10, root.sWidth, root.sHeight)
+    }
+    Shortcut {
+        sequence: "Shift+Down"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        onActivated: editorState.nudgeSelectedObjects(0, 10, root.sWidth, root.sHeight)
+    }
+
+    // ── Navegación Jerárquica con Escape (Figma Style) ────────────────────────
+    Shortcut {
+        sequence: "Escape"
+        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive() && editorState.selectedObjectId !== ""
+        onActivated: {
+            if (editorState.selectedObject && editorState.selectedObject.groupId) {
+                // Sube de nivel: del elemento hijo al grupo padre
+                editorState.selectObject(editorState.selectedObject.groupId, false)
+            } else {
+                // Deselecciona
+                editorState.selectObject("", false)
+            }
         }
     }
 

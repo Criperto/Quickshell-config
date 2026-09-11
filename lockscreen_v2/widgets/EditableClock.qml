@@ -440,9 +440,10 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 4. ÁREA TÁCTIL LOCAL DE SELECCIÓN (Únicamente sobre los límites del elemento)
+    // 4. ÁREA TÁCTIL LOCAL DE SELECCIÓN (Con Hover y Drill-Down Estilo Figma)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
+        id: clockTouchArea
         x: Math.round(root.objPosX - (root.contentW * (root.effScaleX / root.effScaleY)) / 2)
         y: Math.round(root.objPosY - root.contentH / 2)
         width: Math.max(40, Math.round(root.contentW * (root.effScaleX / root.effScaleY)))
@@ -450,8 +451,42 @@ Item {
         rotation: root.objRotation
         transformOrigin: Item.Center
 
-        MouseArea {
+        readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.clockData.id)
+
+        // Contorno sutil al pasar el cursor (Hover Figma Style)
+        Rectangle {
             anchors.fill: parent
+            color: "transparent"
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            border.width: 1
+            radius: 4
+            visible: clockMA.containsMouse && !clockTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+        }
+
+        // Etiqueta flotante con el nombre de la capa
+        Rectangle {
+            visible: clockMA.containsMouse && !clockTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 4
+            anchors.left: parent.left
+            height: 18
+            implicitWidth: clockNameTxt.implicitWidth + 10
+            radius: 4
+            color: Theme.accent
+
+            Text {
+                id: clockNameTxt
+                anchors.centerIn: parent
+                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : "Reloj"))
+                color: Theme.surface
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+        }
+
+        MouseArea {
+            id: clockMA
+            anchors.fill: parent
+            hoverEnabled: true
             enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
@@ -460,7 +495,17 @@ Item {
                 }
                 if (root.clockData) {
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
-                    root.stateRef.selectObject(root.clockData.id, isMulti)
+                    if (!isMulti && root.clockData.groupId && (!root.stateRef.selectedObjectId || (root.stateRef.selectedObjectId !== root.clockData.groupId && root.stateRef.selectedObjectId !== root.clockData.id))) {
+                        root.stateRef.selectObject(root.clockData.groupId, false)
+                    } else {
+                        root.stateRef.selectObject(root.clockData.id, isMulti)
+                    }
+                }
+                mouse.accepted = true
+            }
+            onDoubleClicked: mouse => {
+                if (root.clockData && root.stateRef) {
+                    root.stateRef.selectObject(root.clockData.id, false)
                 }
                 mouse.accepted = true
             }

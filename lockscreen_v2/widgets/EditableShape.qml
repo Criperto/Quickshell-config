@@ -638,9 +638,10 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. ÁREA TÁCTIL LOCAL DE SELECCIÓN
+    // 3. ÁREA TÁCTIL LOCAL DE SELECCIÓN (Con Hover y Drill-Down Estilo Figma)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
+        id: shapeTouchArea
         x: Math.round(root.objPosX - root.contentW / 2)
         y: Math.round(root.objPosY - root.contentH / 2)
         width: root.contentW
@@ -648,8 +649,42 @@ Item {
         rotation: root.objRotation
         transformOrigin: Item.Center
 
-        MouseArea {
+        readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.shapeData.id)
+
+        // Contorno sutil al pasar el cursor (Hover Figma Style)
+        Rectangle {
             anchors.fill: parent
+            color: "transparent"
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            border.width: 1
+            radius: 4
+            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+        }
+
+        // Etiqueta flotante con el nombre de la capa
+        Rectangle {
+            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 4
+            anchors.left: parent.left
+            height: 18
+            implicitWidth: shapeNameTxt.implicitWidth + 10
+            radius: 4
+            color: Theme.accent
+
+            Text {
+                id: shapeNameTxt
+                anchors.centerIn: parent
+                text: root.shapeData.name || "Forma"
+                color: Theme.surface
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+        }
+
+        MouseArea {
+            id: shapeMA
+            anchors.fill: parent
+            hoverEnabled: true
             enabled: root.shapeData !== null && root.stateRef.hudVisible && !root.shapeData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
@@ -658,7 +693,17 @@ Item {
                 }
                 if (root.shapeData) {
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
-                    root.stateRef.selectObject(root.shapeData.id, isMulti)
+                    if (!isMulti && root.shapeData.groupId && (!root.stateRef.selectedObjectId || (root.stateRef.selectedObjectId !== root.shapeData.groupId && root.stateRef.selectedObjectId !== root.shapeData.id))) {
+                        root.stateRef.selectObject(root.shapeData.groupId, false)
+                    } else {
+                        root.stateRef.selectObject(root.shapeData.id, isMulti)
+                    }
+                }
+                mouse.accepted = true
+            }
+            onDoubleClicked: mouse => {
+                if (root.shapeData && root.stateRef) {
+                    root.stateRef.selectObject(root.shapeData.id, false)
                 }
                 mouse.accepted = true
             }

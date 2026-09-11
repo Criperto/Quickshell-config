@@ -55,6 +55,19 @@ Item {
         return false
     }
 
+    property alias marquee: marqueeSel
+
+    // 0. Marco de Selección Elástica (Marquee Drag-Select Estilo Figma)
+    MarqueeSelection {
+        id: marqueeSel
+        stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+        screenName: root.screenName
+        isPrimaryScreen: root.isPrimaryScreen
+        screen: root.screen
+    }
+
     // 1. Guías de Cámara y Composición
     CameraGuidelines {
         id: guidelines
