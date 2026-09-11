@@ -224,6 +224,7 @@ Item {
             startMouseY = gp.y
             startPosX = root.localBasePosX
             startPosY = root.localBasePosY
+            root.stateRef.pushHistorySnapshot()
             root.stateRef.isInteracting = true
             root.stateRef.activeInteractionType = "drag"
 
@@ -414,6 +415,7 @@ Item {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -457,6 +459,7 @@ Item {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -500,6 +503,7 @@ Item {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startX = gp.x
                 origScaleX = root.stateRef.scaleX
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -543,6 +547,7 @@ Item {
                 var gp = mapToItem(null, mouse.x, mouse.y)
                 startX = gp.x
                 origScaleX = root.stateRef.scaleX
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -593,6 +598,7 @@ Item {
                 var dy = gp.y - cY
                 startDist = Math.sqrt(dx * dx + dy * dy)
                 origUniformScale = root.stateRef.uniformScale
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "scale"
             }
@@ -668,6 +674,7 @@ Item {
                 origRadius = root.stateRef.radiusIndependent
                     ? (corner === "tl" ? root.stateRef.radiusTopLeft : (corner === "tr" ? root.stateRef.radiusTopRight : (corner === "br" ? root.stateRef.radiusBottomRight : root.stateRef.radiusBottomLeft)))
                     : root.stateRef.radiusUniform
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "radius"
             }
@@ -737,6 +744,7 @@ Item {
             preventStealing: true
 
             onPressed: {
+                root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "rotate"
             }
