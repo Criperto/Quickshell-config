@@ -390,8 +390,8 @@ Item {
             var ch = children[c]
             var offX = ch.groupOffsetX ?? 0
             var offY = ch.groupOffsetY ?? 0
-            var w = (ch.baseWidth ?? 200) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
-            var h = (ch.baseHeight ?? 100) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var w = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth ?? 200)) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight ?? 100)) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
             var left = offX - w / 2
             var right = offX + w / 2
             var top = offY - h / 2
@@ -405,6 +405,8 @@ Item {
         var bh = Math.max(60, Math.round((maxY - minY) + 24))
         grp.baseWidth = bw
         grp.baseHeight = bh
+        grp.groupWidth = bw
+        grp.groupHeight = bh
         if (selectedObjectId === groupId) {
             baseWidth = bw
             baseHeight = bh
@@ -504,8 +506,8 @@ Item {
                 targetObjs.push(o)
                 var cx = (o.posX_ratio ?? 0.5) * sW
                 var cy = (o.posY_ratio ?? 0.5) * sH
-                var w = (o.baseWidth ?? 200) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
-                var h = (o.baseHeight ?? 100) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
+                var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? 200)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
+                var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? 100)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
                 var left = cx - w / 2
                 var right = cx + w / 2
                 var top = cy - h / 2
@@ -583,16 +585,21 @@ Item {
         var sH = (screenHeight > 0) ? screenHeight : 1080
         var grpX = (grp.posX_ratio ?? 0.5) * sW
         var grpY = (grp.posY_ratio ?? 0.5) * sH
+        var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
+        var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
 
         var newArr = []
         var releasedIds = []
         for (var i = 0; i < objects.length; i++) {
             var o = Object.assign({}, objects[i])
             if (o.groupId === groupId) {
-                var absX = grpX + (o.groupOffsetX ?? 0)
-                var absY = grpY + (o.groupOffsetY ?? 0)
+                var absX = grpX + (o.groupOffsetX ?? 0) * grpScaleX
+                var absY = grpY + (o.groupOffsetY ?? 0) * grpScaleY
                 o.posX_ratio = Number((absX / sW).toFixed(4))
                 o.posY_ratio = Number((absY / sH).toFixed(4))
+                o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
+                o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))
+                o.uniformScale = Number(((o.uniformScale ?? 1.0) * (grp.uniformScale ?? 1.0)).toFixed(3))
                 o.groupId = null
                 o.groupOffsetX = null
                 o.groupOffsetY = null
@@ -1690,8 +1697,10 @@ Item {
             if (pGrp && screenWidth > 0 && screenHeight > 0) {
                 var pGrpX = (pGrp.posX_ratio ?? 0.5) * screenWidth
                 var pGrpY = (pGrp.posY_ratio ?? 0.5) * screenHeight
-                var absX = pGrpX + obj.groupOffsetX
-                var absY = pGrpY + obj.groupOffsetY
+                var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                var absX = pGrpX + obj.groupOffsetX * pScaleX
+                var absY = pGrpY + obj.groupOffsetY * pScaleY
                 obj.posX_ratio = Number((absX / screenWidth).toFixed(4))
                 obj.posY_ratio = Number((absY / screenHeight).toFixed(4))
             }

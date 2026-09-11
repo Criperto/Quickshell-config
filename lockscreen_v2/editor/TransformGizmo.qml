@@ -86,10 +86,87 @@ Item {
     readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
         ? (responsiveScale ? root.monitorScaleFactor : 1.0)
         : (responsiveScale ? root.monitorScaleFactor : 1.0)
-    readonly property real effBaseW: (!isGroupSelected && stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320)
-    readonly property real effBaseH: (!isGroupSelected && stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130)
-    readonly property real curW: Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
-    readonly property real curH: Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
+    // Cálculo reactivo automático de los límites de los hijos de un grupo
+    readonly property var groupChildrenBounds: {
+        if (!isGroupSelected || !stateRef || !stateRef.selectedObject || !stateRef.objects) return null
+        var grpId = stateRef.selectedObject.id
+        var count = 0
+        var minL = 999999, maxR = -999999, minT = 999999, maxB = -999999
+        var minUnscaledL = 999999, maxUnscaledR = -999999, minUnscaledT = 999999, maxUnscaledB = -999999
+
+        var grpScaleX = (stateRef.scaleX ?? 1.0) * (stateRef.uniformScale ?? 1.0)
+        var grpScaleY = (stateRef.scaleY ?? 1.0) * (stateRef.uniformScale ?? 1.0)
+
+        for (var i = 0; i < stateRef.objects.length; i++) {
+            var o = stateRef.objects[i]
+            if (o.groupId === grpId) {
+                var offX = o.groupOffsetX ?? 0
+                var offY = o.groupOffsetY ?? 0
+                var oScaleX = (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
+                var oScaleY = (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
+                var baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * oScaleX
+                var baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * oScaleY
+
+                // Límites sin escala de grupo
+                var uLeft = offX - baseW / 2
+                var uRight = offX + baseW / 2
+                var uTop = offY - baseH / 2
+                var uBottom = offY + baseH / 2
+
+                minUnscaledL = Math.min(minUnscaledL, uLeft)
+                maxUnscaledR = Math.max(maxUnscaledR, uRight)
+                minUnscaledT = Math.min(minUnscaledT, uTop)
+                maxUnscaledB = Math.max(maxUnscaledB, uBottom)
+
+                // Límites con escala aplicada
+                var scW = baseW * grpScaleX
+                var scH = baseH * grpScaleY
+                var scOffX = offX * grpScaleX
+                var scOffY = offY * grpScaleY
+
+                var sLeft = scOffX - scW / 2
+                var sRight = scOffX + scW / 2
+                var sTop = scOffY - scH / 2
+                var sBottom = scOffY + scH / 2
+
+                minL = Math.min(minL, sLeft)
+                maxR = Math.max(maxR, sRight)
+                minT = Math.min(minT, sTop)
+                maxB = Math.max(maxB, sBottom)
+
+                count++
+            }
+        }
+
+        if (count === 0) return null
+
+        var pad = 8
+        return {
+            count: count,
+            unscaledW: Math.max(40, (maxUnscaledR - minUnscaledL) + pad * 2),
+            unscaledH: Math.max(30, (maxUnscaledB - minUnscaledT) + pad * 2),
+            scaledW: Math.max(40, (maxR - minL) + pad * 2 * grpScaleX),
+            scaledH: Math.max(30, (maxB - minT) + pad * 2 * grpScaleY),
+            centerOffsetX: ((minL + maxR) / 2),
+            centerOffsetY: ((minT + maxB) / 2)
+        }
+    }
+
+    readonly property real effBaseW: (isGroupSelected && groupChildrenBounds)
+        ? groupChildrenBounds.unscaledW
+        : ((!isGroupSelected && stateRef.activeContentWidth > 0) ? stateRef.activeContentWidth : (stateRef.baseWidth || 320))
+
+    readonly property real effBaseH: (isGroupSelected && groupChildrenBounds)
+        ? groupChildrenBounds.unscaledH
+        : ((!isGroupSelected && stateRef.activeContentHeight > 0) ? stateRef.activeContentHeight : (stateRef.baseHeight || 130))
+
+    readonly property real curW: (isGroupSelected && groupChildrenBounds)
+        ? Math.max(30, groupChildrenBounds.scaledW * pScale * effMonitorScale)
+        : Math.max(30, effBaseW * stateRef.scaleX * stateRef.uniformScale * pScale * effMonitorScale)
+
+    readonly property real curH: (isGroupSelected && groupChildrenBounds)
+        ? Math.max(30, groupChildrenBounds.scaledH * pScale * effMonitorScale)
+        : Math.max(30, effBaseH * stateRef.scaleY * stateRef.uniformScale * pScale * effMonitorScale)
 
     readonly property bool hasMultiSelection: stateRef && stateRef.selectedObjectIds && stateRef.selectedObjectIds.length > 1
 
@@ -124,13 +201,19 @@ Item {
         }
     }
 
-    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax o envolvente multi-selección)
+    // Posición del contenedor (Top-Left del bounding box centrado en posX/posY con parallax o envolvente multi-selección/grupo)
     x: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.x + effParallaxX)
-        : Math.round((localBasePosX + effParallaxX) - curW / 2)
+        : (isGroupSelected && groupChildrenBounds)
+            ? Math.round((localBasePosX + effParallaxX + groupChildrenBounds.centerOffsetX * pScale * effMonitorScale) - curW / 2)
+            : Math.round((localBasePosX + effParallaxX) - curW / 2)
+
     y: (hasMultiSelection && multiSelectionBounds)
         ? Math.round(multiSelectionBounds.y + effParallaxY)
-        : Math.round((localBasePosY + effParallaxY) - curH / 2)
+        : (isGroupSelected && groupChildrenBounds)
+            ? Math.round((localBasePosY + effParallaxY + groupChildrenBounds.centerOffsetY * pScale * effMonitorScale) - curH / 2)
+            : Math.round((localBasePosY + effParallaxY) - curH / 2)
+
     width: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.w) : curW
     height: (hasMultiSelection && multiSelectionBounds) ? Math.max(30, multiSelectionBounds.h) : curH
     rotation: hasMultiSelection ? 0 : stateRef.rotation
@@ -319,19 +402,36 @@ Item {
         radius: 4
     }
 
-    // Marcos de miembros individuales durante selección múltiple
+    // Marcos de miembros individuales durante selección múltiple o selección de grupo
     Repeater {
-        model: root.hasMultiSelection ? root.stateRef.selectedObjectIds : []
+        model: root.hasMultiSelection
+            ? root.stateRef.selectedObjectIds
+            : (root.isGroupSelected ? (root.stateRef.objects ? root.stateRef.objects.filter(function(o) { return o.groupId === root.stateRef.selectedObject.id }).map(function(o) { return o.id }) : []) : [])
         delegate: Item {
             id: memberHighlight
             required property string modelData
             readonly property var mObj: root.stateRef.getObjectById(modelData)
             visible: mObj !== null
 
-            readonly property real mOx: mObj ? Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth) : 0
-            readonly property real mOy: mObj ? Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight) : 0
-            readonly property real mOw: mObj ? (mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) : 30
-            readonly property real mOh: mObj ? (mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) : 30
+            readonly property real grpScaleX: root.isGroupSelected ? (root.stateRef.scaleX * root.stateRef.uniformScale) : 1.0
+            readonly property real grpScaleY: root.isGroupSelected ? (root.stateRef.scaleY * root.stateRef.uniformScale) : 1.0
+
+            readonly property real mOx: mObj
+                ? (root.isGroupSelected
+                    ? Math.round(root.localBasePosX + (mObj.groupOffsetX ?? 0) * grpScaleX)
+                    : Math.round((mObj.posX_ratio ?? 0.5) * root.screenWidth))
+                : 0
+            readonly property real mOy: mObj
+                ? (root.isGroupSelected
+                    ? Math.round(root.localBasePosY + (mObj.groupOffsetY ?? 0) * grpScaleY)
+                    : Math.round((mObj.posY_ratio ?? 0.5) * root.screenHeight))
+                : 0
+            readonly property real mOw: mObj
+                ? ((mObj.type === "group" ? (mObj.groupWidth || 200) : Math.max(30, (mObj.activeContentWidth > 0 ? mObj.activeContentWidth : (mObj.baseWidth || 320)) * (mObj.scaleX || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleX)
+                : 30
+            readonly property real mOh: mObj
+                ? ((mObj.type === "group" ? (mObj.groupHeight || 200) : Math.max(30, (mObj.activeContentHeight > 0 ? mObj.activeContentHeight : (mObj.baseHeight || 130)) * (mObj.scaleY || 1.0) * (mObj.uniformScale || 1.0))) * grpScaleY)
+                : 30
 
             x: Math.round((mOx - mOw / 2) - root.x)
             y: Math.round((mOy - mOh / 2) - root.y)
@@ -341,7 +441,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
-                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, root.isGroupSelected ? 0.28 : 0.40)
                 border.width: 1
                 radius: 3
             }
@@ -484,8 +584,12 @@ Item {
                         if (pGrp) {
                             var pGrpX = (pGrp.posX_ratio ?? 0.5) * tWidth
                             var pGrpY = (pGrp.posY_ratio ?? 0.5) * tHeight
-                            var newOffX = Math.round(newX - pGrpX)
-                            var newOffY = Math.round(newY - pGrpY)
+                            var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                            var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
+                            if (pScaleX <= 0.001) pScaleX = 1.0
+                            if (pScaleY <= 0.001) pScaleY = 1.0
+                            var newOffX = Math.round((newX - pGrpX) / pScaleX)
+                            var newOffY = Math.round((newY - pGrpY) / pScaleY)
                             root.stateRef.selectedObject.groupOffsetX = newOffX
                             root.stateRef.selectedObject.groupOffsetY = newOffY
                             root.stateRef.groupOffsetX = newOffX
@@ -592,6 +696,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
@@ -636,6 +741,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
@@ -680,6 +786,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
@@ -724,6 +831,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
@@ -753,8 +861,8 @@ Item {
 
             onPressed: mouse => {
                 var gp = mapToItem(null, mouse.x, mouse.y)
-                var cX = root.localBasePosX + root.effParallaxX
-                var cY = root.localBasePosY + root.effParallaxY
+                var cX = root.x + root.width / 2
+                var cY = root.y + root.height / 2
                 var dx = gp.x - cX
                 var dy = gp.y - cY
                 startDist = Math.sqrt(dx * dx + dy * dy)
@@ -767,8 +875,8 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed && startDist > 0) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var cX = root.localBasePosX + root.effParallaxX
-                    var cY = root.localBasePosY + root.effParallaxY
+                    var cX = root.x + root.width / 2
+                    var cY = root.y + root.height / 2
                     var dx = gp.x - cX
                     var dy = gp.y - cY
                     var curDist = Math.sqrt(dx * dx + dy * dy)
@@ -781,6 +889,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
@@ -913,8 +1022,8 @@ Item {
             onPositionChanged: mouse => {
                 if (pressed) {
                     var gp = mapToItem(null, mouse.x, mouse.y)
-                    var cX = root.localBasePosX + root.effParallaxX
-                    var cY = root.localBasePosY + root.effParallaxY
+                    var cX = root.x + root.width / 2
+                    var cY = root.y + root.height / 2
                     var dx = gp.x - cX
                     var dy = gp.y - cY
                     // Ángulo en radianes y luego a grados
@@ -937,6 +1046,7 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }

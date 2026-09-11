@@ -52,17 +52,23 @@ Item {
     readonly property real groupRatioX: isParentGroupSelected ? wrapper.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
     readonly property real groupRatioY: isParentGroupSelected ? wrapper.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
 
+    readonly property real parentGroupScaleX: isParentGroupSelected ? (wrapper.stateRef.scaleX ?? 1.0) : (parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0)
+    readonly property real parentGroupScaleY: isParentGroupSelected ? (wrapper.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
+    readonly property real parentGroupUniformScale: isParentGroupSelected ? (wrapper.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
+    readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
+    readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
+
     readonly property real basePosX: {
         if (parentGroup) {
             var grpX = Math.round(groupRatioX * wrapper.screenWidth)
-            return grpX + (effectiveData.groupOffsetX ?? 0)
+            return grpX + Math.round((effectiveData.groupOffsetX ?? 0) * effGroupScaleX)
         }
         return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * wrapper.screenWidth) : Math.round(wrapper.screenWidth / 2)
     }
     readonly property real basePosY: {
         if (parentGroup) {
             var grpY = Math.round(groupRatioY * wrapper.screenHeight)
-            return grpY + (effectiveData.groupOffsetY ?? 0)
+            return grpY + Math.round((effectiveData.groupOffsetY ?? 0) * effGroupScaleY)
         }
         return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * wrapper.screenHeight) : Math.round(wrapper.screenHeight * 0.38)
     }
@@ -89,8 +95,8 @@ Item {
     readonly property real objPosX: basePosX + effectiveParallaxX
     readonly property real objPosY: basePosY + effectiveParallaxY
 
-    readonly property real objScaleX: effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0
-    readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
+    readonly property real objScaleX: (effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0) * effGroupScaleX
+    readonly property real objScaleY: (effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0) * effGroupScaleY
     readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
     readonly property real objRotation: effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0

@@ -69,8 +69,24 @@ Item {
         ? (responsiveScale ? root.monitorScaleFactor : 1.0)
         : (responsiveScale ? root.monitorScaleFactor : 1.0)
 
-    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
-    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
+    readonly property var parentGroup: {
+        var _ = _objectsRef
+        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
+        return root.stateRef.getObjectById(effectiveData.groupId)
+    }
+    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
+    readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
+    readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
+
+    readonly property real parentGroupScaleX: isParentGroupSelected ? (root.stateRef.scaleX ?? 1.0) : (parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0)
+    readonly property real parentGroupScaleY: isParentGroupSelected ? (root.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
+    readonly property real parentGroupUniformScale: isParentGroupSelected ? (root.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
+    readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
+    readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
+
+    readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale * effectiveMonitorScale)
 
     readonly property bool isSelected: root.shapeData ? (root.stateRef && root.stateRef.selectedObjectId === root.shapeData.id && root.visible) : true
 
@@ -97,27 +113,17 @@ Item {
         }
     }
 
-    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
-    readonly property var parentGroup: {
-        var _ = _objectsRef
-        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
-        return root.stateRef.getObjectById(effectiveData.groupId)
-    }
-    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
-    readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
-    readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
-
     readonly property real basePosX: {
         if (parentGroup) {
             var grpX = Math.round(groupRatioX * root.screenWidth)
-            return grpX + (effectiveData.groupOffsetX ?? 0)
+            return grpX + Math.round((effectiveData.groupOffsetX ?? 0) * effGroupScaleX)
         }
         return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
     }
     readonly property real basePosY: {
         if (parentGroup) {
             var grpY = Math.round(groupRatioY * root.screenHeight)
-            return grpY + (effectiveData.groupOffsetY ?? 0)
+            return grpY + Math.round((effectiveData.groupOffsetY ?? 0) * effGroupScaleY)
         }
         return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
     }
