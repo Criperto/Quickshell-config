@@ -707,6 +707,16 @@ Item {
                 }
                 mouse.accepted = true
             }
+            onPositionChanged: {
+                if (root.stateRef && root.stateRef.altPressed) {
+                    root.stateRef.computeAltMeasure(root.shapeData.id, root.screenWidth, root.screenHeight)
+                }
+            }
+            onExited: {
+                if (root.stateRef) {
+                    root.stateRef.clearAltMeasure()
+                }
+            }
         }
     }
 }

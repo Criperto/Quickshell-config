@@ -74,6 +74,14 @@ Item {
         stateRef: root.stateRef
     }
 
+    // 1.1 Guías Magnéticas Inteligentes (Smart Guides Estilo Figma)
+    SmartGuidesOverlay {
+        id: smartGuides
+        stateRef: root.stateRef
+        screenWidth: root.screenWidth
+        screenHeight: root.screenHeight
+    }
+
     // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
     TransformGizmo {
         id: gizmo
