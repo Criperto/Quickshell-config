@@ -1,0 +1,257 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import quickshell 1.0
+import "../controls"
+import "../.."
+
+ColumnLayout {
+    id: root
+    required property var stateRef
+    property bool isGlobalParallaxEnabled: true
+
+    Layout.fillWidth: true
+    spacing: 12
+
+    // ── Parallax del Fondo ─────────────────────────────
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        SectionDivider { label: "Parallax del Fondo" }
+
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: warnCol.implicitHeight + 16
+            radius: 8
+            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+            border.color: Theme.warning
+            border.width: 1
+            visible: !root.isGlobalParallaxEnabled
+
+            ColumnLayout {
+                id: warnCol
+                anchors { fill: parent; margins: 8 }
+                spacing: 4
+
+                RowLayout {
+                    spacing: 6
+                    Image {
+                        width: 14; height: 14
+                        source: Theme.iconsPath + "alert.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                    }
+                    Text {
+                        text: "Parallax Desactivado en Fondo"
+                        color: Theme.warning
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    }
+                }
+                Text {
+                    text: "El parallax está desactivado en Background.qml o WallpaperConfig. Para activar el seguimiento, habilita el parallax en el fondo."
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
+
+        SquishySwitch {
+            label: "Seguir Parallax del Fondo"
+            enabled: root.isGlobalParallaxEnabled
+            checked: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
+            onToggled: val => {
+                if (root.isGlobalParallaxEnabled) {
+                    root.stateRef.parallaxFollow = val
+                }
+            }
+        }
+
+        KitchenSinkSlider {
+            visible: root.isGlobalParallaxEnabled && root.stateRef.parallaxFollow
+            label: "Factor de Profundidad"
+            value: root.stateRef.parallaxFactor
+            from: -2.0; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+            onValueModified: val => root.stateRef.parallaxFactor = val
+        }
+    }
+
+    // ── Frosted Glass ─────────────────────────────────
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: !root.stateRef.isMask
+
+        SectionDivider { label: "Frosted Glass" }
+
+        SquishySwitch {
+            label: "Efecto Frosted Glass (macOS)"
+            checked: root.stateRef.blurEnabled
+            onToggled: val => root.stateRef.blurEnabled = val
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.stateRef.blurEnabled
+            spacing: 8
+
+            KitchenSinkSlider {
+                label: "Intensidad del Desenfoque"
+                value: root.stateRef.blurAmount * 100
+                from: 0; to: 100; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.blurAmount = val / 100.0
+            }
+            KitchenSinkSlider {
+                label: "Radio Máximo de Blur"
+                value: root.stateRef.blurMax
+                from: 8; to: 96; stepSize: 2; suffix: " px"
+                onValueModified: val => root.stateRef.blurMax = val
+            }
+            KitchenSinkSlider {
+                label: "Opacidad del Tinte de Vidrio"
+                value: root.stateRef.glassTintOpacity * 100
+                from: 0; to: 100; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.glassTintOpacity = val / 100.0
+            }
+        }
+    }
+
+    // ── Sombra Proyectada ──────────────────────────────
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 8
+        visible: !root.stateRef.isMask
+
+        SectionDivider { label: "Sombra Proyectada" }
+
+        SquishySwitch {
+            label: "Activar Sombra Proyectada"
+            checked: root.stateRef.shadowEnabled
+            onToggled: val => root.stateRef.shadowEnabled = val
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            visible: root.stateRef.shadowEnabled
+            spacing: 8
+
+            KitchenSinkSlider {
+                label: "Desplazamiento X"
+                value: root.stateRef.shadowOffsetX
+                from: -40; to: 40; stepSize: 1; suffix: " px"
+                onValueModified: val => root.stateRef.shadowOffsetX = val
+            }
+            KitchenSinkSlider {
+                label: "Desplazamiento Y"
+                value: root.stateRef.shadowOffsetY
+                from: -40; to: 40; stepSize: 1; suffix: " px"
+                onValueModified: val => root.stateRef.shadowOffsetY = val
+            }
+            KitchenSinkSlider {
+                label: "Difuminado (Blur)"
+                value: root.stateRef.shadowBlur * 100
+                from: 0; to: 100; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.shadowBlur = val / 100.0
+            }
+
+            // Paleta de Colores de Sombra
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                Text { text: "Color de Sombra (Presets Pywal):"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    readonly property var shadowPalette: [
+                        { key: "black", col: "#000000" },
+                        { key: "accent", col: Theme.accent },
+                        { key: "color1", col: Theme.color1 },
+                        { key: "color2", col: Theme.color2 },
+                        { key: "color3", col: Theme.color3 },
+                        { key: "color4", col: Theme.color4 },
+                        { key: "color7", col: Theme.color7 },
+                        { key: "white", col: "#ffffff" }
+                    ]
+
+                    Repeater {
+                        model: parent.shadowPalette
+
+                        delegate: Rectangle {
+                            width: 22; height: 22; radius: 11
+                            color: modelData.col
+                            border.color: (!root.stateRef.isCustomShadowColor && root.stateRef.shadowColorChoice === modelData.key) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                            border.width: (!root.stateRef.isCustomShadowColor && root.stateRef.shadowColorChoice === modelData.key) ? 2.5 : 1
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    root.stateRef.isCustomShadowColor = false
+                                    root.stateRef.shadowColorChoice = modelData.key
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            SquishySwitch {
+                label: "Color de Sombra Personalizado HSV"
+                checked: root.stateRef.isCustomShadowColor
+                onToggled: val => root.stateRef.isCustomShadowColor = val
+            }
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                visible: root.stateRef.isCustomShadowColor
+                spacing: 8
+
+                KitchenSinkSlider {
+                    label: "Tono de Sombra (Hue)"
+                    value: root.stateRef.customShadowHue * 360
+                    from: 0; to: 360; stepSize: 1; suffix: "°"
+                    thumbCustomColor: Qt.hsva(root.stateRef.customShadowHue, 1, 1, 1)
+                    customTrackGradient: Gradient {
+                        orientation: Gradient.Horizontal
+                        GradientStop { position: 0.00; color: "#ff0000" }
+                        GradientStop { position: 0.17; color: "#ffff00" }
+                        GradientStop { position: 0.33; color: "#00ff00" }
+                        GradientStop { position: 0.50; color: "#00ffff" }
+                        GradientStop { position: 0.67; color: "#0000ff" }
+                        GradientStop { position: 0.83; color: "#ff00ff" }
+                        GradientStop { position: 1.00; color: "#ff0000" }
+                    }
+                    onValueModified: val => { root.stateRef.customShadowHue = val / 360.0; root.stateRef.updateShadowHexFromHsv() }
+                }
+
+                KitchenSinkSlider {
+                    label: "Saturación de Sombra"
+                    value: root.stateRef.customShadowSat * 100
+                    from: 0; to: 100; stepSize: 1; suffix: "%"
+                    thumbCustomColor: Qt.hsva(root.stateRef.customShadowHue, root.stateRef.customShadowSat, root.stateRef.customShadowVal, 1)
+                    onValueModified: val => { root.stateRef.customShadowSat = val / 100.0; root.stateRef.updateShadowHexFromHsv() }
+                }
+
+                KitchenSinkSlider {
+                    label: "Brillo de Sombra (Value)"
+                    value: root.stateRef.customShadowVal * 100
+                    from: 0; to: 100; stepSize: 1; suffix: "%"
+                    thumbCustomColor: Qt.hsva(root.stateRef.customShadowHue, root.stateRef.customShadowSat, root.stateRef.customShadowVal, 1)
+                    onValueModified: val => { root.stateRef.customShadowVal = val / 100.0; root.stateRef.updateShadowHexFromHsv() }
+                }
+            }
+
+            KitchenSinkSlider {
+                label: "Opacidad de Sombra (Alpha)"
+                value: root.stateRef.customShadowAlpha * 100
+                from: 0; to: 100; stepSize: 1; suffix: "%"
+                onValueModified: val => root.stateRef.customShadowAlpha = val / 100.0
+            }
+        }
+    }
+}

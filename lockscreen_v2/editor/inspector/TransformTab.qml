@@ -1,0 +1,360 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import Quickshell
+import quickshell 1.0
+import "../controls"
+import "../.."
+
+ColumnLayout {
+    id: root
+    required property var stateRef
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+    property bool isCurrentLocked: false
+
+    Layout.fillWidth: true
+    spacing: 12
+    enabled: !root.isCurrentLocked
+    opacity: root.isCurrentLocked ? 0.45 : 1.0
+
+    SectionDivider { label: "Pantalla y Visibilidad" }
+
+    // Selector de Pantalla Destino (targetScreen)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: "Pantalla Asignada"
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+        }
+
+        Flow {
+            Layout.fillWidth: true
+            spacing: 6
+
+            component ScreenTargetBtn: Rectangle {
+                id: stBtn
+                required property string screenId
+                required property string label
+                readonly property bool isCur: (root.stateRef.targetScreen ?? "all") === screenId
+                height: 26
+                implicitWidth: stText.implicitWidth + 16
+                radius: 6
+                color: isCur ? Theme.accent : (stHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+
+                HoverHandler { id: stHover }
+                Text {
+                    id: stText
+                    anchors.centerIn: parent
+                    text: stBtn.label
+                    color: stBtn.isCur ? Theme.surface : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: stBtn.isCur }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.stateRef.targetScreen = stBtn.screenId
+                        root.stateRef.setObjectTargetScreen(root.stateRef.selectedObjectId, stBtn.screenId)
+                    }
+                }
+            }
+
+            ScreenTargetBtn { screenId: "all"; label: "Todas" }
+            ScreenTargetBtn { screenId: "primary"; label: "Primaria" }
+            ScreenTargetBtn { screenId: "secondary"; label: "Secundaria" }
+            Repeater {
+                model: Quickshell.screens ?? []
+                delegate: ScreenTargetBtn {
+                    required property var modelData
+                    screenId: modelData ? modelData.name : ""
+                    label: modelData ? modelData.name : ""
+                }
+            }
+        }
+    }
+
+    // Selector de Regla de Foco / Visibilidad (focusMode)
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: "Regla de Enfoque"
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+        }
+
+        RowLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            component FocusModeBtn: Rectangle {
+                id: fmBtn
+                required property string modeId
+                required property string label
+                readonly property bool isCur: (root.stateRef.focusMode ?? "always") === modeId
+                Layout.fillWidth: true
+                height: 26
+                radius: 6
+                color: isCur ? Theme.accent : (fmHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05))
+                border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: 1
+
+                HoverHandler { id: fmHover }
+                Text {
+                    anchors.centerIn: parent
+                    text: fmBtn.label
+                    color: fmBtn.isCur ? Theme.surface : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: fmBtn.isCur }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        root.stateRef.focusMode = fmBtn.modeId
+                        root.stateRef.setObjectFocusMode(root.stateRef.selectedObjectId, fmBtn.modeId)
+                    }
+                }
+            }
+
+            FocusModeBtn { modeId: "always"; label: "Siempre" }
+            FocusModeBtn { modeId: "focused_only"; label: "Con Foco" }
+            FocusModeBtn { modeId: "ambient_only"; label: "Ambiente" }
+        }
+    }
+
+    // Toggle de Escalado Responsivo (responsiveScale)
+    Rectangle {
+        Layout.fillWidth: true
+        height: 38
+        radius: 8
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+        border.width: 1
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.leftMargin: 10
+            anchors.rightMargin: 10
+            spacing: 8
+
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 1
+                Text {
+                    text: "Escalado Proporcional (Auto DPI)"
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                }
+                Text {
+                    text: "Adapta dimensiones a la altura del monitor"
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 9 }
+                }
+            }
+
+            Rectangle {
+                width: 36; height: 20; radius: 10
+                color: root.stateRef.responsiveScale ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                Rectangle {
+                    width: 16; height: 16; radius: 8
+                    color: root.stateRef.responsiveScale ? Theme.surface : Theme.text
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.stateRef.responsiveScale ? (parent.width - width - 2) : 2
+                    Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var nVal = !root.stateRef.responsiveScale
+                        root.stateRef.responsiveScale = nVal
+                        root.stateRef.setObjectResponsiveScale(root.stateRef.selectedObjectId, nVal)
+                    }
+                }
+            }
+        }
+    }
+
+    // Acciones Rápidas de Pantalla (Duplicar para otra pantalla)
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Repeater {
+            model: {
+                var scrs = Quickshell.screens ?? []
+                var cur = root.stateRef.targetScreen ?? "all"
+                var list = []
+                for (var i = 0; i < scrs.length; i++) {
+                    if (scrs[i].name !== cur) list.push(scrs[i].name)
+                }
+                return list
+            }
+
+            delegate: Rectangle {
+                required property string modelData
+                Layout.fillWidth: true
+                height: 28
+                radius: 6
+                color: dupHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                border.width: 1
+
+                HoverHandler { id: dupHov }
+                RowLayout {
+                    anchors.centerIn: parent
+                    spacing: 4
+                    Image {
+                        width: 11; height: 11
+                        source: Theme.iconsPath + "content-copy.svg"
+                        sourceSize: Qt.size(11, 11)
+                        layer.enabled: true
+                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                    }
+                    Text {
+                        text: "Duplicar a " + modelData
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+                }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.stateRef.duplicateObjectToScreen(root.stateRef.selectedObjectId, modelData)
+                }
+            }
+        }
+    }
+
+    SectionDivider { label: "Posición en Pantalla" }
+
+    KitchenSinkSlider {
+        label: "Posición X (Horizontal)"
+        value: root.stateRef.posX
+        from: 0; to: root.screenWidth; stepSize: 1; suffix: " px"
+        onValueModified: val => root.stateRef.posX = val
+    }
+
+    KitchenSinkSlider {
+        label: "Posición Y (Vertical)"
+        value: root.stateRef.posY
+        from: 0; to: root.screenHeight; stepSize: 1; suffix: " px"
+        onValueModified: val => root.stateRef.posY = val
+    }
+
+    SectionDivider { label: "Escala y Rotación" }
+
+    KitchenSinkSlider {
+        label: "Escala Uniforme"
+        value: root.stateRef.uniformScale
+        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        onValueModified: val => root.stateRef.uniformScale = val
+    }
+
+    KitchenSinkSlider {
+        label: "Escala X (Ancho)"
+        value: root.stateRef.scaleX
+        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        onValueModified: val => root.stateRef.scaleX = val
+    }
+
+    KitchenSinkSlider {
+        label: "Escala Y (Alto)"
+        value: root.stateRef.scaleY
+        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        onValueModified: val => root.stateRef.scaleY = val
+    }
+
+    KitchenSinkSlider {
+        label: "Rotación"
+        value: root.stateRef.rotation
+        from: -180; to: 180; stepSize: 1; suffix: "°"
+        onValueModified: val => root.stateRef.rotation = val
+    }
+
+    KitchenSinkSlider {
+        label: "Opacidad del Elemento"
+        value: root.stateRef.elementOpacity * 100
+        from: 0; to: 100; stepSize: 1; suffix: "%"
+        onValueModified: val => root.stateRef.elementOpacity = val / 100.0
+    }
+
+    // Botón de Restablecer Transformaciones
+    Rectangle {
+        Layout.fillWidth: true
+        height: 32
+        radius: 8
+        color: resetTransHover.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+        border.width: 1
+
+        HoverHandler { id: resetTransHover }
+        RowLayout {
+            anchors.centerIn: parent
+            spacing: 6
+            Image {
+                width: 14; height: 14
+                source: Theme.iconsPath + "refresh.svg"
+                sourceSize: Qt.size(14, 14)
+                layer.enabled: true
+                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+            }
+            Text {
+                text: "Restablecer Transformación"
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+        }
+        MouseArea {
+            anchors.fill: parent
+            cursorShape: Qt.PointingHandCursor
+            onClicked: root.stateRef.resetActiveObjectTransform()
+        }
+    }
+
+    SectionDivider { label: "Alineaciones Rápidas" }
+
+    GridLayout {
+        Layout.fillWidth: true
+        columns: 3
+        rowSpacing: 6
+        columnSpacing: 6
+
+        component AlignBtn: Rectangle {
+            id: ab
+            property string label: ""
+            signal triggered()
+            Layout.fillWidth: true
+            height: 28
+            radius: 6
+            color: abHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+            border.width: 1
+
+            HoverHandler { id: abHover }
+            Text { anchors.centerIn: parent; text: ab.label; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 10 } }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: ab.triggered()
+            }
+        }
+
+        AlignBtn { label: "↖ Arriba Izq"; onTriggered: root.stateRef.alignTopLeft() }
+        AlignBtn { label: "↑ Arriba Centro"; onTriggered: root.stateRef.alignTopCenter() }
+        AlignBtn { label: "↗ Arriba Der"; onTriggered: root.stateRef.alignTopRight() }
+        AlignBtn { label: "← Centro Izq"; onTriggered: root.stateRef.alignCenterLeft() }
+        AlignBtn { label: "┼ Centro"; onTriggered: root.stateRef.alignCenter() }
+        AlignBtn { label: "→ Centro Der"; onTriggered: root.stateRef.alignCenterRight() }
+        AlignBtn { label: "↙ Abajo Izq"; onTriggered: root.stateRef.alignBottomLeft() }
+        AlignBtn { label: "↓ Abajo Centro"; onTriggered: root.stateRef.alignBottomCenter() }
+        AlignBtn { label: "↘ Abajo Der"; onTriggered: root.stateRef.alignBottomRight() }
+    }
+}
