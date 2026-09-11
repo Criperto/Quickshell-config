@@ -20,6 +20,13 @@ Item {
     property bool isGlobalParallaxEnabled: true
     readonly property bool isCurrentLocked: root.stateRef.selectedObject ? !!root.stateRef.selectedObject.locked : false
 
+    // Tooltip flotante global del panel inspector (fuera de layouts para evitar recortes)
+    property string activeTooltipText: ""
+    property real activeTooltipGlobalX: 0
+    property real activeTooltipGlobalY: 0
+    property bool activeTooltipVisible: false
+    onVisibleChanged: if (!visible) activeTooltipVisible = false
+
 
     width: Math.min(380, Math.max(290, Math.round(root.screenWidth * 0.28)))
     height: Math.min(840, Math.max(280, root.screenHeight - 116))
@@ -193,10 +200,20 @@ Item {
                             }
                         }
 
-                        HoverHandler { id: tbHov }
-                        ToolTip.visible: tbHov.hovered && tooltipText !== ""
-                        ToolTip.text: tooltipText
-                        ToolTip.delay: 400
+                        HoverHandler {
+                            id: tbHov
+                            onHoveredChanged: {
+                                if (hovered && tbRoot.tooltipText !== "") {
+                                    var p = tbRoot.mapToItem(root, tbRoot.width / 2, 0)
+                                    root.activeTooltipGlobalX = p.x
+                                    root.activeTooltipGlobalY = p.y
+                                    root.activeTooltipText = tbRoot.tooltipText
+                                    root.activeTooltipVisible = true
+                                } else if (!hovered && root.activeTooltipText === tbRoot.tooltipText) {
+                                    root.activeTooltipVisible = false
+                                }
+                            }
+                        }
 
                         MouseArea {
                             anchors.fill: parent
@@ -477,6 +494,39 @@ Item {
                     }
                 }
             }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // TOOLTIP FLOTANTE GLOBAL (Fuera de los layouts para evitar recortes)
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: globalInspectorTooltip
+        visible: root.activeTooltipVisible && root.activeTooltipText !== ""
+        z: 99999
+        x: Math.max(8, Math.min(root.width - width - 8, root.activeTooltipGlobalX - width / 2))
+        y: Math.max(8, root.activeTooltipGlobalY - height - 6)
+        implicitWidth: gTipTxt.implicitWidth + 18
+        height: 26
+        radius: 6
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.08, 0.98)
+        border.color: Theme.accent
+        border.width: 1
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.4
+            shadowVerticalOffset: 2
+        }
+
+        Text {
+            id: gTipTxt
+            anchors.centerIn: parent
+            text: root.activeTooltipText
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
         }
     }
 }
