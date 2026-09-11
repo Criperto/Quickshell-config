@@ -539,19 +539,19 @@ Singleton {
     // ── Parseadores Regex de Lua ──────────────────────────────────────────
     function parseTheme(content) {
         if (!content) return
-        var mBorder = content.match(/border_size\s*=\s*(\\d+)/)
+        var mBorder = content.match(/border_size\s*=\s*(\d+)/)
         if (mBorder) borderSize = parseInt(mBorder[1])
 
-        var mGapsIn = content.match(/gaps_in\s*=\s*(\\d+)/)
+        var mGapsIn = content.match(/gaps_in\s*=\s*(\d+)/)
         if (mGapsIn) gapsIn = parseInt(mGapsIn[1])
 
-        var mGapsOut = content.match(/gaps_out\s*=\s*(\\d+)/)
+        var mGapsOut = content.match(/gaps_out\s*=\s*(\d+)/)
         if (mGapsOut) gapsOut = parseInt(mGapsOut[1])
 
         var mResizeOnBorder = content.match(/resize_on_border\s*=\s*(true|false)/)
         if (mResizeOnBorder) resizeOnBorder = (mResizeOnBorder[1] === "true")
 
-        var mExtB = content.match(/extend_border_grab_area\s*=\s*(\\d+)/)
+        var mExtB = content.match(/extend_border_grab_area\s*=\s*(\d+)/)
         if (mExtB) extendBorderGrabArea = parseInt(mExtB[1])
 
         var mHovB = content.match(/hover_icon_on_border\s*=\s*(true|false)/)
@@ -563,19 +563,19 @@ Singleton {
         var mLayout = content.match(/layout\s*=\s*["\x27]([^"\x27]+)["\x27]/)
         if (mLayout) layout = mLayout[1]
 
-        var mRounding = content.match(/rounding\s*=\s*(\\d+)/)
+        var mRounding = content.match(/rounding\s*=\s*(\d+)/)
         if (mRounding) rounding = parseInt(mRounding[1])
 
-        var mRoundPow = content.match(/rounding_power\s*=\s*([\\d.]+)/)
+        var mRoundPow = content.match(/rounding_power\s*=\s*([\d.]+)/)
         if (mRoundPow) roundingPower = parseFloat(mRoundPow[1])
 
-        var mBlurEnabled = content.match(/[bB]lur\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        var mBlurEnabled = content.match(/[bB]lur\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
         if (mBlurEnabled) blurEnabled = (mBlurEnabled[1] === "true")
 
-        var mBlurSize = content.match(/[bB]lur\s*=\s*\\{[^}]*size\s*=\s*(\\d+)/)
+        var mBlurSize = content.match(/[bB]lur\s*=\s*\{[^}]*size\s*=\s*(\d+)/)
         if (mBlurSize) blurSize = parseInt(mBlurSize[1])
 
-        var mBlurPasses = content.match(/[bB]lur\s*=\s*\\{[^}]*passes\s*=\s*(\\d+)/)
+        var mBlurPasses = content.match(/[bB]lur\s*=\s*\{[^}]*passes\s*=\s*(\d+)/)
         if (mBlurPasses) blurPasses = parseInt(mBlurPasses[1])
 
         var mIgnoreOpacity = content.match(/ignore_opacity\s*=\s*(true|false)/)
@@ -587,19 +587,19 @@ Singleton {
         var mXray = content.match(/xray\s*=\s*(true|false)/)
         if (mXray) xray = (mXray[1] === "true")
 
-        var mNoise = content.match(/noise\s*=\s*([\\d.]+)/)
+        var mNoise = content.match(/noise\s*=\s*([\d.]+)/)
         if (mNoise) noise = parseFloat(mNoise[1])
 
-        var mContrast = content.match(/contrast\s*=\s*([\\d.]+)/)
+        var mContrast = content.match(/contrast\s*=\s*([\d.]+)/)
         if (mContrast) contrast = parseFloat(mContrast[1])
 
-        var mBrightness = content.match(/brightness\s*=\s*([\\d.]+)/)
+        var mBrightness = content.match(/brightness\s*=\s*([\d.]+)/)
         if (mBrightness) brightness = parseFloat(mBrightness[1])
 
-        var mVibrancy = content.match(/vibrancy\s*=\s*([\\d.]+)/)
+        var mVibrancy = content.match(/vibrancy\s*=\s*([\d.]+)/)
         if (mVibrancy) vibrancy = parseFloat(mVibrancy[1])
 
-        var mVibrancyDarkness = content.match(/vibrancy_darkness\s*=\s*([\\d.]+)/)
+        var mVibrancyDarkness = content.match(/vibrancy_darkness\s*=\s*([\d.]+)/)
         if (mVibrancyDarkness) vibrancy_darkness = parseFloat(mVibrancyDarkness[1])
 
         var mSpecial = content.match(/special\s*=\s*(true|false)/)
@@ -608,81 +608,81 @@ Singleton {
         var mPopups = content.match(/popups\s*=\s*(true|false)/)
         if (mPopups) popups = (mPopups[1] === "true")
 
-        var mPopupsIgnoreAlpha = content.match(/popups_ignorealpha\s*=\s*([\\d.]+)/)
+        var mPopupsIgnoreAlpha = content.match(/popups_ignorealpha\s*=\s*([\d.]+)/)
         if (mPopupsIgnoreAlpha) popups_ignorealpha = parseFloat(mPopupsIgnoreAlpha[1])
 
         var mInputMethods = content.match(/input_methods\s*=\s*(true|false)/)
         if (mInputMethods) input_methods = (mInputMethods[1] === "true")
 
-        var mInputMethodsIgnoreAlpha = content.match(/input_methods_ignorealpha\s*=\s*([\\d.]+)/)
+        var mInputMethodsIgnoreAlpha = content.match(/input_methods_ignorealpha\s*=\s*([\d.]+)/)
         if (mInputMethodsIgnoreAlpha) input_methods_ignorealpha = parseFloat(mInputMethodsIgnoreAlpha[1])
 
         // Snap
-        var mSnapEn = content.match(/snap\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        var mSnapEn = content.match(/snap\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
         if (mSnapEn) snapEnabled = (mSnapEn[1] === "true")
 
-        var mSnapWg = content.match(/snap\s*=\s*\\{[^}]*window_gap\s*=\s*(\\d+)/)
+        var mSnapWg = content.match(/snap\s*=\s*\{[^}]*window_gap\s*=\s*(\d+)/)
         if (mSnapWg) snapWindowGap = parseInt(mSnapWg[1])
 
-        var mSnapMg = content.match(/snap\s*=\s*\\{[^}]*monitor_gap\s*=\s*(\\d+)/)
+        var mSnapMg = content.match(/snap\s*=\s*\{[^}]*monitor_gap\s*=\s*(\d+)/)
         if (mSnapMg) snapMonitorGap = parseInt(mSnapMg[1])
 
-        var mSnapBo = content.match(/snap\s*=\s*\\{[^}]*border_overlap\s*=\s*(true|false)/)
+        var mSnapBo = content.match(/snap\s*=\s*\{[^}]*border_overlap\s*=\s*(true|false)/)
         if (mSnapBo) snapBorderOverlap = (mSnapBo[1] === "true")
 
-        var mSnapRg = content.match(/snap\s*=\s*\\{[^}]*respect_gaps\s*=\s*(true|false)/)
+        var mSnapRg = content.match(/snap\s*=\s*\{[^}]*respect_gaps\s*=\s*(true|false)/)
         if (mSnapRg) snapRespectGaps = (mSnapRg[1] === "true")
 
         // Shadows
-        var mShEn = content.match(/shadow\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        var mShEn = content.match(/shadow\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
         if (mShEn) shadowEnabled = (mShEn[1] === "true")
 
-        var mShR = content.match(/shadow\s*=\s*\\{[^}]*range\s*=\s*(\\d+)/)
+        var mShR = content.match(/shadow\s*=\s*\{[^}]*range\s*=\s*(\d+)/)
         if (mShR) shadowRange = parseInt(mShR[1])
 
-        var mShRp = content.match(/shadow\s*=\s*\\{[^}]*render_power\s*=\s*(\\d+)/)
+        var mShRp = content.match(/shadow\s*=\s*\{[^}]*render_power\s*=\s*(\d+)/)
         if (mShRp) shadowRenderPower = parseInt(mShRp[1])
 
-        var mShSc = content.match(/shadow\s*=\s*\\{[^}]*scale\s*=\s*([\\d.]+)/)
+        var mShSc = content.match(/shadow\s*=\s*\{[^}]*scale\s*=\s*([\d.]+)/)
         if (mShSc) shadowScale = parseFloat(mShSc[1])
 
         // Dimming
         var mDimIn = content.match(/dim_inactive\s*=\s*(true|false)/)
         if (mDimIn) dimInactive = (mDimIn[1] === "true")
 
-        var mDimSt = content.match(/dim_strength\s*=\s*([\\d.]+)/)
+        var mDimSt = content.match(/dim_strength\s*=\s*([\d.]+)/)
         if (mDimSt) dimStrength = parseFloat(mDimSt[1])
 
-        var mDimSp = content.match(/dim_special\s*=\s*([\\d.]+)/)
+        var mDimSp = content.match(/dim_special\s*=\s*([\d.]+)/)
         if (mDimSp) dimSpecial = parseFloat(mDimSp[1])
 
         // Dwindle
-        var mAnimEnabled = content.match(/animations\s*=\s*\\{[^}]*enabled\s*=\s*(true|false)/)
+        var mAnimEnabled = content.match(/animations\s*=\s*\{[^}]*enabled\s*=\s*(true|false)/)
         if (mAnimEnabled) animationsEnabled = (mAnimEnabled[1] === "true")
 
-        var mPreserveSplit = content.match(/dwindle\s*=\s*\\{[^}]*preserve_split\s*=\s*(true|false)/)
+        var mPreserveSplit = content.match(/dwindle\s*=\s*\{[^}]*preserve_split\s*=\s*(true|false)/)
         if (mPreserveSplit) preserveSplit = (mPreserveSplit[1] === "true")
 
-        var mSmartSplit = content.match(/dwindle\s*=\s*\\{[^}]*smart_split\s*=\s*(true|false)/)
+        var mSmartSplit = content.match(/dwindle\s*=\s*\{[^}]*smart_split\s*=\s*(true|false)/)
         if (mSmartSplit) smartSplit = (mSmartSplit[1] === "true")
 
-        var mForceSp = content.match(/dwindle\s*=\s*\\{[^}]*force_split\s*=\s*(\\d+)/)
+        var mForceSp = content.match(/dwindle\s*=\s*\{[^}]*force_split\s*=\s*(\d+)/)
         if (mForceSp) dwindleForceSplit = mForceSp[1]
 
-        var mDefSplit = content.match(/dwindle\s*=\s*\\{[^}]*default_split_ratio\s*=\s*([\\d.]+)/)
+        var mDefSplit = content.match(/dwindle\s*=\s*\{[^}]*default_split_ratio\s*=\s*([\d.]+)/)
         if (mDefSplit) dwindleDefaultSplitRatio = parseFloat(mDefSplit[1])
 
         // Master
-        var mMstOr = content.match(/master\s*=\s*\\{[^}]*orientation\s*=\s*["\x27]([^"\x27]+)["\x27]/)
+        var mMstOr = content.match(/master\s*=\s*\{[^}]*orientation\s*=\s*["\x27]([^"\x27]+)["\x27]/)
         if (mMstOr) masterOrientation = mMstOr[1]
 
-        var mMfact = content.match(/master\s*=\s*\\{[^}]*mfact\s*=\s*([\\d.]+)/)
+        var mMfact = content.match(/master\s*=\s*\{[^}]*mfact\s*=\s*([\d.]+)/)
         if (mMfact) masterMfact = parseFloat(mMfact[1])
 
-        var mActiveOpacity = content.match(/active_opacity\s*=\s*([\\d.]+)/)
+        var mActiveOpacity = content.match(/active_opacity\s*=\s*([\d.]+)/)
         if (mActiveOpacity) activeOpacity = parseFloat(mActiveOpacity[1])
 
-        var mInactiveOpacity = content.match(/inactive_opacity\s*=\s*([\\d.]+)/)
+        var mInactiveOpacity = content.match(/inactive_opacity\s*=\s*([\d.]+)/)
         if (mInactiveOpacity) inactiveOpacity = parseFloat(mInactiveOpacity[1])
 
         var mLogo = content.match(/disable_hyprland_logo\s*=\s*(true|false)/)
@@ -698,10 +698,10 @@ Singleton {
 
     function parseInput(content) {
         if (!content) return
-        var mFollow = content.match(/follow_mouse\s*=\s*(\\d+)/)
+        var mFollow = content.match(/follow_mouse\s*=\s*(\d+)/)
         if (mFollow) followMouse = mFollow[1]
 
-        var mSens = content.match(/sensitivity\s*=\s*([-\\d.]+)/)
+        var mSens = content.match(/sensitivity\s*=\s*([-\d.]+)/)
         if (mSens) sensitivity = parseFloat(mSens[1])
 
         var mAccel = content.match(/accel_profile\s*=\s*["\x27]([^"\x27]+)["\x27]/)
@@ -710,7 +710,7 @@ Singleton {
         var mForceNoAcc = content.match(/force_no_accel\s*=\s*(true|false)/)
         if (mForceNoAcc) forceNoAccel = (mForceNoAcc[1] === "true")
 
-        var mScFac = content.match(/(?:^|\n)\s*scroll_factor\s*=\s*([\\d.]+)/)
+        var mScFac = content.match(/(?:^|\n)\s*scroll_factor\s*=\s*([\d.]+)/)
         if (mScFac) scrollFactor = parseFloat(mScFac[1])
 
         var mLeftH = content.match(/left_handed\s*=\s*(true|false)/)
@@ -722,41 +722,41 @@ Singleton {
         var mNumlock = content.match(/numlock_by_default\s*=\s*(true|false)/)
         if (mNumlock) numlockByDefault = (mNumlock[1] === "true")
 
-        var mRepR = content.match(/repeat_rate\s*=\s*(\\d+)/)
+        var mRepR = content.match(/repeat_rate\s*=\s*(\d+)/)
         if (mRepR) repeatRate = parseInt(mRepR[1])
 
-        var mRepD = content.match(/repeat_delay\s*=\s*(\\d+)/)
+        var mRepD = content.match(/repeat_delay\s*=\s*(\d+)/)
         if (mRepD) repeatDelay = parseInt(mRepD[1])
 
-        var mNatural = content.match(/touchpad\s*=\s*\\{[^}]*natural_scroll\s*=\s*(true|false)/)
+        var mNatural = content.match(/touchpad\s*=\s*\{[^}]*natural_scroll\s*=\s*(true|false)/)
         if (mNatural) naturalScroll = (mNatural[1] === "true")
 
-        var mTap = content.match(/touchpad\s*=\s*\\{[^}]*tap_to_click\s*=\s*(true|false)/)
+        var mTap = content.match(/touchpad\s*=\s*\{[^}]*tap_to_click\s*=\s*(true|false)/)
         if (mTap) tapToClick = (mTap[1] === "true")
 
-        var mDwt = content.match(/touchpad\s*=\s*\\{[^}]*disable_while_typing\s*=\s*(true|false)/)
+        var mDwt = content.match(/touchpad\s*=\s*\{[^}]*disable_while_typing\s*=\s*(true|false)/)
         if (mDwt) disableWhileTyping = (mDwt[1] === "true")
 
-        var mClickF = content.match(/touchpad\s*=\s*\\{[^}]*clickfinger_behavior\s*=\s*(true|false)/)
+        var mClickF = content.match(/touchpad\s*=\s*\{[^}]*clickfinger_behavior\s*=\s*(true|false)/)
         if (mClickF) touchpadClickfinger = (mClickF[1] === "true")
 
-        var mDragL = content.match(/touchpad\s*=\s*\\{[^}]*drag_lock\s*=\s*(true|false)/)
+        var mDragL = content.match(/touchpad\s*=\s*\{[^}]*drag_lock\s*=\s*(true|false)/)
         if (mDragL) touchpadDragLock = (mDragL[1] === "true")
 
-        var mTpScFac = content.match(/touchpad\s*=\s*\\{[^}]*scroll_factor\s*=\s*([\\d.]+)/)
+        var mTpScFac = content.match(/touchpad\s*=\s*\{[^}]*scroll_factor\s*=\s*([\d.]+)/)
         if (mTpScFac) touchpadScrollFactor = parseFloat(mTpScFac[1])
 
         // Gestures
-        var mSwipe = content.match(/^\s*(-{0,2})\s*hl\.gesture\s*\(\s*\\{[^}]*action\s*=\s*"workspace"/m)
+        var mSwipe = content.match(/^\s*(-{0,2})\s*hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace"/m)
         if (mSwipe) workspaceSwipe = (mSwipe[1] === "")
 
         var mSwpFor = content.match(/workspace_swipe_forever\s*=\s*(true|false)/)
         if (mSwpFor) workspaceSwipeForever = (mSwpFor[1] === "true")
 
-        var mSwpRatio = content.match(/workspace_swipe_cancel_ratio\s*=\s*([\\d.]+)/)
+        var mSwpRatio = content.match(/workspace_swipe_cancel_ratio\s*=\s*([\d.]+)/)
         if (mSwpRatio) workspaceSwipeCancelRatio = parseFloat(mSwpRatio[1])
 
-        var mSwpSpeed = content.match(/workspace_swipe_min_speed_to_force\s*=\s*(\\d+)/)
+        var mSwpSpeed = content.match(/workspace_swipe_min_speed_to_force\s*=\s*(\d+)/)
         if (mSwpSpeed) workspaceSwipeMinSpeed = parseInt(mSwpSpeed[1])
 
         var mSwpLock = content.match(/workspace_swipe_direction_lock\s*=\s*(true|false)/)
@@ -768,34 +768,34 @@ Singleton {
 
     function parseWindows(content) {
         if (!content) return
-        var mZero = content.match(/xwayland\s*=\s*\\{[^}]*force_zero_scaling\s*=\s*(true|false)/)
+        var mZero = content.match(/xwayland\s*=\s*\{[^}]*force_zero_scaling\s*=\s*(true|false)/)
         if (mZero) xwaylandZeroScaling = (mZero[1] === "true")
 
-        var mNews = content.match(/ecosystem\s*=\s*\\{[^}]*no_update_news\s*=\s*(true|false)/)
+        var mNews = content.match(/ecosystem\s*=\s*\{[^}]*no_update_news\s*=\s*(true|false)/)
         if (mNews) noUpdateNews = (mNews[1] === "true")
 
-        var mDonNag = content.match(/ecosystem\s*=\s*\\{[^}]*no_donation_nag\s*=\s*(true|false)/)
+        var mDonNag = content.match(/ecosystem\s*=\s*\{[^}]*no_donation_nag\s*=\s*(true|false)/)
         if (mDonNag) noDonationNag = (mDonNag[1] === "true")
 
         var mSwallow = content.match(/enable_swallow\s*=\s*(true|false)/)
         if (mSwallow) enableSwallow = (mSwallow[1] === "true")
 
-        var mVrr = content.match(/misc\s*=\s*\\{[^}]*vrr\s*=\s*(\\d+)/)
+        var mVrr = content.match(/misc\s*=\s*\{[^}]*vrr\s*=\s*(\d+)/)
         if (mVrr) miscVrr = mVrr[1]
 
-        var mMoveDpms = content.match(/misc\s*=\s*\\{[^}]*mouse_move_enables_dpms\s*=\s*(true|false)/)
+        var mMoveDpms = content.match(/misc\s*=\s*\{[^}]*mouse_move_enables_dpms\s*=\s*(true|false)/)
         if (mMoveDpms) mouseMoveEnablesDpms = (mMoveDpms[1] === "true")
 
-        var mKeyDpms = content.match(/misc\s*=\s*\\{[^}]*key_press_enables_dpms\s*=\s*(true|false)/)
+        var mKeyDpms = content.match(/misc\s*=\s*\{[^}]*key_press_enables_dpms\s*=\s*(true|false)/)
         if (mKeyDpms) keyPressEnablesDpms = (mKeyDpms[1] === "true")
 
-        var mFocAct = content.match(/misc\s*=\s*\\{[^}]*focus_on_activate\s*=\s*(true|false)/)
+        var mFocAct = content.match(/misc\s*=\s*\{[^}]*focus_on_activate\s*=\s*(true|false)/)
         if (mFocAct) focusOnActivate = (mFocAct[1] === "true")
 
-        var mAnimRes = content.match(/misc\s*=\s*\\{[^}]*animate_manual_resizes\s*=\s*(true|false)/)
+        var mAnimRes = content.match(/misc\s*=\s*\{[^}]*animate_manual_resizes\s*=\s*(true|false)/)
         if (mAnimRes) animateManualResizes = (mAnimRes[1] === "true")
 
-        var mAnimDrag = content.match(/misc\s*=\s*\\{[^}]*animate_mouse_windowdragging\s*=\s*(true|false)/)
+        var mAnimDrag = content.match(/misc\s*=\s*\{[^}]*animate_mouse_windowdragging\s*=\s*(true|false)/)
         if (mAnimDrag) animateMouseWindowdragging = (mAnimDrag[1] === "true")
     }
 
@@ -930,9 +930,9 @@ Singleton {
         content = _setSubTableField(content, "hl\\.config", "gestures", "workspace_swipe_use_r", workspaceSwipeUseR)
 
         // Gesture call: first uncomment, then re-comment if disabled
-        content = content.replace(/^(\\s*)-{0,2}\\s*(hl\\.gesture\\s*\\(\\s*\\{[^}]*action\\s*=\\s*"workspace")/m, "$1$2")
+        content = content.replace(/^(\s*)-{0,2}\s*(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1$2")
         if (!workspaceSwipe) {
-            content = content.replace(/^(\\s*)(hl\\.gesture\\s*\\(\\s*\\{[^}]*action\\s*=\\s*"workspace")/m, "$1--$2")
+            content = content.replace(/^(\s*)(hl\.gesture\s*\(\s*\{[^}]*action\s*=\s*"workspace")/m, "$1--$2")
         }
 
         inputFile.setText(content)
