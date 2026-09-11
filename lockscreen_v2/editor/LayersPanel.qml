@@ -27,6 +27,17 @@ Item {
     property real activeTooltipGlobalX: 0
     property real activeTooltipGlobalY: 0
     property bool activeTooltipVisible: false
+    property string openGroupMenuId: ""
+    onOpenGroupMenuIdChanged: {
+        if (openGroupMenuId !== "") activeTooltipVisible = false
+    }
+    onVisibleChanged: {
+        if (!visible) {
+            activeTooltipVisible = false
+            openGroupMenuId = ""
+            addMenuOpen = false
+        }
+    }
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
@@ -253,7 +264,11 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.stateRef.createNewGroup("Grupo " + (root.stateRef.objects.length + 1))
+                        onClicked: {
+                            root.openGroupMenuId = ""
+                            root.activeTooltipVisible = false
+                            root.stateRef.createNewGroup("Grupo " + (root.stateRef.objects.length + 1))
+                        }
                     }
                 }
 
@@ -290,7 +305,11 @@ Item {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.addMenuOpen = !root.addMenuOpen
+                        onClicked: {
+                            root.openGroupMenuId = ""
+                            root.activeTooltipVisible = false
+                            root.addMenuOpen = !root.addMenuOpen
+                        }
                     }
                 }
             }
@@ -713,6 +732,10 @@ Item {
                     contentWidth: width
                     contentHeight: layersListColumn.implicitHeight
                     clip: true
+                    onFlickingChanged: if (flicking) {
+                        root.openGroupMenuId = ""
+                        root.activeTooltipVisible = false
+                    }
 
                     ColumnLayout {
                         id: layersListColumn
@@ -726,6 +749,7 @@ Item {
                                 id: layerDelegate
                                 required property var modelData
                                 required property int index
+                                z: isGroupMenuOpen ? 1000 : 0
 
                                 readonly property var itemObj: (modelData && modelData.data) ? modelData.data : modelData
                                 readonly property string treeType: (modelData && modelData.treeType) ? modelData.treeType : "root"
@@ -753,7 +777,7 @@ Item {
                                     }
                                     return null
                                 }
-                                property bool groupMenuOpen: false
+                                readonly property bool isGroupMenuOpen: root.openGroupMenuId === itemObj.id
                                 property bool isRenaming: false
 
                                 // Relación de Máscaras bidireccional
@@ -893,6 +917,11 @@ Item {
                                         MouseArea {
                                             anchors.fill: parent
                                             onClicked: mouse => {
+                                                if (root.openGroupMenuId !== "") {
+                                                    root.openGroupMenuId = ""
+                                                    root.activeTooltipVisible = false
+                                                    return
+                                                }
                                                 root.stateRef.selectObject(itemObj.id, (mouse.modifiers & Qt.ShiftModifier))
                                             }
                                         }
@@ -1263,8 +1292,9 @@ Item {
 
                                                             HoverHandler {
                                                                 id: labHover
+                                                                enabled: root.openGroupMenuId === "" && !root.addMenuOpen
                                                                 onHoveredChanged: {
-                                                                    if (hovered && labRoot.tooltipText !== "") {
+                                                                    if (hovered && labRoot.tooltipText !== "" && root.openGroupMenuId === "" && !root.addMenuOpen) {
                                                                         var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
                                                                         root.activeTooltipGlobalX = p.x
                                                                         root.activeTooltipGlobalY = p.y
@@ -1289,7 +1319,10 @@ Item {
                                                             MouseArea {
                                                                 anchors.fill: parent
                                                                 cursorShape: Qt.PointingHandCursor
-                                                                onClicked: labRoot.actionTriggered()
+                                                                onClicked: {
+                                                                    root.activeTooltipVisible = false
+                                                                    labRoot.actionTriggered()
+                                                                }
                                                             }
                                                         }
 
@@ -1323,7 +1356,10 @@ Item {
                                                             iconSource: Theme.iconsPath + "folder.svg"
                                                             iconColor: isInsideGroup ? Theme.accent : Theme.text
                                                             tooltipText: isInsideGroup ? "Cambiar / Quitar grupo" : "Mover a grupo"
-                                                            onActionTriggered: layerDelegate.groupMenuOpen = !layerDelegate.groupMenuOpen
+                                                            onActionTriggered: {
+                                                                root.activeTooltipVisible = false
+                                                                root.openGroupMenuId = (root.openGroupMenuId === itemObj.id) ? "" : itemObj.id
+                                                            }
                                                         }
 
                                                         // 5. Duplicar Capa
@@ -1381,7 +1417,8 @@ Item {
 
                                         // Menú Desplegable Flotante para Asignación de Grupos
                                         Rectangle {
-                                            visible: layerDelegate.groupMenuOpen
+                                            id: groupMenuPopup
+                                            visible: layerDelegate.isGroupMenuOpen
                                             z: 1001
                                             anchors.right: parent.right
                                             anchors.top: parent.bottom
@@ -1392,6 +1429,23 @@ Item {
                                             color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
                                             border.color: Theme.accent
                                             border.width: 1
+
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                shadowEnabled: true
+                                                shadowColor: "#80000000"
+                                                shadowBlur: 0.5
+                                                shadowVerticalOffset: 4
+                                            }
+
+                                            HoverHandler {
+                                                blocking: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                onClicked: mouse => mouse.accepted = true
+                                            }
 
                                             ColumnLayout {
                                                 id: grpCol
@@ -1418,7 +1472,7 @@ Item {
                                                         onClicked: {
                                                             root.stateRef.selectObject(itemObj.id, false)
                                                             root.stateRef.groupSelectedObjects()
-                                                            layerDelegate.groupMenuOpen = false
+                                                            root.openGroupMenuId = ""
                                                         }
                                                     }
                                                 }
@@ -1443,7 +1497,7 @@ Item {
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 root.stateRef.moveObjectToGroup(itemObj.id, modelData.id)
-                                                                layerDelegate.groupMenuOpen = false
+                                                                root.openGroupMenuId = ""
                                                             }
                                                         }
                                                     }
@@ -1462,7 +1516,7 @@ Item {
                                                         cursorShape: Qt.PointingHandCursor
                                                         onClicked: {
                                                             root.stateRef.removeFromGroup(itemObj.id)
-                                                            layerDelegate.groupMenuOpen = false
+                                                            root.openGroupMenuId = ""
                                                         }
                                                     }
                                                 }
@@ -1506,7 +1560,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: globalLayerTooltip
-        visible: root.activeTooltipVisible && root.activeTooltipText !== ""
+        visible: root.activeTooltipVisible && root.activeTooltipText !== "" && root.openGroupMenuId === "" && !root.addMenuOpen
         z: 99999
         x: Math.max(8, Math.min(root.width - width - 8, root.activeTooltipGlobalX - width / 2))
         y: Math.max(8, root.activeTooltipGlobalY - height - 6)
