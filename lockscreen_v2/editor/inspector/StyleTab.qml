@@ -31,6 +31,128 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
+        // ── Auto-Layout Estilo Figma ──
+        SectionDivider { label: "Auto-Layout de Grupo (Figma Flow)" }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Text {
+                text: "Dirección de Flujo"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            Flow {
+                Layout.fillWidth: true
+                spacing: 6
+
+                component DirBtn: Rectangle {
+                    id: db
+                    property string modeId: "none"
+                    property string label: ""
+                    readonly property bool isCur: (root.stateRef.groupLayoutMode || "none") === modeId
+
+                    height: 26
+                    implicitWidth: dbTxt.implicitWidth + 16
+                    radius: 6
+                    color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                    border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: 1
+
+                    Text {
+                        id: dbTxt
+                        anchors.centerIn: parent
+                        text: db.label
+                        color: db.isCur ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: db.isCur }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef.selectedObjectId) {
+                                root.stateRef.applyGroupLayout(root.stateRef.selectedObjectId, db.modeId, root.stateRef.groupLayoutGap, root.stateRef.groupLayoutAlign)
+                            }
+                        }
+                    }
+                }
+
+                DirBtn { modeId: "none"; label: "Libre (Absoluto)" }
+                DirBtn { modeId: "row"; label: "Fila (Horizontal)" }
+                DirBtn { modeId: "column"; label: "Columna (Vertical)" }
+            }
+
+            // Deslizador de Separación (Gap)
+            KitchenSinkSlider {
+                visible: (root.stateRef.groupLayoutMode || "none") !== "none"
+                label: "Separación entre Capas (Gap)"
+                value: root.stateRef.groupLayoutGap !== undefined ? root.stateRef.groupLayoutGap : 16
+                from: 0; to: 120; stepSize: 1; suffix: " px"
+                onValueModified: val => {
+                    if (root.stateRef.selectedObjectId) {
+                        root.stateRef.applyGroupLayout(root.stateRef.selectedObjectId, root.stateRef.groupLayoutMode, val, root.stateRef.groupLayoutAlign)
+                    }
+                }
+            }
+
+            // Alineación de Eje Secundario
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 4
+                visible: (root.stateRef.groupLayoutMode || "none") !== "none"
+
+                Text {
+                    text: "Alineación Cruzada"
+                    color: Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                }
+
+                Flow {
+                    Layout.fillWidth: true
+                    spacing: 6
+
+                    component AlignChip: Rectangle {
+                        id: ac
+                        property string alignId: "center"
+                        property string label: ""
+                        readonly property bool isCur: (root.stateRef.groupLayoutAlign || "center") === alignId
+
+                        height: 24
+                        implicitWidth: acTxt.implicitWidth + 14
+                        radius: 5
+                        color: isCur ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                        border.color: isCur ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                        border.width: 1
+
+                        Text {
+                            id: acTxt
+                            anchors.centerIn: parent
+                            text: ac.label
+                            color: ac.isCur ? Theme.accent : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 9; bold: ac.isCur }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (root.stateRef.selectedObjectId) {
+                                    root.stateRef.applyGroupLayout(root.stateRef.selectedObjectId, root.stateRef.groupLayoutMode, root.stateRef.groupLayoutGap, ac.alignId)
+                                }
+                            }
+                        }
+                    }
+
+                    AlignChip { alignId: "start"; label: "Inicio" }
+                    AlignChip { alignId: "center"; label: "Centro" }
+                    AlignChip { alignId: "end"; label: "Fin" }
+                }
+            }
+        }
+
         SectionDivider { label: "Máscara de Profundidad (Depth Effect)" }
 
         SquishySwitch {
