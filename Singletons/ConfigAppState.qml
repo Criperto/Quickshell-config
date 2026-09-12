@@ -1,7 +1,7 @@
 // ConfigAppState.qml — singleton de estado UI de la Config App.
 //
 // Mantiene visible + activeModuleId. La ventana en sí vive como Scope +
-// LazyLoader en config/ConfigApp.qml (igual patrón que OverviewApplet).
+// LazyLoader en modules/settings/ConfigApp.qml (igual patrón que OverviewApplet).
 
 pragma Singleton
 import QtQuick

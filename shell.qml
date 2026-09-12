@@ -5,7 +5,7 @@
 
 import quickshell 1.0
 import "./modules/overview"
-import "./config"
+import "./modules/settings"
 import "./modules/game_overlay"
 import QtQuick
 import QtQuick.Layouts

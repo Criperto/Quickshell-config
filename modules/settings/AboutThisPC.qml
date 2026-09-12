@@ -6,7 +6,6 @@
 
 import "."
 import quickshell 1.0
-import "./Singletons"
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Controls
