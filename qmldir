@@ -26,18 +26,18 @@ singleton LyricsService          1.0 Singletons/LyricsService.qml
 singleton TabCycle               1.0 Singletons/TabCycle.qml
 singleton SidePanelConfig          1.0 Singletons/SidePanelConfig.qml
 singleton OverviewState          1.0 Singletons/OverviewState.qml
-singleton ConfigAppState         1.0 config/Singletons/ConfigAppState.qml
-singleton ConfigIO               1.0 config/Singletons/ConfigIO.qml
-singleton ConfigRegistry         1.0 config/Singletons/ConfigRegistry.qml
-singleton UserInfo               1.0 config/Singletons/UserInfo.qml
-singleton DistroInfo             1.0 config/Singletons/DistroInfo.qml
-singleton HardwareInfo           1.0 config/Singletons/HardwareInfo.qml
-singleton DisplaysState          1.0 config/Singletons/DisplaysState.qml
-singleton IconThemeState         1.0 config/Singletons/IconThemeState.qml
-singleton DateTimeState          1.0 config/Singletons/DateTimeState.qml
-singleton DockConfig             1.0 config/Singletons/DockConfig.qml
-singleton RecordingConfig        1.0 config/Singletons/RecordingConfig.qml
-singleton StorageInfo           1.0 config/Singletons/StorageInfo.qml
+singleton ConfigAppState         1.0 Singletons/ConfigAppState.qml
+singleton ConfigIO               1.0 Singletons/ConfigIO.qml
+singleton ConfigRegistry         1.0 Singletons/ConfigRegistry.qml
+singleton UserInfo               1.0 Singletons/UserInfo.qml
+singleton DistroInfo             1.0 Singletons/DistroInfo.qml
+singleton HardwareInfo           1.0 Singletons/HardwareInfo.qml
+singleton DisplaysState          1.0 Singletons/DisplaysState.qml
+singleton IconThemeState         1.0 Singletons/IconThemeState.qml
+singleton DateTimeState          1.0 Singletons/DateTimeState.qml
+singleton DockConfig             1.0 Singletons/DockConfig.qml
+singleton RecordingConfig        1.0 Singletons/RecordingConfig.qml
+singleton StorageInfo           1.0 Singletons/StorageInfo.qml
 singleton WallpaperConfig         1.0 Singletons/WallpaperConfig.qml
 singleton UsersState             1.0 Singletons/UsersState.qml
 singleton ThemeConfig            1.0 Singletons/ThemeConfig.qml
@@ -56,11 +56,13 @@ singleton LockscreenConfig      1.0 Singletons/LockscreenConfig.qml
 
 
 # Componentes raíz
-ConfigBinder         1.0 config/Singletons/ConfigBinder.qml
-ShortcutsManager     1.0 config/ShortcutsManager.qml
-StorageManager        1.0 config/StorageManager.qml
-AppLauncherManager    1.0 config/AppLauncherManager.qml
-WeatherManager       1.0 config/WeatherManager.qml
+ConfigBinder         1.0 Singletons/ConfigBinder.qml
+ConfigApp            1.0 modules/settings/ConfigApp.qml
+SchemaForm           1.0 modules/settings/SchemaForm.qml
+ShortcutsManager     1.0 modules/settings/ShortcutsManager.qml
+StorageManager        1.0 modules/settings/StorageManager.qml
+AppLauncherManager    1.0 modules/settings/AppLauncherManager.qml
+WeatherManager       1.0 modules/settings/WeatherManager.qml
 MainPanel        1.0 MainPanel.qml
 Background       1.0 Background.qml
 AppLauncher      1.0 modules/launcher/AppLauncher.qml
