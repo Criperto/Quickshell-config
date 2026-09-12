@@ -159,19 +159,19 @@ ColumnLayout {
                     GradientStop { position: 0.833; color: "#ff00ff" }
                     GradientStop { position: 1.0;   color: "#ff0000" }
                 }
-                onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateCustomHexFromHsv() }
+                onValueModified: val => { root.stateRef.customHue = val / 360.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Saturación"
                 value: root.stateRef.customSat * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
+                onValueModified: val => { root.stateRef.customSat = val / 100.0; root.stateRef.updateHexFromHsv() }
             }
             KitchenSinkSlider {
                 label: "Brillo (Value)"
                 value: root.stateRef.customVal * 100
                 from: 0; to: 100; stepSize: 1; suffix: "%"
-                onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateCustomHexFromHsv() }
+                onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
             }
         }
     }
