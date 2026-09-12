@@ -254,21 +254,33 @@ ColumnLayout {
     KitchenSinkSlider {
         label: "Escala Uniforme"
         value: root.stateRef.uniformScale
-        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        from: 0.05
+        to: Math.max(5.0, Math.ceil((root.stateRef.uniformScale + 0.5) / 5.0) * 5.0)
+        stepSize: root.stateRef.uniformScale > 5.0 ? 0.25 : (root.stateRef.uniformScale > 2.0 ? 0.1 : 0.05)
+        decimals: 2
+        suffix: "x"
         onValueModified: val => root.stateRef.uniformScale = val
     }
 
     KitchenSinkSlider {
         label: "Escala X (Ancho)"
         value: root.stateRef.scaleX
-        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        from: 0.05
+        to: Math.max(5.0, Math.ceil((root.stateRef.scaleX + 0.5) / 5.0) * 5.0)
+        stepSize: root.stateRef.scaleX > 5.0 ? 0.25 : (root.stateRef.scaleX > 2.0 ? 0.1 : 0.05)
+        decimals: 2
+        suffix: "x"
         onValueModified: val => root.stateRef.scaleX = val
     }
 
     KitchenSinkSlider {
         label: "Escala Y (Alto)"
         value: root.stateRef.scaleY
-        from: 0.2; to: 3.0; stepSize: 0.05; decimals: 2; suffix: "x"
+        from: 0.05
+        to: Math.max(5.0, Math.ceil((root.stateRef.scaleY + 0.5) / 5.0) * 5.0)
+        stepSize: root.stateRef.scaleY > 5.0 ? 0.25 : (root.stateRef.scaleY > 2.0 ? 0.1 : 0.05)
+        decimals: 2
+        suffix: "x"
         onValueModified: val => root.stateRef.scaleY = val
     }
 

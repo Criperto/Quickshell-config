@@ -765,7 +765,7 @@ Item {
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
                     var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
                     var deltaFactor = -localDeltaY / (denomY > 0 ? denomY : 1)
-                    var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
+                    var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
             }
@@ -819,7 +819,7 @@ Item {
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
                     var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
                     var deltaFactor = localDeltaY / (denomY > 0 ? denomY : 1)
-                    var newScale = Math.max(0.2, Math.min(3.0, origScaleY + deltaFactor))
+                    var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
             }
@@ -873,7 +873,7 @@ Item {
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
                     var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
                     var deltaFactor = -localDeltaX / (denomX > 0 ? denomX : 1)
-                    var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
+                    var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
             }
@@ -927,7 +927,7 @@ Item {
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
                     var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
                     var deltaFactor = localDeltaX / (denomX > 0 ? denomX : 1)
-                    var newScale = Math.max(0.2, Math.min(3.0, origScaleX + deltaFactor))
+                    var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
             }
@@ -985,7 +985,7 @@ Item {
                     var dy = gp.y - centerGlobal.y
                     var curDist = Math.sqrt(dx * dx + dy * dy)
                     var ratio = curDist / startDist
-                    var newScale = Math.max(0.2, Math.min(3.0, origUniformScale * ratio))
+                    var newScale = Math.max(0.02, Math.min(100.0, origUniformScale * ratio))
                     root.stateRef.uniformScale = Number(newScale.toFixed(3))
                 }
             }
