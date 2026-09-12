@@ -375,6 +375,29 @@ Item {
                 transformOrigin: Item.Center
                 opacity: isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0)
 
+                readonly property var _objectsRef: (editorState && editorState.objects) ? editorState.objects : []
+                readonly property var parentGroup: {
+                    var _ = _objectsRef
+                    if (!modelData || !modelData.groupId || !editorState) return null
+                    return editorState.getObjectById(modelData.groupId)
+                }
+                readonly property bool isParentGroupSelected: editorState && modelData && editorState.selectedObjectId === modelData.groupId
+                readonly property real parentGroupPerspX: isParentGroupSelected ? (editorState.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
+                readonly property real parentGroupPerspY: isParentGroupSelected ? (editorState.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
+                readonly property real parentGroupPerspDist: isParentGroupSelected ? (editorState.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
+
+                readonly property real objPerspX: (isMaskSelected ? editorState.perspectiveX : (modelData.perspectiveX ?? 0.0)) + (parentGroup ? parentGroupPerspX : 0.0)
+                readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + (parentGroup ? parentGroupPerspY : 0.0)
+                readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
+
+                transform: PerspectiveTransform {
+                    originX: stencilItem.width / 2
+                    originY: stencilItem.height / 2
+                    perspX: stencilItem.objPerspX
+                    perspY: stencilItem.objPerspY
+                    focalDistance: stencilItem.objPerspDist
+                }
+
                 readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
                 readonly property bool radIndep: isMaskSelected ? editorState.radiusIndependent : (modelData.radiusIndependent ?? false)
                 readonly property real radUni: isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)
@@ -552,6 +575,8 @@ Item {
                     sourceComponent: {
                         var t = itemContainer.modelData.type
                         if (WidgetRegistry.isShape(t)) return shapeComp
+                        if (WidgetRegistry.isBattery(t)) return batteryComp
+                        if (WidgetRegistry.isMedia(t)) return mediaComp
                         return clockComp
                     }
                 }
@@ -567,6 +592,42 @@ Item {
                         screenWidth: root.sWidth
                         screenHeight: root.sHeight
                         monitorScaleFactor: root.monitorScaleFactor
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                    }
+                }
+
+                Component {
+                    id: batteryComp
+                    EditableBattery {
+                        screen: root.screen
+                        batteryData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                    }
+                }
+
+                Component {
+                    id: mediaComp
+                    EditableMedia {
+                        screen: root.screen
+                        mediaData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
