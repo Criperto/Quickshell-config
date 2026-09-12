@@ -17,6 +17,10 @@ ColumnLayout {
 
     readonly property int effDecimals: (decimals > 0 ? decimals : (stepSize < 1 ? 2 : 0))
     readonly property real normVal: (to > from) ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
+    readonly property bool isBidirectional: from < 0 && to > 0
+    readonly property real zeroNorm: isBidirectional ? ((-from) / (to - from)) : 0.0
+    readonly property real fillLeft: isBidirectional ? Math.min(zeroNorm, normVal) : 0.0
+    readonly property real fillRight: isBidirectional ? Math.max(zeroNorm, normVal) : normVal
 
     Layout.fillWidth: true
     spacing: 4
@@ -51,11 +55,23 @@ ColumnLayout {
         }
 
         Rectangle {
-            visible: slRoot.customTrackGradient === null
-            width: Math.max(height, slRoot.normVal * sliderTrack.width)
+            visible: slRoot.customTrackGradient === null && (slRoot.fillRight > slRoot.fillLeft)
+            x: Math.round(slRoot.fillLeft * sliderTrack.width)
+            width: Math.max(0, Math.round((slRoot.fillRight - slRoot.fillLeft) * sliderTrack.width))
             height: parent.height
             radius: 4
             color: Theme.accent
+        }
+
+        // Marca central de origen cero para sliders bidireccionales (- y +)
+        Rectangle {
+            visible: slRoot.isBidirectional
+            x: Math.round(slRoot.zeroNorm * sliderTrack.width) - 1
+            width: 2
+            height: parent.height + 4
+            anchors.verticalCenter: parent.verticalCenter
+            radius: 1
+            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
         }
 
         // Thumb con scale elástico en hover/arrastre, libre de lag en X
