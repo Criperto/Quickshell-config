@@ -657,6 +657,9 @@ Item {
                 layer.samples: 4
                 smooth: true
 
+                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                readonly property real halfSw: sw / 2.0
+
                 ShapePath {
                     fillColor: root.isMask ? "transparent" : root.effectiveFillColor
                     strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
@@ -664,10 +667,11 @@ Item {
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
-                    startX: mainTriShape.width / 2; startY: 0
-                    PathLine { x: mainTriShape.width; y: mainTriShape.height }
-                    PathLine { x: 0; y: mainTriShape.height }
-                    PathLine { x: mainTriShape.width / 2; y: 0 }
+                    startX: mainTriShape.width / 2
+                    startY: mainTriShape.halfSw
+                    PathLine { x: mainTriShape.width - mainTriShape.halfSw; y: mainTriShape.height - mainTriShape.halfSw }
+                    PathLine { x: mainTriShape.halfSw; y: mainTriShape.height - mainTriShape.halfSw }
+                    PathLine { x: mainTriShape.width / 2; y: mainTriShape.halfSw }
                 }
             }
 
