@@ -8,7 +8,7 @@
 
 import "."
 
-import "../assets/TzBoundaries.js" as TzBoundaries
+import "../../assets/TzBoundaries.js" as TzBoundaries
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Effects
