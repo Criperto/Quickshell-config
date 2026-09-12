@@ -1969,6 +1969,10 @@ Item {
         customHex = ColorUtils.hsvToHex(customHue, customSat, customVal)
     }
 
+    function updateCustomHexFromHsv() {
+        updateHexFromHsv()
+    }
+
     readonly property color resolvedStrokeColor: {
         if (isCustomStrokeColor) return Qt.hsva(customStrokeHue, customStrokeSat, customStrokeVal, 1.0)
         return ColorUtils.resolveColor(strokeColorChoice)
