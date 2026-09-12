@@ -15,6 +15,22 @@ ColumnLayout {
     property color thumbCustomColor: Theme.color2
     signal valueModified(real val)
 
+    property bool editable: true
+    property bool isEditing: false
+
+    function commitDirectInput(txt) {
+        var clean = txt.replace(slRoot.suffix, "").trim()
+        var n = parseFloat(clean)
+        if (!isNaN(n) && isFinite(n)) {
+            if (slRoot.stepSize > 0) {
+                n = Math.round(n / slRoot.stepSize) * slRoot.stepSize
+            }
+            n = Math.max(slRoot.from, n)
+            slRoot.valueModified(Number(n.toFixed(slRoot.effDecimals > 0 ? slRoot.effDecimals : 2)))
+        }
+        slRoot.isEditing = false
+    }
+
     readonly property int effDecimals: (decimals > 0 ? decimals : (stepSize < 1 ? 2 : 0))
     readonly property real normVal: (to > from) ? Math.max(0, Math.min(1, (value - from) / (to - from))) : 0
     readonly property bool isBidirectional: from < 0 && to > 0
@@ -33,10 +49,64 @@ ColumnLayout {
             font { family: Theme.fontFamily; pixelSize: 11; bold: true }
             Layout.fillWidth: true
         }
-        Text {
-            text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
-            color: Theme.accent
-            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+
+        Item {
+            implicitWidth: slRoot.isEditing ? 64 : valText.implicitWidth
+            implicitHeight: 20
+
+            Text {
+                id: valText
+                visible: !slRoot.isEditing
+                anchors.right: parent.right
+                anchors.verticalCenter: parent.verticalCenter
+                text: (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)) + slRoot.suffix
+                color: valHover.hovered && slRoot.editable ? Qt.lighter(Theme.accent, 1.25) : Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+
+            Rectangle {
+                anchors.fill: parent
+                visible: slRoot.isEditing
+                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.95)
+                border.color: Theme.accent
+                border.width: 1
+                radius: 4
+
+                TextInput {
+                    id: inlineInput
+                    anchors.fill: parent
+                    anchors.margins: 2
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    horizontalAlignment: TextInput.AlignRight
+                    verticalAlignment: TextInput.AlignVCenter
+                    selectByMouse: true
+                    onAccepted: slRoot.commitDirectInput(text)
+                    onActiveFocusChanged: {
+                        if (!activeFocus && slRoot.isEditing) {
+                            slRoot.commitDirectInput(text)
+                        }
+                    }
+                    Keys.onEscapePressed: slRoot.isEditing = false
+                }
+            }
+
+            HoverHandler {
+                id: valHover
+                enabled: slRoot.editable && !slRoot.isEditing
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                enabled: slRoot.editable && !slRoot.isEditing
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    slRoot.isEditing = true
+                    inlineInput.text = (slRoot.effDecimals > 0 ? slRoot.value.toFixed(slRoot.effDecimals) : Math.round(slRoot.value)).toString()
+                    inlineInput.forceActiveFocus()
+                    inlineInput.selectAll()
+                }
+            }
         }
     }
 
