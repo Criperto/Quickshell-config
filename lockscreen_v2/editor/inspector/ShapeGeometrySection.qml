@@ -26,7 +26,7 @@ ColumnLayout {
                 id: stb
                 property string shapeId: ""
                 property string label: ""
-                readonly property bool isSelected: root.stateRef.shapeType === shapeId
+                readonly property bool isSelected: stb.shapeId === "triangle" ? (root.stateRef.shapeType === "triangle" || root.stateRef.shapeType === "polygon") : (root.stateRef.shapeType === stb.shapeId)
                 implicitWidth: stbTxt.implicitWidth + 14; height: 26; radius: 6
                 color: isSelected ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                 border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
@@ -37,7 +37,8 @@ ColumnLayout {
 
             ShapeTypeBtn { shapeId: "rectangle"; label: "⬛ Rectángulo" }
             ShapeTypeBtn { shapeId: "circle"; label: "⬤ Círculo" }
-            ShapeTypeBtn { shapeId: "triangle"; label: "▲ Triángulo" }
+            ShapeTypeBtn { shapeId: "triangle"; label: "▲ Polígono" }
+            ShapeTypeBtn { shapeId: "star"; label: "★ Estrella" }
         }
     }
 
@@ -228,6 +229,89 @@ ColumnLayout {
                 from: 0; to: 300; stepSize: 1; suffix: " px"
                 onValueModified: val => root.stateRef.setCornerRadius("bl", val)
             }
+        }
+    }
+
+    // ── Opciones de Círculo / Arco (Figma Style) ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: root.stateRef.shapeType === "circle"
+
+        Text { text: "Propiedades de Arco / Círculo"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+
+        KitchenSinkSlider {
+            label: "Radio Interior (Ratio)"
+            value: Math.round(root.stateRef.circleRatio * 100)
+            from: 0; to: 95; stepSize: 1; suffix: "%"
+            onValueModified: val => root.stateRef.circleRatio = val / 100.0
+        }
+
+        KitchenSinkSlider {
+            label: "Ángulo Inicial (Start)"
+            value: root.stateRef.circleStart
+            from: 0; to: 360; stepSize: 1; suffix: "°"
+            onValueModified: val => root.stateRef.circleStart = val
+        }
+
+        KitchenSinkSlider {
+            label: "Barrido (Sweep / Arc)"
+            value: root.stateRef.circleSweep
+            from: 1; to: 360; stepSize: 1; suffix: "°"
+            onValueModified: val => root.stateRef.circleSweep = val
+        }
+    }
+
+    // ── Opciones de Polígono / Triángulo ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: root.stateRef.shapeType === "triangle" || root.stateRef.shapeType === "polygon"
+
+        Text { text: "Propiedades de Polígono"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+
+        KitchenSinkSlider {
+            label: "Cantidad de Lados"
+            value: root.stateRef.polygonSides
+            from: 3; to: 30; stepSize: 1; suffix: " lados"
+            onValueModified: val => root.stateRef.polygonSides = Math.round(val)
+        }
+
+        KitchenSinkSlider {
+            label: "Radio de Esquinas"
+            value: root.stateRef.polygonRadius
+            from: 0; to: 150; stepSize: 1; suffix: " px"
+            onValueModified: val => root.stateRef.polygonRadius = val
+        }
+    }
+
+    // ── Opciones de Estrella ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+        visible: root.stateRef.shapeType === "star"
+
+        Text { text: "Propiedades de Estrella"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+
+        KitchenSinkSlider {
+            label: "Cantidad de Puntas"
+            value: root.stateRef.starPoints
+            from: 3; to: 30; stepSize: 1; suffix: " puntas"
+            onValueModified: val => root.stateRef.starPoints = Math.round(val)
+        }
+
+        KitchenSinkSlider {
+            label: "Proporción Interior (Ratio)"
+            value: Math.round(root.stateRef.starRatio * 100)
+            from: 5; to: 95; stepSize: 1; suffix: "%"
+            onValueModified: val => root.stateRef.starRatio = val / 100.0
+        }
+
+        KitchenSinkSlider {
+            label: "Radio de Curvatura"
+            value: root.stateRef.starRadius
+            from: 0; to: 150; stepSize: 1; suffix: " px"
+            onValueModified: val => root.stateRef.starRadius = val
         }
     }
 
