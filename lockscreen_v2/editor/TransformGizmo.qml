@@ -333,6 +333,7 @@ Item {
         if (Math.abs(rawX - tX1) <= thresh) {
             finalX = tX1
             stateRef.snappedThirdLeft = true
+            guides.push({ type: "v", pos: tX1, min: 0, max: sH })
         } else {
             stateRef.snappedThirdLeft = false
         }
@@ -340,6 +341,7 @@ Item {
         if (Math.abs(rawX - tX2) <= thresh) {
             finalX = tX2
             stateRef.snappedThirdRight = true
+            guides.push({ type: "v", pos: tX2, min: 0, max: sH })
         } else {
             stateRef.snappedThirdRight = false
         }
@@ -347,6 +349,7 @@ Item {
         if (Math.abs(rawY - tY1) <= thresh) {
             finalY = tY1
             stateRef.snappedThirdTop = true
+            guides.push({ type: "h", pos: tY1, min: 0, max: sW })
         } else {
             stateRef.snappedThirdTop = false
         }
@@ -354,6 +357,7 @@ Item {
         if (Math.abs(rawY - tY2) <= thresh) {
             finalY = tY2
             stateRef.snappedThirdBottom = true
+            guides.push({ type: "h", pos: tY2, min: 0, max: sW })
         } else {
             stateRef.snappedThirdBottom = false
         }
@@ -719,6 +723,12 @@ Item {
                 root.stateRef.recalculateGroupBounds(gid)
             }
             root.stateRef.commitObjectsNow()
+        }
+        onCanceled: {
+            root.stateRef.isInteracting = false
+            root.stateRef.activeInteractionType = ""
+            root.clearSnapFlags()
+            startPositions = {}
         }
     }
 

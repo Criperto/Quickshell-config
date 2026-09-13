@@ -2135,7 +2135,7 @@ Item {
     property bool hudVisible: true
     property bool panelVisible: true
     property bool layersPanelVisible: true
-    property bool guidelinesVisible: true
+    property bool guidelinesVisible: false
     property bool parallaxPreviewEnabled: true
     property int activeTab: 0
     property bool isInteracting: false
