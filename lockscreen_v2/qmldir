@@ -20,3 +20,4 @@ CanvasContextMenu 1.0 editor/CanvasContextMenu.qml
 DepthMaskVisualizer 1.0 editor/DepthMaskVisualizer.qml
 HistoryManager 1.0 editor/HistoryManager.qml
 PerspectiveTransform 1.0 widgets/PerspectiveTransform.qml
+singleton ShapeGeometryUtils 1.0 widgets/ShapeGeometryUtils.qml

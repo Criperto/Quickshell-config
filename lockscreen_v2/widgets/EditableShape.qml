@@ -40,6 +40,20 @@ Item {
     readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
     readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? (effectiveData.radiusUniform ?? 16.0)) : 16.0
 
+    // Polígono / Triángulo
+    readonly property int polygonSides: effectiveData ? (effectiveData.polygonSides ?? 3) : 3
+    readonly property real polygonRadius: effectiveData ? (effectiveData.polygonRadius ?? 0.0) : 0.0
+
+    // Círculo / Arco / Dona
+    readonly property real circleStart: effectiveData ? (effectiveData.circleStart ?? 0.0) : 0.0
+    readonly property real circleSweep: effectiveData ? (effectiveData.circleSweep ?? 360.0) : 360.0
+    readonly property real circleRatio: effectiveData ? (effectiveData.circleRatio ?? 0.0) : 0.0
+
+    // Estrella
+    readonly property int starPoints: effectiveData ? (effectiveData.starPoints ?? 5) : 5
+    readonly property real starRatio: effectiveData ? (effectiveData.starRatio ?? 0.382) : 0.382
+    readonly property real starRadius: effectiveData ? (effectiveData.starRadius ?? 0.0) : 0.0
+
     // ── Dimensiones y Transformación ──
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 240) : 240
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
@@ -292,7 +306,7 @@ Item {
                 }
             }
 
-            // Sombra para Círculo / Elipse
+            // Sombra para Círculo / Elipse / Arco
             Shape {
                 id: shadowCircleShape
                 anchors.fill: parent
@@ -310,30 +324,17 @@ Item {
                     fillColor: root.objShadowColor
                     strokeColor: "transparent"
                     strokeWidth: 0
-                    startX: shadowCircleShape.width / 2
-                    startY: 0
-                    PathArc {
-                        x: shadowCircleShape.width / 2
-                        y: shadowCircleShape.height
-                        radiusX: shadowCircleShape.width / 2
-                        radiusY: shadowCircleShape.height / 2
-                        direction: PathArc.Clockwise
-                    }
-                    PathArc {
-                        x: shadowCircleShape.width / 2
-                        y: 0
-                        radiusX: shadowCircleShape.width / 2
-                        radiusY: shadowCircleShape.height / 2
-                        direction: PathArc.Clockwise
+                    PathSvg {
+                        path: ShapeGeometryUtils.getCircleArcSvg(shadowCircleShape.width, shadowCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
                     }
                 }
             }
 
-            // Sombra para Triángulo
+            // Sombra para Polígono / Triángulo
             Shape {
                 id: shadowTriShape
                 anchors.fill: parent
-                visible: root.shapeType === "triangle"
+                visible: root.shapeType === "triangle" || root.shapeType === "polygon"
                 layer.enabled: true
                 layer.smooth: true
                 layer.samples: 4
@@ -346,10 +347,34 @@ Item {
                 ShapePath {
                     fillColor: root.objShadowColor
                     strokeColor: "transparent"
-                    startX: shadowTriShape.width / 2; startY: 0
-                    PathLine { x: shadowTriShape.width; y: shadowTriShape.height }
-                    PathLine { x: 0; y: shadowTriShape.height }
-                    PathLine { x: shadowTriShape.width / 2; y: 0 }
+                    strokeWidth: 0
+                    PathSvg {
+                        path: ShapeGeometryUtils.getPolygonSvg(shadowTriShape.width, shadowTriShape.height, root.polygonSides, root.polygonRadius, 0)
+                    }
+                }
+            }
+
+            // Sombra para Estrella
+            Shape {
+                id: shadowStarShape
+                anchors.fill: parent
+                visible: root.shapeType === "star"
+                layer.enabled: true
+                layer.smooth: true
+                layer.samples: 4
+                smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: root.objShadowBlur > 0.0
+                    blur: root.objShadowBlur
+                    blurMax: 48.0
+                }
+                ShapePath {
+                    fillColor: root.objShadowColor
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    PathSvg {
+                        path: ShapeGeometryUtils.getStarSvg(shadowStarShape.width, shadowStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
+                    }
                 }
             }
         }
@@ -459,7 +484,7 @@ Item {
                 }
             }
 
-            // Máscara para Círculo / Elipse
+            // Máscara para Círculo / Elipse / Arco
             Shape {
                 id: maskCircleShape
                 anchors.fill: parent
@@ -470,36 +495,43 @@ Item {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
                     strokeWidth: 0
-                    startX: maskCircleShape.width / 2
-                    startY: 0
-                    PathArc {
-                        x: maskCircleShape.width / 2
-                        y: maskCircleShape.height
-                        radiusX: maskCircleShape.width / 2
-                        radiusY: maskCircleShape.height / 2
-                        direction: PathArc.Clockwise
-                    }
-                    PathArc {
-                        x: maskCircleShape.width / 2
-                        y: 0
-                        radiusX: maskCircleShape.width / 2
-                        radiusY: maskCircleShape.height / 2
-                        direction: PathArc.Clockwise
+                    PathSvg {
+                        path: ShapeGeometryUtils.getCircleArcSvg(maskCircleShape.width, maskCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, 0)
                     }
                 }
             }
 
+            // Máscara para Polígono / Triángulo
             Shape {
                 id: maskTriShape
                 anchors.fill: parent
-                visible: root.shapeType === "triangle"
+                visible: root.shapeType === "triangle" || root.shapeType === "polygon"
+                layer.enabled: true
+                layer.smooth: true
                 ShapePath {
                     fillColor: "#ffffff"
                     strokeColor: "transparent"
-                    startX: maskTriShape.width / 2; startY: 0
-                    PathLine { x: maskTriShape.width; y: maskTriShape.height }
-                    PathLine { x: 0; y: maskTriShape.height }
-                    PathLine { x: maskTriShape.width / 2; y: 0 }
+                    strokeWidth: 0
+                    PathSvg {
+                        path: ShapeGeometryUtils.getPolygonSvg(maskTriShape.width, maskTriShape.height, root.polygonSides, root.polygonRadius, 0)
+                    }
+                }
+            }
+
+            // Máscara para Estrella
+            Shape {
+                id: maskStarShape
+                anchors.fill: parent
+                visible: root.shapeType === "star"
+                layer.enabled: true
+                layer.smooth: true
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    PathSvg {
+                        path: ShapeGeometryUtils.getStarSvg(maskStarShape.width, maskStarShape.height, root.starPoints, root.starRatio, root.starRadius, 0)
+                    }
                 }
             }
         }
@@ -607,7 +639,7 @@ Item {
                 }
             }
 
-            // ── B. CÍRCULO / ELIPSE VECTORIAL ──
+            // ── B. CÍRCULO / ELIPSE / ARCO VECTORIAL ──
             Shape {
                 id: mainCircleShape
                 anchors.fill: parent
@@ -618,47 +650,31 @@ Item {
                 smooth: true
 
                 readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
-                readonly property real rx: Math.max(0.5, (mainCircleShape.width - sw) / 2.0)
-                readonly property real ry: Math.max(0.5, (mainCircleShape.height - sw) / 2.0)
-                readonly property real cx: mainCircleShape.width / 2.0
-                readonly property real cy: mainCircleShape.height / 2.0
 
                 ShapePath {
                     fillColor: root.isMask ? "transparent" : root.effectiveFillColor
                     strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
                     strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    capStyle: ShapePath.RoundCap
+                    joinStyle: ShapePath.RoundJoin
 
-                    startX: mainCircleShape.cx
-                    startY: mainCircleShape.cy - mainCircleShape.ry
-                    PathArc {
-                        x: mainCircleShape.cx
-                        y: mainCircleShape.cy + mainCircleShape.ry
-                        radiusX: mainCircleShape.rx
-                        radiusY: mainCircleShape.ry
-                        direction: PathArc.Clockwise
-                    }
-                    PathArc {
-                        x: mainCircleShape.cx
-                        y: mainCircleShape.cy - mainCircleShape.ry
-                        radiusX: mainCircleShape.rx
-                        radiusY: mainCircleShape.ry
-                        direction: PathArc.Clockwise
+                    PathSvg {
+                        path: ShapeGeometryUtils.getCircleArcSvg(mainCircleShape.width, mainCircleShape.height, root.circleStart, root.circleSweep, root.circleRatio, mainCircleShape.sw)
                     }
                 }
             }
 
-            // ── C. TRIÁNGULO VECTORIAL ──
+            // ── C. POLÍGONO / TRIÁNGULO VECTORIAL ──
             Shape {
                 id: mainTriShape
                 anchors.fill: parent
-                visible: root.shapeType === "triangle"
+                visible: root.shapeType === "triangle" || root.shapeType === "polygon"
                 layer.enabled: true
                 layer.smooth: true
                 layer.samples: 4
                 smooth: true
 
                 readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
-                readonly property real halfSw: sw / 2.0
 
                 ShapePath {
                     fillColor: root.isMask ? "transparent" : root.effectiveFillColor
@@ -667,11 +683,34 @@ Item {
                     joinStyle: ShapePath.RoundJoin
                     capStyle: ShapePath.RoundCap
 
-                    startX: mainTriShape.width / 2
-                    startY: mainTriShape.halfSw
-                    PathLine { x: mainTriShape.width - mainTriShape.halfSw; y: mainTriShape.height - mainTriShape.halfSw }
-                    PathLine { x: mainTriShape.halfSw; y: mainTriShape.height - mainTriShape.halfSw }
-                    PathLine { x: mainTriShape.width / 2; y: mainTriShape.halfSw }
+                    PathSvg {
+                        path: ShapeGeometryUtils.getPolygonSvg(mainTriShape.width, mainTriShape.height, root.polygonSides, root.polygonRadius, mainTriShape.sw)
+                    }
+                }
+            }
+
+            // ── D. ESTRELLA VECTORIAL ──
+            Shape {
+                id: mainStarShape
+                anchors.fill: parent
+                visible: root.shapeType === "star"
+                layer.enabled: true
+                layer.smooth: true
+                layer.samples: 4
+                smooth: true
+
+                readonly property real sw: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+
+                ShapePath {
+                    fillColor: root.isMask ? "transparent" : root.effectiveFillColor
+                    strokeColor: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeColor : "transparent"
+                    strokeWidth: (!root.isMask && root.objStrokeEnabled) ? root.objStrokeWidth : 0
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+
+                    PathSvg {
+                        path: ShapeGeometryUtils.getStarSvg(mainStarShape.width, mainStarShape.height, root.starPoints, root.starRatio, root.starRadius, mainStarShape.sw)
+                    }
                 }
             }
 

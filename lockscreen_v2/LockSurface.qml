@@ -406,6 +406,15 @@ Item {
                 readonly property real radBR: isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? radUni)
                 readonly property real radBL: isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? radUni)
 
+                readonly property int polySides: isMaskSelected ? editorState.polygonSides : (modelData.polygonSides ?? 3)
+                readonly property real polyRadius: isMaskSelected ? editorState.polygonRadius : (modelData.polygonRadius ?? 0.0)
+                readonly property real cStart: isMaskSelected ? editorState.circleStart : (modelData.circleStart ?? 0.0)
+                readonly property real cSweep: isMaskSelected ? editorState.circleSweep : (modelData.circleSweep ?? 360.0)
+                readonly property real cRatio: isMaskSelected ? editorState.circleRatio : (modelData.circleRatio ?? 0.0)
+                readonly property int sPoints: isMaskSelected ? editorState.starPoints : (modelData.starPoints ?? 5)
+                readonly property real sRatio: isMaskSelected ? editorState.starRatio : (modelData.starRatio ?? 0.382)
+                readonly property real sRadius: isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)
+
                 // Rectangle (Unified Radius)
                 Rectangle {
                     anchors.fill: parent
@@ -448,7 +457,7 @@ Item {
                     }
                 }
 
-                // Circle / Ellipse
+                // Circle / Ellipse / Arc
                 Shape {
                     id: stencilCircle
                     anchors.fill: parent
@@ -459,30 +468,17 @@ Item {
                         strokeColor: "transparent"
                         strokeWidth: 0
 
-                        startX: stencilCircle.width / 2
-                        startY: 0
-                        PathArc {
-                            x: stencilCircle.width / 2
-                            y: stencilCircle.height
-                            radiusX: stencilCircle.width / 2
-                            radiusY: stencilCircle.height / 2
-                            direction: PathArc.Clockwise
-                        }
-                        PathArc {
-                            x: stencilCircle.width / 2
-                            y: 0
-                            radiusX: stencilCircle.width / 2
-                            radiusY: stencilCircle.height / 2
-                            direction: PathArc.Clockwise
+                        PathSvg {
+                            path: ShapeGeometryUtils.getCircleArcSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio, 0)
                         }
                     }
                 }
 
-                // Triangle
+                // Triangle / Polygon
                 Shape {
                     id: stencilTri
                     anchors.fill: parent
-                    visible: stencilItem.sType === "triangle"
+                    visible: stencilItem.sType === "triangle" || stencilItem.sType === "polygon"
 
                     ShapePath {
                         fillColor: "#ffffff"
@@ -491,10 +487,28 @@ Item {
                         joinStyle: ShapePath.RoundJoin
                         capStyle: ShapePath.RoundCap
 
-                        startX: stencilTri.width / 2; startY: 0
-                        PathLine { x: stencilTri.width; y: stencilTri.height }
-                        PathLine { x: 0; y: stencilTri.height }
-                        PathLine { x: stencilTri.width / 2; y: 0 }
+                        PathSvg {
+                            path: ShapeGeometryUtils.getPolygonSvg(stencilTri.width, stencilTri.height, stencilItem.polySides, stencilItem.polyRadius, 0)
+                        }
+                    }
+                }
+
+                // Star
+                Shape {
+                    id: stencilStar
+                    anchors.fill: parent
+                    visible: stencilItem.sType === "star"
+
+                    ShapePath {
+                        fillColor: "#ffffff"
+                        strokeColor: "transparent"
+                        strokeWidth: 0
+                        joinStyle: ShapePath.RoundJoin
+                        capStyle: ShapePath.RoundCap
+
+                        PathSvg {
+                            path: ShapeGeometryUtils.getStarSvg(stencilStar.width, stencilStar.height, stencilItem.sPoints, stencilItem.sRatio, stencilItem.sRadius, 0)
+                        }
                     }
                 }
             }

@@ -582,7 +582,22 @@ Item {
                                     shapeType: "triangle",
                                     baseWidth: 180,
                                     baseHeight: 160,
+                                    polygonSides: 3,
+                                    polygonRadius: 0.0,
                                     previewText: "▲",
+                                    previewSub: "Vectorial",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Estrella",
+                                    type: "shape",
+                                    shapeType: "star",
+                                    baseWidth: 160,
+                                    baseHeight: 160,
+                                    starPoints: 5,
+                                    starRatio: 0.382,
+                                    starRadius: 0.0,
+                                    previewText: "★",
                                     previewSub: "Vectorial",
                                     previewFontBold: true
                                 }
@@ -1261,7 +1276,11 @@ Item {
                                                                     : (itemObj.type === "custom_text"
                                                                         ? "Texto Fijo"
                                                                         : (itemObj.type === "shape"
-                                                                            ? (itemObj.shapeType === "circle" ? "Círculo" : (itemObj.shapeType === "triangle" ? "Triángulo" : "Rectángulo"))
+                                                                            ? (itemObj.shapeType === "circle"
+                                                                                ? (itemObj.circleRatio > 0 ? "Anillo / Dona" : (itemObj.circleSweep < 360 ? "Arco Círculo" : "Círculo"))
+                                                                                : ((itemObj.shapeType === "triangle" || itemObj.shapeType === "polygon")
+                                                                                    ? (itemObj.polygonSides && itemObj.polygonSides > 3 ? ("Polígono (" + itemObj.polygonSides + ")") : "Triángulo")
+                                                                                    : (itemObj.shapeType === "star" ? ("Estrella (" + (itemObj.starPoints ?? 5) + ")") : "Rectángulo")))
                                                                             : (itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar"))))))
                                                         color: Theme.muted
                                                         font { family: Theme.fontFamily; pixelSize: 10 }

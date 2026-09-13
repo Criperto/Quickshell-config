@@ -1,0 +1,7 @@
+singleton ShapeGeometryUtils 1.0 ShapeGeometryUtils.qml
+PerspectiveTransform 1.0 PerspectiveTransform.qml
+EditableShape 1.0 EditableShape.qml
+EditableClock 1.0 EditableClock.qml
+EditableBattery 1.0 EditableBattery.qml
+EditableMedia 1.0 EditableMedia.qml
+WidgetWrapper 1.0 WidgetWrapper.qml
