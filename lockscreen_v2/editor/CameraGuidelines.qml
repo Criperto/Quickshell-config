@@ -6,8 +6,8 @@ Item {
 
     required property var stateRef
     anchors.fill: parent
-    visible: stateRef.guidelinesVisible && stateRef.hudVisible
-    opacity: visible ? 1.0 : 0.0
+    visible: stateRef && stateRef.guidelinesVisible && stateRef.hudVisible && !stateRef.isInteracting
+    opacity: (stateRef && stateRef.guidelinesVisible && stateRef.hudVisible && !stateRef.isInteracting) ? 1.0 : 0.0
 
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -29,7 +29,7 @@ Item {
     // 1. ZONA SEGURA (Safe Area - Margen perimetral del 5%)
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
-        visible: root.stateRef.showSafeZone
+        visible: root.stateRef && root.stateRef.showSafeZone
         x: Math.round(root.w * 0.05)
         y: Math.round(root.h * 0.05)
         width: Math.round(root.w * 0.90)
@@ -41,58 +41,50 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2. REGLA DE TERCIOS (Rule of Thirds — Siempre visibles simultáneamente)
+    // 2. REGLA DE TERCIOS (Rule of Thirds — Guías de Encuadre Pasivas)
     // ─────────────────────────────────────────────────────────────────────────
     // Línea Vertical 1 (33.3%)
     Rectangle {
-        visible: root.stateRef.showThirds
+        visible: root.stateRef && root.stateRef.showThirds
         x: Math.round(root.thirdX1)
         y: 0
-        width: root.stateRef.snappedThirdLeft ? 2 : 1
+        width: 1
         height: root.h
-        color: root.stateRef.snappedThirdLeft
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
-        opacity: root.stateRef.snappedThirdLeft ? 1.0 : 0.70
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
+        opacity: 0.70
     }
 
     // Línea Vertical 2 (66.6%)
     Rectangle {
-        visible: root.stateRef.showThirds
+        visible: root.stateRef && root.stateRef.showThirds
         x: Math.round(root.thirdX2)
         y: 0
-        width: root.stateRef.snappedThirdRight ? 2 : 1
+        width: 1
         height: root.h
-        color: root.stateRef.snappedThirdRight
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
-        opacity: root.stateRef.snappedThirdRight ? 1.0 : 0.70
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
+        opacity: 0.70
     }
 
     // Línea Horizontal 1 (33.3%)
     Rectangle {
-        visible: root.stateRef.showThirds
+        visible: root.stateRef && root.stateRef.showThirds
         x: 0
         y: Math.round(root.thirdY1)
         width: root.w
-        height: root.stateRef.snappedThirdTop ? 2 : 1
-        color: root.stateRef.snappedThirdTop
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
-        opacity: root.stateRef.snappedThirdTop ? 1.0 : 0.70
+        height: 1
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
+        opacity: 0.70
     }
 
     // Línea Horizontal 2 (66.6%)
     Rectangle {
-        visible: root.stateRef.showThirds
+        visible: root.stateRef && root.stateRef.showThirds
         x: 0
         y: Math.round(root.thirdY2)
         width: root.w
-        height: root.stateRef.snappedThirdBottom ? 2 : 1
-        color: root.stateRef.snappedThirdBottom
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
-        opacity: root.stateRef.snappedThirdBottom ? 1.0 : 0.70
+        height: 1
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
+        opacity: 0.70
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -100,33 +92,29 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // Eje Central Vertical (50%)
     Rectangle {
-        visible: root.stateRef.showCenter
+        visible: root.stateRef && root.stateRef.showCenter
         x: Math.round(root.centerX)
         y: 0
-        width: root.stateRef.snappedCenterX ? 2 : 1
+        width: 1
         height: root.h
-        color: root.stateRef.snappedCenterX
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-        opacity: root.stateRef.snappedCenterX ? 1.0 : 0.85
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+        opacity: 0.85
     }
 
     // Eje Central Horizontal (50%)
     Rectangle {
-        visible: root.stateRef.showCenter
+        visible: root.stateRef && root.stateRef.showCenter
         x: 0
         y: Math.round(root.centerY)
         width: root.w
-        height: root.stateRef.snappedCenterY ? 2 : 1
-        color: root.stateRef.snappedCenterY
-            ? Theme.accent
-            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
-        opacity: root.stateRef.snappedCenterY ? 1.0 : 0.85
+        height: 1
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
+        opacity: 0.85
     }
 
     // Mirilla central estilo cámara de fotografía
     Item {
-        visible: root.stateRef.showCenter
+        visible: root.stateRef && root.stateRef.showCenter
         x: Math.round(root.centerX - 12)
         y: Math.round(root.centerY - 12)
         width: 24
@@ -138,7 +126,7 @@ Item {
             height: 10
             radius: 5
             color: "transparent"
-            border.color: (root.stateRef.snappedCenterX && root.stateRef.snappedCenterY) ? Theme.accent : Theme.text
+            border.color: Theme.text
             border.width: 1.5
             opacity: 0.85
         }
