@@ -245,6 +245,14 @@ Item {
             radiusBottomRight: 16.0,
             radiusBottomLeft: 16.0,
             fillAlpha: 1.0,
+            polygonSides: 3,
+            polygonRadius: 0.0,
+            circleStart: 0.0,
+            circleSweep: 360.0,
+            circleRatio: 0.0,
+            starPoints: 5,
+            starRatio: 0.382,
+            starRadius: 0.0,
             parallaxFollow: false,
             parallaxFactor: 1.0,
             fontChoice: 0,
@@ -326,6 +334,14 @@ Item {
         if (tpl.radiusBottomRight !== undefined) newObj.radiusBottomRight = tpl.radiusBottomRight
         if (tpl.radiusBottomLeft !== undefined) newObj.radiusBottomLeft = tpl.radiusBottomLeft
         if (tpl.fillAlpha !== undefined) newObj.fillAlpha = tpl.fillAlpha
+        if (tpl.polygonSides !== undefined) newObj.polygonSides = tpl.polygonSides
+        if (tpl.polygonRadius !== undefined) newObj.polygonRadius = tpl.polygonRadius
+        if (tpl.circleStart !== undefined) newObj.circleStart = tpl.circleStart
+        if (tpl.circleSweep !== undefined) newObj.circleSweep = tpl.circleSweep
+        if (tpl.circleRatio !== undefined) newObj.circleRatio = tpl.circleRatio
+        if (tpl.starPoints !== undefined) newObj.starPoints = tpl.starPoints
+        if (tpl.starRatio !== undefined) newObj.starRatio = tpl.starRatio
+        if (tpl.starRadius !== undefined) newObj.starRadius = tpl.starRadius
         if (tpl.parallaxFollow !== undefined) newObj.parallaxFollow = tpl.parallaxFollow
         if (tpl.parallaxFactor !== undefined) newObj.parallaxFactor = tpl.parallaxFactor
         if (tpl.targetScreen !== undefined) newObj.targetScreen = tpl.targetScreen
@@ -1556,6 +1572,14 @@ Item {
     property real radiusBottomRight: 16.0
     property real radiusBottomLeft: 16.0
     property real fillAlpha: 1.0
+    property int polygonSides: 3
+    property real polygonRadius: 0.0
+    property real circleStart: 0.0
+    property real circleSweep: 360.0
+    property real circleRatio: 0.0
+    property int starPoints: 5
+    property real starRatio: 0.382
+    property real starRadius: 0.0
 
     // ── Propiedades de Parallax y Grupos/Máscaras ──
     property bool parallaxFollow: false
@@ -1668,8 +1692,8 @@ Item {
         shapeType = obj.shapeType ?? "rectangle"
 
         if (obj.type === "shape") {
-            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" ? 160 : 240)
-            activeContentHeight = obj.baseHeight ?? (shapeType === "circle" ? 160 : 160)
+            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" || shapeType === "star" ? 160 : 240)
+            activeContentHeight = obj.baseHeight ?? (shapeType === "circle" || shapeType === "star" ? 160 : 160)
         }
         scaleX = obj.scaleX ?? 1.0
         scaleY = obj.scaleY ?? 1.0
@@ -1687,6 +1711,14 @@ Item {
         radiusBottomRight = obj.radiusBottomRight ?? (obj.radiusUniform ?? 16.0)
         radiusBottomLeft = obj.radiusBottomLeft ?? (obj.radiusUniform ?? 16.0)
         fillAlpha = obj.fillAlpha ?? 1.0
+        polygonSides = obj.polygonSides ?? 3
+        polygonRadius = obj.polygonRadius ?? 0.0
+        circleStart = obj.circleStart ?? 0.0
+        circleSweep = obj.circleSweep ?? 360.0
+        circleRatio = obj.circleRatio ?? 0.0
+        starPoints = obj.starPoints ?? 5
+        starRatio = obj.starRatio ?? 0.382
+        starRadius = obj.starRadius ?? 0.0
 
         parallaxFollow = obj.parallaxFollow ?? false
         parallaxFactor = obj.parallaxFactor ?? 1.0
@@ -1811,6 +1843,14 @@ Item {
         obj.radiusBottomRight = Number(radiusBottomRight.toFixed(1))
         obj.radiusBottomLeft = Number(radiusBottomLeft.toFixed(1))
         obj.fillAlpha = Number(fillAlpha.toFixed(2))
+        obj.polygonSides = polygonSides
+        obj.polygonRadius = Number(polygonRadius.toFixed(1))
+        obj.circleStart = Number(circleStart.toFixed(1))
+        obj.circleSweep = Number(circleSweep.toFixed(1))
+        obj.circleRatio = Number(circleRatio.toFixed(3))
+        obj.starPoints = starPoints
+        obj.starRatio = Number(starRatio.toFixed(3))
+        obj.starRadius = Number(starRadius.toFixed(1))
 
         obj.parallaxFollow = parallaxFollow
         obj.parallaxFactor = Number(parallaxFactor.toFixed(2))
@@ -1936,6 +1976,14 @@ Item {
     onRadiusBottomRightChanged: syncToSelectedObject()
     onRadiusBottomLeftChanged: syncToSelectedObject()
     onFillAlphaChanged: syncToSelectedObject()
+    onPolygonSidesChanged: syncToSelectedObject()
+    onPolygonRadiusChanged: syncToSelectedObject()
+    onCircleStartChanged: syncToSelectedObject()
+    onCircleSweepChanged: syncToSelectedObject()
+    onCircleRatioChanged: syncToSelectedObject()
+    onStarPointsChanged: syncToSelectedObject()
+    onStarRatioChanged: syncToSelectedObject()
+    onStarRadiusChanged: syncToSelectedObject()
     onParallaxFollowChanged: syncToSelectedObject()
     onParallaxFactorChanged: syncToSelectedObject()
     onIsMaskGroupChanged: syncToSelectedObject()
