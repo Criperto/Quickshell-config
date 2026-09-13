@@ -745,7 +745,7 @@ Item {
             focalDistance: root.objPerspDist
         }
 
-        readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.shapeData.id)
+        readonly property bool isSelected: (root.stateRef && root.shapeData && root.shapeData.id) ? root.stateRef.isObjectSelected(root.shapeData.id) : false
 
         // Contorno sutil al pasar el cursor (Hover Figma Style)
         Rectangle {
@@ -754,12 +754,12 @@ Item {
             border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
             border.width: 1
             radius: 4
-            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef && root.stateRef.hudVisible
         }
 
         // Etiqueta flotante con el nombre de la capa
         Rectangle {
-            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
+            visible: shapeMA.containsMouse && !shapeTouchArea.isSelected && root.isEditMode && root.stateRef && root.stateRef.hudVisible
             anchors.bottom: parent.top
             anchors.bottomMargin: 4
             anchors.left: parent.left
@@ -771,7 +771,7 @@ Item {
             Text {
                 id: shapeNameTxt
                 anchors.centerIn: parent
-                text: root.shapeData.name || "Forma"
+                text: (root.shapeData && root.shapeData.name) ? root.shapeData.name : "Forma"
                 color: Theme.surface
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
             }
@@ -782,7 +782,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.shapeData !== null && root.stateRef.hudVisible && !root.shapeData.locked
+            enabled: root.shapeData !== null && root.stateRef && root.stateRef.hudVisible && !root.shapeData.locked
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (root.screen && root.stateRef) {

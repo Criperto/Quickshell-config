@@ -1011,11 +1011,21 @@ Item {
     CornerHandle { x: -6; y: parent.height - 6; cornerIdx: 3 }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3.B. TIRADORES INTERACTIVOS DE RADIO DE ESQUINA (Para Formas Rectangulares)
+    // 3.B. TIRADORES INTERACTIVOS DE PARÁMETROS GEOMÉTRICOS (ESTILO FIGMA)
     // ─────────────────────────────────────────────────────────────────────────
-    readonly property bool isRectShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.selectedObject.shapeType === "rectangle" || !root.stateRef.selectedObject.shapeType)
+    readonly property bool isCircleShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "circle" || root.stateRef.selectedObject.shapeType === "circle")
+    readonly property bool isPolygonShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "triangle" || root.stateRef.shapeType === "polygon" || root.stateRef.selectedObject.shapeType === "triangle" || root.stateRef.selectedObject.shapeType === "polygon")
+    readonly property bool isStarShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "star" || root.stateRef.selectedObject.shapeType === "star")
+    readonly property bool isRectShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && !root.isCircleShape && !root.isPolygonShape && !root.isStarShape
+
+    readonly property real gizmoCenterX: root.width / 2.0
+    readonly property real gizmoCenterY: root.height / 2.0
+    readonly property real gizmoRadiusX: root.width / 2.0
+    readonly property real gizmoRadiusY: root.height / 2.0
+
     readonly property real radiusHandleInset: Math.max(12, Math.min(32, Math.min(parent.width, parent.height) * 0.14))
 
+    // ── RECTÁNGULO: Tiradores de Radio de Esquina ──
     component RadiusHandle: Rectangle {
         id: rHandle
         property string corner: "tl" // "tl", "tr", "br", "bl"
@@ -1026,6 +1036,7 @@ Item {
         color: rHandleMa.pressed ? Theme.warning : Theme.accent
         border.color: "#ffffff"
         border.width: 1
+        z: 10
         scale: rHandleMa.pressed ? 1.5 : (rHandleHov.hovered ? 1.3 : 1.0)
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -1082,15 +1093,470 @@ Item {
             onReleased: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
             }
         }
     }
 
-    // Puntos de radio interiores en las 4 esquinas
+    // Puntos de radio interiores en las 4 esquinas del rectángulo
     RadiusHandle { x: root.radiusHandleInset; y: root.radiusHandleInset; corner: "tl" }
     RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: root.radiusHandleInset; corner: "tr" }
     RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: parent.height - root.radiusHandleInset - 8; corner: "br" }
     RadiusHandle { x: root.radiusHandleInset; y: parent.height - root.radiusHandleInset - 8; corner: "bl" }
+
+    // ── CÍRCULO: Tirador de Barrido / Apertura de Arco (Sweep) ──
+    Rectangle {
+        id: circleSweepHandle
+        visible: root.isCircleShape
+        readonly property real endDeg: ((root.stateRef.circleStart ?? 0.0) + (root.stateRef.circleSweep ?? 360.0)) % 360.0
+        readonly property real aEnd: (endDeg - 90.0) * (Math.PI / 180.0)
+        x: Math.round(root.gizmoCenterX + root.gizmoRadiusX * Math.cos(aEnd) - 4)
+        y: Math.round(root.gizmoCenterY + root.gizmoRadiusY * Math.sin(aEnd) - 4)
+        width: 8; height: 8; radius: 4
+        color: cshMa.pressed ? Theme.warning : Theme.color1
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: cshMa.pressed ? 1.5 : (cshHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: cshHov }
+        MouseArea {
+            id: cshMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "circle_sweep"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var curDeg = (Math.atan2(localY, localX) * (180.0 / Math.PI) + 90.0) % 360.0
+                    if (curDeg < 0) curDeg += 360.0
+
+                    var start = ((root.stateRef.circleStart ?? 0.0) % 360.0 + 360.0) % 360.0
+                    var sweep = curDeg - start
+                    while (sweep <= 0) sweep += 360.0
+
+                    if (sweep >= 355.0 || sweep <= 5.0) {
+                        sweep = 360.0
+                    } else if (root.stateRef.shiftPressed) {
+                        sweep = Math.round(sweep / 15.0) * 15.0
+                        if (sweep < 1) sweep = 15
+                        if (sweep > 360) sweep = 360
+                    }
+                    root.stateRef.circleSweep = Number(Math.max(1.0, Math.min(360.0, sweep)).toFixed(1))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── CÍRCULO: Tirador de Ángulo Inicial (Start) ──
+    Rectangle {
+        id: circleStartHandle
+        visible: root.isCircleShape && ((root.stateRef.circleSweep ?? 360.0) < 359.5 || (root.stateRef.circleRatio ?? 0.0) > 0.01)
+        readonly property real startDeg: ((root.stateRef.circleStart ?? 0.0) % 360.0 + 360.0) % 360.0
+        readonly property real aStart: (startDeg - 90.0) * (Math.PI / 180.0)
+        x: Math.round(root.gizmoCenterX + root.gizmoRadiusX * Math.cos(aStart) - 4)
+        y: Math.round(root.gizmoCenterY + root.gizmoRadiusY * Math.sin(aStart) - 4)
+        width: 8; height: 8; radius: 4
+        color: csthMa.pressed ? Theme.warning : Theme.accent
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: csthMa.pressed ? 1.5 : (csthHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: csthHov }
+        MouseArea {
+            id: csthMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "circle_start"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var curDeg = (Math.atan2(localY, localX) * (180.0 / Math.PI) + 90.0) % 360.0
+                    if (curDeg < 0) curDeg += 360.0
+
+                    if (root.stateRef.shiftPressed) {
+                        curDeg = Math.round(curDeg / 15.0) * 15.0
+                        curDeg = curDeg % 360.0
+                    }
+                    root.stateRef.circleStart = Number(curDeg.toFixed(1))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── CÍRCULO: Tirador de Radio Interior / Agujero de Dona (Ratio) ──
+    Rectangle {
+        id: circleRatioHandle
+        visible: root.isCircleShape
+        readonly property real midDeg: ((root.stateRef.circleStart ?? 0.0) + (root.stateRef.circleSweep ?? 360.0) / 2.0)
+        readonly property real aMid: (midDeg - 90.0) * (Math.PI / 180.0)
+        readonly property real cr: root.stateRef.circleRatio ?? 0.0
+        x: Math.round(root.gizmoCenterX + (root.gizmoRadiusX * cr) * Math.cos(aMid) - 4)
+        y: Math.round(root.gizmoCenterY + (root.gizmoRadiusY * cr) * Math.sin(aMid) - 4)
+        width: 8; height: 8; radius: 4
+        color: crhMa.pressed ? Theme.warning : Theme.color2
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: crhMa.pressed ? 1.5 : (crhHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: crhHov }
+        MouseArea {
+            id: crhMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "circle_ratio"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var normX = root.gizmoRadiusX > 0 ? (localX / root.gizmoRadiusX) : 0
+                    var normY = root.gizmoRadiusY > 0 ? (localY / root.gizmoRadiusY) : 0
+                    var distRatio = Math.sqrt(normX * normX + normY * normY)
+
+                    if (distRatio < 0.04) {
+                        distRatio = 0.0
+                    } else if (distRatio > 0.95) {
+                        distRatio = 0.95
+                    }
+
+                    if (root.stateRef.shiftPressed) {
+                        distRatio = Math.round(distRatio * 20.0) / 20.0
+                    }
+                    root.stateRef.circleRatio = Number(distRatio.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── POLÍGONO: Tirador de Radio de Esquinas ──
+    Rectangle {
+        id: polyRadiusHandle
+        visible: root.isPolygonShape
+        readonly property real maxR: Math.min(root.gizmoRadiusX, root.gizmoRadiusY) * 0.45
+        readonly property real cr: Math.max(0.0, Math.min(maxR, root.stateRef.polygonRadius ?? 0.0))
+        readonly property real crOffset: 14.0 + (maxR > 0 ? (cr / maxR) * (root.gizmoRadiusY * 0.5) : 0.0)
+        x: Math.round(root.gizmoCenterX - 4)
+        y: Math.round((root.gizmoCenterY - root.gizmoRadiusY) + crOffset - 4)
+        width: 8; height: 8; radius: 4
+        color: prhMa.pressed ? Theme.warning : Theme.accent
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: prhMa.pressed ? 1.5 : (prhHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: prhHov }
+        MouseArea {
+            id: prhMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            property real startX: 0
+            property real startY: 0
+            property real origRadius: 0
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
+                startY = gp.y
+                origRadius = root.stateRef.polygonRadius ?? 0.0
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "poly_radius"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var gdx = gp.x - startX
+                    var gdy = gp.y - startY
+                    var ldy = -gdx * Math.sin(rotRad) + gdy * Math.cos(rotRad)
+
+                    var maxAllowed = Math.min(root.curW, root.curH) * 0.45
+                    var newR = Math.max(0.0, Math.min(maxAllowed, origRadius + ldy * 0.8))
+                    root.stateRef.polygonRadius = Number(newR.toFixed(1))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── POLÍGONO: Tirador de Cantidad de Lados (Sides / Count) ──
+    Rectangle {
+        id: polySidesHandle
+        visible: root.isPolygonShape
+        readonly property int sides: Math.max(3, root.stateRef.polygonSides ?? 3)
+        readonly property real a1: -Math.PI / 2.0 + (2.0 * Math.PI / sides)
+        x: Math.round(root.gizmoCenterX + root.gizmoRadiusX * Math.cos(a1) - 4)
+        y: Math.round(root.gizmoCenterY + root.gizmoRadiusY * Math.sin(a1) - 4)
+        width: 8; height: 8; radius: 4
+        color: pshMa.pressed ? Theme.warning : Theme.color3
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: pshMa.pressed ? 1.5 : (pshHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: pshHov }
+        MouseArea {
+            id: pshMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "poly_sides"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var curDeg = (Math.atan2(localY, localX) * (180.0 / Math.PI) + 90.0) % 360.0
+                    if (curDeg < 0) curDeg += 360.0
+
+                    var targetSides = Math.round(360.0 / Math.max(12.0, curDeg))
+                    var clampedSides = Math.max(3, Math.min(30, targetSides))
+                    root.stateRef.polygonSides = clampedSides
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── ESTRELLA: Tirador de Proporción Interior (Ratio) ──
+    Rectangle {
+        id: starRatioHandle
+        visible: root.isStarShape
+        readonly property int pts: Math.max(3, root.stateRef.starPoints ?? 5)
+        readonly property real aValley: -Math.PI / 2.0 + (Math.PI / pts)
+        readonly property real sr: Math.max(0.05, Math.min(0.95, root.stateRef.starRatio ?? 0.382))
+        x: Math.round(root.gizmoCenterX + (root.gizmoRadiusX * sr) * Math.cos(aValley) - 4)
+        y: Math.round(root.gizmoCenterY + (root.gizmoRadiusY * sr) * Math.sin(aValley) - 4)
+        width: 8; height: 8; radius: 4
+        color: srhMa.pressed ? Theme.warning : Theme.color2
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: srhMa.pressed ? 1.5 : (srhHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: srhHov }
+        MouseArea {
+            id: srhMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "star_ratio"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var normX = root.gizmoRadiusX > 0 ? (localX / root.gizmoRadiusX) : 0
+                    var normY = root.gizmoRadiusY > 0 ? (localY / root.gizmoRadiusY) : 0
+                    var distRatio = Math.sqrt(normX * normX + normY * normY)
+
+                    distRatio = Math.max(0.05, Math.min(0.95, distRatio))
+                    if (root.stateRef.shiftPressed) {
+                        distRatio = Math.round(distRatio * 20.0) / 20.0
+                    }
+                    root.stateRef.starRatio = Number(distRatio.toFixed(3))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── ESTRELLA: Tirador de Radio de Curvatura de Puntas ──
+    Rectangle {
+        id: starRadiusHandle
+        visible: root.isStarShape
+        readonly property real maxR: Math.min(root.gizmoRadiusX, root.gizmoRadiusY) * 0.45
+        readonly property real rad: Math.max(0.0, Math.min(maxR, root.stateRef.starRadius ?? 0.0))
+        readonly property real crOffset: 14.0 + (maxR > 0 ? (rad / maxR) * (root.gizmoRadiusY * 0.4) : 0.0)
+        x: Math.round(root.gizmoCenterX - 4)
+        y: Math.round((root.gizmoCenterY - root.gizmoRadiusY) + crOffset - 4)
+        width: 8; height: 8; radius: 4
+        color: sradhMa.pressed ? Theme.warning : Theme.accent
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: sradhMa.pressed ? 1.5 : (sradhHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: sradhHov }
+        MouseArea {
+            id: sradhMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            property real startX: 0
+            property real startY: 0
+            property real origRadius: 0
+            onPressed: mouse => {
+                var gp = mapToItem(null, mouse.x, mouse.y)
+                startX = gp.x
+                startY = gp.y
+                origRadius = root.stateRef.starRadius ?? 0.0
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "star_radius"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var gdx = gp.x - startX
+                    var gdy = gp.y - startY
+                    var ldy = -gdx * Math.sin(rotRad) + gdy * Math.cos(rotRad)
+
+                    var maxAllowed = Math.min(root.curW, root.curH) * 0.35
+                    var newR = Math.max(0.0, Math.min(maxAllowed, origRadius + ldy * 0.8))
+                    root.stateRef.starRadius = Number(newR.toFixed(1))
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
+
+    // ── ESTRELLA: Tirador de Cantidad de Puntas (Points / Count) ──
+    Rectangle {
+        id: starPointsHandle
+        visible: root.isStarShape
+        readonly property int pts: Math.max(3, root.stateRef.starPoints ?? 5)
+        readonly property real a1: -Math.PI / 2.0 + (2.0 * Math.PI / pts)
+        x: Math.round(root.gizmoCenterX + root.gizmoRadiusX * Math.cos(a1) - 4)
+        y: Math.round(root.gizmoCenterY + root.gizmoRadiusY * Math.sin(a1) - 4)
+        width: 8; height: 8; radius: 4
+        color: stphMa.pressed ? Theme.warning : Theme.color3
+        border.color: "#ffffff"; border.width: 1
+        z: 10
+        scale: stphMa.pressed ? 1.5 : (stphHov.hovered ? 1.3 : 1.0)
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutBack }
+        }
+        HoverHandler { id: stphHov }
+        MouseArea {
+            id: stphMa
+            anchors.fill: parent; anchors.margins: -6
+            cursorShape: Qt.PointingHandCursor; preventStealing: true
+            onPressed: {
+                root.stateRef.pushHistorySnapshot()
+                root.stateRef.isInteracting = true
+                root.stateRef.activeInteractionType = "star_points"
+            }
+            onPositionChanged: mouse => {
+                if (pressed) {
+                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var centerGlobal = root.mapToItem(null, root.gizmoCenterX, root.gizmoCenterY)
+                    var dx = gp.x - centerGlobal.x
+                    var dy = gp.y - centerGlobal.y
+                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                    var localX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                    var localY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                    var curDeg = (Math.atan2(localY, localX) * (180.0 / Math.PI) + 90.0) % 360.0
+                    if (curDeg < 0) curDeg += 360.0
+
+                    var targetPoints = Math.round(360.0 / Math.max(12.0, curDeg))
+                    var clampedPoints = Math.max(3, Math.min(30, targetPoints))
+                    root.stateRef.starPoints = clampedPoints
+                }
+            }
+            onReleased: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.commitObjectsNow()
+            }
+        }
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 4. MANGO DE ROTACIÓN ("LOLLIPOP HANDLE")
@@ -1186,7 +1652,12 @@ Item {
             anchors.centerIn: parent
             spacing: 8
 
-            // Modo Información de Radio
+            readonly property bool isShapeParamInteraction: [
+                "radius", "circle_sweep", "circle_start", "circle_ratio",
+                "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points"
+            ].indexOf(root.stateRef.activeInteractionType) !== -1
+
+            // Modo Información de Radio Rectángulo
             Text {
                 visible: root.stateRef.activeInteractionType === "radius"
                 text: "Radio: " + (root.stateRef.radiusIndependent
@@ -1196,30 +1667,94 @@ Item {
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
 
+            // Modo Círculo: Barrido
+            Text {
+                visible: root.stateRef.activeInteractionType === "circle_sweep"
+                text: "Barrido: " + Math.round(root.stateRef.circleSweep) + "°"
+                color: Theme.color1 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Círculo: Ángulo Inicial
+            Text {
+                visible: root.stateRef.activeInteractionType === "circle_start"
+                text: "Ángulo Inicial: " + Math.round(root.stateRef.circleStart) + "°"
+                color: Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Círculo: Radio Interior
+            Text {
+                visible: root.stateRef.activeInteractionType === "circle_ratio"
+                text: "Radio Interior: " + Math.round(root.stateRef.circleRatio * 100) + "%"
+                color: Theme.color2 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Polígono: Radio de Esquinas
+            Text {
+                visible: root.stateRef.activeInteractionType === "poly_radius"
+                text: "Radio de Esquinas: " + Math.round(root.stateRef.polygonRadius) + " px"
+                color: Theme.warning
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Polígono: Cantidad de Lados
+            Text {
+                visible: root.stateRef.activeInteractionType === "poly_sides"
+                text: "Cantidad de Lados: " + root.stateRef.polygonSides
+                color: Theme.color3 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Estrella: Ratio Interior
+            Text {
+                visible: root.stateRef.activeInteractionType === "star_ratio"
+                text: "Proporción Interior: " + Math.round(root.stateRef.starRatio * 100) + "%"
+                color: Theme.color2 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Estrella: Radio de Curvatura
+            Text {
+                visible: root.stateRef.activeInteractionType === "star_radius"
+                text: "Radio de Curvatura: " + Math.round(root.stateRef.starRadius) + " px"
+                color: Theme.warning
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
+            // Modo Estrella: Cantidad de Puntas
+            Text {
+                visible: root.stateRef.activeInteractionType === "star_points"
+                text: "Cantidad de Puntas: " + root.stateRef.starPoints
+                color: Theme.color3 || Theme.accent
+                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+            }
+
             // Modo Información Estándar de Transformación
             Text {
-                visible: root.stateRef.activeInteractionType !== "radius"
+                visible: !hudRow.isShapeParamInteraction
                 text: "X: " + Math.round(root.stateRef.posX) + "  Y: " + Math.round(root.stateRef.posY)
                 color: Theme.text
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
-                visible: root.stateRef.activeInteractionType !== "radius"
+                visible: !hudRow.isShapeParamInteraction
                 text: "W: " + Math.round(root.curW) + " (" + (root.stateRef.scaleX * root.stateRef.uniformScale).toFixed(2) + "x)"
                 color: Theme.accent
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
-                visible: root.stateRef.activeInteractionType !== "radius"
+                visible: !hudRow.isShapeParamInteraction
                 text: "H: " + Math.round(root.curH) + " (" + (root.stateRef.scaleY * root.stateRef.uniformScale).toFixed(2) + "x)"
                 color: Theme.accent
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
             }
-            Text { visible: root.stateRef.activeInteractionType !== "radius"; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
             Text {
-                visible: root.stateRef.activeInteractionType !== "radius"
+                visible: !hudRow.isShapeParamInteraction
                 text: "Rot: " + Math.round(root.stateRef.rotation) + "°"
                 color: Theme.color2 || Theme.accent
                 font { pixelSize: 10; bold: true; family: Theme.fontFamily }
