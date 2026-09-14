@@ -224,7 +224,7 @@ Scope {
 
     // ── Detección de cambios de pantalla para efecto Zoom Hotplug ──────────
     // Solo se ejecuta en pantallas existentes (!bgScope._isFirstLoad)
-    readonly property int _screenCount: Quickshell.screens?.length ?? 1
+    readonly property int _screenCount: (Quickshell.screens && Quickshell.screens.length) ? Quickshell.screens.length : 1
     on_ScreenCountChanged: {
         if (!bgScope._isFirstLoad && Theme.animationsEnabled && !GamemodeService.gamemodeActive) {
             hotplugDebounce.restart()
@@ -318,6 +318,9 @@ Scope {
             _oldPath = currentPath
             _newPath = currentPath
             _progress = 1.0
+            if (typeof WallpaperMaskService !== "undefined" && currentPath !== "") {
+                WallpaperMaskService.ensureMask(currentPath, WallpaperMaskService.defaultModel, false)
+            }
             return
         }
 
@@ -333,6 +336,10 @@ Scope {
         _newPath = currentPath
         _progress = 0.0
         bgVariants._log("Transition prepared. _oldPath: " + _oldPath + " _newPath: " + _newPath)
+
+        if (typeof WallpaperMaskService !== "undefined" && currentPath !== "") {
+            WallpaperMaskService.ensureMask(currentPath, WallpaperMaskService.defaultModel, false)
+        }
 
         if (newWp.status === Image.Ready) {
             bgVariants._log("newWp already ready, starting transition immediately")
