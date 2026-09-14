@@ -526,20 +526,29 @@ Item {
                 width: root.sWidth
                 height: root.sHeight
 
-                readonly property var maskTargetObj: {
-                    if (!modelData.isMask || !modelData.maskTargetId) return null
+                readonly property var maskTargetObjs: {
+                    if (!modelData.isMask) return []
+                    var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
+                    if (!targets || targets.length === 0 || !editorState || !editorState.objects) return []
+                    var res = []
                     for (var i = 0; i < editorState.objects.length; i++) {
-                        if (editorState.objects[i].id === modelData.maskTargetId) return editorState.objects[i]
+                        if (targets.indexOf(editorState.objects[i].id) !== -1) {
+                            res.push(editorState.objects[i])
+                        }
                     }
-                    return null
+                    return res
                 }
 
-                // Si es máscara, se renderiza justo por encima del elemento objetivo para recibir clics en edición
+                // Si es máscara, se renderiza justo por encima de todos los elementos objetivo para recibir clics en edición
                 z: {
                     var baseZ = modelData.zIndex ?? (index + 1)
-                    if (modelData.isMask && maskTargetObj) {
-                        var targetZ = maskTargetObj.zIndex ?? 1
-                        return Math.max(baseZ, targetZ + 0.05)
+                    if (modelData.isMask && maskTargetObjs.length > 0) {
+                        var maxTargetZ = 1
+                        for (var t = 0; t < maskTargetObjs.length; t++) {
+                            var tz = maskTargetObjs[t].zIndex ?? 1
+                            if (tz > maxTargetZ) maxTargetZ = tz
+                        }
+                        return Math.max(baseZ, maxTargetZ + 0.05)
                     }
                     return baseZ
                 }
@@ -547,14 +556,19 @@ Item {
                 // Visibilidad filtrada por monitor destino y regla de foco
                 visible: root.isObjectVisibleForScreen(modelData)
 
-                // Máscaras activas que recortan a este objeto
+                // Máscaras activas que recortan a este objeto (por ID propio o por ID de grupo)
                 readonly property var activeMasks: {
                     var list = []
                     if (!editorState || !editorState.objects) return list
+                    var myId = itemContainer.modelData.id
+                    var myGroupId = itemContainer.modelData.groupId
                     for (var i = 0; i < editorState.objects.length; i++) {
                         var o = editorState.objects[i]
-                        if (o.isMask === true && o.maskTargetId === itemContainer.modelData.id && o.visible !== false) {
-                            list.push(o)
+                        if (o.isMask === true && o.visible !== false) {
+                            var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                            if (targets.indexOf(myId) !== -1 || (myGroupId && targets.indexOf(myGroupId) !== -1)) {
+                                list.push(o)
+                            }
                         }
                     }
                     return list

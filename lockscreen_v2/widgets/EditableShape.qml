@@ -714,12 +714,13 @@ Item {
                 }
             }
 
-            // Indicador sutil para máscaras en Modo Edición cuando no están seleccionadas (sin borde)
+            // Indicador sutil de contorno para máscaras en Modo Edición cuando no están seleccionadas (sin relleno para no desteñir capas inferiores)
             Rectangle {
                 anchors.fill: parent
                 visible: root.isMask && root.isEditMode && !root.isSelected && root.stateRef && root.stateRef.hudVisible
-                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
-                border.width: 0
+                color: "transparent"
+                border.width: 1
+                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.40)
                 radius: root.shapeType === "rectangle" ? (!root.radiusIndependent ? root.radiusUniform : 0) : (root.isCircle ? width / 2 : 0)
             }
         }
