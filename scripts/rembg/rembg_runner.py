@@ -71,8 +71,8 @@ def clean_image_path(raw_path: str) -> str:
     return abs_p
 
 
-def compute_mask_hash(image_path: str, model_name: str, invert: bool) -> str:
-    """Calcula un hash SHA-256 único basado en ruta, mtime, tamaño de archivo, modelo e inversión."""
+def compute_mask_hash(image_path: str, model_name: str, invert: bool, choke: float = 1.5) -> str:
+    """Calcula un hash SHA-256 único basado en ruta, mtime, tamaño de archivo, modelo, inversión y ajuste de borde."""
     try:
         st = os.stat(image_path)
         mtime = st.st_mtime
@@ -80,15 +80,16 @@ def compute_mask_hash(image_path: str, model_name: str, invert: bool) -> str:
     except OSError:
         mtime = 0
         size = 0
-    key = f"{image_path}:{mtime}:{size}:{model_name}:{int(invert)}"
+    key = f"{image_path}:{mtime}:{size}:{model_name}:{int(invert)}:{round(choke, 1)}"
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
-def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0):
-    """Ejecuta rembg, suaviza bordes para eliminar pixelación y guarda la máscara en disco."""
+def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0, choke: float = 1.5):
+    """Ejecuta rembg, calibra bordes para eliminar pixelación y exceso de tamaño (+2px), y guarda la máscara en disco."""
     t0 = time.time()
     
     from PIL import Image, ImageChops, ImageFilter
+    import numpy as np
     from rembg import remove, new_session
 
     MODELS_DIR.mkdir(parents=True, exist_ok=True)
@@ -112,17 +113,32 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     if invert:
         alpha = ImageChops.invert(alpha)
 
-    # Auto-determinar radio de suavizado anti-pixelación según la resolución nativa del modelo
-    if smooth_radius < 0:
-        # Modelos de 320x320 (u2net, silueta) producen mesetas de ~8px al reescalar a 1440p/4k.
-        # Un filtro gaussiano de 2.2px transforma los escalones en un gradiente sub-píxel suave.
-        # Para modelos nativos de 1024x1024 (isnet, birefnet), 1.0px elimina el aliasing sin perder definición.
-        if "u2net" in model_name or "silueta" in model_name:
-            smooth_radius = 2.2
-        else:
-            smooth_radius = 1.0
+    # 1. Choke morfológico (Erosión/Contracción) para eliminar el exceso de ~2px de la cola de probabilidad
+    if choke >= 1.0:
+        alpha = alpha.filter(ImageFilter.MinFilter(3))
+        if choke >= 2.0:
+            alpha = alpha.filter(ImageFilter.MinFilter(3))
+    elif choke <= -1.0:
+        alpha = alpha.filter(ImageFilter.MaxFilter(3))
+        if choke <= -2.0:
+            alpha = alpha.filter(ImageFilter.MaxFilter(3))
 
-    # Aplicar suavizado anti-aliasing al canal alpha si el radio es mayor a 0
+    # 2. Curva smoothstep de contraste: elimina ruido residual de baja probabilidad (< 28) y satura el interior (> 210)
+    a_arr = np.array(alpha, dtype=np.float32)
+    norm = np.clip((a_arr - 28.0) / (210.0 - 28.0), 0.0, 1.0)
+    smooth = (norm * norm * (3.0 - 2.0 * norm) * 255.0).astype(np.uint8)
+    alpha = Image.fromarray(smooth)
+
+    # 3. Auto-determinar radio de suavizado anti-pixelación según la resolución nativa del modelo
+    if smooth_radius < 0:
+        # Modelos de 320x320 (u2net, silueta) requieren un radio más amplio (1.5px) para ocultar mesetas.
+        # Para modelos nativos de 1024x1024 (isnet, birefnet), 0.8px produce bordes perfectamente anti-alias sin ensanchar.
+        if "u2net" in model_name or "silueta" in model_name:
+            smooth_radius = 1.5
+        else:
+            smooth_radius = 0.8
+
+    # Aplicar suavizado anti-aliasing al canal alpha
     if smooth_radius > 0:
         alpha = alpha.filter(ImageFilter.GaussianBlur(radius=smooth_radius))
 
@@ -145,8 +161,9 @@ def main():
 
     parser = argparse.ArgumentParser(description="Quickshell Rembg Mask Runner")
     parser.add_argument("--image", required=True, help="Ruta de la imagen de wallpaper")
-    parser.add_argument("--model", default="isnet-anime", help="Modelo de rembg (isnet-anime, isnet-general-use, birefnet-general, u2net)")
+    parser.add_argument("--model", default="birefnet-general", help="Modelo de rembg (birefnet-general, isnet-anime, isnet-general-use, u2net)")
     parser.add_argument("--invert", action="store_true", help="Invertir máscara (fondo en primer plano en lugar de sujeto)")
+    parser.add_argument("--choke", type=float, default=1.5, help="Contracción de borde en píxeles (default: 1.5px para eliminar exceso)")
     parser.add_argument("--smooth", type=float, default=-1.0, help="Radio de suavizado de bordes (-1 para auto-determinar por modelo)")
     parser.add_argument("--out", default=None, help="Ruta de salida personalizada")
     parser.add_argument("--hash-only", action="store_true", help="Solo calcula y devuelve la ruta esperada según el hash")
@@ -162,7 +179,7 @@ def main():
         }))
         sys.exit(1)
 
-    mask_hash = compute_mask_hash(img_path, args.model, args.invert)
+    mask_hash = compute_mask_hash(img_path, args.model, args.invert, args.choke)
     
     if args.out:
         out_file = Path(clean_image_path(args.out))
@@ -176,7 +193,8 @@ def main():
             "mask_path": str(out_file),
             "exists": out_file.exists(),
             "model": args.model,
-            "inverted": args.invert
+            "inverted": args.invert,
+            "choke": args.choke
         }))
         return
 
@@ -189,12 +207,13 @@ def main():
             "cached": True,
             "elapsed": 0.0,
             "model": args.model,
-            "inverted": args.invert
+            "inverted": args.invert,
+            "choke": args.choke
         }))
         return
 
     try:
-        elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth)
+        elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -202,7 +221,8 @@ def main():
             "cached": False,
             "elapsed": elapsed,
             "model": args.model,
-            "inverted": args.invert
+            "inverted": args.invert,
+            "choke": args.choke
         }))
     except Exception as e:
         print(json.dumps({

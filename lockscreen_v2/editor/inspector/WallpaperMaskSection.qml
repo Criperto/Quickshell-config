@@ -13,7 +13,8 @@ ColumnLayout {
         ? root.stateRef.getWallpaperForActiveScreen()
         : ""
 
-    readonly property string curModel: (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "isnet-anime"
+    readonly property string curModel: (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "birefnet-general"
+    readonly property real curChoke: (root.stateRef && root.stateRef.maskChoke !== undefined && root.stateRef.maskChoke !== null) ? root.stateRef.maskChoke : 1.5
     readonly property bool curInvert: root.stateRef ? root.stateRef.invertMask : false
 
     readonly property bool isGenerating: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.isGenerating : false
@@ -21,13 +22,13 @@ ColumnLayout {
 
     // Ruta reactiva pura de la máscara (sin side-effects dentro del binding)
     readonly property string maskPath: (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "")
-        ? WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert)
+        ? WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
         : ""
 
     // Solicitud imperativa de verificación / generación
     function triggerEnsure() {
         if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
-            WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert)
+            WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert, curChoke)
         }
     }
 
@@ -36,6 +37,10 @@ ColumnLayout {
     }
 
     onCurModelChanged: {
+        triggerEnsure()
+    }
+
+    onCurChokeChanged: {
         triggerEnsure()
     }
 
@@ -302,9 +307,9 @@ ColumnLayout {
 
             Repeater {
                 model: [
+                    { id: "birefnet-general", label: "BiRefNet Ultra HD (Recomendado)", sub: "Bordes ultra finos y máxima resolución (~200 MB)" },
                     { id: "isnet-anime", label: "Anime / Ilustración (ISNet HD)", sub: "Excelente para dibujos y anime (~170 MB)" },
                     { id: "isnet-general-use", label: "General / Personas HD (ISNet)", sub: "Resolución 1024px para fotos reales y personas (~170 MB)" },
-                    { id: "birefnet-general", label: "BiRefNet Ultra HD", sub: "Bordes ultra finos y máxima resolución (~200 MB)" },
                     { id: "u2net", label: "U2Net Clásico (Suavizado)", sub: "Modelo estándar con anti-aliasing suavizado (~170 MB)" }
                 ]
 
@@ -372,7 +377,101 @@ ColumnLayout {
         }
     }
 
-    // ── 3. Invertir Máscara (Sujeto vs Fondo) ──
+    // ── 3. Ajuste de Borde (Tolerancia de Recorte / Choke) ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 6
+
+        Text {
+            text: "Ajuste de Borde (Tolerancia de Recorte)"
+            color: Theme.text
+            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+        }
+
+        Text {
+            text: "Contrae milimétricamente la silueta para eliminar halos o bordes sobrantes del fondo."
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: 9 }
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            Repeater {
+                model: [
+                    { choke: 1.5, label: "Ajustado (-1.5px)", sub: "Elimina el exceso y ciñe el corte al sujeto (Recomendado)" },
+                    { choke: 2.5, label: "Ultra Ceñido (-2.5px)", sub: "Corte profundo sin ningún residuo de fondo" },
+                    { choke: 0.0, label: "Neutro (0px)", sub: "Silueta directa de la IA sin contracción" }
+                ]
+
+                delegate: Rectangle {
+                    id: chokeCard
+                    required property var modelData
+                    Layout.fillWidth: true
+                    height: 40
+                    radius: 8
+
+                    readonly property bool isSelected: Math.abs(root.curChoke - modelData.choke) < 0.1
+
+                    color: isSelected
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                    border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: 1
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 10
+                        anchors.rightMargin: 10
+                        spacing: 8
+
+                        Rectangle {
+                            width: 10
+                            height: 10
+                            radius: 5
+                            color: chokeCard.isSelected ? Theme.accent : "transparent"
+                            border.color: chokeCard.isSelected ? Theme.accent : Theme.muted
+                            border.width: 1.5
+                        }
+
+                        ColumnLayout {
+                            Layout.fillWidth: true
+                            spacing: 1
+
+                            Text {
+                                text: chokeCard.modelData.label
+                                color: chokeCard.isSelected ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                            }
+
+                            Text {
+                                text: chokeCard.modelData.sub
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 8 }
+                                elide: Text.ElideRight
+                                Layout.fillWidth: true
+                            }
+                        }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef && root.stateRef.selectedObjectId) {
+                                root.stateRef.setWallpaperMaskChoke(root.stateRef.selectedObjectId, chokeCard.modelData.choke)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // ── 4. Invertir Máscara (Sujeto vs Fondo) ──
     ColumnLayout {
         Layout.fillWidth: true
         spacing: 4
@@ -398,7 +497,7 @@ ColumnLayout {
         }
     }
 
-    // ── 4. Elementos a Recortar (Reutiliza MaskingSection) ──
+    // ── 5. Elementos a Recortar (Reutiliza MaskingSection) ──
     MaskingSection {
         stateRef: root.stateRef
     }

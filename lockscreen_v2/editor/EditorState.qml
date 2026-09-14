@@ -239,8 +239,9 @@ Item {
             childrenIds: [],
             isMaskGroup: false,
             isMask: t === "wallpaper_mask" ? true : false,
-            maskModelName: "isnet-anime",
+            maskModelName: "birefnet-general",
             invertMask: false,
+            maskChoke: 1.5,
             maskTargetId: null,
             maskTargetIds: [],
             maskCollapsed: false,
@@ -1156,6 +1157,24 @@ Item {
         commitObjectsNow()
     }
 
+    function setWallpaperMaskChoke(objId, chokeVal) {
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                o.maskChoke = chokeVal
+                newArr[i] = o
+                break
+            }
+        }
+        pushHistorySnapshotDebounced()
+        objects = newArr
+        if (selectedObjectId === objId) {
+            maskChoke = chokeVal
+        }
+        commitObjectsNow()
+    }
+
     property string activeWallpaperPath: ""
 
     function getWallpaperForActiveScreen() {
@@ -1174,11 +1193,12 @@ Item {
     function regenerateWallpaperMask(objId) {
         var obj = getObjectById(objId)
         if (!obj) return
-        var mName = obj.maskModelName || "isnet-anime"
+        var mName = obj.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
         var inv = obj.invertMask ?? false
+        var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
         var wpPath = root.getWallpaperForActiveScreen()
         if (wpPath && typeof WallpaperMaskService !== "undefined") {
-            WallpaperMaskService.requestGeneration(wpPath, mName, inv, true)
+            WallpaperMaskService.requestGeneration(wpPath, mName, inv, true, chokeVal)
         }
     }
 
@@ -1888,8 +1908,9 @@ Item {
     property var maskTargetIds: []
     property bool maskCollapsed: false
     property string maskMode: "cutout"
-    property string maskModelName: "isnet-anime"
+    property string maskModelName: "birefnet-general"
     property bool invertMask: false
+    property real maskChoke: 1.5
     property string groupId: ""
     property real groupOffsetX: 0
     property real groupOffsetY: 0
@@ -2030,8 +2051,9 @@ Item {
         maskTargetId = obj.maskTargetId ?? (maskTargetIds.length > 0 ? maskTargetIds[0] : "")
         maskCollapsed = obj.maskCollapsed ?? false
         maskMode = obj.maskMode ?? "cutout"
-        maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "isnet-anime"
+        maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
         invertMask = obj.invertMask ?? false
+        maskChoke = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
         groupLayoutMode = obj.layoutMode ?? "none"
         groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
         groupLayoutAlign = obj.layoutAlign ?? "center"
@@ -2168,6 +2190,7 @@ Item {
         obj.maskMode = maskMode
         obj.maskModelName = maskModelName
         obj.invertMask = invertMask
+        obj.maskChoke = maskChoke
         obj.type = type
 
         obj.fontChoice = fontChoice
