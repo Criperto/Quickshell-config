@@ -289,8 +289,8 @@ Item {
 
         readonly property real _totalPxX: Math.max(0, width  - root.sWidth)
         readonly property real _totalPxY: Math.max(0, height - root.sHeight)
-        readonly property real _centerX: -(width - root.sWidth) / 2
-        readonly property real _centerY: -(height - root.sHeight) / 2
+        readonly property real _centerX: Math.round(-(width - root.sWidth) / 2)
+        readonly property real _centerY: Math.round(-(height - root.sHeight) / 2)
 
         property real _parX: {
             if (!root.effectiveParallaxEnabled || useVertical) return 0
@@ -378,10 +378,10 @@ Item {
 
                 readonly property bool isWpMask: modelData.type === "wallpaper_mask"
 
-                x: isWpMask ? wallpaper.x : Math.round(oPosX - cW / 2)
-                y: isWpMask ? wallpaper.y : Math.round(oPosY - cH / 2)
-                width: isWpMask ? wallpaper.width : cW
-                height: isWpMask ? wallpaper.height : cH
+                x: isWpMask ? Math.round(wallpaper.x) : Math.round(oPosX - cW / 2)
+                y: isWpMask ? Math.round(wallpaper.y) : Math.round(oPosY - cH / 2)
+                width: isWpMask ? Math.round(wallpaper.width) : cW
+                height: isWpMask ? Math.round(wallpaper.height) : cH
                 rotation: isWpMask ? 0.0 : (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0))
                 transformOrigin: Item.Center
                 opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
@@ -420,9 +420,10 @@ Item {
                     asynchronous: false
                     source: {
                         if (!stencilItem.isWpMask) return ""
-                        var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "isnet-anime")
+                        var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                         var inv = stencilItem.modelData.invertMask ?? false
-                        var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv) : ""
+                        var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                        var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) : ""
                         return p !== "" ? ("file://" + p) : ""
                     }
                 }
@@ -431,7 +432,8 @@ Item {
                     if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined") {
                         var mName = stencilItem.modelData.maskModelName || WallpaperMaskService.defaultModel
                         var inv = stencilItem.modelData.invertMask ?? false
-                        WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv)
+                        var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                        WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
                     }
                 }
 
@@ -636,6 +638,8 @@ Item {
                         maskSource: maskStencilContainer
                         maskEnabled: true
                         maskInverted: true
+                        maskThresholdMin: 0.35
+                        maskSpreadAtMin: 0.15
                     }
                     sourceComponent: {
                         var t = itemContainer.modelData.type
@@ -657,18 +661,19 @@ Item {
                         Image {
                             id: cutoutLayer
                             visible: !root.isEditMode
-                            x: wallpaper.x
-                            y: wallpaper.y
-                            width: wallpaper.width
-                            height: wallpaper.height
+                            x: Math.round(wallpaper.x)
+                            y: Math.round(wallpaper.y)
+                            width: Math.round(wallpaper.width)
+                            height: Math.round(wallpaper.height)
                             fillMode: Image.PreserveAspectCrop
                             smooth: true
                             asynchronous: false
                             source: {
                                 if (root.isEditMode) return ""
-                                var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "isnet-anime")
+                                var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                                 var inv = itemContainer.modelData.invertMask ?? false
-                                var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv) : ""
+                                var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+                                var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) : ""
                                 return p !== "" ? ("file://" + p) : ""
                             }
                         }
@@ -677,7 +682,8 @@ Item {
                             if (typeof WallpaperMaskService !== "undefined") {
                                 var mName = itemContainer.modelData.maskModelName || WallpaperMaskService.defaultModel
                                 var inv = itemContainer.modelData.invertMask ?? false
-                                WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv)
+                                var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+                                WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
                             }
                         }
 
@@ -716,7 +722,7 @@ Item {
                                         font { family: Theme.fontFamily; pixelSize: 11; bold: true }
                                     }
                                     Text {
-                                        text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "silueta")
+                                        text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "birefnet-general")
                                         color: Theme.warning
                                         font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                     }

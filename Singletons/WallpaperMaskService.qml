@@ -13,10 +13,11 @@ Singleton {
 
     readonly property string runnerScript: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/scripts/rembg/rembg_runner.py"
 
-    readonly property var availableModels: ["isnet-anime", "isnet-general-use", "birefnet-general", "u2net"]
-    readonly property string defaultModel: "isnet-anime"
+    readonly property var availableModels: ["birefnet-general", "isnet-anime", "isnet-general-use", "u2net"]
+    readonly property string defaultModel: "birefnet-general"
+    readonly property real defaultChoke: 1.5
 
-    // Mapeo en memoria de clave (path:model:invert) -> ruta absoluta de la máscara PNG
+    // Mapeo en memoria de clave (path:model:invert:choke) -> ruta absoluta de la máscara PNG
     property var maskCache: ({})
 
     // Estado del proceso de inferencia
@@ -31,10 +32,11 @@ Singleton {
     signal maskFailed(string imagePath, string model, string error)
 
     function getModelLabel(model) {
-        if (model === "u2net") return "U2Net (General Suavizado)"
+        if (model === "birefnet-general") return "BiRefNet Ultra HD (Recomendado)"
+        if (model === "isnet-anime") return "Anime / Ilustración (ISNet HD)"
         if (model === "isnet-general-use") return "General / Personas HD (ISNet)"
-        if (model === "birefnet-general") return "BiRefNet (Alta Precisión HD)"
-        return "Anime / Ilustración (ISNet)"
+        if (model === "u2net") return "U2Net Clásico (Suavizado)"
+        return "BiRefNet Ultra HD"
     }
 
     function cleanPath(rawPath) {
@@ -44,46 +46,50 @@ Singleton {
         return p
     }
 
-    function makeKey(imgPath, model, invert) {
+    function makeKey(imgPath, model, invert, choke) {
         var p = cleanPath(imgPath)
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? 1 : 0
-        return p + ":" + m + ":" + inv
+        var c = (choke !== undefined && choke !== null) ? Number(choke).toFixed(1) : Number(defaultChoke).toFixed(1)
+        return p + ":" + m + ":" + inv + ":" + c
     }
 
     // Consulta PURA sin efectos secundarios para evitar bucles de bindings en QML
-    function getMaskPath(imgPath, model, invert) {
+    function getMaskPath(imgPath, model, invert, choke) {
         var p = cleanPath(imgPath)
         if (!p) return ""
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false
-        var key = makeKey(p, m, inv)
+        var c = (choke !== undefined && choke !== null) ? choke : defaultChoke
+        var key = makeKey(p, m, inv, c)
 
         return maskCache[key] || ""
     }
 
     // Solicitud imperativa de verificación / generación
-    function ensureMask(imgPath, model, invert) {
+    function ensureMask(imgPath, model, invert, choke) {
         var p = cleanPath(imgPath)
         if (!p) return
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false
-        var key = makeKey(p, m, inv)
+        var c = (choke !== undefined && choke !== null) ? choke : defaultChoke
+        var key = makeKey(p, m, inv, c)
 
         if (maskCache[key] && maskCache[key] !== "") return
-        requestGeneration(p, m, inv, false)
+        requestGeneration(p, m, inv, false, c)
     }
 
-    function requestGeneration(imgPath, model, invert, force) {
+    function requestGeneration(imgPath, model, invert, force, choke) {
         var p = cleanPath(imgPath)
         if (!p) return
         var m = model || defaultModel
         if (m === "silueta") m = defaultModel
         var inv = invert ? true : false
-        var key = makeKey(p, m, inv)
+        var c = (choke !== undefined && choke !== null) ? choke : defaultChoke
+        var key = makeKey(p, m, inv, c)
 
         if (!force && maskCache[key]) {
             return
@@ -93,6 +99,7 @@ Singleton {
             imagePath: p,
             model: m,
             invert: inv,
+            choke: c,
             force: force ? true : false,
             key: key
         }
@@ -127,6 +134,7 @@ Singleton {
                 runnerScript,
                 "--image", task.imagePath,
                 "--model", task.model,
+                "--choke", "" + task.choke,
                 "--hash-only"
             ]
             if (task.invert) hashCmd.push("--invert")
@@ -144,7 +152,8 @@ Singleton {
             "python3",
             runnerScript,
             "--image", task.imagePath,
-            "--model", task.model
+            "--model", task.model,
+            "--choke", "" + task.choke
         ]
         if (task.invert) cmd.push("--invert")
         if (task.force) cmd.push("--force")
