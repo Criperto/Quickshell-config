@@ -222,6 +222,8 @@ Item {
             isMaskGroup: false,
             isMask: false,
             maskTargetId: null,
+            maskTargetIds: [],
+            maskCollapsed: false,
             targetScreen: root.activeScreen ? (root.activeScreen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null) ? "primary" : (root.activeScreen.name || "primary")) : "primary",
             focusMode: "always",
             responsiveScale: true,
@@ -594,6 +596,8 @@ Item {
             isMaskGroup: false,
             isMask: false,
             maskTargetId: null,
+            maskTargetIds: [],
+            maskCollapsed: false,
             maskMode: "cutout",
             posX_ratio: Number((groupCenterX / sW).toFixed(4)),
             posY_ratio: Number((groupCenterY / sH).toFixed(4)),
@@ -776,8 +780,16 @@ Item {
                 })
             }
 
-            if (item.isMask && item.maskTargetId && idMap[item.maskTargetId]) {
-                item.maskTargetId = idMap[item.maskTargetId]
+            if (item.isMask) {
+                if (item.maskTargetIds && Array.isArray(item.maskTargetIds)) {
+                    item.maskTargetIds = item.maskTargetIds.map(function(tid) {
+                        return idMap[tid] ? idMap[tid] : tid
+                    })
+                    item.maskTargetId = item.maskTargetIds.length > 0 ? item.maskTargetIds[0] : null
+                } else if (item.maskTargetId && idMap[item.maskTargetId]) {
+                    item.maskTargetId = idMap[item.maskTargetId]
+                    item.maskTargetIds = [item.maskTargetId]
+                }
             }
 
             newObjects.push(item)
@@ -835,6 +847,69 @@ Item {
         return res
     }
 
+    function getAvailableMasks() {
+        var masks = []
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].isMask) masks.push(objects[i])
+        }
+        return masks
+    }
+
+    function maskSelectedWithTop() {
+        var selIds = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
+        if (selIds.length < 2) return
+        var selObjs = []
+        for (var i = 0; i < selIds.length; i++) {
+            var o = getObjectById(selIds[i])
+            if (o && o.type !== "group") selObjs.push(o)
+        }
+        if (selObjs.length < 2) return
+        selObjs.sort(function(a, b) {
+            var za = (a.zIndex !== undefined && a.zIndex !== null) ? a.zIndex : 0
+            var zb = (b.zIndex !== undefined && b.zIndex !== null) ? b.zIndex : 0
+            return zb - za
+        })
+        var maskObj = selObjs[0]
+        var targetIds = []
+        for (var j = 1; j < selObjs.length; j++) {
+            targetIds.push(selObjs[j].id)
+        }
+        pushHistorySnapshot()
+        setObjectMask(maskObj.id, true)
+        for (var k = 0; k < targetIds.length; k++) {
+            addMaskTarget(maskObj.id, targetIds[k])
+        }
+    }
+
+    function reorderLayer(draggedId, targetId, insertAbove) {
+        if (!draggedId || !targetId || draggedId === targetId) return
+        var newArr = objects.slice()
+        var fromIdx = -1
+        var toIdx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === draggedId) fromIdx = i
+            if (newArr[i].id === targetId) toIdx = i
+        }
+        if (fromIdx === -1 || toIdx === -1) return
+
+        pushHistorySnapshot()
+        var item = newArr.splice(fromIdx, 1)[0]
+        if (fromIdx < toIdx) toIdx--
+
+        var insertIdx = insertAbove ? toIdx + 1 : toIdx
+        if (insertIdx < 0) insertIdx = 0
+        if (insertIdx > newArr.length) insertIdx = newArr.length
+
+        newArr.splice(insertIdx, 0, item)
+
+        for (var j = 0; j < newArr.length; j++) {
+            newArr[j] = Object.assign({}, newArr[j])
+            newArr[j].zIndex = j + 1
+        }
+        objects = newArr
+        syncFromSelectedObject()
+    }
+
     function setObjectMask(objId, enabled) {
         var newArr = objects.slice()
         var idx = -1
@@ -843,10 +918,11 @@ Item {
         }
         if (idx === -1) return
 
-        var obj = newArr[idx]
+        var obj = Object.assign({}, newArr[idx])
         obj.isMask = enabled
         if (enabled) {
-            if (!obj.maskTargetId) {
+            var currentTargets = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
+            if (currentTargets.length === 0) {
                 var candidates = []
                 for (var j = 0; j < newArr.length; j++) {
                     if (j !== idx && newArr[j].type !== "group" && !newArr[j].isMask) {
@@ -875,20 +951,28 @@ Item {
                     })
                     selectedTargetId = candidates[0].id
                 }
-                obj.maskTargetId = selectedTargetId
-            }
-            obj.maskMode = "cutout"
-            if (obj.maskTargetId) {
-                var target = getObjectById(obj.maskTargetId)
-                if (target) {
-                    var tZ = target.zIndex ?? 1
-                    var oZ = obj.zIndex ?? (idx + 1)
-                    if (oZ <= tZ) {
-                        obj.zIndex = tZ + 1
-                    }
+                if (selectedTargetId) {
+                    currentTargets = [selectedTargetId]
                 }
             }
+            obj.maskTargetIds = currentTargets
+            obj.maskTargetId = currentTargets.length > 0 ? currentTargets[0] : null
+            obj.maskMode = "cutout"
+
+            var maxTargetZ = 0
+            for (var t = 0; t < currentTargets.length; t++) {
+                var target = getObjectById(currentTargets[t])
+                if (target) {
+                    var tZ = target.zIndex ?? 1
+                    if (tZ > maxTargetZ) maxTargetZ = tZ
+                }
+            }
+            var oZ = obj.zIndex ?? (idx + 1)
+            if (maxTargetZ > 0 && oZ <= maxTargetZ) {
+                obj.zIndex = maxTargetZ + 1
+            }
         } else {
+            obj.maskTargetIds = []
             obj.maskTargetId = null
         }
         newArr[idx] = obj
@@ -904,8 +988,9 @@ Item {
         }
         if (idx === -1) return
 
-        var obj = newArr[idx]
-        obj.maskTargetId = targetId
+        var obj = Object.assign({}, newArr[idx])
+        obj.maskTargetIds = targetId ? [targetId] : []
+        obj.maskTargetId = targetId || null
         if (targetId) {
             var target = getObjectById(targetId)
             if (target) {
@@ -919,6 +1004,94 @@ Item {
         newArr[idx] = obj
         objects = newArr
         syncFromSelectedObject()
+    }
+
+    function addMaskTarget(maskId, targetId) {
+        var newArr = objects.slice()
+        var idx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === maskId) { idx = i; break }
+        }
+        if (idx === -1) return
+
+        var obj = Object.assign({}, newArr[idx])
+        var targets = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
+        if (targets.indexOf(targetId) === -1) {
+            targets.push(targetId)
+            obj.maskTargetIds = targets
+            obj.maskTargetId = targets[0]
+            var target = getObjectById(targetId)
+            if (target) {
+                var tZ = target.zIndex ?? 1
+                var oZ = obj.zIndex ?? (idx + 1)
+                if (oZ <= tZ) {
+                    obj.zIndex = tZ + 1
+                }
+            }
+        }
+        newArr[idx] = obj
+        objects = newArr
+        syncFromSelectedObject()
+    }
+
+    function removeMaskTarget(maskId, targetId) {
+        var newArr = objects.slice()
+        var idx = -1
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === maskId) { idx = i; break }
+        }
+        if (idx === -1) return
+
+        var obj = Object.assign({}, newArr[idx])
+        var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return tid !== targetId }) : []
+        obj.maskTargetIds = targets
+        obj.maskTargetId = targets.length > 0 ? targets[0] : null
+        newArr[idx] = obj
+        objects = newArr
+        syncFromSelectedObject()
+    }
+
+    function toggleMaskTarget(maskId, targetId) {
+        var obj = getObjectById(maskId)
+        if (!obj) return
+        var targets = obj.maskTargetIds || (obj.maskTargetId ? [obj.maskTargetId] : [])
+        if (targets.indexOf(targetId) !== -1) {
+            removeMaskTarget(maskId, targetId)
+        } else {
+            addMaskTarget(maskId, targetId)
+        }
+    }
+
+    function isMaskTarget(maskId, targetId) {
+        var obj = getObjectById(maskId)
+        if (!obj) return false
+        var targets = obj.maskTargetIds || (obj.maskTargetId ? [obj.maskTargetId] : [])
+        return targets.indexOf(targetId) !== -1
+    }
+
+    function toggleMaskCollapse(maskId) {
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === maskId) {
+                newArr[i] = Object.assign({}, newArr[i])
+                newArr[i].maskCollapsed = !newArr[i].maskCollapsed
+                break
+            }
+        }
+        objects = newArr
+        syncFromSelectedObject()
+    }
+
+    function getMaskTargets(maskId) {
+        var obj = getObjectById(maskId)
+        if (!obj) return []
+        var targets = obj.maskTargetIds || (obj.maskTargetId ? [obj.maskTargetId] : [])
+        var res = []
+        for (var i = 0; i < targets.length; i++) {
+            var tObj = getObjectById(targets[i])
+            if (tObj) res.push(tObj)
+        }
+        return res
     }
 
     function toggleMaskBelow(objId) {
@@ -1003,6 +1176,17 @@ Item {
         objects = newArr
         if (oldGrpId) recalculateGroupBounds(oldGrpId)
         commitObjectsNow()
+    }
+
+    function extractLayer(objId, fromGroupId, fromMaskId) {
+        if (!objId) return
+        pushHistorySnapshot()
+        if (fromGroupId) {
+            removeFromGroup(objId)
+        }
+        if (fromMaskId) {
+            removeMaskTarget(fromMaskId, objId)
+        }
     }
 
     function toggleGroupCollapse(groupId) {
@@ -1117,10 +1301,12 @@ Item {
         for (var j = 0; j < objects.length; j++) {
             var o = objects[j]
             if (!toDelete[o.id]) {
-                if (o.maskTargetId && toDelete[o.maskTargetId]) {
+                if (o.isMask) {
+                    var targets = o.maskTargetIds ? o.maskTargetIds.filter(function(tid) { return !toDelete[tid] }) : (o.maskTargetId && !toDelete[o.maskTargetId] ? [o.maskTargetId] : [])
                     o = Object.assign({}, o)
-                    o.maskTargetId = null
-                    o.isMask = false
+                    o.maskTargetIds = targets
+                    o.maskTargetId = targets.length > 0 ? targets[0] : null
+                    if (targets.length === 0) o.isMask = false
                 }
                 newArr.push(o)
             }
@@ -1144,9 +1330,12 @@ Item {
         for (var i = 0; i < objects.length; i++) {
             var obj = objects[i]
             if (obj.id !== id) {
-                if (obj.maskTargetId === id) {
-                    obj.maskTargetId = null
-                    obj.isMask = false
+                if (obj.isMask) {
+                    var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return tid !== id }) : (obj.maskTargetId && obj.maskTargetId !== id ? [obj.maskTargetId] : [])
+                    obj = Object.assign({}, obj)
+                    obj.maskTargetIds = targets
+                    obj.maskTargetId = targets.length > 0 ? targets[0] : null
+                    if (targets.length === 0) obj.isMask = false
                 }
                 newArr.push(obj)
             }
@@ -1182,9 +1371,12 @@ Item {
         for (var i = 0; i < objects.length; i++) {
             var obj = objects[i]
             if (toRemove.indexOf(obj.id) === -1) {
-                if (obj.maskTargetId && toRemove.indexOf(obj.maskTargetId) !== -1) {
-                    obj.maskTargetId = null
-                    obj.isMask = false
+                if (obj.isMask) {
+                    var targets = obj.maskTargetIds ? obj.maskTargetIds.filter(function(tid) { return toRemove.indexOf(tid) === -1 }) : (obj.maskTargetId && toRemove.indexOf(obj.maskTargetId) === -1 ? [obj.maskTargetId] : [])
+                    obj = Object.assign({}, obj)
+                    obj.maskTargetIds = targets
+                    obj.maskTargetId = targets.length > 0 ? targets[0] : null
+                    if (targets.length === 0) obj.isMask = false
                 }
                 newArr.push(obj)
             }
@@ -1587,6 +1779,8 @@ Item {
     property bool isMaskGroup: false
     property bool isMask: false
     property string maskTargetId: ""
+    property var maskTargetIds: []
+    property bool maskCollapsed: false
     property string maskMode: "cutout"
     property string groupId: ""
     property real groupOffsetX: 0
@@ -1724,7 +1918,9 @@ Item {
         parallaxFactor = obj.parallaxFactor ?? 1.0
         isMaskGroup = obj.isMaskGroup ?? false
         isMask = obj.isMask ?? false
-        maskTargetId = obj.maskTargetId ?? ""
+        maskTargetIds = obj.maskTargetIds ? obj.maskTargetIds.slice() : (obj.maskTargetId ? [obj.maskTargetId] : [])
+        maskTargetId = obj.maskTargetId ?? (maskTargetIds.length > 0 ? maskTargetIds[0] : "")
+        maskCollapsed = obj.maskCollapsed ?? false
         maskMode = obj.maskMode ?? "cutout"
         groupLayoutMode = obj.layoutMode ?? "none"
         groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
@@ -1856,7 +2052,9 @@ Item {
         obj.parallaxFactor = Number(parallaxFactor.toFixed(2))
         obj.isMaskGroup = isMaskGroup
         obj.isMask = isMask
-        obj.maskTargetId = maskTargetId
+        obj.maskTargetIds = maskTargetIds ? maskTargetIds.slice() : []
+        obj.maskTargetId = maskTargetId ? maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
+        obj.maskCollapsed = maskCollapsed
         obj.maskMode = maskMode
         obj.type = type
 
@@ -1989,6 +2187,8 @@ Item {
     onIsMaskGroupChanged: syncToSelectedObject()
     onIsMaskChanged: syncToSelectedObject()
     onMaskTargetIdChanged: syncToSelectedObject()
+    onMaskTargetIdsChanged: syncToSelectedObject()
+    onMaskCollapsedChanged: syncToSelectedObject()
     onMaskModeChanged: syncToSelectedObject()
 
     // ── Resolucción de Familias y Colores Semánticos ─────────────────────────
