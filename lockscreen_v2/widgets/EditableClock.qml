@@ -167,6 +167,7 @@ Item {
     readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
     readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
     readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
+    readonly property bool hasPerspective: Math.abs(objPerspX) > 0.01 || Math.abs(objPerspY) > 0.01
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     readonly property bool responsiveScale: {
@@ -312,7 +313,7 @@ Item {
                 }
             ]
 
-            layer.enabled: root.objShadowBlur > 0.0
+            layer.enabled: root.objShadowBlur > 0.0 || root.hasPerspective
             layer.smooth: true
             layer.effect: MultiEffect {
                 blurEnabled: true
@@ -459,6 +460,11 @@ Item {
                     focalDistance: root.objPerspDist
                 }
             ]
+
+            // Aislar CurveRendering de la proyección Matrix4x4 no-afín:
+            // rasterizar el texto primero como textura, luego proyectar el quad.
+            layer.enabled: root.hasPerspective
+            layer.smooth: true
 
             Text {
                 id: timeText

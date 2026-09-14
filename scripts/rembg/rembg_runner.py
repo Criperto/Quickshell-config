@@ -157,8 +157,6 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
 
 
 def main():
-    ensure_venv_and_reexec()
-
     parser = argparse.ArgumentParser(description="Quickshell Rembg Mask Runner")
     parser.add_argument("--image", required=True, help="Ruta de la imagen de wallpaper")
     parser.add_argument("--model", default="birefnet-general", help="Modelo de rembg (birefnet-general, isnet-anime, isnet-general-use, u2net)")
@@ -186,6 +184,7 @@ def main():
     else:
         out_file = CACHE_DIR / f"mask_{mask_hash}.png"
 
+    # ── Ruta rápida: solo hash + existencia en disco (< 15ms, sin imports pesados) ──
     if args.hash_only:
         print(json.dumps({
             "status": "success",
@@ -198,7 +197,7 @@ def main():
         }))
         return
 
-    # Verificar si ya existe en caché
+    # Verificar si ya existe en caché (tampoco necesita imports pesados)
     if out_file.exists() and not args.force:
         print(json.dumps({
             "status": "success",
@@ -211,6 +210,9 @@ def main():
             "choke": args.choke
         }))
         return
+
+    # ── Solo aquí se necesita rembg/torch/onnxruntime (inferencia real) ──
+    ensure_venv_and_reexec()
 
     try:
         elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
@@ -236,3 +238,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
