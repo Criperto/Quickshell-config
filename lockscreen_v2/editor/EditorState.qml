@@ -117,6 +117,23 @@ Item {
         contextMenuVisible = false
     }
 
+    // ── Mask Lightbox State ──
+    property bool maskLightboxVisible: false
+    property string maskLightboxUrl: ""
+    property string maskLightboxTitle: ""
+
+    function openMaskLightbox(url, title) {
+        maskLightboxUrl = url || ""
+        maskLightboxTitle = title || "Previsualización de Máscara"
+        maskLightboxVisible = (maskLightboxUrl !== "")
+    }
+
+    function closeMaskLightbox() {
+        maskLightboxVisible = false
+        maskLightboxUrl = ""
+        maskLightboxTitle = ""
+    }
+
     function isObjectSelected(id) {
         if (!id) return false
         if (selectedObjectId === id) return true
@@ -204,6 +221,7 @@ Item {
         if (type === "group") return "Grupo " + num
         if (type === "battery") return "Batería " + num
         if (type === "media") return "Reproductor " + num
+        if (type === "wallpaper_mask") return "Recorte de Fondo" + (count > 0 ? (" " + num) : "")
         return "Elemento " + num
     }
 
@@ -220,7 +238,9 @@ Item {
             collapsed: false,
             childrenIds: [],
             isMaskGroup: false,
-            isMask: false,
+            isMask: t === "wallpaper_mask" ? true : false,
+            maskModelName: "isnet-anime",
+            invertMask: false,
             maskTargetId: null,
             maskTargetIds: [],
             maskCollapsed: false,
@@ -228,7 +248,7 @@ Item {
             focusMode: "always",
             responsiveScale: true,
             posX_ratio: 0.5,
-            posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : 0.38)))),
+            posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : (t === "wallpaper_mask" ? 0.50 : 0.38))))),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
             baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
@@ -1100,6 +1120,92 @@ Item {
         setObjectMask(objId, !obj.isMask)
     }
 
+    function setWallpaperMaskModel(objId, modelName) {
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                o.maskModelName = modelName
+                newArr[i] = o
+                break
+            }
+        }
+        pushHistorySnapshotDebounced()
+        objects = newArr
+        if (selectedObjectId === objId) {
+            maskModelName = modelName
+        }
+        commitObjectsNow()
+    }
+
+    function setWallpaperMaskInverted(objId, inverted) {
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                o.invertMask = inverted
+                newArr[i] = o
+                break
+            }
+        }
+        pushHistorySnapshotDebounced()
+        objects = newArr
+        if (selectedObjectId === objId) {
+            invertMask = inverted
+        }
+        commitObjectsNow()
+    }
+
+    property string activeWallpaperPath: ""
+
+    function getWallpaperForActiveScreen() {
+        if (root.activeWallpaperPath && root.activeWallpaperPath !== "") {
+            return root.activeWallpaperPath
+        }
+        var sName = root.activeScreen ? root.activeScreen.name : ""
+        if (typeof WallpaperConfig !== "undefined") {
+            var wp = WallpaperConfig.getWallpaperForMonitor(sName)
+            if (wp && wp !== "") return wp
+        }
+        var home = Quickshell.env("HOME") || ""
+        return home + "/.cache/qs-wallpaper/current"
+    }
+
+    function regenerateWallpaperMask(objId) {
+        var obj = getObjectById(objId)
+        if (!obj) return
+        var mName = obj.maskModelName || "isnet-anime"
+        var inv = obj.invertMask ?? false
+        var wpPath = root.getWallpaperForActiveScreen()
+        if (wpPath && typeof WallpaperMaskService !== "undefined") {
+            WallpaperMaskService.requestGeneration(wpPath, mName, inv, true)
+        }
+    }
+
+    function hasWallpaperMask() {
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].type === "wallpaper_mask") {
+                return true
+            }
+        }
+        return false
+    }
+
+    function addWallpaperMask() {
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].type === "wallpaper_mask") {
+                var obj = objects[i]
+                if (!obj.visible) {
+                    setObjectVisibility(obj.id, true)
+                }
+                selectedObjectId = obj.id
+                syncFromSelectedObject()
+                return
+            }
+        }
+        addNewObject("wallpaper_mask")
+    }
+
     function getAvailableGroups() {
         var grps = []
         for (var i = 0; i < objects.length; i++) {
@@ -1782,6 +1888,8 @@ Item {
     property var maskTargetIds: []
     property bool maskCollapsed: false
     property string maskMode: "cutout"
+    property string maskModelName: "isnet-anime"
+    property bool invertMask: false
     property string groupId: ""
     property real groupOffsetX: 0
     property real groupOffsetY: 0
@@ -1922,6 +2030,8 @@ Item {
         maskTargetId = obj.maskTargetId ?? (maskTargetIds.length > 0 ? maskTargetIds[0] : "")
         maskCollapsed = obj.maskCollapsed ?? false
         maskMode = obj.maskMode ?? "cutout"
+        maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "isnet-anime"
+        invertMask = obj.invertMask ?? false
         groupLayoutMode = obj.layoutMode ?? "none"
         groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
         groupLayoutAlign = obj.layoutAlign ?? "center"
@@ -2056,6 +2166,8 @@ Item {
         obj.maskTargetId = maskTargetId ? maskTargetId : (obj.maskTargetIds.length > 0 ? obj.maskTargetIds[0] : null)
         obj.maskCollapsed = maskCollapsed
         obj.maskMode = maskMode
+        obj.maskModelName = maskModelName
+        obj.invertMask = invertMask
         obj.type = type
 
         obj.fontChoice = fontChoice

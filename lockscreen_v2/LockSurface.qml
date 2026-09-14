@@ -65,6 +65,12 @@ Item {
         return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
     }
 
+    onMonitorWallpaperPathChanged: {
+        if (root.editorState && root.monitorWallpaperPath !== "") {
+            root.editorState.activeWallpaperPath = root.monitorWallpaperPath
+        }
+    }
+
     // ── Parallax y Dinámica de Workspaces (Idéntico al original) ─────────────
     property int _wsEventTrigger: 0
 
@@ -173,6 +179,9 @@ Item {
 
     Component.onCompleted: {
         hiddenPasswordInput.forceActiveFocus()
+        if (root.editorState && root.monitorWallpaperPath !== "") {
+            root.editorState.activeWallpaperPath = root.monitorWallpaperPath
+        }
     }
 
     onIsActiveScreenChanged: {
@@ -367,13 +376,15 @@ Item {
                 readonly property real oPosX: bPosX + effParX
                 readonly property real oPosY: bPosY + effParY
 
-                x: Math.round(oPosX - cW / 2)
-                y: Math.round(oPosY - cH / 2)
-                width: cW
-                height: cH
-                rotation: isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0)
+                readonly property bool isWpMask: modelData.type === "wallpaper_mask"
+
+                x: isWpMask ? wallpaper.x : Math.round(oPosX - cW / 2)
+                y: isWpMask ? wallpaper.y : Math.round(oPosY - cH / 2)
+                width: isWpMask ? wallpaper.width : cW
+                height: isWpMask ? wallpaper.height : cH
+                rotation: isWpMask ? 0.0 : (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0))
                 transformOrigin: Item.Center
-                opacity: isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0)
+                opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
 
                 readonly property var _objectsRef: (editorState && editorState.objects) ? editorState.objects : []
                 readonly property var parentGroup: {
@@ -390,12 +401,38 @@ Item {
                 readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + (parentGroup ? parentGroupPerspY : 0.0)
                 readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
 
-                transform: PerspectiveTransform {
+                transform: isWpMask ? null : wpPerspTransform
+                PerspectiveTransform {
+                    id: wpPerspTransform
                     originX: stencilItem.width / 2
                     originY: stencilItem.height / 2
                     perspX: stencilItem.objPerspX
                     perspY: stencilItem.objPerspY
                     focalDistance: stencilItem.objPerspDist
+                }
+
+                // Imagen de Máscara de Wallpaper (rembg)
+                Image {
+                    anchors.fill: parent
+                    visible: stencilItem.isWpMask
+                    fillMode: Image.PreserveAspectCrop
+                    smooth: true
+                    asynchronous: false
+                    source: {
+                        if (!stencilItem.isWpMask) return ""
+                        var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "isnet-anime")
+                        var inv = stencilItem.modelData.invertMask ?? false
+                        var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv) : ""
+                        return p !== "" ? ("file://" + p) : ""
+                    }
+                }
+
+                Component.onCompleted: {
+                    if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined") {
+                        var mName = stencilItem.modelData.maskModelName || WallpaperMaskService.defaultModel
+                        var inv = stencilItem.modelData.invertMask ?? false
+                        WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv)
+                    }
                 }
 
                 readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
@@ -418,7 +455,7 @@ Item {
                 // Rectangle (Unified Radius)
                 Rectangle {
                     anchors.fill: parent
-                    visible: stencilItem.sType === "rectangle" && !stencilItem.radIndep
+                    visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && !stencilItem.radIndep
                     color: "#ffffff"
                     radius: stencilItem.radUni
                 }
@@ -426,7 +463,7 @@ Item {
                 // Rectangle (Independent Radius)
                 Shape {
                     anchors.fill: parent
-                    visible: stencilItem.sType === "rectangle" && stencilItem.radIndep
+                    visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && stencilItem.radIndep
 
                     ShapePath {
                         fillColor: "#ffffff"
@@ -602,10 +639,90 @@ Item {
                     }
                     sourceComponent: {
                         var t = itemContainer.modelData.type
+                        if (WidgetRegistry.isWallpaperMask(t)) return wallpaperMaskComp
                         if (WidgetRegistry.isShape(t)) return shapeComp
                         if (WidgetRegistry.isBattery(t)) return batteryComp
                         if (WidgetRegistry.isMedia(t)) return mediaComp
                         return clockComp
+                    }
+                }
+
+                Component {
+                    id: wallpaperMaskComp
+                    Item {
+                        id: wpMaskItem
+                        anchors.fill: parent
+
+                        // Capa de recorte en color (se renderiza cuando NO está en modo edición)
+                        Image {
+                            id: cutoutLayer
+                            visible: !root.isEditMode
+                            x: wallpaper.x
+                            y: wallpaper.y
+                            width: wallpaper.width
+                            height: wallpaper.height
+                            fillMode: Image.PreserveAspectCrop
+                            smooth: true
+                            asynchronous: false
+                            source: {
+                                if (root.isEditMode) return ""
+                                var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "isnet-anime")
+                                var inv = itemContainer.modelData.invertMask ?? false
+                                var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv) : ""
+                                return p !== "" ? ("file://" + p) : ""
+                            }
+                        }
+
+                        Component.onCompleted: {
+                            if (typeof WallpaperMaskService !== "undefined") {
+                                var mName = itemContainer.modelData.maskModelName || WallpaperMaskService.defaultModel
+                                var inv = itemContainer.modelData.invertMask ?? false
+                                WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv)
+                            }
+                        }
+
+                        // Indicador visual en modo edición cuando está seleccionado
+                        Rectangle {
+                            visible: root.isEditMode && editorState && editorState.selectedObjectId === itemContainer.modelData.id
+                            anchors.centerIn: parent
+                            width: 250
+                            height: 52
+                            radius: 12
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                            border.color: Theme.warning
+                            border.width: 1.5
+
+                            RowLayout {
+                                anchors.centerIn: parent
+                                spacing: 10
+
+                                Image {
+                                    width: 20
+                                    height: 20
+                                    source: Theme.iconsPath + "wallpaper.svg"
+                                    sourceSize: Qt.size(20, 20)
+                                    layer.enabled: true
+                                    layer.effect: MultiEffect {
+                                        colorization: 1.0
+                                        colorizationColor: Theme.warning
+                                    }
+                                }
+
+                                ColumnLayout {
+                                    spacing: 2
+                                    Text {
+                                        text: itemContainer.modelData.name || "Recorte de Fondo"
+                                        color: Theme.text
+                                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                    }
+                                    Text {
+                                        text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "silueta")
+                                        color: Theme.warning
+                                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 

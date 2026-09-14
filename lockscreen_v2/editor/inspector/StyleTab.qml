@@ -186,21 +186,27 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 2. Tipografía y Formato (para texto / reloj / fecha) ──
+        // ── 2. Controles exclusivos de Recorte de Fondo (rembg) ───
+        WallpaperMaskSection {
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask"
+            stateRef: root.stateRef
+        }
+
+        // ── 3. Tipografía y Formato (para texto / reloj / fecha) ──
         TypographySection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape"
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
         }
 
-        // ── 3. Color del Elemento (para texto / reloj / fecha) ────
+        // ── 4. Color del Elemento (para texto / reloj / fecha) ────
         AppearanceSection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape"
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
         }
 
-        // ── 4. Efectos (Parallax, Frosted Glass y Sombras) ────────
+        // ── 5. Efectos (Parallax, Frosted Glass y Sombras) ────────
         EffectsSection {
-            visible: root.stateRef.selectedObject !== null
+            visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
             isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
         }

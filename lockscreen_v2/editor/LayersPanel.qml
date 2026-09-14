@@ -896,6 +896,16 @@ Item {
                                     previewText: "★",
                                     previewSub: "Vectorial",
                                     previewFontBold: true
+                                },
+                                {
+                                    name: "Recorte de Fondo",
+                                    type: "wallpaper_mask",
+                                    isMask: true,
+                                    maskModelName: "isnet-anime",
+                                    invertMask: false,
+                                    previewText: "✂",
+                                    previewSub: "Profundidad IA",
+                                    previewFontBold: true
                                 }
                             ]
 
@@ -1454,7 +1464,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (isMask ? "adjust.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {

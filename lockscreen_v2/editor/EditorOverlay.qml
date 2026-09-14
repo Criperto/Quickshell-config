@@ -164,4 +164,10 @@ Item {
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
     }
+
+    // 7. Lightbox de Previsualización de Máscara de Profundidad Ampliada
+    MaskLightboxModal {
+        id: maskLightboxModal
+        stateRef: root.stateRef
+    }
 }
