@@ -50,6 +50,7 @@ singleton HyprlandEvents        1.0 Singletons/HyprlandEvents.qml
 singleton WeatherConfig         1.0 Singletons/WeatherConfig.qml
 singleton WeatherService        1.0 Singletons/WeatherService.qml
 singleton LockscreenConfig      1.0 Singletons/LockscreenConfig.qml
+singleton WallpaperMaskService  1.0 Singletons/WallpaperMaskService.qml
 
 
 
