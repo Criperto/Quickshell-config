@@ -28,14 +28,198 @@ Item {
     property real activeTooltipGlobalY: 0
     property bool activeTooltipVisible: false
     property string openGroupMenuId: ""
+    property string openMaskMenuId: ""
     onOpenGroupMenuIdChanged: {
-        if (openGroupMenuId !== "") activeTooltipVisible = false
+        if (openGroupMenuId !== "") {
+            activeTooltipVisible = false
+            openMaskMenuId = ""
+        }
+    }
+    onOpenMaskMenuIdChanged: {
+        if (openMaskMenuId !== "") {
+            activeTooltipVisible = false
+            openGroupMenuId = ""
+        }
     }
     onVisibleChanged: {
         if (!visible) {
+            cancelDrag()
             activeTooltipVisible = false
             openGroupMenuId = ""
+            openMaskMenuId = ""
             addMenuOpen = false
+        }
+    }
+
+    // ── Drag & Drop de Capas ─────────────────────────────────────────────────
+    property bool isDraggingLayer: false
+    property string draggedLayerId: ""
+    property string draggedLayerName: ""
+    property real dragGhostX: 0
+    property real dragGhostY: 0
+    property string dropTargetId: ""
+    property string dropIntent: "" // "before" | "after" | "into_group" | "into_mask" | "extract" | ""
+
+    function startDrag(id, name, gx, gy) {
+        if (!id) return
+        isDraggingLayer = true
+        draggedLayerId = id
+        draggedLayerName = name
+        dragGhostX = gx
+        dragGhostY = gy
+        dropTargetId = ""
+        dropIntent = ""
+        activeTooltipVisible = false
+        openGroupMenuId = ""
+        openMaskMenuId = ""
+        if (root.stateRef) {
+            root.stateRef.isInteracting = true
+            root.stateRef.activeInteractionType = "drag_layer"
+        }
+    }
+
+    function cancelDrag() {
+        isDraggingLayer = false
+        draggedLayerId = ""
+        draggedLayerName = ""
+        dropTargetId = ""
+        dropIntent = ""
+        if (root.stateRef && root.stateRef.activeInteractionType === "drag_layer") {
+            root.stateRef.isInteracting = false
+            root.stateRef.activeInteractionType = ""
+        }
+    }
+
+    function isTargetOfAnyMask(objId) {
+        if (!objId || !root.stateRef || !root.stateRef.objects) return false
+        for (var i = 0; i < root.stateRef.objects.length; i++) {
+            var o = root.stateRef.objects[i]
+            if (o.isMask) {
+                var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                if (targets.indexOf(objId) !== -1) return true
+            }
+        }
+        return false
+    }
+
+    function updateDropTarget(globalX, globalY) {
+        if (!root.isDraggingLayer) return
+
+        var draggedObj = root.stateRef.getObjectById(root.draggedLayerId)
+        if (!draggedObj) return
+        var isInsideContainer = (!!draggedObj.groupId || root.isTargetOfAnyMask(draggedObj.id))
+
+        // Si se arrastra hacia el margen izquierdo (x < 45) y estaba contenido en grupo o máscara:
+        if (isInsideContainer && globalX < 45) {
+            root.dropTargetId = ""
+            root.dropIntent = "extract"
+            return
+        }
+
+        // Auto-scroll del Flickable si se acerca a los extremos superior o inferior
+        if (layersFlickable) {
+            var flickPos = layersFlickable.mapFromItem(root, globalX, globalY)
+            if (flickPos.y < 40 && layersFlickable.contentY > 0) {
+                layersFlickable.contentY = Math.max(0, layersFlickable.contentY - 8)
+            } else if (flickPos.y > (layersFlickable.height - 40) && layersFlickable.contentY < (layersFlickable.contentHeight - layersFlickable.height)) {
+                layersFlickable.contentY = Math.min(layersFlickable.contentHeight - layersFlickable.height, layersFlickable.contentY + 8)
+            }
+        }
+
+        var bestTargetId = ""
+        var bestIntent = ""
+
+        if (layersRepeater) {
+            for (var i = 0; i < layersRepeater.count; i++) {
+                var item = layersRepeater.itemAt(i)
+                if (!item || !item.itemObj) continue
+                if (item.itemObj.id === root.draggedLayerId) continue
+
+                var pos = item.mapFromItem(root, globalX, globalY)
+                if (pos.y >= 0 && pos.y <= item.height) {
+                    bestTargetId = item.itemObj.id
+                    var ratio = item.height > 0 ? (pos.y / item.height) : 0.5
+
+                    if (draggedObj.type === "group") {
+                        // Un grupo completo solo puede reordenarse (no anidarse en otro grupo o máscara)
+                        bestIntent = (ratio < 0.5) ? "before" : "after"
+                    } else if (item.isGroupHeader) {
+                        if (ratio >= 0.25 && ratio <= 0.75) {
+                            bestIntent = "into_group"
+                        } else if (ratio < 0.25) {
+                            bestIntent = "before"
+                        } else {
+                            bestIntent = "after"
+                        }
+                    } else if (item.isMaskHeader) {
+                        if (ratio >= 0.25 && ratio <= 0.75) {
+                            bestIntent = "into_mask"
+                        } else if (ratio < 0.25) {
+                            bestIntent = "before"
+                        } else {
+                            bestIntent = "after"
+                        }
+                    } else {
+                        bestIntent = (ratio < 0.5) ? "before" : "after"
+                    }
+                    break
+                }
+            }
+        }
+
+        root.dropTargetId = bestTargetId
+        root.dropIntent = bestIntent
+    }
+
+    function completeDrop() {
+        if (!root.isDraggingLayer) return
+
+        var draggedId = root.draggedLayerId
+        var targetId = root.dropTargetId
+        var intent = root.dropIntent
+
+        cancelDrag()
+
+        if (!draggedId) return
+        var draggedObj = root.stateRef.getObjectById(draggedId)
+        if (!draggedObj) return
+
+        if (intent === "extract") {
+            var fromMaskId = null
+            for (var i = 0; i < root.stateRef.objects.length; i++) {
+                var o = root.stateRef.objects[i]
+                if (o.isMask) {
+                    var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                    if (targets.indexOf(draggedId) !== -1) {
+                        fromMaskId = o.id
+                        break
+                    }
+                }
+            }
+            root.stateRef.extractLayer(draggedId, draggedObj.groupId, fromMaskId)
+            return
+        }
+
+        if (!targetId || targetId === draggedId) return
+
+        if (intent === "into_group") {
+            root.stateRef.moveObjectToGroup(draggedId, targetId)
+        } else if (intent === "into_mask") {
+            root.stateRef.addMaskTarget(targetId, draggedId)
+            var maskObj = root.stateRef.getObjectById(targetId)
+            if (maskObj && maskObj.groupId && draggedObj.groupId !== maskObj.groupId) {
+                root.stateRef.moveObjectToGroup(draggedId, maskObj.groupId)
+            }
+        } else if (intent === "before" || intent === "after") {
+            var targetObj = root.stateRef.getObjectById(targetId)
+            if (targetObj) {
+                if (targetObj.groupId && draggedObj.groupId !== targetObj.groupId) {
+                    root.stateRef.moveObjectToGroup(draggedId, targetObj.groupId)
+                } else if (!targetObj.groupId && draggedObj.groupId) {
+                    root.stateRef.removeFromGroup(draggedId)
+                }
+            }
+            root.stateRef.reorderLayer(draggedId, targetId, (intent === "before"))
         }
     }
 
@@ -49,63 +233,82 @@ Item {
         var filter = root.stateRef ? (root.stateRef.layersFilterScreen ?? "all") : "all"
 
         var groupChildrenMap = {}
-        var maskMap = {}
         var isChildOfGroup = {}
-        var isMaskOfTarget = {}
+        var maskChildrenMap = {}
+        var isTargetOfMask = {}
+        var idToObj = {}
 
         for (var i = 0; i < raw.length; i++) {
             var o = raw[i]
+            if (!o || !o.id) continue
+            idToObj[o.id] = o
             if (o.groupId) {
                 if (!groupChildrenMap[o.groupId]) groupChildrenMap[o.groupId] = []
                 groupChildrenMap[o.groupId].push(o)
                 isChildOfGroup[o.id] = true
             }
-            if (o.isMask && o.maskTargetId) {
-                if (!maskMap[o.maskTargetId]) maskMap[o.maskTargetId] = []
-                maskMap[o.maskTargetId].push(o)
-                isMaskOfTarget[o.id] = true
+            if (o.isMask) {
+                if (filter === "all" || (o.targetScreen ?? "all") === "all" || o.targetScreen === filter) {
+                    var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                    maskChildrenMap[o.id] = targets
+                    for (var t = 0; t < targets.length; t++) {
+                        isTargetOfMask[targets[t]] = true
+                    }
+                }
             }
         }
 
         var treeList = []
 
-        function addTargetWithMasks(targetItem, indent, parentGroupId, isInsideGroupLast) {
-            var masks = maskMap[targetItem.id] || []
-            // Las máscaras crecen de abajo hacia arriba:
-            // En una lista vertical ordenada de arriba a abajo por Z-index,
-            // la máscara superior (mayor Z) se dibuja ARRIBA del objetivo base,
-            // con un conector invertido (↳) que desciende hacia la capa objetivo base inferior.
-            masks.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
-
-            for (var m = 0; m < masks.length; m++) {
-                var mObj = masks[m]
-                if (filter !== "all") {
-                    var mts = mObj.targetScreen ?? "all"
-                    if (mts !== "all" && mts !== filter) continue
-                }
-                treeList.push({
-                    data: mObj,
-                    treeType: "mask",
-                    treeIndent: indent + 1,
-                    targetId: targetItem.id,
-                    targetName: targetItem.name || "Base",
-                    isFirstMask: (m === 0),
-                    isLastMask: (m === masks.length - 1),
-                    parentGroupId: parentGroupId,
-                    isInsideGroupLast: false
-                })
+        function addMaskHeaderAndChildren(maskItem, indent, parentGroupId, isInsideGroupLast, hasGroupContinuation) {
+            if (filter !== "all") {
+                var mts = maskItem.targetScreen ?? "all"
+                if (mts !== "all" && mts !== filter) return
             }
 
-            if (filter === "all" || (targetItem.targetScreen ?? "all") === "all" || targetItem.targetScreen === filter) {
-                treeList.push({
-                    data: targetItem,
-                    treeType: masks.length > 0 ? "masked_target" : (parentGroupId ? "group_child" : "root"),
-                    treeIndent: indent,
-                    hasMasks: masks.length > 0,
-                    maskCount: masks.length,
-                    parentGroupId: parentGroupId,
-                    isInsideGroupLast: isInsideGroupLast
-                })
+            var isCollapsed = !!maskItem.maskCollapsed
+            var targetIds = maskChildrenMap[maskItem.id] || []
+            var targets = []
+            for (var k = 0; k < targetIds.length; k++) {
+                if (idToObj[targetIds[k]]) {
+                    var tObj = idToObj[targetIds[k]]
+                    if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
+                        targets.push(tObj)
+                    }
+                }
+            }
+
+            var hasChildrenBelow = (!isCollapsed && targets.length > 0)
+            treeList.push({
+                data: maskItem,
+                treeType: "mask_header",
+                treeIndent: indent,
+                isCollapsed: isCollapsed,
+                childrenCount: targets.length,
+                parentGroupId: parentGroupId,
+                isInsideGroup: !!parentGroupId,
+                isInsideGroupLast: isInsideGroupLast && !hasChildrenBelow,
+                hasGroupContinuation: hasGroupContinuation || hasChildrenBelow
+            })
+
+            if (!isCollapsed) {
+                for (var m = 0; m < targets.length; m++) {
+                    var targetObj = targets[m]
+                    var isLastChildOfMask = (m === targets.length - 1)
+                    treeList.push({
+                        data: targetObj,
+                        treeType: "mask_child",
+                        treeIndent: indent + 1,
+                        parentMaskId: maskItem.id,
+                        parentMaskName: maskItem.name || "Máscara",
+                        isFirstMaskChild: (m === 0),
+                        isLastMaskChild: isLastChildOfMask,
+                        parentGroupId: parentGroupId,
+                        isInsideGroup: !!parentGroupId,
+                        isInsideGroupLast: isInsideGroupLast && isLastChildOfMask,
+                        hasGroupContinuation: hasGroupContinuation || !isLastChildOfMask
+                    })
+                }
             }
         }
 
@@ -113,37 +316,105 @@ Item {
         var reversed = raw.slice().reverse()
         for (var j = 0; j < reversed.length; j++) {
             var item = reversed[j]
+            if (!item || !item.id) continue
+            // Los elementos que están dentro de un grupo se gestionan al renderizar el grupo
             if (isChildOfGroup[item.id]) continue
-            if (isMaskOfTarget[item.id]) continue
+            // Los elementos que son recortados por una máscara activa se gestionan al renderizar la máscara
+            if (isTargetOfMask[item.id]) continue
 
             if (item.type === "group") {
                 if (filter !== "all") {
                     var gts = item.targetScreen ?? "all"
                     if (gts !== "all" && gts !== filter) continue
                 }
-                var isCollapsed = !!item.collapsed
-                var children = groupChildrenMap[item.id] || []
-                children.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
+                var isGrpCollapsed = !!item.collapsed
+                var grpChildren = groupChildrenMap[item.id] || []
+                grpChildren.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
 
                 treeList.push({
                     data: item,
                     treeType: "group_header",
                     treeIndent: 0,
-                    isCollapsed: isCollapsed,
-                    childrenCount: children.length,
-                    childrenIds: children.map(function(c) { return c.id })
+                    isCollapsed: isGrpCollapsed,
+                    childrenCount: grpChildren.length,
+                    childrenIds: grpChildren.map(function(c) { return c.id }),
+                    parentGroupId: null,
+                    isInsideGroup: false,
+                    isInsideGroupLast: false,
+                    hasGroupContinuation: false
                 })
 
-                if (!isCollapsed) {
-                    for (var c = 0; c < children.length; c++) {
-                        var child = children[c]
-                        if (isMaskOfTarget[child.id]) continue
-                        var isLastChild = (c === children.length - 1)
-                        addTargetWithMasks(child, 1, item.id, isLastChild)
+                if (!isGrpCollapsed) {
+                    var grpEntries = []
+                    for (var c = 0; c < grpChildren.length; c++) {
+                        var child = grpChildren[c]
+                        if (!child || !child.id) continue
+                        if (filter !== "all") {
+                            var cts = child.targetScreen ?? "all"
+                            if (cts !== "all" && cts !== filter) continue
+                        }
+                        if (child.isMask) {
+                            var maskTargets = []
+                            var tIds = maskChildrenMap[child.id] || []
+                            for (var ti = 0; ti < tIds.length; ti++) {
+                                var tObj = idToObj[tIds[ti]]
+                                if (tObj) {
+                                    if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
+                                        maskTargets.push(tObj)
+                                    }
+                                }
+                            }
+                            grpEntries.push({
+                                type: "mask",
+                                maskItem: child,
+                                targets: maskTargets,
+                                isCollapsed: !!child.maskCollapsed
+                            })
+                        } else if (!isTargetOfMask[child.id]) {
+                            grpEntries.push({
+                                type: "normal",
+                                item: child
+                            })
+                        }
+                    }
+
+                    for (var e = 0; e < grpEntries.length; e++) {
+                        var entry = grpEntries[e]
+                        var hasMoreEntriesAfter = (e < grpEntries.length - 1)
+
+                        if (entry.type === "mask") {
+                            var isMaskLast = !hasMoreEntriesAfter
+                            addMaskHeaderAndChildren(entry.maskItem, 1, item.id, isMaskLast, hasMoreEntriesAfter)
+                        } else {
+                            var isChildLast = !hasMoreEntriesAfter
+                            treeList.push({
+                                data: entry.item,
+                                treeType: "group_child",
+                                treeIndent: 1,
+                                parentGroupId: item.id,
+                                isInsideGroup: true,
+                                isInsideGroupLast: isChildLast,
+                                hasGroupContinuation: hasMoreEntriesAfter
+                            })
+                        }
                     }
                 }
+            } else if (item.isMask) {
+                addMaskHeaderAndChildren(item, 0, null, false, false)
             } else {
-                addTargetWithMasks(item, 0, null, false)
+                if (filter !== "all") {
+                    var its = item.targetScreen ?? "all"
+                    if (its !== "all" && its !== filter) continue
+                }
+                treeList.push({
+                    data: item,
+                    treeType: "root",
+                    treeIndent: 0,
+                    parentGroupId: null,
+                    isInsideGroup: false,
+                    isInsideGroupLast: false,
+                    hasGroupContinuation: false
+                })
             }
         }
 
@@ -266,6 +537,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.openGroupMenuId = ""
+                            root.openMaskMenuId = ""
                             root.activeTooltipVisible = false
                             root.stateRef.createNewGroup("Grupo " + (root.stateRef.objects.length + 1))
                         }
@@ -307,6 +579,7 @@ Item {
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             root.openGroupMenuId = ""
+                            root.openMaskMenuId = ""
                             root.activeTooltipVisible = false
                             root.addMenuOpen = !root.addMenuOpen
                         }
@@ -408,6 +681,29 @@ Item {
                                 anchors.fill: parent
                                 cursorShape: Qt.PointingHandCursor
                                 onClicked: root.stateRef.groupSelectedObjects()
+                            }
+                        }
+
+                        Rectangle {
+                            height: 22
+                            implicitWidth: maskSelTxt.implicitWidth + 14
+                            radius: 5
+                            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                            border.color: Theme.warning
+                            border.width: 1
+
+                            Text {
+                                id: maskSelTxt
+                                anchors.centerIn: parent
+                                text: "✂ Recortar con superior"
+                                color: Theme.warning
+                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.stateRef.maskSelectedWithTop()
                             }
                         }
                     }
@@ -742,13 +1038,16 @@ Item {
                 }
 
                 Flickable {
+                    id: layersFlickable
                     anchors.fill: parent
+                    interactive: !root.isDraggingLayer
                     visible: root.stateRef.objects.length > 0
                     contentWidth: width
                     contentHeight: layersListColumn.implicitHeight
                     clip: true
                     onFlickingChanged: if (flicking) {
                         root.openGroupMenuId = ""
+                        root.openMaskMenuId = ""
                         root.activeTooltipVisible = false
                     }
 
@@ -758,24 +1057,36 @@ Item {
                         spacing: 8
 
                         Repeater {
+                            id: layersRepeater
                             model: root.buildLayerTree()
 
                             delegate: Item {
                                 id: layerDelegate
                                 required property var modelData
                                 required property int index
-                                z: isGroupMenuOpen ? 1000 : 0
+                                z: (isGroupMenuOpen || isMaskMenuOpen) ? 1000 : 0
 
                                 readonly property var itemObj: (modelData && modelData.data) ? modelData.data : modelData
                                 readonly property string treeType: (modelData && modelData.treeType) ? modelData.treeType : "root"
                                 readonly property int treeIndent: (modelData && modelData.treeIndent) ? modelData.treeIndent : 0
                                 readonly property bool isGroupHeader: treeType === "group_header"
                                 readonly property bool isGroupChild: treeType === "group_child"
-                                readonly property bool isMask: treeType === "mask"
-                                readonly property bool isMaskedTarget: treeType === "masked_target"
+                                readonly property bool isMaskHeader: treeType === "mask_header"
+                                readonly property bool isMaskChild: treeType === "mask_child"
+                                readonly property bool isMask: isMaskHeader || treeType === "mask"
+                                readonly property bool isMaskedTarget: isMaskChild || treeType === "masked_target"
                                 readonly property bool isCollapsed: modelData.isCollapsed ?? false
                                 readonly property int childrenCount: modelData.childrenCount ?? 0
                                 readonly property bool isInsideGroupLast: modelData.isInsideGroupLast ?? false
+                                readonly property bool isGroupMember: (modelData && !!modelData.parentGroupId) || isGroupChild
+                                readonly property bool isLastMaskChild: (modelData && !!modelData.isLastMaskChild) ?? false
+                                readonly property bool hasGroupContinuation: (modelData && !!modelData.hasGroupContinuation) ?? false
+                                readonly property bool isBeingDragged: root.isDraggingLayer && (root.draggedLayerId === itemObj.id)
+
+                                opacity: isBeingDragged ? 0.35 : 1.0
+                                Behavior on opacity {
+                                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                                }
 
                                 readonly property bool isSelected: root.stateRef.isObjectSelected(itemObj.id)
                                 readonly property int realIndex: {
@@ -792,24 +1103,33 @@ Item {
                                     }
                                     return null
                                 }
-                                readonly property bool isGroupMenuOpen: root.openGroupMenuId === itemObj.id
+                                readonly property bool isGroupMenuOpen: (itemObj && itemObj.id) ? (root.openGroupMenuId === itemObj.id) : false
+                                readonly property bool isMaskMenuOpen: (itemObj && itemObj.id) ? (root.openMaskMenuId === itemObj.id) : false
                                 property bool isRenaming: false
 
-                                // Relación de Máscaras bidireccional
-                                readonly property var maskingObject: {
+                                // Relación de Máscaras bidireccional (multi-objetivo)
+                                readonly property var maskingObjects: {
+                                    var list = []
                                     for (var i = 0; i < root.stateRef.objects.length; i++) {
                                         var o = root.stateRef.objects[i]
-                                        if (o.isMask && o.maskTargetId === itemObj.id) return o
+                                        if (o.isMask) {
+                                            var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                                            if (targets.indexOf(itemObj.id) !== -1) list.push(o)
+                                        }
                                     }
-                                    return null
+                                    return list
                                 }
                                 readonly property bool isTargetOfSelectedMask: {
                                     var sel = root.stateRef.selectedObject
-                                    return !!(sel && (sel.isMask ?? false) && sel.maskTargetId === itemObj.id)
+                                    if (!sel || !sel.isMask) return false
+                                    var targets = sel.maskTargetIds || (sel.maskTargetId ? [sel.maskTargetId] : [])
+                                    return targets.indexOf(itemObj.id) !== -1
                                 }
                                 readonly property bool isMaskOfSelectedTarget: {
                                     var sel = root.stateRef.selectedObject
-                                    return !!(sel && !(sel.isMask ?? false) && (itemObj.isMask ?? false) && itemObj.maskTargetId === sel.id)
+                                    if (!sel || (sel.isMask ?? false) || !(itemObj.isMask ?? false)) return false
+                                    var targets = itemObj.maskTargetIds || (itemObj.maskTargetId ? [itemObj.maskTargetId] : [])
+                                    return targets.indexOf(sel.id) !== -1
                                 }
                                 readonly property bool isLinkedToSelected: isTargetOfSelectedMask || isMaskOfSelectedTarget
 
@@ -820,77 +1140,77 @@ Item {
                                     anchors.fill: parent
                                     spacing: 0
 
-                                    // ── CONECTOR DE ÁRBOL VISUAL ─────────────────────
-                                    Item {
+                                    // ── CONECTOR DE ÁRBOL VISUAL MULTINIVEL ──────────
+                                    Row {
                                         visible: treeIndent > 0
                                         Layout.preferredWidth: treeIndent * 20
                                         Layout.fillHeight: true
+                                        spacing: 0
 
-                                        // 1. Conector de Rama de Grupo (Desciende de arriba hacia abajo)
+                                        // Columna 0 (x: 0..20): Tronco de Grupo o Rama de Máscara en raíz
                                         Item {
-                                            anchors.fill: parent
-                                            visible: isGroupChild || (isMaskedTarget && isInsideGroup)
+                                            width: 20
+                                            height: parent.height
+                                            visible: treeIndent >= 1
 
-                                            // Línea vertical que baja desde el grupo
+                                            // Línea vertical
                                             Rectangle {
                                                 width: 2
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 8
+                                                x: 8
                                                 anchors.top: parent.top
-                                                anchors.bottom: isInsideGroupLast ? parent.verticalCenter : parent.bottom
-                                                color: isSelected
+                                                anchors.bottom: ((treeIndent === 1 && isGroupMember && isInsideGroupLast) || (treeIndent === 1 && !isGroupMember && isLastMaskChild) || (treeIndent > 1 && isInsideGroupLast))
+                                                    ? parent.verticalCenter
+                                                    : parent.bottom
+                                                color: (isSelected && treeIndent === 1)
                                                     ? Theme.accent
-                                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                    : (isGroupMember
+                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                                                        : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50))
                                             }
 
-                                            // Codo horizontal hacia la tarjeta
+                                            // Codo horizontal hacia la tarjeta si indent === 1
                                             Rectangle {
+                                                visible: treeIndent === 1
                                                 height: 2
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 8
+                                                x: 8
                                                 anchors.right: parent.right
                                                 anchors.rightMargin: 2
                                                 anchors.verticalCenter: parent.verticalCenter
                                                 color: isSelected
                                                     ? Theme.accent
-                                                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                                                    : (isGroupMember
+                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                                                        : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50))
                                             }
                                         }
 
-                                        // 2. Conector de Máscara Invertida (Nace en la máscara y baja hacia la base objetivo)
+                                        // Columna 1 (x: 20..40): Rama de Máscara anidada en Grupo (indent === 2)
                                         Item {
-                                            anchors.fill: parent
-                                            visible: isMask
+                                            width: 20
+                                            height: parent.height
+                                            visible: treeIndent >= 2
 
-                                            // Línea horizontal desde la máscara
+                                            // Línea vertical dorada de la máscara
+                                            Rectangle {
+                                                width: 2
+                                                x: 8
+                                                anchors.top: parent.top
+                                                anchors.bottom: isLastMaskChild ? parent.verticalCenter : parent.bottom
+                                                color: isSelected
+                                                    ? Theme.accent
+                                                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
+                                            }
+
+                                            // Codo horizontal dorado hacia la tarjeta
                                             Rectangle {
                                                 height: 2
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 8
+                                                x: 8
                                                 anchors.right: parent.right
                                                 anchors.rightMargin: 2
                                                 anchors.verticalCenter: parent.verticalCenter
-                                                color: isSelected ? Theme.accent : Theme.warning
-                                            }
-
-                                            // Línea vertical que desciende hacia la capa inferior que está siendo recortada
-                                            Rectangle {
-                                                width: 2
-                                                anchors.left: parent.left
-                                                anchors.leftMargin: 8
-                                                anchors.top: parent.verticalCenter
-                                                anchors.bottom: parent.bottom
-                                                color: isSelected ? Theme.accent : Theme.warning
-                                            }
-
-                                            // Flecha curva / indicadora de recorte hacia la base ↳
-                                            Text {
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 3
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                text: "↳"
-                                                color: isSelected ? Theme.accent : Theme.warning
-                                                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                                color: isSelected
+                                                    ? Theme.accent
+                                                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
                                             }
                                         }
                                     }
@@ -930,14 +1250,138 @@ Item {
                                         HoverHandler { id: layerHover }
 
                                         MouseArea {
+                                            id: cardMouseArea
                                             anchors.fill: parent
-                                            onClicked: mouse => {
-                                                if (root.openGroupMenuId !== "") {
-                                                    root.openGroupMenuId = ""
-                                                    root.activeTooltipVisible = false
-                                                    return
+                                            cursorShape: root.isDraggingLayer ? Qt.ClosedHandCursor : Qt.OpenHandCursor
+                                            property real startX: 0
+                                            property real startY: 0
+                                            property bool moved: false
+
+                                            onPressed: mouse => {
+                                                startX = mouse.x
+                                                startY = mouse.y
+                                                moved = false
+                                            }
+
+                                            onPositionChanged: mouse => {
+                                                if (!moved) {
+                                                    var dx = mouse.x - startX
+                                                    var dy = mouse.y - startY
+                                                    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) {
+                                                        moved = true
+                                                        var p = cardMouseArea.mapToItem(root, mouse.x, mouse.y)
+                                                        root.startDrag(itemObj.id, itemObj.name || (isGroupHeader ? ("Grupo " + (realIndex + 1)) : ("Objeto " + (realIndex + 1))), p.x, p.y)
+                                                    }
                                                 }
-                                                root.stateRef.selectObject(itemObj.id, (mouse.modifiers & Qt.ShiftModifier))
+                                                if (root.isDraggingLayer) {
+                                                    var pt = cardMouseArea.mapToItem(root, mouse.x, mouse.y)
+                                                    root.dragGhostX = pt.x
+                                                    root.dragGhostY = pt.y
+                                                    root.updateDropTarget(pt.x, pt.y)
+                                                }
+                                            }
+
+                                            onReleased: mouse => {
+                                                if (root.isDraggingLayer) {
+                                                    root.completeDrop()
+                                                } else if (!moved) {
+                                                    if (root.openGroupMenuId !== "" || root.openMaskMenuId !== "") {
+                                                        root.openGroupMenuId = ""
+                                                        root.openMaskMenuId = ""
+                                                        root.activeTooltipVisible = false
+                                                        return
+                                                    }
+                                                    root.stateRef.selectObject(itemObj.id, (mouse.modifiers & Qt.ShiftModifier))
+                                                }
+                                            }
+
+                                            onCanceled: {
+                                                if (root.isDraggingLayer) {
+                                                    root.cancelDrag()
+                                                }
+                                            }
+                                        }
+
+                                        // ── INDICADORES DE DROP INTENT ───────────
+                                        // 1. Inserción superior (Reorder Before)
+                                        Rectangle {
+                                            visible: root.isDraggingLayer && (root.dropTargetId === itemObj.id) && (root.dropIntent === "before")
+                                            anchors.top: parent.top
+                                            anchors.topMargin: -4
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            height: 3
+                                            radius: 1.5
+                                            color: Theme.accent
+                                            z: 2500
+
+                                            Rectangle {
+                                                width: 7; height: 7; radius: 3.5
+                                                color: Theme.accent
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
+                                        // 2. Inserción inferior (Reorder After)
+                                        Rectangle {
+                                            visible: root.isDraggingLayer && (root.dropTargetId === itemObj.id) && (root.dropIntent === "after")
+                                            anchors.bottom: parent.bottom
+                                            anchors.bottomMargin: -4
+                                            anchors.left: parent.left
+                                            anchors.right: parent.right
+                                            height: 3
+                                            radius: 1.5
+                                            color: Theme.accent
+                                            z: 2500
+
+                                            Rectangle {
+                                                width: 7; height: 7; radius: 3.5
+                                                color: Theme.accent
+                                                anchors.left: parent.left
+                                                anchors.verticalCenter: parent.verticalCenter
+                                            }
+                                        }
+
+                                        // 3. Resplandor soltar dentro de Grupo (into_group)
+                                        Rectangle {
+                                            visible: root.isDraggingLayer && (root.dropTargetId === itemObj.id) && (root.dropIntent === "into_group")
+                                            anchors.fill: parent
+                                            radius: cardRect.radius
+                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                                            border.color: Theme.accent
+                                            border.width: 2
+                                            z: 2500
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Text {
+                                                    text: "📁 Soltar para añadir al Grupo"
+                                                    color: Theme.accent
+                                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                                }
+                                            }
+                                        }
+
+                                        // 4. Resplandor soltar dentro de Máscara (into_mask)
+                                        Rectangle {
+                                            visible: root.isDraggingLayer && (root.dropTargetId === itemObj.id) && (root.dropIntent === "into_mask")
+                                            anchors.fill: parent
+                                            radius: cardRect.radius
+                                            color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28)
+                                            border.color: Theme.warning
+                                            border.width: 2
+                                            z: 2500
+
+                                            RowLayout {
+                                                anchors.centerIn: parent
+                                                spacing: 6
+                                                Text {
+                                                    text: "✂ Soltar para recortar con esta Máscara"
+                                                    color: Theme.warning
+                                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                                }
                                             }
                                         }
 
@@ -949,9 +1393,23 @@ Item {
                                             anchors.bottomMargin: 6
                                             spacing: 8
 
-                                            // Chevron para Plegar / Desplegar Grupos
+                                            // Icono de Agarre (Drag Indicator)
+                                            Image {
+                                                width: 12; height: 12
+                                                Layout.alignment: Qt.AlignVCenter
+                                                source: Theme.iconsPath + "drag-indicator.svg"
+                                                sourceSize: Qt.size(12, 12)
+                                                opacity: (layerHover.hovered || isBeingDragged) ? 0.65 : 0.22
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: isSelected ? Theme.accent : Theme.text
+                                                }
+                                            }
+
+                                            // Chevron para Plegar / Desplegar Grupos o Máscaras
                                             Rectangle {
-                                                visible: isGroupHeader
+                                                visible: isGroupHeader || isMaskHeader
                                                 width: 18; height: 18; radius: 4
                                                 Layout.alignment: Qt.AlignVCenter
                                                 color: chvHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
@@ -962,12 +1420,18 @@ Item {
                                                     source: Theme.iconsPath + "chevron-down.svg"
                                                     rotation: isCollapsed ? -90 : 0
                                                     layer.enabled: true
-                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: isMaskHeader ? Theme.warning : Theme.accent }
                                                 }
                                                 MouseArea {
                                                     anchors.fill: parent
                                                     cursorShape: Qt.PointingHandCursor
-                                                    onClicked: root.stateRef.toggleGroupCollapse(itemObj.id)
+                                                    onClicked: {
+                                                        if (isGroupHeader) {
+                                                            root.stateRef.toggleGroupCollapse(itemObj.id)
+                                                        } else if (isMaskHeader) {
+                                                            root.stateRef.toggleMaskCollapse(itemObj.id)
+                                                        }
+                                                    }
                                                 }
                                             }
 
@@ -1167,38 +1631,38 @@ Item {
                                                         }
                                                     }
 
-                                                    // Badge si ES MÁSCARA
+                                                    // Badge si ES CABECERA DE MÁSCARA
                                                     Rectangle {
-                                                        visible: isMask
+                                                        visible: isMaskHeader
                                                         height: 16
-                                                        implicitWidth: maskTagTxt.implicitWidth + 8
+                                                        implicitWidth: maskHeaderCountTxt.implicitWidth + 8
                                                         radius: 4
                                                         color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
                                                         border.color: Theme.warning
                                                         border.width: 1
                                                         Text {
-                                                            id: maskTagTxt
+                                                            id: maskHeaderCountTxt
                                                             anchors.centerIn: parent
-                                                            text: "🎭 ➔ " + (modelData.targetName || "Base")
+                                                            text: "✂ " + childrenCount + (childrenCount === 1 ? " capa recortada" : " capas recortadas")
                                                             color: Theme.warning
                                                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                         }
                                                     }
 
-                                                    // Badge si ES CAPA BASE OBJETIVO DE MÁSCARA
+                                                    // Badge si ES CAPA RECORTADA POR MÁSCARA
                                                     Rectangle {
-                                                        visible: isMaskedTarget
+                                                        visible: isMaskChild
                                                         height: 16
-                                                        implicitWidth: targetTagTxt.implicitWidth + 8
+                                                        implicitWidth: maskChildTagTxt.implicitWidth + 8
                                                         radius: 4
-                                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
-                                                        border.color: Theme.accent
+                                                        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                                                        border.color: Theme.warning
                                                         border.width: 1
                                                         Text {
-                                                            id: targetTagTxt
+                                                            id: maskChildTagTxt
                                                             anchors.centerIn: parent
-                                                            text: "🎯 Base (" + (modelData.maskCount ?? 1) + " máscaras)"
-                                                            color: Theme.accent
+                                                            text: "🎯 Recortado por " + (modelData ? (modelData.parentMaskName || "Máscara") : "Máscara")
+                                                            color: Theme.warning
                                                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                         }
                                                     }
@@ -1311,9 +1775,9 @@ Item {
 
                                                             HoverHandler {
                                                                 id: labHover
-                                                                enabled: root.openGroupMenuId === "" && !root.addMenuOpen
+                                                                enabled: root.openGroupMenuId === "" && root.openMaskMenuId === "" && !root.addMenuOpen
                                                                 onHoveredChanged: {
-                                                                    if (hovered && labRoot.tooltipText !== "" && root.openGroupMenuId === "" && !root.addMenuOpen) {
+                                                                    if (hovered && labRoot.tooltipText !== "" && root.openGroupMenuId === "" && root.openMaskMenuId === "" && !root.addMenuOpen) {
                                                                         var p = labRoot.mapToItem(root, labRoot.width / 2, 0)
                                                                         root.activeTooltipGlobalX = p.x
                                                                         root.activeTooltipGlobalY = p.y
@@ -1389,14 +1853,42 @@ Item {
                                                             onActionTriggered: root.stateRef.duplicateObject(itemObj.id)
                                                         }
 
-                                                        // 6. Máscara del Elemento Inferior
+                                                        // 6. Desvincular de Máscara (para capas recortadas)
                                                         LayerActionBtn {
-                                                            visible: !isGroupHeader
+                                                            visible: isMaskChild
+                                                            iconSource: Theme.iconsPath + "close.svg"
+                                                            iconColor: Theme.danger
+                                                            tooltipText: "Desvincular de la máscara"
+                                                            onActionTriggered: {
+                                                                if (modelData && modelData.parentMaskId) {
+                                                                    root.stateRef.removeMaskTarget(modelData.parentMaskId, itemObj.id)
+                                                                }
+                                                            }
+                                                        }
+
+                                                        // 7. Agregar Objetivos a Máscara (para cabeceras de máscara)
+                                                        LayerActionBtn {
+                                                            visible: isMaskHeader
+                                                            iconSource: Theme.iconsPath + "add.svg"
+                                                            iconColor: Theme.warning
+                                                            tooltipText: "Elegir capas a recortar..."
+                                                            onActionTriggered: {
+                                                                root.activeTooltipVisible = false
+                                                                root.openMaskMenuId = (root.openMaskMenuId === itemObj.id) ? "" : itemObj.id
+                                                            }
+                                                        }
+
+                                                        // 8. Configuración / Opciones de Máscara
+                                                        LayerActionBtn {
+                                                            visible: !isGroupHeader && !isMaskChild
                                                             iconSource: Theme.iconsPath + "adjust.svg"
                                                             iconColor: itemObj.isMask ? Theme.warning : Theme.text
                                                             activeBadge: itemObj.isMask ?? false
-                                                            tooltipText: itemObj.isMask ? "Desactivar máscara" : "Hacer máscara de la capa inferior"
-                                                            onActionTriggered: root.stateRef.toggleMaskBelow(itemObj.id)
+                                                            tooltipText: itemObj.isMask ? "Configurar capas recortadas..." : "Opciones de máscara..."
+                                                            onActionTriggered: {
+                                                                root.activeTooltipVisible = false
+                                                                root.openMaskMenuId = (root.openMaskMenuId === itemObj.id) ? "" : itemObj.id
+                                                            }
                                                         }
 
                                                         // 7. Visibilidad
@@ -1545,6 +2037,305 @@ Item {
                                                 }
                                             }
                                         }
+
+                                        // Menú Desplegable Flotante para Asignación y Configuración de Máscaras
+                                        Rectangle {
+                                            id: maskMenuPopup
+                                            visible: layerDelegate.isMaskMenuOpen
+                                            z: 1001
+                                            anchors.right: parent.right
+                                            anchors.top: parent.bottom
+                                            anchors.topMargin: 2
+                                            width: 220
+                                            height: Math.min(320, maskCol.implicitHeight + 16)
+                                            radius: 8
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
+                                            border.color: Theme.warning
+                                            border.width: 1
+
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                shadowEnabled: true
+                                                shadowColor: "#80000000"
+                                                shadowBlur: 0.5
+                                                shadowVerticalOffset: 4
+                                            }
+
+                                            HoverHandler {
+                                                blocking: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                onClicked: mouse => mouse.accepted = true
+                                            }
+
+                                            Flickable {
+                                                anchors.fill: parent
+                                                anchors.margins: 8
+                                                contentWidth: width
+                                                contentHeight: maskCol.implicitHeight
+                                                clip: true
+
+                                                ColumnLayout {
+                                                    id: maskCol
+                                                    width: parent.width
+                                                    spacing: 5
+
+                                                    // ── MODO 1: EL OBJETO ES UNA MÁSCARA ──
+                                                    Item {
+                                                        visible: itemObj.isMask ?? false
+                                                        Layout.fillWidth: true
+                                                        implicitHeight: maskHeaderRow.implicitHeight
+
+                                                        RowLayout {
+                                                            id: maskHeaderRow
+                                                            anchors.fill: parent
+
+                                                            Text {
+                                                                text: "✂ Recortar Capas (" + (itemObj.maskTargetIds ? itemObj.maskTargetIds.length : (itemObj.maskTargetId ? 1 : 0)) + "):"
+                                                                color: Theme.warning
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                Layout.fillWidth: true
+                                                            }
+
+                                                            Text {
+                                                                text: "Todos"
+                                                                color: Theme.accent
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: {
+                                                                        var avail = root.stateRef.getAvailableMaskTargets(itemObj.id)
+                                                                        for (var a = 0; a < avail.length; a++) {
+                                                                            root.stateRef.addMaskTarget(itemObj.id, avail[a].id)
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            Text {
+                                                                text: "·"
+                                                                color: Theme.muted
+                                                                font { family: Theme.fontFamily; pixelSize: 9 }
+                                                            }
+
+                                                            Text {
+                                                                text: "Limpiar"
+                                                                color: Theme.danger
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: {
+                                                                        var currentTargets = (itemObj.maskTargetIds || (itemObj.maskTargetId ? [itemObj.maskTargetId] : [])).slice()
+                                                                        for (var t = 0; t < currentTargets.length; t++) {
+                                                                            root.stateRef.removeMaskTarget(itemObj.id, currentTargets[t])
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Lista de Objetivos Disponibles
+                                                    Repeater {
+                                                        visible: itemObj.isMask ?? false
+                                                        model: (itemObj.isMask && layerDelegate.isMaskMenuOpen) ? root.stateRef.getAvailableMaskTargets(itemObj.id) : []
+                                                        delegate: Rectangle {
+                                                            required property var modelData
+                                                            readonly property bool isTarget: {
+                                                                var tList = itemObj.maskTargetIds || (itemObj.maskTargetId ? [itemObj.maskTargetId] : [])
+                                                                return tList.indexOf(modelData.id) !== -1
+                                                            }
+                                                            Layout.fillWidth: true
+                                                            height: 24; radius: 4
+                                                            color: mtHov.hovered
+                                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.18)
+                                                                : (isTarget ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08) : "transparent")
+                                                            border.color: isTarget ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.35) : "transparent"
+                                                            border.width: 1
+
+                                                            HoverHandler { id: mtHov }
+
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 6
+                                                                anchors.rightMargin: 6
+                                                                spacing: 6
+
+                                                                Text {
+                                                                    text: isTarget ? "✓" : "☐"
+                                                                    color: isTarget ? Theme.warning : Theme.muted
+                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTarget }
+                                                                }
+
+                                                                Text {
+                                                                    text: (modelData.type === "clock" ? "🕒 " : (modelData.type === "custom_text" ? "🔤 " : "🔷 ")) + (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
+                                                                    color: isTarget ? Theme.warning : Theme.text
+                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTarget }
+                                                                    Layout.fillWidth: true
+                                                                    elide: Text.ElideRight
+                                                                }
+                                                            }
+
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: {
+                                                                    root.stateRef.toggleMaskTarget(itemObj.id, modelData.id)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Opción: Desactivar Máscara
+                                                    Rectangle {
+                                                        visible: itemObj.isMask ?? false
+                                                        Layout.fillWidth: true
+                                                        height: 22; radius: 4
+                                                        color: dskHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                                        HoverHandler { id: dskHov }
+                                                        Text { anchors.centerIn: parent; text: "❌ Desactivar Máscara"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                var cId = itemObj.id
+                                                                root.openMaskMenuId = ""
+                                                                root.stateRef.setObjectMask(cId, false)
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // ── MODO 2: EL OBJETO NO ES UNA MÁSCARA ──
+                                                    Item {
+                                                        visible: !(itemObj.isMask ?? false)
+                                                        Layout.fillWidth: true
+                                                        implicitHeight: nonMaskCol.implicitHeight
+
+                                                        ColumnLayout {
+                                                            id: nonMaskCol
+                                                            anchors.fill: parent
+                                                            spacing: 4
+
+                                                            Text {
+                                                                text: "Opciones de Máscara:"
+                                                                color: Theme.muted
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                            }
+
+                                                            // 1. Recortar Capa Inferior
+                                                            Rectangle {
+                                                                Layout.fillWidth: true
+                                                                height: 22; radius: 4
+                                                                color: tmbHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20) : "transparent"
+                                                                HoverHandler { id: tmbHov }
+                                                                Text { anchors.centerIn: parent; text: "⚡ Recortar Capa Inferior"; color: Theme.warning; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: {
+                                                                        var cId = itemObj.id
+                                                                        root.openMaskMenuId = ""
+                                                                        root.stateRef.toggleMaskBelow(cId)
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            // 2. Convertir en Máscara
+                                                            Rectangle {
+                                                                Layout.fillWidth: true
+                                                                height: 22; radius: 4
+                                                                color: cnmHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20) : "transparent"
+                                                                HoverHandler { id: cnmHov }
+                                                                Text { anchors.centerIn: parent; text: "➕ Convertir en Máscara"; color: Theme.warning; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+                                                                MouseArea {
+                                                                    anchors.fill: parent
+                                                                    cursorShape: Qt.PointingHandCursor
+                                                                    onClicked: {
+                                                                        var cId = itemObj.id
+                                                                        root.stateRef.setObjectMask(cId, true)
+                                                                    }
+                                                                }
+                                                            }
+
+                                                            // 3. Máscaras Existentes para Recortar Esta Capa
+                                                            Item {
+                                                                property var availMasks: (layerDelegate.isMaskMenuOpen && !itemObj.isMask) ? root.stateRef.getAvailableMasks() : []
+                                                                visible: availMasks.length > 0
+                                                                Layout.fillWidth: true
+                                                                implicitHeight: existMaskCol.implicitHeight
+
+                                                                ColumnLayout {
+                                                                    id: existMaskCol
+                                                                    anchors.fill: parent
+                                                                    spacing: 3
+
+                                                                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
+
+                                                                    Text {
+                                                                        text: "Recortar con Máscara Existente:"
+                                                                        color: Theme.muted
+                                                                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                    }
+
+                                                                    Repeater {
+                                                                        model: parent.parent.availMasks
+                                                                        delegate: Rectangle {
+                                                                            required property var modelData
+                                                                            readonly property bool isTargetOfThisMask: {
+                                                                                var tIds = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
+                                                                                return tIds.indexOf(itemObj.id) !== -1
+                                                                            }
+                                                                            Layout.fillWidth: true
+                                                                            height: 22; radius: 4
+                                                                            color: emHov.hovered
+                                                                                ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                                                                                : (isTargetOfThisMask ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08) : "transparent")
+                                                                            border.color: isTargetOfThisMask ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.35) : "transparent"
+                                                                            border.width: 1
+
+                                                                            HoverHandler { id: emHov }
+
+                                                                            RowLayout {
+                                                                                anchors.fill: parent
+                                                                                anchors.leftMargin: 6
+                                                                                anchors.rightMargin: 6
+                                                                                spacing: 6
+
+                                                                                Text {
+                                                                                    text: isTargetOfThisMask ? "✓" : "☐"
+                                                                                    color: isTargetOfThisMask ? Theme.warning : Theme.muted
+                                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTargetOfThisMask }
+                                                                                }
+
+                                                                                Text {
+                                                                                    text: "✂ " + (modelData.name || "Máscara")
+                                                                                    color: isTargetOfThisMask ? Theme.warning : Theme.text
+                                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTargetOfThisMask }
+                                                                                    Layout.fillWidth: true
+                                                                                    elide: Text.ElideRight
+                                                                                }
+                                                                            }
+
+                                                                            MouseArea {
+                                                                                anchors.fill: parent
+                                                                                cursorShape: Qt.PointingHandCursor
+                                                                                onClicked: {
+                                                                                    root.stateRef.toggleMaskTarget(modelData.id, itemObj.id)
+                                                                                }
+                                                                            }
+                                                                        }
+                                                                    }
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+                                                }
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1579,11 +2370,121 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
+    // ZONA DE EXTRACCIÓN (Soltar para desvincular de Grupo o Máscara)
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: extractDropZone
+        visible: root.isDraggingLayer && root.dropIntent === "extract"
+        z: 99998
+        x: 8
+        y: Math.max(60, Math.min(root.height - 70, root.dragGhostY - 20))
+        width: root.width - 16
+        height: 40
+        radius: 8
+        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+        border.color: Theme.accent
+        border.width: 2
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.4
+            shadowVerticalOffset: 2
+        }
+
+        RowLayout {
+            anchors.centerIn: parent
+            spacing: 8
+            Text {
+                text: "↩"
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 16; bold: true }
+            }
+            Text {
+                text: "Soltar para extraer a la raíz (desvincular)"
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // FANTASMA FLOTANTE DE ARRASTRE (Drag Ghost)
+    // ─────────────────────────────────────────────────────────────────────────
+    Rectangle {
+        id: dragGhostItem
+        visible: root.isDraggingLayer
+        z: 99999
+        width: 200
+        height: 44
+        radius: 10
+        x: Math.max(4, Math.min(root.width - width - 4, root.dragGhostX - width / 2))
+        y: Math.max(4, Math.min(root.height - height - 4, root.dragGhostY - height / 2))
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.92)
+        border.color: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent
+        border.width: 1.5
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#b0000000"
+            shadowBlur: 0.6
+            shadowVerticalOffset: 4
+        }
+
+        RowLayout {
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 8
+
+            Image {
+                width: 14; height: 14
+                source: Theme.iconsPath + "drag-indicator.svg"
+                sourceSize: Qt.size(14, 14)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent
+                }
+            }
+
+            Text {
+                text: root.draggedLayerName
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                elide: Text.ElideRight
+                Layout.fillWidth: true
+            }
+
+            Rectangle {
+                visible: root.dropIntent !== ""
+                height: 18
+                implicitWidth: ghostIntentTxt.implicitWidth + 8
+                radius: 4
+                color: root.dropIntent === "into_mask"
+                    ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.30)
+                    : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                border.color: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent
+                border.width: 1
+
+                Text {
+                    id: ghostIntentTxt
+                    anchors.centerIn: parent
+                    text: root.dropIntent === "into_group" ? "📁 Grupo" : (root.dropIntent === "into_mask" ? "✂ Máscara" : (root.dropIntent === "extract" ? "↩ Extraer" : "↕ Mover"))
+                    color: root.dropIntent === "into_mask" ? Theme.warning : Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
     // TOOLTIP FLOTANTE GLOBAL (Fuera del Flickable para evitar recortes)
     // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: globalLayerTooltip
-        visible: root.activeTooltipVisible && root.activeTooltipText !== "" && root.openGroupMenuId === "" && !root.addMenuOpen
+        visible: root.activeTooltipVisible && root.activeTooltipText !== "" && root.openGroupMenuId === "" && root.openMaskMenuId === "" && !root.addMenuOpen
         z: 99999
         x: Math.max(8, Math.min(root.width - width - 8, root.activeTooltipGlobalX - width / 2))
         y: Math.max(8, root.activeTooltipGlobalY - height - 6)

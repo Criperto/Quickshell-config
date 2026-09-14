@@ -28,10 +28,52 @@ ColumnLayout {
         visible: root.stateRef.isMask
         spacing: 6
 
-        Text {
-            text: "Elemento Objetivo a Ocultar:"
-            color: Theme.muted
-            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: "Elementos Objetivos a Recortar (" + (root.stateRef.maskTargetIds ? root.stateRef.maskTargetIds.length : (root.stateRef.maskTargetId ? 1 : 0)) + "):"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                Layout.fillWidth: true
+            }
+
+            Text {
+                text: "Todos"
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var avail = root.stateRef.getAvailableMaskTargets(root.stateRef.selectedObjectId)
+                        for (var a = 0; a < avail.length; a++) {
+                            root.stateRef.addMaskTarget(root.stateRef.selectedObjectId, avail[a].id)
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: "·"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+            }
+
+            Text {
+                text: "Limpiar"
+                color: Theme.danger
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        var targets = (root.stateRef.maskTargetIds || (root.stateRef.maskTargetId ? [root.stateRef.maskTargetId] : [])).slice()
+                        for (var t = 0; t < targets.length; t++) {
+                            root.stateRef.removeMaskTarget(root.stateRef.selectedObjectId, targets[t])
+                        }
+                    }
+                }
+            }
         }
 
         Flow {
@@ -43,7 +85,11 @@ ColumnLayout {
                 delegate: Rectangle {
                     id: targetBtn
                     required property var modelData
-                    readonly property bool isCurrentTarget: root.stateRef.maskTargetId === modelData.id
+                    readonly property bool isCurrentTarget: {
+                        if (!root.stateRef) return false
+                        var list = root.stateRef.maskTargetIds || (root.stateRef.maskTargetId ? [root.stateRef.maskTargetId] : [])
+                        return list.indexOf(modelData.id) !== -1
+                    }
                     implicitWidth: targetBtnTxt.implicitWidth + 16
                     height: 26
                     radius: 6
@@ -56,7 +102,7 @@ ColumnLayout {
                     Text {
                         id: targetBtnTxt
                         anchors.centerIn: parent
-                        text: (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
+                        text: (targetBtn.isCurrentTarget ? "✓ " : "") + (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
                         color: targetBtn.isCurrentTarget ? Theme.warning : Theme.text
                         font { family: Theme.fontFamily; pixelSize: 10; bold: targetBtn.isCurrentTarget }
                     }
@@ -65,7 +111,7 @@ ColumnLayout {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
-                            root.stateRef.setMaskTarget(root.stateRef.selectedObjectId, targetBtn.modelData.id)
+                            root.stateRef.toggleMaskTarget(root.stateRef.selectedObjectId, targetBtn.modelData.id)
                         }
                     }
                 }
