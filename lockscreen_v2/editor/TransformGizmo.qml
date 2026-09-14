@@ -773,7 +773,7 @@ Item {
                     var dy = gp.y - startY
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
+                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * root.pScale * root.effMonitorScale) / 2.0
                     var deltaFactor = -localDeltaY / (denomY > 0 ? denomY : 1)
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
@@ -827,7 +827,7 @@ Item {
                     var dy = gp.y - startY
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0)) / 2.0
+                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * root.pScale * root.effMonitorScale) / 2.0
                     var deltaFactor = localDeltaY / (denomY > 0 ? denomY : 1)
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
@@ -881,7 +881,7 @@ Item {
                     var dy = gp.y - startY
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
+                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * root.pScale * root.effMonitorScale) / 2.0
                     var deltaFactor = -localDeltaX / (denomX > 0 ? denomX : 1)
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
@@ -935,7 +935,7 @@ Item {
                     var dy = gp.y - startY
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0)) / 2.0
+                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * root.pScale * root.effMonitorScale) / 2.0
                     var deltaFactor = localDeltaX / (denomX > 0 ? denomX : 1)
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))

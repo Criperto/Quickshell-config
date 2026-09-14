@@ -20,6 +20,11 @@ Singleton {
     // Mapeo en memoria de clave (path:model:invert:choke) -> ruta absoluta de la máscara PNG
     property var maskCache: ({})
 
+    // Contador reactivo: se incrementa cada vez que maskCache se actualiza.
+    // Los bindings de QML que referencian cacheVersion se re-evalúan automáticamente,
+    // forzando que getMaskPath() devuelva la ruta actualizada en LockSurface y otros consumidores.
+    property int cacheVersion: 0
+
     // Estado del proceso de inferencia
     property bool isGenerating: genProc.running || hashProc.running
     property string currentGeneratingKey: ""
@@ -55,8 +60,10 @@ Singleton {
         return p + ":" + m + ":" + inv + ":" + c
     }
 
-    // Consulta PURA sin efectos secundarios para evitar bucles de bindings en QML
+    // Consulta PURA sin efectos secundarios para evitar bucles de bindings en QML.
+    // Toca `cacheVersion` para que los bindings se re-evalúen al completarse la generación.
     function getMaskPath(imgPath, model, invert, choke) {
+        var _v = cacheVersion // Dependencia reactiva para re-evaluación automática
         var p = cleanPath(imgPath)
         if (!p) return ""
         var m = model || defaultModel
@@ -197,6 +204,7 @@ Singleton {
                         var newCache = Object.assign({}, root.maskCache)
                         newCache[k] = data.mask_path
                         root.maskCache = newCache
+                        root.cacheVersion++
                         root.maskReady(root._currentTask.imagePath, root._currentTask.model, root._currentTask.invert, data.mask_path)
                         root._processNextQueue()
                         return
@@ -245,6 +253,7 @@ Singleton {
                             var newCache = Object.assign({}, root.maskCache)
                             newCache[task.key] = data.mask_path
                             root.maskCache = newCache
+                            root.cacheVersion++
                             root.lastError = ""
                             root.maskReady(task.imagePath, task.model, task.invert, data.mask_path)
                         } else {
