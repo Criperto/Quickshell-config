@@ -125,6 +125,10 @@ Scope {
 
     // ── Visibilidad: toggle vía IPC ───────────────────────────────────────────
     property bool active: false
+    // ── Pop animation state ──────────────────────────────────────────────────
+    property real _popScale:   0.75
+    property real _popOpacity: 0.0
+    property bool _isClosing:  false
     // ── Lockfiles para exclusión mutua con otros launchers ────────────────────
     readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
     readonly property string lockFile: _xdgDir + "/qs-app-launcher.lock"
@@ -249,6 +253,14 @@ Scope {
     function show(prefill) {
         var focused = resolveFocusedScreen();
         if (active) {
+            if (_isClosing) {
+                // Abort close animation, re-open
+                _isClosing = false;
+                _closeAnimTimer.stop();
+                _popScale = 1.0;
+                _popOpacity = 1.0;
+                return;
+            }
             if (isDifferentMonitor(focused)) {
                 migrateToMonitor(focused);
                 if (typeof prefill === "string" && prefill !== "")
@@ -265,8 +277,17 @@ Scope {
         }
         targetScreen = focused;
         monitorOpacity = 1.0;
+        _isClosing = false;
+        // Set initial pop state BEFORE making visible
+        _popScale = 0.75;
+        _popOpacity = 0.0;
         active = true;
         _windowVisible = true;
+        // Trigger spring to final values on next frame
+        Qt.callLater(function() {
+            _popScale = 1.0;
+            _popOpacity = 1.0;
+        });
         lockCheck.running = false;
         lockCheck.running = true;
         if (typeof prefill === "string" && prefill !== "")
@@ -274,6 +295,25 @@ Scope {
     }
 
     function hide() {
+        if (_isClosing) return;
+        if (!active) return;
+        _isClosing = true;
+        // Trigger close animation
+        _popScale = 0.75;
+        _popOpacity = 0.0;
+        _closeAnimTimer.restart();
+    }
+
+    // Timer that waits for the close animation to (roughly) finish, then does the real cleanup
+    Timer {
+        id: _closeAnimTimer
+        interval: 280
+        repeat: false
+        onTriggered: root._doHide()
+    }
+
+    function _doHide() {
+        _isClosing = false;
         active = false;
         _windowVisible = false;
         migrateTimer.stop();
@@ -677,12 +717,23 @@ done
             anchors.centerIn: parent
             width: 560
             height: card.height
-            opacity: root.monitorOpacity
+            opacity: root.monitorOpacity * root._popOpacity
+            scale: root._popScale
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  6.00
+                    damping: 0.45
+                    mass:    1.00
+                    epsilon: 1.00
+                }
+            }
 
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
-                    duration: 130
+                    duration: 180
                     easing.type: Easing.OutCubic
                 }
             }

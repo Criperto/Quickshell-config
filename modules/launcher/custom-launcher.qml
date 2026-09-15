@@ -178,6 +178,10 @@ ShellRoot {
          id: prevAnim; NumberAnimation { duration: 150 } }
     property int    resultsHeight: 0
     property bool   isFadingOut:   false
+    // ── Pop animation state ──────────────────────────────────────────────────
+    property real _popScale:   0.75
+    property real _popOpacity: 0.0
+    property bool _isClosing:  false
 
     // Fase 1
     property int    customLines:    8
@@ -814,6 +818,22 @@ ShellRoot {
 
     // ── Cerrar el launcher ────────────────────────────────────────────────────
     function closeLauncher() {
+        if (_isClosing) return
+        _isClosing = true
+        _popScale = 0.75
+        _popOpacity = 0.0
+        _closeAnimTimer.restart()
+    }
+
+    Timer {
+        id: _closeAnimTimer
+        interval: 280
+        repeat: false
+        onTriggered: root._doClose()
+    }
+
+    function _doClose() {
+        _isClosing = false
         lockWatcher.running = false
         lockRemove.running  = true
     }
@@ -855,7 +875,15 @@ ShellRoot {
                 } else if (t === "new") {
                     root.targetScreen = root.resolveFocusedScreen()
                     root.monitorOpacity = 1.0
+                    // Set initial pop state BEFORE making visible
+                    root._popScale = 0.75
+                    root._popOpacity = 0.0
                     win.visible = true
+                    // Trigger spring to final values on next frame
+                    Qt.callLater(function() {
+                        root._popScale = 1.0
+                        root._popOpacity = 1.0
+                    })
                     lockWatcher.running = true
                 }
             }
@@ -922,11 +950,22 @@ ShellRoot {
             id: pill
             width:  customWidth
             height: card.height
-            opacity: root.monitorOpacity
+            opacity: root.monitorOpacity * root._popOpacity
+            scale: root._popScale
+
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                SpringAnimation {
+                    spring:  6.00
+                    damping: 0.45
+                    mass:    1.00
+                    epsilon: 1.00
+                }
+            }
 
             Behavior on opacity {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 130; easing.type: Easing.OutCubic }
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
             }
 
             anchors.horizontalCenter: parent.horizontalCenter
