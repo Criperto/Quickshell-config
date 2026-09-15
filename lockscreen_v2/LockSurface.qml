@@ -69,6 +69,20 @@ Item {
         if (root.editorState && root.monitorWallpaperPath !== "") {
             root.editorState.activeWallpaperPath = root.monitorWallpaperPath
         }
+        // Disparar ensureMask para todos los wallpaper_mask cuando el path se resuelve.
+        // En modo producción (WlSessionLock), el FileView carga async y el path no está
+        // listo cuando Component.onCompleted del delegate ya se ejecutó.
+        if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
+            for (var i = 0; i < root.editorState.objects.length; i++) {
+                var obj = root.editorState.objects[i]
+                if (obj.type === "wallpaper_mask" && obj.visible !== false) {
+                    var mName = obj.maskModelName || WallpaperMaskService.defaultModel
+                    var inv = obj.invertMask ?? false
+                    var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
+                    WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
+                }
+            }
+        }
     }
 
     // ── Parallax y Dinámica de Workspaces (Idéntico al original) ─────────────
