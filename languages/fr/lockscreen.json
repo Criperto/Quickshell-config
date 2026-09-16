@@ -18,6 +18,10 @@
     "snapping": "Magnétisme 15°",
     "exit": "Quitter",
     "delete": "Supprimer",
-    "fullscreen": "Fenêtre / Plein écran"
+    "fullscreen": "Fenêtre / Plein écran",
+    "copy_paste": "Copier/Coller",
+    "multi_select": "Sélection multiple",
+    "context_menu": "Menu contextuel",
+    "hide_bar": "Basculer barre d'aide"
   }
 }

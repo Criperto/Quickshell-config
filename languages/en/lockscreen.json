@@ -19,7 +19,9 @@
     "exit": "Exit",
     "delete": "Delete",
     "copy_paste": "Copy/Paste",
-    "multi_select": "Multi-select",
-    "fullscreen": "Window / Fullscreen"
+    "multi_select": "Multi-selection",
+    "fullscreen": "Window / Fullscreen",
+    "context_menu": "Context Menu",
+    "hide_bar": "Toggle Hint Bar"
   }
 }

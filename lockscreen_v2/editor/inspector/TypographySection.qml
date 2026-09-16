@@ -409,5 +409,50 @@ ColumnLayout {
             from: -10; to: 30; stepSize: 0.5; decimals: 1; suffix: " px"
             onValueModified: val => root.stateRef.letterSpacing = val
         }
+
+        // Alineación Horizontal del Texto
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 4
+
+            Text { text: "Alineación de Texto"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 4
+
+                component AlignBtn: Rectangle {
+                    id: ab
+                    property string alignMode: "center"
+                    property string label: ""
+                    readonly property bool isSelected: (root.stateRef.textAlign || "center") === alignMode
+
+                    Layout.fillWidth: true
+                    height: 26
+                    radius: 6
+                    color: isSelected ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                    border.color: isSelected ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    border.width: 1
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: ab.label
+                        color: ab.isSelected ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10; bold: ab.isSelected }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.stateRef.textAlign = ab.alignMode
+                    }
+                }
+
+                AlignBtn { label: "Izq"; alignMode: "left" }
+                AlignBtn { label: "Centro"; alignMode: "center" }
+                AlignBtn { label: "Der"; alignMode: "right" }
+                AlignBtn { label: "Justif"; alignMode: "justify" }
+            }
+        }
     }
 }

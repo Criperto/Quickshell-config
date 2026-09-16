@@ -18,6 +18,10 @@
     "snapping": "吸附 15°",
     "exit": "退出",
     "delete": "删除",
-    "fullscreen": "窗口 / 全屏"
+    "fullscreen": "窗口 / 全屏",
+    "copy_paste": "复制/粘贴",
+    "multi_select": "多选",
+    "context_menu": "右键菜单",
+    "hide_bar": "切换提示栏"
   }
 }
