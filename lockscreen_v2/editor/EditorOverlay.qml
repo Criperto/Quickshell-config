@@ -60,7 +60,8 @@ Item {
     // ── Lienzo con Zoom y Pan (Transformación en sintonía con objectsLayer) ──
     Item {
         id: canvasZoomItem
-        anchors.fill: parent
+        width: root.screenWidth
+        height: root.screenHeight
         transformOrigin: Item.TopLeft
         scale: root.stateRef ? root.stateRef.canvasZoom : 1.0
         x: root.stateRef ? root.stateRef.canvasPanX : 0
