@@ -2192,9 +2192,9 @@ Item {
         }
         obj.baseWidth = Math.round(baseWidth)
         obj.baseHeight = Math.round(baseHeight)
-        obj.scaleX = Number(scaleX.toFixed(3))
-        obj.scaleY = Number(scaleY.toFixed(3))
-        obj.uniformScale = Number(uniformScale.toFixed(3))
+        obj.scaleX = Number(scaleX.toFixed(4))
+        obj.scaleY = Number(scaleY.toFixed(4))
+        obj.uniformScale = Number(uniformScale.toFixed(4))
         obj.rotation = Number(rotation.toFixed(1))
         obj.perspectiveX = Number(perspectiveX.toFixed(1))
         obj.perspectiveY = Number(perspectiveY.toFixed(1))

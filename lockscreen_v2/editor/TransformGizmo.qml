@@ -19,6 +19,15 @@ Item {
         return srcItem.mapToItem(canvasContainer ? canvasContainer : null, mx, my)
     }
 
+    property alias topEdgeMa: topEdgeMa
+    property alias bottomEdgeMa: bottomEdgeMa
+    property alias leftEdgeMa: leftEdgeMa
+    property alias rightEdgeMa: rightEdgeMa
+    property alias tlCornerHandle: tlCornerHandle
+    property alias trCornerHandle: trCornerHandle
+    property alias brCornerHandle: brCornerHandle
+    property alias blCornerHandle: blCornerHandle
+
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
         var obj = root.stateRef.selectedObject
@@ -761,36 +770,56 @@ Item {
             property real startX: 0
             property real startY: 0
             property real origScaleY: 1.0
+            property real startDim: 0
 
-            onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+            function handlePress(mx, my, isShift) {
+                var gp = root.mapToCanvas(topEdgeMa, mx, my)
                 startX = gp.x
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
+                startDim = root.curH
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - startX
-                    var dy = gp.y - startY
-                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                    var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * root.pScale * root.effMonitorScale) / 2.0
-                    var deltaFactor = -localDeltaY / (denomY > 0 ? denomY : 1)
+
+            function handleMove(mx, my, isShift) {
+                var gp = root.mapToCanvas(topEdgeMa, mx, my)
+                var dx = gp.x - startX
+                var dy = gp.y - startY
+                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+                var rawDeltaPx = -localDeltaY
+                var unitPxY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+
+                if (isShift) {
+                    var deltaPx = Math.round(rawDeltaPx)
+                    var targetDim = Math.max(2, Math.round(startDim + deltaPx))
+                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / (unitPxY > 0 ? unitPxY : 1.0)))
+                    root.stateRef.scaleY = Number(newScale.toFixed(4))
+                } else {
+                    var denomY = (unitPxY > 0 ? unitPxY : 1.0) / 2.0
+                    var deltaFactor = rawDeltaPx / denomY
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
             }
-            onReleased: {
+
+            function handleRelease() {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 if (root.isGroupChild && root.parentGroup) {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+            }
+
+            onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
+            onPositionChanged: mouse => { if (pressed) handleMove(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))) }
+            onReleased: handleRelease()
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
             }
         }
     }
@@ -815,36 +844,56 @@ Item {
             property real startX: 0
             property real startY: 0
             property real origScaleY: 1.0
+            property real startDim: 0
 
-            onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+            function handlePress(mx, my, isShift) {
+                var gp = root.mapToCanvas(bottomEdgeMa, mx, my)
                 startX = gp.x
                 startY = gp.y
                 origScaleY = root.stateRef.scaleY
+                startDim = root.curH
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - startX
-                    var dy = gp.y - startY
-                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                    var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                    var denomY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * root.pScale * root.effMonitorScale) / 2.0
-                    var deltaFactor = localDeltaY / (denomY > 0 ? denomY : 1)
+
+            function handleMove(mx, my, isShift) {
+                var gp = root.mapToCanvas(bottomEdgeMa, mx, my)
+                var dx = gp.x - startX
+                var dy = gp.y - startY
+                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+                var rawDeltaPx = localDeltaY
+                var unitPxY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+
+                if (isShift) {
+                    var deltaPx = Math.round(rawDeltaPx)
+                    var targetDim = Math.max(2, Math.round(startDim + deltaPx))
+                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / (unitPxY > 0 ? unitPxY : 1.0)))
+                    root.stateRef.scaleY = Number(newScale.toFixed(4))
+                } else {
+                    var denomY = (unitPxY > 0 ? unitPxY : 1.0) / 2.0
+                    var deltaFactor = rawDeltaPx / denomY
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
                     root.stateRef.scaleY = Number(newScale.toFixed(3))
                 }
             }
-            onReleased: {
+
+            function handleRelease() {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 if (root.isGroupChild && root.parentGroup) {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+            }
+
+            onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
+            onPositionChanged: mouse => { if (pressed) handleMove(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))) }
+            onReleased: handleRelease()
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
             }
         }
     }
@@ -869,36 +918,56 @@ Item {
             property real startX: 0
             property real startY: 0
             property real origScaleX: 1.0
+            property real startDim: 0
 
-            onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+            function handlePress(mx, my, isShift) {
+                var gp = root.mapToCanvas(leftEdgeMa, mx, my)
                 startX = gp.x
                 startY = gp.y
                 origScaleX = root.stateRef.scaleX
+                startDim = root.curW
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - startX
-                    var dy = gp.y - startY
-                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                    var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * root.pScale * root.effMonitorScale) / 2.0
-                    var deltaFactor = -localDeltaX / (denomX > 0 ? denomX : 1)
+
+            function handleMove(mx, my, isShift) {
+                var gp = root.mapToCanvas(leftEdgeMa, mx, my)
+                var dx = gp.x - startX
+                var dy = gp.y - startY
+                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                var rawDeltaPx = -localDeltaX
+                var unitPxX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+
+                if (isShift) {
+                    var deltaPx = Math.round(rawDeltaPx)
+                    var targetDim = Math.max(2, Math.round(startDim + deltaPx))
+                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / (unitPxX > 0 ? unitPxX : 1.0)))
+                    root.stateRef.scaleX = Number(newScale.toFixed(4))
+                } else {
+                    var denomX = (unitPxX > 0 ? unitPxX : 1.0) / 2.0
+                    var deltaFactor = rawDeltaPx / denomX
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
             }
-            onReleased: {
+
+            function handleRelease() {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 if (root.isGroupChild && root.parentGroup) {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+            }
+
+            onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
+            onPositionChanged: mouse => { if (pressed) handleMove(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))) }
+            onReleased: handleRelease()
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
             }
         }
     }
@@ -923,30 +992,42 @@ Item {
             property real startX: 0
             property real startY: 0
             property real origScaleX: 1.0
+            property real startDim: 0
 
-            onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+            function handlePress(mx, my, isShift) {
+                var gp = root.mapToCanvas(rightEdgeMa, mx, my)
                 startX = gp.x
                 startY = gp.y
                 origScaleX = root.stateRef.scaleX
+                startDim = root.curW
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var dx = gp.x - startX
-                    var dy = gp.y - startY
-                    var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                    var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                    var denomX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * root.pScale * root.effMonitorScale) / 2.0
-                    var deltaFactor = localDeltaX / (denomX > 0 ? denomX : 1)
+
+            function handleMove(mx, my, isShift) {
+                var gp = root.mapToCanvas(rightEdgeMa, mx, my)
+                var dx = gp.x - startX
+                var dy = gp.y - startY
+                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                var rawDeltaPx = localDeltaX
+                var unitPxX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+
+                if (isShift) {
+                    var deltaPx = Math.round(rawDeltaPx)
+                    var targetDim = Math.max(2, Math.round(startDim + deltaPx))
+                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / (unitPxX > 0 ? unitPxX : 1.0)))
+                    root.stateRef.scaleX = Number(newScale.toFixed(4))
+                } else {
+                    var denomX = (unitPxX > 0 ? unitPxX : 1.0) / 2.0
+                    var deltaFactor = rawDeltaPx / denomX
                     var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
                     root.stateRef.scaleX = Number(newScale.toFixed(3))
                 }
             }
-            onReleased: {
+
+            function handleRelease() {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 if (root.isGroupChild && root.parentGroup) {
@@ -954,11 +1035,19 @@ Item {
                 }
                 root.stateRef.commitObjectsNow()
             }
+
+            onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
+            onPositionChanged: mouse => { if (pressed) handleMove(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))) }
+            onReleased: handleRelease()
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
         }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. TIRADORES DE ESQUINA (REDIMENSIONADO / ESCALA PROPORCIONAL)
+    // 3. TIRADORES DE ESQUINA (REDIMENSIONADO / ESCALA FIGMA CON / SIN SHIFT)
     // ─────────────────────────────────────────────────────────────────────────
     component CornerHandle: Rectangle {
         id: handle
@@ -970,6 +1059,17 @@ Item {
         border.width: 1.5
 
         property int cornerIdx: 0 // 0=TL, 1=TR, 2=BR, 3=BL
+        property alias handleMa: handleMa
+
+        function handlePress(mx, my, isShift) {
+            handleMa.handlePress(mx, my, isShift)
+        }
+        function handleMove(mx, my, isShift) {
+            handleMa.handleMove(mx, my, isShift)
+        }
+        function handleRelease() {
+            handleMa.handleRelease()
+        }
 
         MouseArea {
             id: handleMa
@@ -977,35 +1077,70 @@ Item {
             anchors.margins: Math.min(root.width, root.height) < 32 ? -2 : -6
             cursorShape: (cornerIdx === 0 || cornerIdx === 2) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             preventStealing: true
-            property real startDist: 0
-            property real origUniformScale: 1.0
 
-            onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
-                var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
-                var dx = gp.x - centerGlobal.x
-                var dy = gp.y - centerGlobal.y
-                startDist = Math.sqrt(dx * dx + dy * dy)
+            property real startX: 0
+            property real startY: 0
+            property real origScaleX: 1.0
+            property real origScaleY: 1.0
+            property real origUniformScale: 1.0
+            property real startCurW: 100.0
+            property real startCurH: 100.0
+
+            function handlePress(mx, my, isShift) {
+                var gp = root.mapToCanvas(handleMa, mx, my)
+                startX = gp.x
+                startY = gp.y
+                origScaleX = root.stateRef.scaleX
+                origScaleY = root.stateRef.scaleY
                 origUniformScale = root.stateRef.uniformScale
+                startCurW = Math.max(2.0, root.curW)
+                startCurH = Math.max(2.0, root.curH)
                 root.stateRef.pushHistorySnapshot()
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "scale"
             }
 
-            onPositionChanged: mouse => {
-                if (pressed && startDist > 0) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
-                    var dx = gp.x - centerGlobal.x
-                    var dy = gp.y - centerGlobal.y
-                    var curDist = Math.sqrt(dx * dx + dy * dy)
-                    var ratio = curDist / startDist
-                    var newScale = Math.max(0.02, Math.min(100.0, origUniformScale * ratio))
-                    root.stateRef.uniformScale = Number(newScale.toFixed(3))
+            function handleMove(mx, my, isShift) {
+                var gp = root.mapToCanvas(handleMa, mx, my)
+                var dx = gp.x - startX
+                var dy = gp.y - startY
+                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
+                var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
+                var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
+
+                var dirX = (cornerIdx === 1 || cornerIdx === 2) ? 1.0 : -1.0
+                var dirY = (cornerIdx === 2 || cornerIdx === 3) ? 1.0 : -1.0
+
+                var deltaW = localDeltaX * dirX
+                var deltaH = localDeltaY * dirY
+
+                var denomW = startCurW / 2.0
+                var denomH = startCurH / 2.0
+
+                var rx = deltaW / (denomW > 0 ? denomW : 1.0)
+                var ry = deltaH / (denomH > 0 ? denomH : 1.0)
+
+                if (isShift) {
+                    // Modo Proporcional Figma: bloquea relación de aspecto (ej. cuadrado perfecto)
+                    var dominant = (Math.abs(rx) >= Math.abs(ry)) ? rx : ry
+                    var factor = Math.max(0.02, 1.0 + dominant)
+                    var newUniform = Math.max(0.02, Math.min(100.0, origUniformScale * factor))
+                    root.stateRef.uniformScale = Number(newUniform.toFixed(3))
+                    root.stateRef.scaleX = origScaleX
+                    root.stateRef.scaleY = origScaleY
+                } else {
+                    // Modo Libre Figma: deforma libremente ancho y alto
+                    var factorX = Math.max(0.02, 1.0 + rx)
+                    var factorY = Math.max(0.02, 1.0 + ry)
+                    var newScaleX = Math.max(0.02, Math.min(100.0, origScaleX * factorX))
+                    var newScaleY = Math.max(0.02, Math.min(100.0, origScaleY * factorY))
+                    root.stateRef.scaleX = Number(newScaleX.toFixed(3))
+                    root.stateRef.scaleY = Number(newScaleY.toFixed(3))
+                    root.stateRef.uniformScale = origUniformScale
                 }
             }
 
-            onReleased: {
+            function handleRelease() {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 if (root.isGroupChild && root.parentGroup) {
@@ -1013,17 +1148,25 @@ Item {
                 }
                 root.stateRef.commitObjectsNow()
             }
+
+            onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
+            onPositionChanged: mouse => { if (pressed) handleMove(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))) }
+            onReleased: handleRelease()
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+            }
         }
     }
 
     // Top-Left
-    CornerHandle { x: -6; y: -6; cornerIdx: 0 }
+    CornerHandle { id: tlCornerHandle; x: -6; y: -6; cornerIdx: 0 }
     // Top-Right
-    CornerHandle { x: parent.width - 6; y: -6; cornerIdx: 1 }
+    CornerHandle { id: trCornerHandle; x: parent.width - 6; y: -6; cornerIdx: 1 }
     // Bottom-Right
-    CornerHandle { x: parent.width - 6; y: parent.height - 6; cornerIdx: 2 }
+    CornerHandle { id: brCornerHandle; x: parent.width - 6; y: parent.height - 6; cornerIdx: 2 }
     // Bottom-Left
-    CornerHandle { x: -6; y: parent.height - 6; cornerIdx: 3 }
+    CornerHandle { id: blCornerHandle; x: -6; y: parent.height - 6; cornerIdx: 3 }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 3.B. TIRADORES INTERACTIVOS DE PARÁMETROS GEOMÉTRICOS (ESTILO FIGMA)
@@ -1630,7 +1773,7 @@ Item {
                     while (deg < -180) deg += 360
 
                     // Snapping angular a múltiplos de 15° al presionar Shift
-                    if (root.stateRef.shiftPressed) {
+                    if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
                         deg = Math.round(deg / 15.0) * 15.0
                     }
 
