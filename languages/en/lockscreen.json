@@ -22,6 +22,9 @@
     "multi_select": "Multi-selection",
     "fullscreen": "Window / Fullscreen",
     "context_menu": "Context Menu",
-    "hide_bar": "Toggle Hint Bar"
+    "hide_bar": "Toggle Hint Bar",
+    "duplicate": "Duplicate",
+    "test_password": "Test Password",
+    "testing_password": "Testing..."
   }
 }

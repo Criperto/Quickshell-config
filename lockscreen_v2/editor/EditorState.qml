@@ -2511,6 +2511,7 @@ Item {
     // ── Estado de la Interfaz del Editor (HUD) ──────────────────────────────
     property bool hudVisible: true
     property bool hintBarVisible: true
+    property bool passwordTestingActive: false
     property bool panelVisible: true
     property bool layersPanelVisible: true
     property bool guidelinesVisible: false

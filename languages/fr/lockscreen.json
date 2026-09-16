@@ -22,6 +22,9 @@
     "copy_paste": "Copier/Coller",
     "multi_select": "Sélection multiple",
     "context_menu": "Menu contextuel",
-    "hide_bar": "Basculer barre d'aide"
+    "hide_bar": "Basculer barre d'aide",
+    "duplicate": "Dupliquer",
+    "test_password": "Tester mot de passe",
+    "testing_password": "En test..."
   }
 }

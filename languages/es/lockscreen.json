@@ -22,6 +22,9 @@
     "multi_select": "Multiselección",
     "fullscreen": "Ventana / Pantalla completa",
     "context_menu": "Menú Contextual",
-    "hide_bar": "Ocultar Barra"
+    "hide_bar": "Ocultar Barra",
+    "duplicate": "Duplicar",
+    "test_password": "Probar Contraseña",
+    "testing_password": "Probando..."
   }
 }

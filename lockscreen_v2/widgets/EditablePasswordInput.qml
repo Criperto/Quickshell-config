@@ -248,12 +248,34 @@ WidgetWrapper {
             }
         }
 
-        // ── Interacción en Lockscreen Normal ──
+        // ── Indicador visual de modo prueba activo en el editor ──
+        Rectangle {
+            anchors.fill: parent
+            radius: 8
+            color: "transparent"
+            border.color: Theme.accent
+            border.width: 1.5
+            opacity: (root.isEditMode && root.stateRef && root.stateRef.passwordTestingActive) ? 0.85 : 0.0
+            visible: opacity > 0
+
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 150 }
+            }
+        }
+
+        // ── Interacción en Lockscreen Normal y Test de Modo Editor ──
         MouseArea {
             anchors.fill: parent
-            enabled: !root.isEditMode
+            enabled: !root.isEditMode || (root.stateRef && root.stateRef.selectedObjectId === (root.objectData ? root.objectData.id : ""))
             cursorShape: Qt.IBeamCursor
-            onClicked: root.inputClicked()
+            onClicked: {
+                if (!root.isEditMode) {
+                    root.inputClicked()
+                } else if (root.stateRef) {
+                    root.stateRef.passwordTestingActive = true
+                }
+            }
         }
     }
 }

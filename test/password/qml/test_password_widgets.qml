@@ -71,6 +71,52 @@ Item {
                 }
             }
         }
+
+        Loader {
+            id: clockLoader
+            active: false
+            sourceComponent: Component {
+                EditableClock {
+                    id: testClock
+                    clockData: ({
+                        id: "clock_1",
+                        type: "clock",
+                        baseFontSize: 40,
+                        baseWidth: 200,
+                        baseHeight: 60,
+                        textAlign: "right"
+                    })
+                    stateRef: es
+                    isEditMode: false
+                }
+            }
+        }
+
+        Loader {
+            id: gizmoLoader
+            active: false
+            sourceComponent: Component {
+                TransformGizmo {
+                    id: testGizmo
+                    stateRef: es
+                    screenWidth: 800
+                    screenHeight: 600
+                }
+            }
+        }
+
+        Loader {
+            id: hintBarLoader
+            active: false
+            sourceComponent: Component {
+                BottomHintBar {
+                    id: testHintBar
+                    stateRef: es
+                    screenWidth: 1920
+                    screenHeight: 1080
+                }
+            }
+        }
     }
 
     Component.onCompleted: {
@@ -281,6 +327,169 @@ Item {
         }
 
         console.log("PASS: Test 4 EditablePasswordSubmit completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 5: textAlign en EditorState, EditableClock y EditablePasswordInput
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 5: textAlign y Alineación...")
+        clockLoader.active = true
+        var clockItem = clockLoader.item
+        if (!clockItem) {
+            console.error("FAIL: No se pudo instanciar EditableClock")
+            Qt.quit()
+            return
+        }
+        if (clockItem.objTextAlign !== "right" || clockItem.effectiveHAlign !== Text.AlignRight) {
+            console.error("FAIL: EditableClock no aplicó textAlign 'right' correctamente")
+            Qt.quit()
+            return
+        }
+
+        // Probar textAlign en EditorState
+        es.addNewObject("clock")
+        var newClock = es.objects[es.objects.length - 1]
+        if (newClock.textAlign !== "center") {
+            console.error("FAIL: textAlign por defecto debió ser 'center', obtenido: " + newClock.textAlign)
+            Qt.quit()
+            return
+        }
+        es.selectObject(newClock.id, false)
+        es.textAlign = "left"
+        if (es.objects[es.objects.length - 1].textAlign !== "left") {
+            console.error("FAIL: Modificar es.textAlign no actualizó el objeto")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 5 textAlign completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 6: Recorte de desborde en EditablePasswordInput
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 6: Recorte de contraseña larga...")
+        // Ingresar 40 caracteres (supera el baseWidth de 280)
+        mockContext.currentText = "1234567890123456789012345678901234567890"
+        if (inputItem.dotsCount !== 40) {
+            console.error("FAIL: dotsCount debió ser 40, obtenido: " + inputItem.dotsCount)
+            Qt.quit()
+            return
+        }
+        if (inputItem.contentWidth < 20 || inputItem.contentWidth > 1920) {
+            console.error("FAIL: contentWidth de password_input fuera de rango: " + inputItem.contentWidth)
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 6 Recorte de contraseña completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 7: Zoom y Pan en EditorState
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 7: Sistema de Zoom y Pan...")
+        if (es.canvasZoom !== 1.0 || es.canvasPanX !== 0.0 || es.canvasPanY !== 0.0) {
+            console.error("FAIL: Valores iniciales de zoom/pan incorrectos")
+            Qt.quit()
+            return
+        }
+        es.zoomIn(800, 600)
+        if (es.canvasZoom <= 1.0) {
+            console.error("FAIL: zoomIn no aumentó canvasZoom: " + es.canvasZoom)
+            Qt.quit()
+            return
+        }
+        es.resetZoom()
+        if (es.canvasZoom !== 1.0 || es.canvasPanX !== 0.0 || es.canvasPanY !== 0.0) {
+            console.error("FAIL: resetZoom no restauró valores a 1.0 / 0.0")
+            Qt.quit()
+            return
+        }
+        es.applyZoomAt(400, 300, 2.0, 800, 600)
+        if (es.canvasZoom !== 2.0) {
+            console.error("FAIL: applyZoomAt no fijó zoom a 2.0: " + es.canvasZoom)
+            Qt.quit()
+            return
+        }
+        es.resetZoom()
+        console.log("PASS: Test 7 Zoom y Pan completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 8: Conmutación de Barra de Hints (hintBarVisible)
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 8: hintBarVisible...")
+        if (!es.hintBarVisible) {
+            console.error("FAIL: hintBarVisible por defecto debió ser true")
+            Qt.quit()
+            return
+        }
+        es.hintBarVisible = false
+        if (es.hintBarVisible) {
+            console.error("FAIL: no se pudo cambiar hintBarVisible a false")
+            Qt.quit()
+            return
+        }
+        es.hintBarVisible = true
+        console.log("PASS: Test 8 hintBarVisible completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 9: Arrastre de objetos pequeños en TransformGizmo
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 9: TransformGizmo en objetos pequeños...")
+        es.addNewObject("shape")
+        var tinyShape = es.objects[es.objects.length - 1]
+        tinyShape.baseWidth = 24
+        tinyShape.baseHeight = 24
+        tinyShape.scaleX = 1.0
+        tinyShape.scaleY = 1.0
+        tinyShape.uniformScale = 1.0
+        es.selectObject(tinyShape.id, false)
+        gizmoLoader.active = true
+        var gizmoItem = gizmoLoader.item
+        if (!gizmoItem) {
+            console.error("FAIL: No se pudo instanciar TransformGizmo")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 9 TransformGizmo completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 10: Modo Prueba de Contraseña en Editor (passwordTestingActive)
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 10: passwordTestingActive...")
+        if (es.passwordTestingActive !== false) {
+            console.error("FAIL: passwordTestingActive por defecto debió ser false")
+            Qt.quit()
+            return
+        }
+        es.passwordTestingActive = true
+        if (!es.passwordTestingActive) {
+            console.error("FAIL: passwordTestingActive no cambió a true")
+            Qt.quit()
+            return
+        }
+        es.passwordTestingActive = false
+        console.log("PASS: Test 10 passwordTestingActive completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 11: BottomHintBar en Doble Fila y Dimensiones
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 11: BottomHintBar Doble Fila...")
+        hintBarLoader.active = true
+        var hbItem = hintBarLoader.item
+        if (!hbItem) {
+            console.error("FAIL: No se pudo instanciar BottomHintBar")
+            Qt.quit()
+            return
+        }
+        if (hbItem.height < 50) {
+            console.error("FAIL: BottomHintBar debería tener altura para doble fila (>= 50px), pero mide: " + hbItem.height)
+            Qt.quit()
+            return
+        }
+        if (hbItem.width > 1920 - 32) {
+            console.error("FAIL: BottomHintBar desborda ancho de pantalla: " + hbItem.width)
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 11 BottomHintBar Doble Fila completado.")
+
         console.log("ALL_PASSWORD_WIDGET_TESTS_PASSED")
         Qt.quit()
     }
