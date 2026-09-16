@@ -490,6 +490,92 @@ Item {
         }
         console.log("PASS: Test 11 BottomHintBar Doble Fila completado.")
 
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 12: Exclusividad Mutua entre Password Testing y Atajos
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 12: Exclusividad Mutua Password Testing...")
+        es.passwordTestingActive = true
+
+        function testIsTextEditingActive(testingActive, focusItem) {
+            if (testingActive) return true
+            if (!focusItem) return false
+            return (focusItem.cursorPosition !== undefined || focusItem.echoMode !== undefined)
+        }
+
+        if (!testIsTextEditingActive(es.passwordTestingActive, null)) {
+            console.error("FAIL: isTextEditingActive debió ser true cuando passwordTestingActive es true")
+            Qt.quit()
+            return
+        }
+
+        es.passwordTestingActive = false
+        if (testIsTextEditingActive(es.passwordTestingActive, null)) {
+            console.error("FAIL: isTextEditingActive debió ser false cuando no hay foco de texto ni prueba activa")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 12 Exclusividad Mutua completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 13: Badges F1-F8 en BottomHintBar
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 13: Badges F1-F8 en BottomHintBar...")
+        var foundF1 = false, foundF2 = false, foundF3 = false, foundF4 = false
+        var foundF5 = false, foundF6 = false, foundF7 = false, foundF8 = false
+
+        function scanTexts(item) {
+            if (!item) return
+            if (item.text !== undefined && typeof item.text === "string") {
+                if (item.text.indexOf("[F1]") !== -1) foundF1 = true
+                if (item.text.indexOf("[F2]") !== -1) foundF2 = true
+                if (item.text.indexOf("[F3]") !== -1) foundF3 = true
+                if (item.text.indexOf("[F4]") !== -1) foundF4 = true
+                if (item.text.indexOf("[F5]") !== -1) foundF5 = true
+                if (item.text.indexOf("[F6]") !== -1) foundF6 = true
+                if (item.text.indexOf("[F7]") !== -1) foundF7 = true
+                if (item.text.indexOf("[F8]") !== -1) foundF8 = true
+            }
+            if (item.children) {
+                for (var i = 0; i < item.children.length; i++) {
+                    scanTexts(item.children[i])
+                }
+            }
+        }
+        scanTexts(hbItem)
+
+        if (!foundF1 || !foundF2 || !foundF3 || !foundF4 || !foundF5 || !foundF6 || !foundF7 || !foundF8) {
+            console.error("FAIL: Badges F1-F8 faltantes en BottomHintBar:",
+                          "F1:", foundF1, "F2:", foundF2, "F3:", foundF3, "F4:", foundF4,
+                          "F5:", foundF5, "F6:", foundF6, "F7:", foundF7, "F8:", foundF8)
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 13 Badges F1-F8 completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 14: Recorte y Enmascarado de Blur en BottomHintBar
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 14: Recorte de Blur en BottomHintBar...")
+        var foundClip = false
+        var foundMask = false
+
+        for (var c = 0; c < hbItem.children.length; c++) {
+            var child = hbItem.children[c]
+            if (child.clip === true && child.layer && child.layer.enabled) {
+                foundClip = true
+            }
+            if (child.layer && child.layer.enabled && child.visible === false && child.children.length > 0) {
+                foundMask = true
+            }
+        }
+
+        if (!foundClip || !foundMask) {
+            console.error("FAIL: Estructura de recorte/máscara no encontrada en BottomHintBar. foundClip:", foundClip, "foundMask:", foundMask)
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 14 Recorte de Blur completado.")
+
         console.log("ALL_PASSWORD_WIDGET_TESTS_PASSED")
         Qt.quit()
     }

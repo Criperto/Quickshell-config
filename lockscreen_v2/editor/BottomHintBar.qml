@@ -35,41 +35,55 @@ Item {
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 1. EFECTO macOS FROSTED GLASS (Idéntico a LayersPanel y InspectorPanel)
+    // 1. EFECTO macOS FROSTED GLASS (Recortado estrictamente a bordes redondeados)
     // ─────────────────────────────────────────────────────────────────────────
-    Rectangle {
+    Item {
         id: hintMask
         anchors.fill: parent
-        radius: 18
         visible: false
         layer.enabled: true
         layer.smooth: true
+        Rectangle {
+            anchors.fill: parent
+            radius: 18
+            color: "#ffffff"
+        }
     }
 
-    ShaderEffectSource {
-        id: hintBlurSrc
+    Item {
+        id: hintBlurContainer
         anchors.fill: parent
-        sourceItem: root.underLayer
-        sourceRect: {
-            if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-            var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
-            var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
-            var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
-            var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
-            return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
-        }
-        live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        clip: true
         visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        hideSource: false
         layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
         layer.smooth: true
         layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax
-            saturation: 0.2
             maskEnabled: true
             maskSource: hintMask
+        }
+
+        ShaderEffectSource {
+            id: hintBlurSrc
+            anchors.fill: parent
+            sourceItem: root.underLayer
+            sourceRect: {
+                if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
+                var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
+                var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
+                var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
+                var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
+                return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
+            }
+            live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            hideSource: false
+            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            layer.smooth: true
+            layer.effect: MultiEffect {
+                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                blur: 1.0
+                blurMax: HyprlandConfig.quickshellBlurMax
+                saturation: 0.2
+            }
         }
     }
 
@@ -128,16 +142,6 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [H] Ocultar UI
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: "[H]: " + (I18n.t("lockscreen.editor.hide_gui") || "Ocultar GUI")
-                    color: Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
-                }
-
-                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
-
                 // [F1] Ocultar Barra
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
@@ -148,30 +152,40 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [L] Capas
+                // [F2] Ocultar GUI
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[L]: " + (I18n.t("lockscreen.editor.layers") || "Capas") + " (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
+                    text: "[F2]: " + (I18n.t("lockscreen.editor.hide_gui") || "Ocultar GUI")
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+                }
+
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
+                // [F3] Capas
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "[F3]: " + (I18n.t("lockscreen.editor.layers") || "Capas") + " (" + (root.stateRef.layersPanelVisible ? "ON" : "OFF") + ")"
                     color: root.stateRef.layersPanelVisible ? Theme.accent : Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.layersPanelVisible }
                 }
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [P] Inspector
+                // [F4] Inspector
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[P]: " + (I18n.t("lockscreen.editor.inspector") || "Inspector") + " (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
+                    text: "[F4]: " + (I18n.t("lockscreen.editor.inspector") || "Inspector") + " (" + (root.stateRef.panelVisible ? "ON" : "OFF") + ")"
                     color: root.stateRef.panelVisible ? Theme.accent : Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.panelVisible }
                 }
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [G] Guías
+                // [F5] Guías
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[G]: " + (I18n.t("lockscreen.editor.guides") || "Guías") + " (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
+                    text: "[F5]: " + (I18n.t("lockscreen.editor.guides") || "Guías") + " (" + (root.stateRef.guidelinesVisible ? "ON" : "OFF") + ")"
                     color: root.stateRef.guidelinesVisible ? Theme.accent : Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.guidelinesVisible }
                 }
@@ -194,17 +208,17 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [X] Parallax Preview
+                // [F7] Parallax Preview
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[X]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.isParallaxPreviewEnabled ? "ON" : "OFF") + ")"
+                    text: "[F7]: " + (I18n.t("lockscreen.editor.parallax") || "Parallax") + " (" + (root.isParallaxPreviewEnabled ? "ON" : "OFF") + ")"
                     color: root.isParallaxPreviewEnabled ? Theme.accent : Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.isParallaxPreviewEnabled }
                 }
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [T] Probar Entrada de Contraseña
+                // [F8] Probar Entrada de Contraseña
                 Rectangle {
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.round(root.hintFontSize * 1.7)
@@ -220,7 +234,7 @@ Item {
                         spacing: 4
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: "[T]:"
+                            text: "[F8]:"
                             color: root.stateRef.passwordTestingActive ? Theme.surface : Theme.accent
                             font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
                         }
@@ -250,10 +264,10 @@ Item {
                 anchors.horizontalCenter: parent.horizontalCenter
                 spacing: root.hintSpacing
 
-                // [R] Reset
+                // [F6] Reset
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[R]: " + (I18n.t("common.actions.reset") || "Reset")
+                    text: "[F6]: " + (I18n.t("common.actions.reset") || "Reset")
                     color: Theme.text
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
                 }

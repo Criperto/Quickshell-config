@@ -949,6 +949,9 @@ Item {
     }
 
     function isTextEditingActive() {
+        if (root.isEditMode && editorState && editorState.passwordTestingActive) {
+            return true
+        }
         var win = root.Window.window
         var af = win ? win.activeFocusItem : null
         if (!af || af === hiddenPasswordInput) return false
@@ -1132,8 +1135,9 @@ Item {
         }
     }
 
+    // Conmutar visibilidad de interfaz / HUD (F2 / H)
     Shortcut {
-        sequence: "H"
+        sequences: ["F2", "H"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1149,9 +1153,9 @@ Item {
         }
     }
 
-    // Atajo para conmutar prueba de entrada de contrasena en modo editor (T)
+    // Atajo para conmutar prueba de entrada de contraseña en modo editor (F8 / T)
     Shortcut {
-        sequence: "T"
+        sequences: ["F8", "T"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1165,8 +1169,9 @@ Item {
         }
     }
 
+    // Conmutar panel de capas (F3 / L)
     Shortcut {
-        sequence: "L"
+        sequences: ["F3", "L"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1174,8 +1179,9 @@ Item {
         }
     }
 
+    // Conmutar panel inspector (F4 / P)
     Shortcut {
-        sequence: "P"
+        sequences: ["F4", "P"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1183,8 +1189,9 @@ Item {
         }
     }
 
+    // Conmutar guías de composición (F5 / G)
     Shortcut {
-        sequence: "G"
+        sequences: ["F5", "G"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1192,8 +1199,9 @@ Item {
         }
     }
 
+    // Restablecer transformación de objeto seleccionado (F6 / R)
     Shortcut {
-        sequence: "R"
+        sequences: ["F6", "R"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1201,8 +1209,9 @@ Item {
         }
     }
 
+    // Previsualización de parallax (F7 / X)
     Shortcut {
-        sequence: "X"
+        sequences: ["F7", "X"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1338,6 +1347,20 @@ Item {
                 return
             }
 
+            // Exclusividad mutua: En modo probar contraseña, NO interceptar atajos de edición.
+            // Sólo Escape o F8 permiten conmutar/salir de dicho modo.
+            if (root.isEditMode && editorState && editorState.passwordTestingActive) {
+                if (event.key === Qt.Key_F8) {
+                    editorState.passwordTestingActive = false
+                    hiddenPasswordInput.text = ""
+                    if (root.context) root.context.currentText = ""
+                    event.accepted = true
+                    return
+                }
+                // Permitir que TextInput procese libremente la escritura de contraseña
+                return
+            }
+
             if (root.isEditMode) {
                 var isCtrl = !!(event.modifiers & Qt.ControlModifier)
                 if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
@@ -1362,36 +1385,57 @@ Item {
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_H) {
+                if (event.key === Qt.Key_F1 || (isCtrl && event.key === Qt.Key_H)) {
+                    editorState.hintBarVisible = !editorState.hintBarVisible
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_F2 || event.key === Qt.Key_H) {
                     editorState.hudVisible = !editorState.hudVisible
                     if (!editorState.hudVisible) {
+                        editorState.passwordTestingActive = true
                         hiddenPasswordInput.forceActiveFocus()
+                    } else {
+                        editorState.passwordTestingActive = false
+                        hiddenPasswordInput.text = ""
+                        if (root.context) root.context.currentText = ""
                     }
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_L) {
+                if (event.key === Qt.Key_F3 || event.key === Qt.Key_L) {
                     editorState.layersPanelVisible = !editorState.layersPanelVisible
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_P) {
+                if (event.key === Qt.Key_F4 || event.key === Qt.Key_P) {
                     editorState.panelVisible = !editorState.panelVisible
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_G) {
+                if (event.key === Qt.Key_F5 || event.key === Qt.Key_G) {
                     editorState.guidelinesVisible = !editorState.guidelinesVisible
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_R) {
+                if (event.key === Qt.Key_F6 || event.key === Qt.Key_R) {
                     editorState.resetTransform()
                     event.accepted = true
                     return
                 }
-                if (event.key === Qt.Key_X) {
+                if (event.key === Qt.Key_F7 || event.key === Qt.Key_X) {
                     root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
+                    event.accepted = true
+                    return
+                }
+                if (event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+                    editorState.passwordTestingActive = !editorState.passwordTestingActive
+                    if (editorState.passwordTestingActive) {
+                        hiddenPasswordInput.forceActiveFocus()
+                    } else {
+                        hiddenPasswordInput.text = ""
+                        if (root.context) root.context.currentText = ""
+                    }
                     event.accepted = true
                     return
                 }
