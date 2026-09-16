@@ -576,6 +576,167 @@ Item {
         }
         console.log("PASS: Test 14 Recorte de Blur completado.")
 
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 15: hasPasswordInputWidget y Supresión de Dots Duplicados
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 15: hasPasswordInputWidget y Supresión de Dots Duplicados...")
+
+        function computeHasPasswordInputWidget(objects) {
+            if (!objects) return false
+            for (var i = 0; i < objects.length; i++) {
+                var o = objects[i]
+                if (o && o.type === "password_input") return true
+            }
+            return false
+        }
+
+        function isFallbackDotsVisible(isEditMode, hasPasswordWidget) {
+            return !isEditMode && !hasPasswordWidget
+        }
+
+        // Caso A: Con widget password_input presente
+        var objsWithPwd = [
+            { id: "clock_1", type: "clock" },
+            { id: "pwd_1", type: "password_input" }
+        ]
+        if (!computeHasPasswordInputWidget(objsWithPwd)) {
+            console.error("FAIL: computeHasPasswordInputWidget debió ser true con password_input")
+            Qt.quit()
+            return
+        }
+        // En modo normal (isEditMode: false) y con widget presente, los dots de fallback DEBEN estar ocultos
+        if (isFallbackDotsVisible(false, computeHasPasswordInputWidget(objsWithPwd))) {
+            console.error("FAIL: Fallback dots DEBEN ser invisibles cuando existe widget password_input para evitar duplicados")
+            Qt.quit()
+            return
+        }
+
+        // Caso B: Sin widget password_input presente
+        var objsWithoutPwd = [
+            { id: "clock_1", type: "clock" },
+            { id: "date_1", type: "date" }
+        ]
+        if (computeHasPasswordInputWidget(objsWithoutPwd)) {
+            console.error("FAIL: computeHasPasswordInputWidget debió ser false sin password_input")
+            Qt.quit()
+            return
+        }
+        // En modo normal (isEditMode: false) y SIN widget, los dots de fallback DEBEN estar visibles
+        if (!isFallbackDotsVisible(false, computeHasPasswordInputWidget(objsWithoutPwd))) {
+            console.error("FAIL: Fallback dots DEBEN ser visibles como respaldo cuando NO hay widget de contraseña")
+            Qt.quit()
+            return
+        }
+
+        // Caso C: En modo edición (isEditMode: true), los dots de fallback NUNCA son visibles
+        if (isFallbackDotsVisible(true, false) || isFallbackDotsVisible(true, true)) {
+            console.error("FAIL: Fallback dots NUNCA deben ser visibles en modo edición")
+            Qt.quit()
+            return
+        }
+
+        console.log("PASS: Test 15 hasPasswordInputWidget y Supresión de Dots completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 16: Jerarquía de Escape y Cierre de Editor
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 16: Jerarquía de Escape y Cierre de Editor...")
+
+        var testState = {
+            activeFocusItem: null,
+            passwordTestingActive: false,
+            contextMenuVisible: false,
+            selectedObjectId: "",
+            selectedObject: null,
+            closed: false,
+            deselected: false,
+            climbedGroup: false
+        }
+
+        function handleEscape(st, isTestMode) {
+            // 1. Text input focus
+            if (st.activeFocusItem && (st.activeFocusItem.cursorPosition !== undefined || st.activeFocusItem.echoMode !== undefined)) {
+                st.activeFocusItem = null
+                return "defocused_text"
+            }
+            // 2. Password test mode
+            if (st.passwordTestingActive) {
+                st.passwordTestingActive = false
+                return "exited_password_test"
+            }
+            // 3. Context menu
+            if (st.contextMenuVisible) {
+                st.contextMenuVisible = false
+                return "closed_context_menu"
+            }
+            // 4. Hierarchical deselection
+            if (st.selectedObjectId !== "") {
+                if (st.selectedObject && st.selectedObject.groupId) {
+                    st.selectedObjectId = st.selectedObject.groupId
+                    st.selectedObject = { id: st.selectedObject.groupId }
+                    st.climbedGroup = true
+                    return "climbed_to_group"
+                } else {
+                    st.selectedObjectId = ""
+                    st.selectedObject = null
+                    st.deselected = true
+                    return "deselected"
+                }
+            }
+            // 5. Close editor
+            st.closed = true
+            return isTestMode ? "quit_app" : "exited_edit_mode"
+        }
+
+        // Sub-test 1: Escape en text field enfocado
+        testState.activeFocusItem = { cursorPosition: 5 }
+        if (handleEscape(testState, true) !== "defocused_text" || testState.closed) {
+            console.error("FAIL: Escape debió desenfocar campo de texto sin cerrar el editor")
+            Qt.quit()
+            return
+        }
+
+        // Sub-test 2: Escape en password test mode
+        testState.passwordTestingActive = true
+        if (handleEscape(testState, true) !== "exited_password_test" || testState.closed) {
+            console.error("FAIL: Escape debió salir de modo prueba sin cerrar el editor")
+            Qt.quit()
+            return
+        }
+
+        // Sub-test 3: Escape con menú contextual
+        testState.contextMenuVisible = true
+        if (handleEscape(testState, true) !== "closed_context_menu" || testState.closed) {
+            console.error("FAIL: Escape debió cerrar menú contextual sin cerrar el editor")
+            Qt.quit()
+            return
+        }
+
+        // Sub-test 4a: Escape en elemento dentro de un grupo
+        testState.selectedObjectId = "child_1"
+        testState.selectedObject = { id: "child_1", groupId: "parent_group" }
+        if (handleEscape(testState, true) !== "climbed_to_group" || testState.selectedObjectId !== "parent_group" || testState.closed) {
+            console.error("FAIL: Escape debió subir al grupo padre en navegación jerárquica")
+            Qt.quit()
+            return
+        }
+
+        // Sub-test 4b: Escape en elemento raíz / grupo
+        if (handleEscape(testState, true) !== "deselected" || testState.selectedObjectId !== "" || testState.closed) {
+            console.error("FAIL: Escape debió deseleccionar el objeto sin cerrar el editor")
+            Qt.quit()
+            return
+        }
+
+        // Sub-test 5: Escape cuando NADA está seleccionado -> CIERRA EL EDITOR
+        if (handleEscape(testState, true) !== "quit_app" || !testState.closed) {
+            console.error("FAIL: Escape DEBIÓ cerrar el editor cuando nada está seleccionado")
+            Qt.quit()
+            return
+        }
+
+        console.log("PASS: Test 16 Jerarquía de Escape y Cierre de Editor completado.")
+
         console.log("ALL_PASSWORD_WIDGET_TESTS_PASSED")
         Qt.quit()
     }
