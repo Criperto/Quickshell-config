@@ -25,6 +25,8 @@
     "hide_bar": "Ocultar Barra",
     "duplicate": "Duplicar",
     "test_password": "Probar Contraseña",
-    "testing_password": "Probando..."
+    "testing_password": "Probando...",
+    "pan": "Paneo",
+    "space_drag": "[Espacio+Arrastrar]: Paneo"
   }
 }

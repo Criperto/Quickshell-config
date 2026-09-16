@@ -156,7 +156,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.objectData.locked
+            enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.objectData.locked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (wrapper.screen && wrapper.stateRef) {

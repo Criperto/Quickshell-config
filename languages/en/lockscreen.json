@@ -25,6 +25,8 @@
     "hide_bar": "Toggle Hint Bar",
     "duplicate": "Duplicate",
     "test_password": "Test Password",
-    "testing_password": "Testing..."
+    "testing_password": "Testing...",
+    "pan": "Pan",
+    "space_drag": "[Space+Drag]: Pan"
   }
 }

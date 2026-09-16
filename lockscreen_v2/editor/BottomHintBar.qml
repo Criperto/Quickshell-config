@@ -460,7 +460,7 @@ Item {
                 // [Shift] Precisión / Selección múltiple + [Espacio] Paneo
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[Espacio+Drag]: " + (I18n.t("lockscreen.editor.pan") || "Paneo") + " · [Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección")
+                    text: (I18n.t("lockscreen.editor.space_drag") || "[Espacio+Arrastrar]: Paneo") + " · [Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección")
                     color: (root.stateRef.shiftPressed || root.stateRef.spacePressed) ? Theme.accent : Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.shiftPressed || root.stateRef.spacePressed) }
                 }

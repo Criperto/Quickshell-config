@@ -1542,6 +1542,19 @@ Item {
         commitObjectsNow()
     }
 
+    function duplicateSelectedObjects() {
+        var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
+        if (targets.length === 0) return
+        if (targets.length === 1) {
+            duplicateObject(targets[0])
+            return
+        }
+        var prevClipboard = clipboardObjects
+        copySelectedObjects()
+        pasteObjects()
+        clipboardObjects = prevClipboard
+    }
+
     function duplicateObject(id) {
         var src = null
         for (var i = 0; i < objects.length; i++) {

@@ -799,6 +799,95 @@ Item {
 
         console.log("PASS: Test 16 Jerarquía de Escape y Cierre de Editor completado.")
 
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 17: Atajos de Teclado, Duplicación, Copiar/Pegar y Espacio+Drag
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 17: Atajos de Teclado, Duplicación, Copiar/Pegar y Espacio+Drag...")
+
+        // 17.1: duplicateSelectedObjects() con 1 objeto seleccionado
+        es.addNewObject("shape")
+        var testObjId = es.selectedObjectId
+        var initialCount = es.objects.length
+        es.selectedObjectIds = [testObjId]
+        es.duplicateSelectedObjects()
+        if (es.objects.length !== initialCount + 1) {
+            console.error("FAIL: duplicateSelectedObjects() no incrementó la cantidad de objetos. Esperado: " + (initialCount + 1) + ", Actual: " + es.objects.length)
+            Qt.quit()
+            return
+        }
+        var duplicatedObj = es.objects[es.objects.length - 1]
+        if (es.selectedObjectId !== duplicatedObj.id) {
+            console.error("FAIL: duplicateSelectedObjects() no seleccionó el nuevo objeto duplicado")
+            Qt.quit()
+            return
+        }
+
+        // 17.2: duplicateSelectedObjects() con múltiples objetos seleccionados
+        var beforeMultiCount = es.objects.length
+        es.selectedObjectIds = [testObjId, duplicatedObj.id]
+        es.duplicateSelectedObjects()
+        if (es.objects.length !== beforeMultiCount + 2) {
+            console.error("FAIL: duplicateSelectedObjects() multiselección debió agregar 2 objetos. Esperado: " + (beforeMultiCount + 2) + ", Actual: " + es.objects.length)
+            Qt.quit()
+            return
+        }
+
+        // 17.3: copySelectedObjects() y pasteObjects()
+        es.selectedObjectIds = [testObjId]
+        es.copySelectedObjects()
+        if (!es.clipboardObjects || es.clipboardObjects.length !== 1) {
+            console.error("FAIL: copySelectedObjects() no copió el objeto al portapapeles")
+            Qt.quit()
+            return
+        }
+        var beforePasteCount = es.objects.length
+        es.pasteObjects()
+        if (es.objects.length !== beforePasteCount + 1) {
+            console.error("FAIL: pasteObjects() no pegó el objeto del portapapeles")
+            Qt.quit()
+            return
+        }
+
+        // 17.4: spacePressed y Paneo
+        es.spacePressed = true
+        if (!es.spacePressed) {
+            console.error("FAIL: spacePressed no se pudo activar")
+            Qt.quit()
+            return
+        }
+        es.spacePressed = false
+        if (es.spacePressed) {
+            console.error("FAIL: spacePressed no se desactivó")
+            Qt.quit()
+            return
+        }
+
+        // 17.5: Traducción de espacio+drag en BottomHintBar
+        var foundSpaceDrag = false
+        function scanForSpaceDrag(item) {
+            if (!item) return
+            if (item.text !== undefined && typeof item.text === "string") {
+                if (item.text.indexOf("lockscreen.editor.space_drag") !== -1 ||
+                    item.text.indexOf("Espacio+Arrastrar") !== -1 ||
+                    item.text.indexOf("Space+Drag") !== -1) {
+                    foundSpaceDrag = true
+                }
+            }
+            if (item.children) {
+                for (var i = 0; i < item.children.length; i++) {
+                    scanForSpaceDrag(item.children[i])
+                }
+            }
+        }
+        scanForSpaceDrag(hbItem)
+        if (!foundSpaceDrag) {
+            console.error("FAIL: BottomHintBar no contiene la key/texto traducido para Espacio+Arrastrar o Space+Drag")
+            Qt.quit()
+            return
+        }
+
+        console.log("PASS: Test 17 Atajos de Teclado, Duplicación, Copiar/Pegar y Espacio+Drag completado.")
+
         console.log("ALL_PASSWORD_WIDGET_TESTS_PASSED")
         Qt.quit()
     }
