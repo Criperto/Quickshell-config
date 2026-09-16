@@ -192,17 +192,40 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [Ctrl+Wheel] Zoom
-                Text {
+                // [Ctrl+Wheel] Zoom interactivo
+                Item {
+                    implicitWidth: zoomText.implicitWidth
+                    implicitHeight: zoomText.implicitHeight
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[Ctrl+Wheel]: Zoom (" + Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%)"
-                    color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
+
+                    Text {
+                        id: zoomText
+                        anchors.centerIn: parent
+                        text: "[Ctrl+Wheel]: Zoom (" + Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%)"
+                        color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
+                    }
 
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: root.stateRef.resetZoom()
+                        acceptedButtons: Qt.LeftButton | Qt.RightButton
+                        hoverEnabled: true
+                        onClicked: mouse => {
+                            if (mouse.button === Qt.RightButton) {
+                                root.stateRef.zoomIn()
+                            } else {
+                                root.stateRef.resetZoom()
+                            }
+                        }
+                        onWheel: wheel => {
+                            if (wheel.angleDelta.y > 0) {
+                                root.stateRef.zoomIn()
+                            } else if (wheel.angleDelta.y < 0) {
+                                root.stateRef.zoomOut()
+                            }
+                            wheel.accepted = true
+                        }
                     }
                 }
 

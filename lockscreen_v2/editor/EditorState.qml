@@ -2528,16 +2528,32 @@ Item {
     property real canvasPanY: 0.0
 
     function applyZoomAt(mouseX, mouseY, factor, screenW, screenH) {
-        var oldZoom = canvasZoom
-        var newZoom = Math.max(0.25, Math.min(5.0, Number((oldZoom * factor).toFixed(2))))
+        var sw = (typeof screenW === "number" && !isNaN(screenW) && screenW > 0) ? screenW : (activeScreen ? activeScreen.width : 1920)
+        var sh = (typeof screenH === "number" && !isNaN(screenH) && screenH > 0) ? screenH : (activeScreen ? activeScreen.height : 1080)
+        var mx = (typeof mouseX === "number" && !isNaN(mouseX)) ? mouseX : sw / 2
+        var my = (typeof mouseY === "number" && !isNaN(mouseY)) ? mouseY : sh / 2
+
+        var oldZoom = (typeof canvasZoom === "number" && !isNaN(canvasZoom) && canvasZoom > 0) ? canvasZoom : 1.0
+        var newZoom = Math.max(0.20, Math.min(5.0, Number((oldZoom * factor).toFixed(2))))
         if (Math.abs(newZoom - oldZoom) < 0.001) return
 
-        var cx = (mouseX - canvasPanX) / oldZoom
-        var cy = (mouseY - canvasPanY) / oldZoom
+        var panX = (typeof canvasPanX === "number" && !isNaN(canvasPanX)) ? canvasPanX : 0.0
+        var panY = (typeof canvasPanY === "number" && !isNaN(canvasPanY)) ? canvasPanY : 0.0
+
+        var cx = (mx - panX) / oldZoom
+        var cy = (my - panY) / oldZoom
 
         canvasZoom = newZoom
-        canvasPanX = Number((mouseX - cx * newZoom).toFixed(1))
-        canvasPanY = Number((mouseY - cy * newZoom).toFixed(1))
+        canvasPanX = Number((mx - cx * newZoom).toFixed(1))
+        canvasPanY = Number((my - cy * newZoom).toFixed(1))
+    }
+
+    function setZoomLevel(targetZoom, screenW, screenH) {
+        var sw = (typeof screenW === "number" && !isNaN(screenW) && screenW > 0) ? screenW : (activeScreen ? activeScreen.width : 1920)
+        var sh = (typeof screenH === "number" && !isNaN(screenH) && screenH > 0) ? screenH : (activeScreen ? activeScreen.height : 1080)
+        var old = (typeof canvasZoom === "number" && !isNaN(canvasZoom) && canvasZoom > 0) ? canvasZoom : 1.0
+        var factor = targetZoom / old
+        applyZoomAt(sw / 2, sh / 2, factor, sw, sh)
     }
 
     function zoomIn(screenW, screenH) {

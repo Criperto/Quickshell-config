@@ -407,6 +407,37 @@ Item {
             Qt.quit()
             return
         }
+
+        // Validación de inmunidad contra NaN / undefined
+        es.applyZoomAt(undefined, undefined, 1.5, 800, 600)
+        if (isNaN(es.canvasZoom) || isNaN(es.canvasPanX) || isNaN(es.canvasPanY)) {
+            console.error("FAIL: applyZoomAt generó NaN al recibir argumentos undefined")
+            Qt.quit()
+            return
+        }
+
+        // Validación de límites mínimos y máximos (0.20 a 5.0)
+        es.applyZoomAt(400, 300, 100.0, 800, 600)
+        if (es.canvasZoom > 5.0) {
+            console.error("FAIL: canvasZoom superó el límite máximo de 5.0: " + es.canvasZoom)
+            Qt.quit()
+            return
+        }
+        es.applyZoomAt(400, 300, 0.001, 800, 600)
+        if (es.canvasZoom < 0.20) {
+            console.error("FAIL: canvasZoom cayó por debajo del límite mínimo de 0.20: " + es.canvasZoom)
+            Qt.quit()
+            return
+        }
+
+        // Validación de setZoomLevel
+        es.setZoomLevel(1.5, 800, 600)
+        if (Math.abs(es.canvasZoom - 1.5) > 0.05) {
+            console.error("FAIL: setZoomLevel(1.5) no fijó zoom a 1.5: " + es.canvasZoom)
+            Qt.quit()
+            return
+        }
+
         es.resetZoom()
         console.log("PASS: Test 7 Zoom y Pan completado.")
 
