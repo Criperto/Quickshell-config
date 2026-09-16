@@ -192,37 +192,136 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [Ctrl+Wheel] Zoom interactivo
-                Item {
-                    implicitWidth: zoomText.implicitWidth
-                    implicitHeight: zoomText.implicitHeight
+                // Control Interactivo de Zoom ([-] Porcentaje [+] [Fit])
+                Rectangle {
+                    id: zoomPill
                     anchors.verticalCenter: parent.verticalCenter
+                    height: Math.round(root.hintFontSize * 1.7)
+                    radius: 4
+                    color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                    border.color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01)
+                        ? Theme.accent
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                    border.width: 1
+                    implicitWidth: zoomRow.implicitWidth + 8
 
-                    Text {
-                        id: zoomText
+                    Row {
+                        id: zoomRow
                         anchors.centerIn: parent
-                        text: "[Ctrl+Wheel]: Zoom (" + Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%)"
-                        color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
-                    }
+                        spacing: 2
 
-                    MouseArea {
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        acceptedButtons: Qt.LeftButton | Qt.RightButton
-                        hoverEnabled: true
-                        onClicked: mouse => {
-                            if (mouse.button === Qt.RightButton) {
-                                root.stateRef.zoomIn()
-                            } else {
-                                root.stateRef.resetZoom()
+                        // Botón Zoom Out [-]
+                        Rectangle {
+                            width: Math.round(root.hintFontSize * 1.5)
+                            height: Math.round(root.hintFontSize * 1.5)
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 3
+                            color: minusMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "−"
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize + 1; bold: true }
+                            }
+                            MouseArea {
+                                id: minusMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
                             }
                         }
+
+                        // Badge / Botón de Porcentaje (Abre selector de Presets)
+                        Rectangle {
+                            height: Math.round(root.hintFontSize * 1.5)
+                            implicitWidth: zoomPercentText.implicitWidth + 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 3
+                            color: percentMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
+                            Text {
+                                id: zoomPercentText
+                                anchors.centerIn: parent
+                                text: Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%"
+                                color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: true }
+                            }
+                            MouseArea {
+                                id: percentMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: zoomPresetsPopup.toggle()
+                            }
+                        }
+
+                        // Botón Zoom In [+]
+                        Rectangle {
+                            width: Math.round(root.hintFontSize * 1.5)
+                            height: Math.round(root.hintFontSize * 1.5)
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 3
+                            color: plusMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "+"
+                                color: Theme.text
+                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize + 1; bold: true }
+                            }
+                            MouseArea {
+                                id: plusMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
+                            }
+                        }
+
+                        // Separador
+                        Rectangle {
+                            width: 1
+                            height: Math.round(root.hintFontSize * 1.1)
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                            visible: Math.abs((root.stateRef.canvasZoom || 1.0) - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0
+                        }
+
+                        // Botón Reset / Fit [⛶]
+                        Rectangle {
+                            width: Math.round(root.hintFontSize * 1.5)
+                            height: Math.round(root.hintFontSize * 1.5)
+                            anchors.verticalCenter: parent.verticalCenter
+                            radius: 3
+                            visible: Math.abs((root.stateRef.canvasZoom || 1.0) - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0
+                            color: fitMA.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2) : "transparent"
+                            Text {
+                                anchors.centerIn: parent
+                                text: "⛶"
+                                color: Theme.accent
+                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+                            }
+                            MouseArea {
+                                id: fitMA
+                                anchors.fill: parent
+                                hoverEnabled: true
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: root.stateRef.resetZoom()
+                            }
+                        }
+                    }
+
+                    // Soporte de rueda de ratón sobre todo el pill
+                    MouseArea {
+                        anchors.fill: parent
+                        z: -1
+                        hoverEnabled: true
                         onWheel: wheel => {
                             if (wheel.angleDelta.y > 0) {
-                                root.stateRef.zoomIn()
+                                root.stateRef.zoomIn(root.screenWidth, root.screenHeight)
                             } else if (wheel.angleDelta.y < 0) {
-                                root.stateRef.zoomOut()
+                                root.stateRef.zoomOut(root.screenWidth, root.screenHeight)
                             }
                             wheel.accepted = true
                         }
@@ -337,12 +436,12 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // [Shift] Precisión / Selección múltiple
+                // [Shift] Precisión / Selección múltiple + [Espacio] Paneo
                 Text {
                     anchors.verticalCenter: parent.verticalCenter
-                    text: "[Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección") + " · [Shift+Giro]: " + (I18n.t("lockscreen.editor.snapping") || "Snapping 15°")
-                    color: root.stateRef.shiftPressed ? Theme.accent : Theme.muted
-                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: root.stateRef.shiftPressed }
+                    text: "[Espacio+Drag]: " + (I18n.t("lockscreen.editor.pan") || "Paneo") + " · [Shift+Clic]: " + (I18n.t("lockscreen.editor.multi_select") || "Multiselección")
+                    color: (root.stateRef.shiftPressed || root.stateRef.spacePressed) ? Theme.accent : Theme.muted
+                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.shiftPressed || root.stateRef.spacePressed) }
                 }
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
@@ -353,6 +452,114 @@ Item {
                     text: "[Esc]: " + (I18n.t("lockscreen.editor.exit") || "Salir")
                     color: Theme.muted
                     font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. POPUP SELECTOR DE PRESETS DE ZOOM
+    // ─────────────────────────────────────────────────────────────────────────
+    Item {
+        id: zoomPresetsPopup
+        visible: false
+        z: 9999
+
+        function toggle() {
+            visible = !visible
+        }
+
+        // Backdrop invisible para cerrar al hacer clic afuera
+        MouseArea {
+            x: -root.x
+            y: -root.y
+            width: root.screenWidth
+            height: root.screenHeight
+            enabled: zoomPresetsPopup.visible
+            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+            onClicked: zoomPresetsPopup.visible = false
+        }
+
+        Rectangle {
+            id: presetsCard
+            x: Math.round(zoomPill.mapToItem(root, 0, 0).x + (zoomPill.width - width) / 2)
+            y: Math.round(zoomPill.mapToItem(root, 0, 0).y - height - 8)
+            width: 140
+            height: presetsCol.implicitHeight + 12
+            radius: 8
+            color: {
+                var hue = Theme.surface ? Theme.surface.hsvHue : 0
+                var sat = Theme.surface ? Theme.surface.hsvSaturation : 0
+                var val = Theme.surface ? Math.min(1, Theme.surface.hsvValue + 0.05) : 0.2
+                return Qt.hsva(hue, sat, val, 0.96)
+            }
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+            border.width: 1
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                shadowEnabled: true
+                shadowColor: "#A0000000"
+                shadowBlur: 0.6
+                shadowVerticalOffset: 6
+                shadowHorizontalOffset: 0
+            }
+
+            Column {
+                id: presetsCol
+                anchors.fill: parent
+                anchors.margins: 6
+                spacing: 2
+
+                Repeater {
+                    model: [
+                        { label: "25%",   zoom: 0.25 },
+                        { label: "50%",   zoom: 0.50 },
+                        { label: "75%",   zoom: 0.75 },
+                        { label: "100% (1:1)", zoom: 1.00 },
+                        { label: "125%",  zoom: 1.25 },
+                        { label: "150%",  zoom: 1.50 },
+                        { label: "200%",  zoom: 2.00 },
+                        { label: "Ajustar (Fit)", zoom: -1 }
+                    ]
+                    delegate: Rectangle {
+                        width: presetsCol.width
+                        height: 24
+                        radius: 4
+                        property bool isCurrent: modelData.zoom > 0 && Math.abs((root.stateRef.canvasZoom || 1.0) - modelData.zoom) < 0.02
+                        color: presetMA.containsMouse
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.2)
+                            : (isCurrent ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.1) : "transparent")
+
+                        Row {
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            spacing: 6
+
+                            Text {
+                                anchors.verticalCenter: parent.verticalCenter
+                                text: modelData.label
+                                color: isCurrent ? Theme.accent : Theme.text
+                                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: isCurrent }
+                            }
+                        }
+
+                        MouseArea {
+                            id: presetMA
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: {
+                                if (modelData.zoom < 0) {
+                                    root.stateRef.resetZoom()
+                                } else {
+                                    root.stateRef.setZoomLevel(modelData.zoom, root.screenWidth, root.screenHeight)
+                                }
+                                zoomPresetsPopup.visible = false
+                            }
+                        }
+                    }
                 }
             }
         }
