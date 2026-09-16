@@ -166,6 +166,12 @@ Item {
         screenWidth: root.screenWidth
         screenHeight: root.screenHeight
         isParallaxPreviewEnabled: root.isParallaxPreviewEnabled
+
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015)))
+        }
     }
 
     // 6. Menú Contextual In-Canvas (Estilo Figma y Services/ContextMenu.qml)
