@@ -17,6 +17,10 @@ Item {
     readonly property real w: width > 0 ? width : 1920
     readonly property real h: height > 0 ? height : 1080
 
+    readonly property real zoom: (stateRef && stateRef.canvasZoom > 0) ? stateRef.canvasZoom : 1.0
+    readonly property real lineThickness: Math.max(1, Math.round(1.0 / Math.max(0.1, zoom)))
+    readonly property real extMargin: 50000 / Math.max(0.1, zoom)
+
     // Coordenadas de composición calculadas
     readonly property real thirdX1: w / 3.0
     readonly property real thirdX2: (w * 2.0) / 3.0
@@ -36,20 +40,20 @@ Item {
         height: Math.round(root.h * 0.90)
         color: "transparent"
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
-        border.width: 1
+        border.width: root.lineThickness
         radius: 8
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 2. REGLA DE TERCIOS (Rule of Thirds — Guías de Encuadre Pasivas)
+    // 2. REGLA DE TERCIOS (Rule of Thirds — Guías Infinitas de Encuadre)
     // ─────────────────────────────────────────────────────────────────────────
     // Línea Vertical 1 (33.3%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showThirds
-        x: Math.round(root.thirdX1)
-        y: 0
-        width: 1
-        height: root.h
+        x: Math.round(root.thirdX1 - root.lineThickness / 2)
+        y: -root.extMargin
+        width: root.lineThickness
+        height: root.h + root.extMargin * 2
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
         opacity: 0.70
     }
@@ -57,10 +61,10 @@ Item {
     // Línea Vertical 2 (66.6%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showThirds
-        x: Math.round(root.thirdX2)
-        y: 0
-        width: 1
-        height: root.h
+        x: Math.round(root.thirdX2 - root.lineThickness / 2)
+        y: -root.extMargin
+        width: root.lineThickness
+        height: root.h + root.extMargin * 2
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
         opacity: 0.70
     }
@@ -68,10 +72,10 @@ Item {
     // Línea Horizontal 1 (33.3%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showThirds
-        x: 0
-        y: Math.round(root.thirdY1)
-        width: root.w
-        height: 1
+        x: -root.extMargin
+        y: Math.round(root.thirdY1 - root.lineThickness / 2)
+        width: root.w + root.extMargin * 2
+        height: root.lineThickness
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
         opacity: 0.70
     }
@@ -79,24 +83,24 @@ Item {
     // Línea Horizontal 2 (66.6%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showThirds
-        x: 0
-        y: Math.round(root.thirdY2)
-        width: root.w
-        height: 1
+        x: -root.extMargin
+        y: Math.round(root.thirdY2 - root.lineThickness / 2)
+        width: root.w + root.extMargin * 2
+        height: root.lineThickness
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.28)
         opacity: 0.70
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // 3. RETÍCULA Y MIRILLA CENTRAL (Center Crosshairs)
+    // 3. RETÍCULA Y MIRILLA CENTRAL (Center Crosshairs — Ejes Infinitos)
     // ─────────────────────────────────────────────────────────────────────────
     // Eje Central Vertical (50%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showCenter
-        x: Math.round(root.centerX)
-        y: 0
-        width: 1
-        height: root.h
+        x: Math.round(root.centerX - root.lineThickness / 2)
+        y: -root.extMargin
+        width: root.lineThickness
+        height: root.h + root.extMargin * 2
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
         opacity: 0.85
     }
@@ -104,10 +108,10 @@ Item {
     // Eje Central Horizontal (50%)
     Rectangle {
         visible: root.stateRef && root.stateRef.showCenter
-        x: 0
-        y: Math.round(root.centerY)
-        width: root.w
-        height: 1
+        x: -root.extMargin
+        y: Math.round(root.centerY - root.lineThickness / 2)
+        width: root.w + root.extMargin * 2
+        height: root.lineThickness
         color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.35)
         opacity: 0.85
     }

@@ -88,7 +88,7 @@ Item {
                 height: Math.round(18 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
                 implicitWidth: artboardLabelText.implicitWidth + Math.round(12 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
                 radius: Math.round(3 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
-                color: "#1e1e28"
+                color: Theme.color0
                 border.color: Qt.rgba(1, 1, 1, 0.25)
                 border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
 

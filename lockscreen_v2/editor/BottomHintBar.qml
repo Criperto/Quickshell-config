@@ -192,9 +192,29 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
-                // Control Interactivo de Zoom ([-] Porcentaje [+] [Fit])
-                Rectangle {
-                    id: zoomPill
+                // [Ctrl+Wheel] Zoom interactivo
+                Row {
+                    id: zoomSection
+                    anchors.verticalCenter: parent.verticalCenter
+                    spacing: 6
+
+                    Text {
+                        id: zoomLabelText
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "[Ctrl+Wheel]: Zoom"
+                        color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: Qt.PointingHandCursor
+                            onClicked: zoomPresetsPopup.toggle()
+                        }
+                    }
+
+                    Rectangle {
+                        id: zoomPill
                     anchors.verticalCenter: parent.verticalCenter
                     height: Math.round(root.hintFontSize * 1.7)
                     radius: 4
@@ -326,6 +346,7 @@ Item {
                             wheel.accepted = true
                         }
                     }
+                }
                 }
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
