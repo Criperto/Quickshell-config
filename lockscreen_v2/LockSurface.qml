@@ -129,6 +129,16 @@ Item {
     // Motor de escalado responsivo respecto a altura base 1080p
     readonly property real monitorScaleFactor: (root.sHeight > 0 ? root.sHeight : 1080) / 1080.0
 
+    // Helper para verificar si existe al menos un widget de campo de contraseña en el layout
+    readonly property bool hasPasswordInputWidget: {
+        if (!editorState || !editorState.objects) return false
+        for (var i = 0; i < editorState.objects.length; i++) {
+            var o = editorState.objects[i]
+            if (o && o.type === "password_input") return true
+        }
+        return false
+    }
+
     // Helper de coincidencia de pantalla destino con soporte semántico y fallback
     function isScreenTargetMatch(targetScreen) {
         var ts = targetScreen ?? "all"
@@ -1263,21 +1273,74 @@ Item {
         onActivated: editorState.nudgeSelectedObjects(0, 10, root.sWidth, root.sHeight)
     }
 
-    // ── Navegación Jerárquica con Escape (Figma Style) ────────────────────────
+    // ── Navegación Jerárquica con Escape (Figma Style) y Cierre de Editor ─────
     Shortcut {
         sequence: "Escape"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive() && (editorState.selectedObjectId !== "" || editorState.contextMenuVisible)
+        enabled: root.isEditMode && (!editorState || !editorState.maskLightboxVisible)
         onActivated: {
+            if (!editorState) {
+                if (root.isTestMode) Qt.quit()
+                else root.isEditMode = false
+                return
+            }
+
+            // 1. Si hay un campo de texto enfocado (inspector, renombramiento), quitar foco
+            var win = root.Window.window
+            var af = win ? win.activeFocusItem : null
+            if (af && af !== hiddenPasswordInput && (af.cursorPosition !== undefined || af.echoMode !== undefined)) {
+                root.forceActiveFocus()
+                return
+            }
+
+            // 2. Si está en modo probar contraseña en el editor, salir de dicho modo
+            if (editorState.passwordTestingActive) {
+                editorState.passwordTestingActive = false
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+                root.forceActiveFocus()
+                return
+            }
+
+            // 3. Si hay menú contextual abierto, cerrarlo
             if (editorState.contextMenuVisible) {
                 editorState.hideContextMenu()
                 return
             }
-            if (editorState.selectedObject && editorState.selectedObject.groupId) {
-                // Sube de nivel: del elemento hijo al grupo padre
-                editorState.selectObject(editorState.selectedObject.groupId, false)
+
+            // 4. Si hay elementos seleccionados, deseleccionar o subir al grupo padre (Figma Style)
+            if (editorState.selectedObjectId !== "" || (editorState.selectedObjectIds && editorState.selectedObjectIds.length > 0)) {
+                if (editorState.selectedObject && editorState.selectedObject.groupId) {
+                    // Sube de nivel: del elemento hijo al grupo padre
+                    editorState.selectObject(editorState.selectedObject.groupId, false)
+                } else {
+                    // Deselecciona todo
+                    editorState.selectObject("", false)
+                }
+                return
+            }
+
+            // 5. Si nada está seleccionado, cerrar el editor
+            if (root.isTestMode) {
+                Qt.quit()
             } else {
-                // Deselecciona
-                editorState.selectObject("", false)
+                root.isEditMode = false
+                hiddenPasswordInput.forceActiveFocus()
+            }
+        }
+    }
+
+    // ── Atajo Escape en Modo Bloqueado / Test Normal (Limpiar Contraseña o Cerrar) ──
+    Shortcut {
+        sequence: "Escape"
+        enabled: !root.isEditMode
+        onActivated: {
+            if (root.isTestMode) {
+                Qt.quit()
+            } else {
+                hiddenPasswordInput.text = ""
+                if (root.context) {
+                    root.context.currentText = ""
+                }
             }
         }
     }
@@ -1518,11 +1581,11 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // FEEDBACK VISUAL DE INTENTO DE DESBLOQUEO (MODO NORMAL / TEST)
+    // FEEDBACK VISUAL DE INTENTO DE DESBLOQUEO (FALLBACK SOLO SI NO HAY WIDGET PROPIO)
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         anchors.fill: parent
-        visible: !root.isEditMode
+        visible: !root.isEditMode && !root.hasPasswordInputWidget
 
         Row {
             anchors {
