@@ -661,6 +661,8 @@ Item {
                         if (WidgetRegistry.isShape(t)) return shapeComp
                         if (WidgetRegistry.isBattery(t)) return batteryComp
                         if (WidgetRegistry.isMedia(t)) return mediaComp
+                        if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
+                        if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
                         return clockComp
                     }
                 }
@@ -817,6 +819,56 @@ Item {
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
                         parallaxEnabled: root.effectiveParallaxEnabled
                         isEditMode: root.isEditMode
+                    }
+                }
+
+                Component {
+                    id: passwordInputComp
+                    EditablePasswordInput {
+                        screen: root.screen
+                        context: root.context
+                        passwordData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                        onInputClicked: {
+                            if (!root.isEditMode) {
+                                hiddenPasswordInput.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
+
+                Component {
+                    id: passwordSubmitComp
+                    EditablePasswordSubmit {
+                        screen: root.screen
+                        context: root.context
+                        submitData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: root.sWidth
+                        screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                        onSubmitClicked: {
+                            if (!root.isEditMode && root.context) {
+                                root.context.tryUnlock()
+                            }
+                        }
                     }
                 }
             }

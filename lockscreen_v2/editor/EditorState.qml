@@ -208,6 +208,15 @@ Item {
         return null
     }
 
+    function canAddObjectType(type) {
+        if (type === "password_input" || type === "password_submit") {
+            for (var i = 0; i < objects.length; i++) {
+                if (objects[i].type === type) return false
+            }
+        }
+        return true
+    }
+
     function getDefaultNameForType(type) {
         var count = 0
         for (var i = 0; i < objects.length; i++) {
@@ -222,6 +231,8 @@ Item {
         if (type === "battery") return "Batería " + num
         if (type === "media") return "Reproductor " + num
         if (type === "wallpaper_mask") return "Recorte de Fondo" + (count > 0 ? (" " + num) : "")
+        if (type === "password_input") return "Campo Contraseña"
+        if (type === "password_submit") return "Botón Enviar"
         return "Elemento " + num
     }
 
@@ -249,7 +260,7 @@ Item {
             focusMode: "always",
             responsiveScale: true,
             posX_ratio: 0.5,
-            posY_ratio: t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : (t === "wallpaper_mask" ? 0.50 : 0.38))))),
+            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : (t === "wallpaper_mask" ? 0.50 : 0.38)))))),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
             baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
@@ -281,14 +292,15 @@ Item {
             fontChoice: 0,
             useSystemFont: false,
             customFontFamily: "",
-            fontWeight: t === "date" ? Font.Medium : Font.Bold,
+            fontWeight: t === "date" ? Font.Medium : (t === "password_input" ? Font.Normal : Font.Bold),
             fontItalic: false,
-            baseFontSize: t === "date" ? 32 : (t === "custom_text" ? 24 : 110),
+            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : 110)),
             timeFormat: 0,
             dateFormat: 0,
             customContent: "Quickshell Lockscreen",
-            letterSpacing: 0.0,
-            textColorChoice: t === "shape" ? "surface" : "text",
+            letterSpacing: t === "password_input" ? 3.0 : 0.0,
+            textColorChoice: t === "shape" ? "surface" : (t === "password_submit" ? "accent" : "text"),
+            iconName: "send.svg",
             isCustomColor: false,
             customHex: "#ffffff",
             customHue: 0.0,
@@ -321,6 +333,12 @@ Item {
     }
 
     function addNewObject(type) {
+        if (!canAddObjectType(type)) {
+            saveFeedback = true
+            saveMsg = "Límite alcanzado: solo puede haber 1 " + (type === "password_input" ? "campo de contraseña" : "botón de enviar")
+            feedbackTimer.restart()
+            return null
+        }
         pushHistorySnapshot()
         var newObj = createObjectByType(type || "clock")
         if (objects.length > 0) {
@@ -336,9 +354,16 @@ Item {
     }
 
     function addNewObjectFromTemplate(tpl) {
-        if (!tpl) return
+        if (!tpl) return null
+        if (!canAddObjectType(tpl.type)) {
+            saveFeedback = true
+            saveMsg = "Límite alcanzado: solo puede haber 1 " + (tpl.type === "password_input" ? "campo de contraseña" : "botón de enviar")
+            feedbackTimer.restart()
+            return null
+        }
         pushHistorySnapshot()
         var newObj = createObjectByType(tpl.type || "clock")
+        if (tpl.iconName !== undefined) newObj.iconName = tpl.iconName
         if (tpl.timeFormat !== undefined) newObj.timeFormat = tpl.timeFormat
         if (tpl.dateFormat !== undefined) newObj.dateFormat = tpl.dateFormat
         if (tpl.customContent !== undefined) newObj.customContent = tpl.customContent
@@ -772,6 +797,7 @@ Item {
 
         for (var k = 0; k < clipboardObjects.length; k++) {
             var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
+            if (!canAddObjectType(item.type)) continue
             var oldId = item.id
             item.id = idMap[oldId]
             item.name = (item.name || item.type) + " (Copia)"
@@ -1520,6 +1546,12 @@ Item {
             if (objects[i].id === id) { src = objects[i]; break }
         }
         if (!src) return
+        if (!canAddObjectType(src.type)) {
+            saveFeedback = true
+            saveMsg = "No se puede duplicar: límite de 1 elemento alcanzado"
+            feedbackTimer.restart()
+            return
+        }
         pushHistorySnapshot()
 
         if (src.type === "group") {
@@ -1926,6 +1958,12 @@ Item {
     property real baseFontSize: 110
     property int timeFormat: 0
     property real letterSpacing: 0.0
+    property string iconName: "send.svg"
+    onIconNameChanged: {
+        if (!isSyncing && selectedObjectId) {
+            commitSelectedObjectProperty("iconName", iconName)
+        }
+    }
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -2063,9 +2101,10 @@ Item {
         customFontFamily = obj.customFontFamily ?? ""
         fontWeight = obj.fontWeight ?? Font.Bold
         fontItalic = obj.fontItalic ?? false
-        baseFontSize = obj.baseFontSize ?? (obj.type === "date" ? 32 : (obj.type === "custom_text" ? 24 : 110))
+        baseFontSize = obj.baseFontSize ?? (obj.type === "password_input" ? 20 : (obj.type === "date" ? 32 : (obj.type === "custom_text" ? 24 : 110)))
         timeFormat = obj.timeFormat ?? 0
-        letterSpacing = obj.letterSpacing ?? 0.0
+        letterSpacing = obj.letterSpacing ?? (obj.type === "password_input" ? 3.0 : 0.0)
+        iconName = obj.iconName ?? "send.svg"
 
         textColorChoice = obj.textColorChoice ?? "text"
         isCustomColor = obj.isCustomColor ?? false
@@ -2203,6 +2242,7 @@ Item {
         obj.dateFormat = dateFormat
         obj.customContent = customContent
         obj.letterSpacing = Number(letterSpacing.toFixed(1))
+        obj.iconName = iconName
 
         obj.textColorChoice = textColorChoice
         obj.isCustomColor = isCustomColor
@@ -2481,6 +2521,11 @@ Item {
     // ── Feedback y Notificaciones ────────────────────────────────────────────
     property bool saveFeedback: false
     property string saveMsg: "¡Preset guardado!"
+    Timer {
+        id: feedbackTimer
+        interval: 2200
+        onTriggered: root.saveFeedback = false
+    }
 
     // ═════════════════════════════════════════════════════════════════════════
     // GESTIÓN DE PRESETS — delegado a PresetManager
