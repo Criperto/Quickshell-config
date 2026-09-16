@@ -22,6 +22,9 @@
     "copy_paste": "コピー/貼り付け",
     "multi_select": "複数選択",
     "context_menu": "コンテキストメニュー",
-    "hide_bar": "ヒントバー切替"
+    "hide_bar": "ヒントバー切替",
+    "duplicate": "複製",
+    "test_password": "パスワードテスト",
+    "testing_password": "テスト中..."
   }
 }

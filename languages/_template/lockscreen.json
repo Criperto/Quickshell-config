@@ -22,6 +22,9 @@
     "copy_paste": "",
     "multi_select": "",
     "context_menu": "",
-    "hide_bar": ""
+    "hide_bar": "",
+    "duplicate": "",
+    "test_password": "",
+    "testing_password": ""
   }
 }

@@ -22,6 +22,9 @@
     "copy_paste": "Копировать/Вставить",
     "multi_select": "Множественный выбор",
     "context_menu": "Контекстное меню",
-    "hide_bar": "Скрыть подсказки"
+    "hide_bar": "Скрыть подсказки",
+    "duplicate": "Дублировать",
+    "test_password": "Тест пароля",
+    "testing_password": "Тест..."
   }
 }

@@ -214,7 +214,9 @@ Item {
         property bool isPanning: false
 
         onPressed: mouse => {
-            hiddenPasswordInput.forceActiveFocus()
+            if (!root.isEditMode || (editorState && editorState.passwordTestingActive)) {
+                hiddenPasswordInput.forceActiveFocus()
+            }
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
                 if (mouse.button === Qt.MiddleButton || (mouse.modifiers & Qt.AltModifier)) {
@@ -1136,7 +1138,30 @@ Item {
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.hudVisible = !editorState.hudVisible
-            if (!editorState.hudVisible) hiddenPasswordInput.forceActiveFocus()
+            if (!editorState.hudVisible) {
+                editorState.passwordTestingActive = true
+                hiddenPasswordInput.forceActiveFocus()
+            } else {
+                editorState.passwordTestingActive = false
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+            }
+        }
+    }
+
+    // Atajo para conmutar prueba de entrada de contrasena en modo editor (T)
+    Shortcut {
+        sequence: "T"
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.passwordTestingActive = !editorState.passwordTestingActive
+            if (editorState.passwordTestingActive) {
+                hiddenPasswordInput.forceActiveFocus()
+            } else {
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+            }
         }
     }
 
@@ -1259,8 +1284,8 @@ Item {
         height: 1
         anchors.centerIn: parent
         echoMode: TextInput.Password
-        focus: root.isActiveScreen
-        enabled: root.context ? !root.context.unlockInProgress : false
+        focus: root.isActiveScreen && (!root.isEditMode || (editorState && editorState.passwordTestingActive))
+        enabled: root.context ? (!root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) : false
 
         onTextChanged: {
             if (root.context && root.context.currentText !== text) {
@@ -1282,7 +1307,7 @@ Item {
                 }
             }
             function onUnlockInProgressChanged() {
-                if (root.context && !root.context.unlockInProgress && !root.isEditMode) {
+                if (root.context && !root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) {
                     hiddenPasswordInput.forceActiveFocus()
                 }
             }
@@ -1294,6 +1319,13 @@ Item {
             editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
 
             if (event.key === Qt.Key_Escape) {
+                if (root.isEditMode && editorState && editorState.passwordTestingActive) {
+                    editorState.passwordTestingActive = false
+                    hiddenPasswordInput.text = ""
+                    if (root.context) root.context.currentText = ""
+                    event.accepted = true
+                    return
+                }
                 if (root.isTestMode) {
                     Qt.quit()
                 } else {

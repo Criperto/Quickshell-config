@@ -22,6 +22,9 @@
     "copy_paste": "复制/粘贴",
     "multi_select": "多选",
     "context_menu": "右键菜单",
-    "hide_bar": "切换提示栏"
+    "hide_bar": "切换提示栏",
+    "duplicate": "复制副本",
+    "test_password": "测试密码",
+    "testing_password": "测试中..."
   }
 }
