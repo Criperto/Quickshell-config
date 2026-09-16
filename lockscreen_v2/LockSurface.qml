@@ -293,7 +293,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: root.isEditMode ? "#141419" : "black"
+        color: root.isEditMode ? Theme.color0 : "black"
         z: -2
     }
 
@@ -1036,7 +1036,7 @@ Item {
             var deltaX = event.angleDelta ? event.angleDelta.x : 0
             if (deltaY === 0 && deltaX === 0) return
 
-            var isCtrl = !!(event.modifiers & Qt.ControlModifier)
+            var isCtrl = !!(event.modifiers & Qt.ControlModifier) || !!(editorState && editorState.ctrlPressed)
             if (isCtrl) {
                 // Modo Zoom: Zoom in / Zoom out en el punto del cursor
                 var zoomFactor = deltaY > 0 ? 1.15 : (1.0 / 1.15)
