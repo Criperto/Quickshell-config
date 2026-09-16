@@ -2521,6 +2521,7 @@ Item {
     property string activeInteractionType: ""
     property bool shiftPressed: false
     property bool ctrlPressed: false
+    property bool spacePressed: false
 
     // ── Zoom y Pan del Canvas ───────────────────────────────────────────────
     property real canvasZoom: 1.0
@@ -2549,8 +2550,13 @@ Item {
     }
 
     function setZoomLevel(targetZoom, screenW, screenH) {
+        if (typeof targetZoom !== "number" || isNaN(targetZoom) || targetZoom <= 0) return
         var sw = (typeof screenW === "number" && !isNaN(screenW) && screenW > 0) ? screenW : (activeScreen ? activeScreen.width : 1920)
         var sh = (typeof screenH === "number" && !isNaN(screenH) && screenH > 0) ? screenH : (activeScreen ? activeScreen.height : 1080)
+        if (Math.abs(targetZoom - 1.0) < 0.001) {
+            resetZoom()
+            return
+        }
         var old = (typeof canvasZoom === "number" && !isNaN(canvasZoom) && canvasZoom > 0) ? canvasZoom : 1.0
         var factor = targetZoom / old
         applyZoomAt(sw / 2, sh / 2, factor, sw, sh)
@@ -2559,19 +2565,28 @@ Item {
     function zoomIn(screenW, screenH) {
         var sw = screenW || (activeScreen ? activeScreen.width : 1920)
         var sh = screenH || (activeScreen ? activeScreen.height : 1080)
-        applyZoomAt(sw / 2, sh / 2, 1.2, sw, sh)
+        applyZoomAt(sw / 2, sh / 2, 1.15, sw, sh)
     }
 
     function zoomOut(screenW, screenH) {
         var sw = screenW || (activeScreen ? activeScreen.width : 1920)
         var sh = screenH || (activeScreen ? activeScreen.height : 1080)
-        applyZoomAt(sw / 2, sh / 2, 1.0 / 1.2, sw, sh)
+        applyZoomAt(sw / 2, sh / 2, 1.0 / 1.15, sw, sh)
     }
 
     function resetZoom() {
         canvasZoom = 1.0
         canvasPanX = 0.0
         canvasPanY = 0.0
+    }
+
+    function zoomToFit(screenW, screenH) {
+        resetZoom()
+    }
+
+    function panBy(dx, dy) {
+        if (typeof dx === "number" && !isNaN(dx)) canvasPanX = Number((canvasPanX + dx).toFixed(1))
+        if (typeof dy === "number" && !isNaN(dy)) canvasPanY = Number((canvasPanY + dy).toFixed(1))
     }
 
     // ── Feedback y Notificaciones ────────────────────────────────────────────

@@ -438,6 +438,37 @@ Item {
             return
         }
 
+        // Validación de panBy
+        es.resetZoom()
+        es.panBy(30, -20)
+        if (es.canvasPanX !== 30 || es.canvasPanY !== -20) {
+            console.error("FAIL: panBy(30, -20) falló: panX=" + es.canvasPanX + " panY=" + es.canvasPanY)
+            Qt.quit()
+            return
+        }
+
+        // Validación de zoomToFit
+        es.zoomToFit(800, 600)
+        if (es.canvasZoom !== 1.0 || es.canvasPanX !== 0.0 || es.canvasPanY !== 0.0) {
+            console.error("FAIL: zoomToFit no restauró zoom a 1.0 o pan a 0.0: zoom=" + es.canvasZoom + " panX=" + es.canvasPanX)
+            Qt.quit()
+            return
+        }
+
+        // Validación de spacePressed
+        if (es.spacePressed !== false) {
+            console.error("FAIL: spacePressed por defecto debió ser false")
+            Qt.quit()
+            return
+        }
+        es.spacePressed = true
+        if (es.spacePressed !== true) {
+            console.error("FAIL: spacePressed no pudo asignarse a true")
+            Qt.quit()
+            return
+        }
+        es.spacePressed = false
+
         es.resetZoom()
         console.log("PASS: Test 7 Zoom y Pan completado.")
 

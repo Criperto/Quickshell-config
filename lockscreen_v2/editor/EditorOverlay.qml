@@ -67,6 +67,45 @@ Item {
         x: root.stateRef ? root.stateRef.canvasPanX : 0
         y: root.stateRef ? root.stateRef.canvasPanY : 0
 
+        // -1. Marco y Etiqueta del Artboard / Mesa de Trabajo (Figma style)
+        Rectangle {
+            id: artboardBorder
+            anchors.fill: parent
+            color: "transparent"
+            visible: root.stateRef && (Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01 || root.stateRef.canvasPanX !== 0 || root.stateRef.canvasPanY !== 0)
+            border.color: Qt.rgba(1, 1, 1, 0.45)
+            border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+            z: -1
+        }
+
+        Item {
+            x: 0
+            y: -Math.round(22 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+            visible: artboardBorder.visible
+            z: -1
+
+            Rectangle {
+                height: Math.round(18 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                implicitWidth: artboardLabelText.implicitWidth + Math.round(12 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                radius: Math.round(3 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                color: "#1e1e28"
+                border.color: Qt.rgba(1, 1, 1, 0.25)
+                border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+
+                Text {
+                    id: artboardLabelText
+                    anchors.centerIn: parent
+                    text: (root.screenName ? root.screenName : "Monitor") + " · " + Math.round(root.screenWidth) + " × " + Math.round(root.screenHeight) + " (" + Math.round((root.stateRef ? root.stateRef.canvasZoom : 1.0) * 100) + "%)"
+                    color: Qt.rgba(1, 1, 1, 0.85)
+                    font {
+                        family: Theme.fontFamily
+                        pixelSize: Math.max(7, Math.round(9 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+                        bold: true
+                    }
+                }
+            }
+        }
+
         // 0. Marco de Selección Elástica (Marquee Drag-Select Estilo Figma)
         MarqueeSelection {
             id: marqueeSel
