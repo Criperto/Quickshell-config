@@ -13,6 +13,8 @@ import "editor"
 Item {
     id: root
     focus: true
+    Keys.enabled: true
+    Keys.priority: Keys.BeforeItem
 
     required property var screen
     required property var context
@@ -23,7 +25,250 @@ Item {
     property bool isTestMode: false
 
     function grabFocus() {
-        root.forceActiveFocus()
+        root.updateFocus()
+    }
+
+    function updateFocus() {
+        if (!root.isActiveScreen) return
+        if (root.isEditMode) {
+            if (editorState && editorState.passwordTestingActive) {
+                hiddenPasswordInput.forceActiveFocus()
+            } else {
+                root.forceActiveFocus()
+            }
+        } else {
+            hiddenPasswordInput.forceActiveFocus()
+        }
+    }
+
+    onIsEditModeChanged: {
+        root.updateFocus()
+    }
+
+    onActiveFocusChanged: {
+        if (!activeFocus && editorState) {
+            editorState.spacePressed = false
+            editorState.ctrlPressed = false
+            editorState.shiftPressed = false
+            editorState.altPressed = false
+        }
+    }
+
+    Connections {
+        target: root.editorState
+        function onPasswordTestingActiveChanged() {
+            root.updateFocus()
+        }
+    }
+
+    Keys.onPressed: (event) => {
+        if (!root.isEditMode) return
+        if (editorState && editorState.passwordTestingActive) return
+
+        editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier) || event.key === Qt.Key_Shift
+        editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier) || event.key === Qt.Key_Control
+        editorState.altPressed = !!(event.modifiers & Qt.AltModifier) || event.key === Qt.Key_Alt
+
+        if (event.key === Qt.Key_Escape) {
+            if (editorState.contextMenuVisible) {
+                editorState.hideContextMenu()
+                event.accepted = true
+                return
+            }
+            if (editorState.selectedObjectId !== "" || (editorState.selectedObjectIds && editorState.selectedObjectIds.length > 0)) {
+                if (editorState.selectedObject && editorState.selectedObject.groupId) {
+                    editorState.selectObject(editorState.selectedObject.groupId, false)
+                } else {
+                    editorState.selectObject("", false)
+                }
+                event.accepted = true
+                return
+            }
+            if (root.isTestMode) {
+                Qt.quit()
+            } else {
+                root.isEditMode = false
+                root.updateFocus()
+            }
+            event.accepted = true
+            return
+        }
+
+        var isCtrl = !!(event.modifiers & Qt.ControlModifier) || editorState.ctrlPressed
+
+        // Paneo con Espacio (Estándar Figma / Photoshop)
+        if (event.key === Qt.Key_Space && !event.isAutoRepeat) {
+            if (!root.isTextEditingActive()) {
+                editorState.spacePressed = true
+                event.accepted = true
+                return
+            }
+        }
+
+        // Atajos directos de Zoom con teclado (Inmunes a NumLock y layouts)
+        if (isCtrl) {
+            if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
+                editorState.zoomIn(root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+            if (event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore) {
+                editorState.zoomOut(root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+            if (event.key === Qt.Key_0 || event.key === Qt.Key_1) {
+                editorState.resetZoom()
+                event.accepted = true
+                return
+            }
+        }
+
+        if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
+            editorState.copySelectedObjects()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && (event.key === Qt.Key_V || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
+            editorState.pasteObjects()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && event.key === Qt.Key_D) {
+            editorState.duplicateSelectedObjects()
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
+            if (!root.isTextEditingActive()) {
+                editorState.removeSelectedObjects()
+                event.accepted = true
+                return
+            }
+        }
+        if (isCtrl && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_G) {
+            editorState.ungroupSelectedObjects()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && event.key === Qt.Key_G) {
+            editorState.groupSelectedObjects()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Z) {
+            editorState.redo()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && event.key === Qt.Key_Y) {
+            editorState.redo()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && event.key === Qt.Key_Z) {
+            editorState.undo()
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F1 || (isCtrl && event.key === Qt.Key_H)) {
+            editorState.hintBarVisible = !editorState.hintBarVisible
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F2 || event.key === Qt.Key_H) {
+            editorState.hudVisible = !editorState.hudVisible
+            if (!editorState.hudVisible) {
+                editorState.passwordTestingActive = true
+                root.updateFocus()
+            } else {
+                editorState.passwordTestingActive = false
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+                root.updateFocus()
+            }
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F3 || event.key === Qt.Key_L) {
+            editorState.layersPanelVisible = !editorState.layersPanelVisible
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F4 || event.key === Qt.Key_P) {
+            editorState.panelVisible = !editorState.panelVisible
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F5 || event.key === Qt.Key_G) {
+            editorState.guidelinesVisible = !editorState.guidelinesVisible
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F6 || event.key === Qt.Key_R) {
+            editorState.resetTransform()
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F7 || event.key === Qt.Key_X) {
+            root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
+            event.accepted = true
+            return
+        }
+        if (event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+            editorState.passwordTestingActive = !editorState.passwordTestingActive
+            root.updateFocus()
+            event.accepted = true
+            return
+        }
+
+        // Nudge con flechas de dirección
+        var step = (event.modifiers & Qt.ShiftModifier) ? 10 : 1
+        if (event.key === Qt.Key_Left) {
+            if (!root.isTextEditingActive()) {
+                editorState.nudgeSelectedObjects(-step, 0, root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+        }
+        if (event.key === Qt.Key_Right) {
+            if (!root.isTextEditingActive()) {
+                editorState.nudgeSelectedObjects(step, 0, root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+        }
+        if (event.key === Qt.Key_Up) {
+            if (!root.isTextEditingActive()) {
+                editorState.nudgeSelectedObjects(0, -step, root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+        }
+        if (event.key === Qt.Key_Down) {
+            if (!root.isTextEditingActive()) {
+                editorState.nudgeSelectedObjects(0, step, root.sWidth, root.sHeight)
+                event.accepted = true
+                return
+            }
+        }
+    }
+
+    Keys.onReleased: (event) => {
+        if (editorState) {
+            editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier) && event.key !== Qt.Key_Shift
+            editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier) && event.key !== Qt.Key_Control
+            editorState.altPressed = !!(event.modifiers & Qt.AltModifier) && event.key !== Qt.Key_Alt
+            if (event.key === Qt.Key_Space) {
+                editorState.spacePressed = false
+                if (!bgCanvasMouseArea.pressed) {
+                    bgCanvasMouseArea.isPanning = false
+                }
+            }
+            if (!editorState.altPressed) {
+                editorState.clearAltMeasure()
+            }
+        }
     }
 
     readonly property string screenName: targetScreenName !== "" ? targetScreenName : (root.screen ? root.screen.name : "")
@@ -202,7 +447,7 @@ Item {
     }
 
     Component.onCompleted: {
-        hiddenPasswordInput.forceActiveFocus()
+        root.updateFocus()
         if (root.editorState && root.monitorWallpaperPath !== "") {
             root.editorState.activeWallpaperPath = root.monitorWallpaperPath
         }
@@ -210,7 +455,7 @@ Item {
 
     onIsActiveScreenChanged: {
         if (isActiveScreen) {
-            hiddenPasswordInput.forceActiveFocus()
+            root.updateFocus()
         } else if (editorState) {
             editorState.spacePressed = false
         }
@@ -232,10 +477,29 @@ Item {
             return Qt.ArrowCursor
         }
 
-        onPressed: mouse => {
-            if (!root.isEditMode || (editorState && editorState.passwordTestingActive)) {
-                hiddenPasswordInput.forceActiveFocus()
+        onWheel: wheel => {
+            if (!root.isEditMode || !editorState) return
+            var deltaY = wheel.angleDelta ? wheel.angleDelta.y : 0
+            var deltaX = wheel.angleDelta ? wheel.angleDelta.x : 0
+            if (deltaY === 0 && deltaX === 0) return
+
+            var isCtrl = !!(wheel.modifiers & Qt.ControlModifier) || !!(editorState && editorState.ctrlPressed)
+            if (isCtrl) {
+                var zoomFactor = deltaY > 0 ? 1.15 : (1.0 / 1.15)
+                editorState.applyZoomAt(wheel.x, wheel.y, zoomFactor, root.sWidth, root.sHeight)
+                wheel.accepted = true
+            } else if (wheel.modifiers & Qt.ShiftModifier || (editorState && editorState.shiftPressed)) {
+                editorState.canvasPanX += (deltaY !== 0 ? deltaY : deltaX)
+                wheel.accepted = true
+            } else {
+                if (deltaX !== 0) editorState.canvasPanX += deltaX
+                if (deltaY !== 0) editorState.canvasPanY += deltaY
+                wheel.accepted = true
             }
+        }
+
+        onPressed: mouse => {
+            root.updateFocus()
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
                 var spaceActive = !!(editorState && editorState.spacePressed)
@@ -1029,6 +1293,7 @@ Item {
         id: zoomWheelHandler
         enabled: root.isEditMode
         target: null
+        acceptedModifiers: Qt.KeyboardModifierMask
         onWheel: event => {
             if (!editorState) return
 
@@ -1044,7 +1309,7 @@ Item {
                 var my = (event.position && event.position.y !== undefined) ? event.position.y : ((event.y !== undefined) ? event.y : zoomWheelHandler.point.position.y)
                 editorState.applyZoomAt(mx, my, zoomFactor, root.sWidth, root.sHeight)
                 event.accepted = true
-            } else if (event.modifiers & Qt.ShiftModifier) {
+            } else if (event.modifiers & Qt.ShiftModifier || (editorState && editorState.shiftPressed)) {
                 // Shift+Wheel: Pan horizontal
                 editorState.canvasPanX += (deltaY !== 0 ? deltaY : deltaX)
                 event.accepted = true
@@ -1119,9 +1384,7 @@ Item {
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
-            if (editorState.selectedObjectId) {
-                editorState.duplicateObject(editorState.selectedObjectId)
-            }
+            editorState.duplicateSelectedObjects()
         }
     }
 
@@ -1377,7 +1640,7 @@ Item {
                 Qt.quit()
             } else {
                 root.isEditMode = false
-                hiddenPasswordInput.forceActiveFocus()
+                root.updateFocus()
             }
         }
     }
@@ -1432,22 +1695,19 @@ Item {
                 }
             }
             function onUnlockInProgressChanged() {
-                if (root.context && !root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) {
-                    hiddenPasswordInput.forceActiveFocus()
+                if (root.context && !root.context.unlockInProgress) {
+                    root.updateFocus()
                 }
             }
         }
 
         Keys.onPressed: (event) => {
-            editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier)
-            editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier)
-            editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
-
             if (event.key === Qt.Key_Escape) {
                 if (root.isEditMode && editorState && editorState.passwordTestingActive) {
                     editorState.passwordTestingActive = false
                     hiddenPasswordInput.text = ""
                     if (root.context) root.context.currentText = ""
+                    root.updateFocus()
                     event.accepted = true
                     return
                 }
@@ -1470,135 +1730,12 @@ Item {
                     editorState.passwordTestingActive = false
                     hiddenPasswordInput.text = ""
                     if (root.context) root.context.currentText = ""
+                    root.updateFocus()
                     event.accepted = true
                     return
                 }
                 // Permitir que TextInput procese libremente la escritura de contraseña
                 return
-            }
-
-            if (root.isEditMode) {
-                var isCtrl = !!(event.modifiers & Qt.ControlModifier)
-
-                // Paneo con Espacio (Estándar Figma / Photoshop)
-                if (event.key === Qt.Key_Space && !event.isAutoRepeat) {
-                    if (!root.isTextEditingActive()) {
-                        editorState.spacePressed = true
-                        event.accepted = true
-                        return
-                    }
-                }
-
-                // Atajos directos de Zoom con teclado (Inmunes a NumLock y layouts)
-                if (isCtrl) {
-                    if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
-                        editorState.zoomIn(root.sWidth, root.sHeight)
-                        event.accepted = true
-                        return
-                    }
-                    if (event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore) {
-                        editorState.zoomOut(root.sWidth, root.sHeight)
-                        event.accepted = true
-                        return
-                    }
-                    if (event.key === Qt.Key_0 || event.key === Qt.Key_1) {
-                        editorState.resetZoom()
-                        event.accepted = true
-                        return
-                    }
-                }
-
-                if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
-                    editorState.copySelectedObjects()
-                    event.accepted = true
-                    return
-                }
-                if (isCtrl && (event.key === Qt.Key_V || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
-                    editorState.pasteObjects()
-                    event.accepted = true
-                    return
-                }
-                if (isCtrl && event.key === Qt.Key_D) {
-                    if (editorState.selectedObjectId) {
-                        editorState.duplicateObject(editorState.selectedObjectId)
-                    }
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_Delete) {
-                    editorState.removeSelectedObjects()
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F1 || (isCtrl && event.key === Qt.Key_H)) {
-                    editorState.hintBarVisible = !editorState.hintBarVisible
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F2 || event.key === Qt.Key_H) {
-                    editorState.hudVisible = !editorState.hudVisible
-                    if (!editorState.hudVisible) {
-                        editorState.passwordTestingActive = true
-                        hiddenPasswordInput.forceActiveFocus()
-                    } else {
-                        editorState.passwordTestingActive = false
-                        hiddenPasswordInput.text = ""
-                        if (root.context) root.context.currentText = ""
-                    }
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F3 || event.key === Qt.Key_L) {
-                    editorState.layersPanelVisible = !editorState.layersPanelVisible
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F4 || event.key === Qt.Key_P) {
-                    editorState.panelVisible = !editorState.panelVisible
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F5 || event.key === Qt.Key_G) {
-                    editorState.guidelinesVisible = !editorState.guidelinesVisible
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F6 || event.key === Qt.Key_R) {
-                    editorState.resetTransform()
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F7 || event.key === Qt.Key_X) {
-                    root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
-                    event.accepted = true
-                    return
-                }
-                if (event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
-                    editorState.passwordTestingActive = !editorState.passwordTestingActive
-                    if (editorState.passwordTestingActive) {
-                        hiddenPasswordInput.forceActiveFocus()
-                    } else {
-                        hiddenPasswordInput.text = ""
-                        if (root.context) root.context.currentText = ""
-                    }
-                    event.accepted = true
-                    return
-                }
-            }
-        }
-
-        Keys.onReleased: (event) => {
-            editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier)
-            editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier)
-            editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
-            if (event.key === Qt.Key_Space) {
-                editorState.spacePressed = false
-                if (!bgCanvasMouseArea.pressed) {
-                    bgCanvasMouseArea.isPanning = false
-                }
-            }
-            if (!editorState.altPressed) {
-                editorState.clearAltMeasure()
             }
         }
     }
