@@ -18,6 +18,10 @@
     "snapping": "",
     "exit": "",
     "delete": "",
-    "fullscreen": ""
+    "fullscreen": "",
+    "copy_paste": "",
+    "multi_select": "",
+    "context_menu": "",
+    "hide_bar": ""
   }
 }

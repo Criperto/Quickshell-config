@@ -20,6 +20,8 @@
     "delete": "Borrar",
     "copy_paste": "Copiar/Pegar",
     "multi_select": "Multiselección",
-    "fullscreen": "Ventana / Pantalla completa"
+    "fullscreen": "Ventana / Pantalla completa",
+    "context_menu": "Menú Contextual",
+    "hide_bar": "Ocultar Barra"
   }
 }

@@ -205,13 +205,25 @@ Item {
     }
 
     MouseArea {
+        id: bgCanvasMouseArea
         anchors.fill: parent
         z: -1
-        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+        property real lastMouseX: 0
+        property real lastMouseY: 0
+        property bool isPanning: false
+
         onPressed: mouse => {
             hiddenPasswordInput.forceActiveFocus()
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
+                if (mouse.button === Qt.MiddleButton || (mouse.modifiers & Qt.AltModifier)) {
+                    isPanning = true
+                    lastMouseX = mouse.x
+                    lastMouseY = mouse.y
+                    mouse.accepted = true
+                    return
+                }
                 if (mouse.button === Qt.RightButton) {
                     editorState.showContextMenu(mouse.x, mouse.y, "")
                     mouse.accepted = true
@@ -221,16 +233,35 @@ Item {
                     editorState.hideContextMenu()
                 }
                 if (editorLoader.item && editorLoader.item.marquee) {
-                    editorLoader.item.marquee.startDrag(mouse.x, mouse.y)
+                    var cx = (mouse.x - editorState.canvasPanX) / editorState.canvasZoom
+                    var cy = (mouse.y - editorState.canvasPanY) / editorState.canvasZoom
+                    editorLoader.item.marquee.startDrag(cx, cy)
                 }
             }
         }
         onPositionChanged: mouse => {
-            if (root.isEditMode && editorLoader.item && editorLoader.item.marquee) {
-                editorLoader.item.marquee.updateDrag(mouse.x, mouse.y)
+            if (root.isEditMode && editorState) {
+                if (isPanning) {
+                    var dx = mouse.x - lastMouseX
+                    var dy = mouse.y - lastMouseY
+                    editorState.canvasPanX += dx
+                    editorState.canvasPanY += dy
+                    lastMouseX = mouse.x
+                    lastMouseY = mouse.y
+                    return
+                }
+                if (editorLoader.item && editorLoader.item.marquee) {
+                    var cx = (mouse.x - editorState.canvasPanX) / editorState.canvasZoom
+                    var cy = (mouse.y - editorState.canvasPanY) / editorState.canvasZoom
+                    editorLoader.item.marquee.updateDrag(cx, cy)
+                }
             }
         }
         onReleased: mouse => {
+            if (isPanning) {
+                isPanning = false
+                return
+            }
             if (root.isEditMode && editorLoader.item && editorLoader.item.marquee) {
                 editorLoader.item.marquee.endDrag(mouse.modifiers)
             }
@@ -260,10 +291,22 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL
+    // CONTENEDOR DEL LIENZO (ZOOM Y PAN DEL EDITOR)
     // ─────────────────────────────────────────────────────────────────────────
-    Image {
-        id: wallpaper
+    Item {
+        id: canvasZoomContainer
+        anchors.fill: parent
+        clip: root.isEditMode
+        transformOrigin: Item.TopLeft
+        scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
+        x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
+        y: (root.isEditMode && editorState) ? editorState.canvasPanY : 0
+
+        // ─────────────────────────────────────────────────────────────────────────
+        // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL
+        // ─────────────────────────────────────────────────────────────────────────
+        Image {
+            id: wallpaper
         source: root.monitorWallpaperPath
         fillMode: Image.PreserveAspectCrop
         smooth: true
@@ -874,6 +917,7 @@ Item {
             }
         }
     }
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // SUITE DEL EDITOR VISUAL (SUPERIOR Z: 1000 - SIEMPRE POR ENCIMA DE OBJETOS)
@@ -912,6 +956,59 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // ATAJOS GLOBALES DEL EDITOR
     // ─────────────────────────────────────────────────────────────────────────
+
+    // Conmutar visibilidad de la barra inferior de hints (F1 / Ctrl+H)
+    Shortcut {
+        sequences: ["F1", "Ctrl+H"]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.hintBarVisible = !editorState.hintBarVisible
+        }
+    }
+
+    // Zoom In (Ctrl++ / Ctrl+=)
+    Shortcut {
+        sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Plus"]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.zoomIn(root.sWidth, root.sHeight)
+        }
+    }
+
+    // Zoom Out (Ctrl+-)
+    Shortcut {
+        sequences: ["Ctrl+-", "Ctrl+Minus"]
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.zoomOut(root.sWidth, root.sHeight)
+        }
+    }
+
+    // Reset Zoom (Ctrl+0)
+    Shortcut {
+        sequence: "Ctrl+0"
+        enabled: root.isEditMode && editorState !== null
+        onActivated: {
+            if (root.isTextEditingActive()) return
+            editorState.resetZoom()
+        }
+    }
+
+    // Zoom dinámico con rueda del ratón (Ctrl+Wheel)
+    WheelHandler {
+        id: zoomWheelHandler
+        enabled: root.isEditMode
+        acceptedModifiers: Qt.ControlModifier
+        onWheel: event => {
+            if (!editorState) return
+            var zoomFactor = event.angleDelta.y > 0 ? 1.15 : (1.0 / 1.15)
+            editorState.applyZoomAt(event.x, event.y, zoomFactor, root.sWidth, root.sHeight)
+            event.accepted = true
+        }
+    }
 
     Shortcut {
         sequences: [StandardKey.Undo, "Ctrl+Z"]

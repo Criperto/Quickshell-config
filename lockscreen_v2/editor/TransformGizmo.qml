@@ -12,8 +12,11 @@ Item {
     property real monitorScaleFactor: 1.0
     property var screen: null
     property string screenName: ""
-    property bool isPrimaryScreen: false
     readonly property bool isDragging: dragBody.pressed
+    property Item canvasContainer: null
+    function mapToCanvas(srcItem, mx, my) {
+        return srcItem.mapToItem(canvasContainer ? canvasContainer : null, mx, my)
+    }
 
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
@@ -27,13 +30,13 @@ Item {
             }
         }
         if (ts === "all") return true
-        if (ts === "primary") return root.isPrimaryScreen
+        if (ts === "primary") return !!root.isPrimaryScreen
         if (ts === "secondary") {
             var screens = Quickshell.screens ?? []
             if (screens.length > 1) {
                 return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
             }
-            return root.isPrimaryScreen
+            return !!root.isPrimaryScreen
         }
         if (root.screenName !== "" && ts === root.screenName) return true
         var allScreens = Quickshell.screens ?? []
@@ -44,7 +47,7 @@ Item {
                 break
             }
         }
-        if (!exists) return root.isPrimaryScreen
+        if (!exists) return !!root.isPrimaryScreen
         return false
     }
 
@@ -522,7 +525,8 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     MouseArea {
         id: dragBody
-        anchors { fill: parent; margins: 12 }
+        anchors.fill: parent
+        anchors.margins: Math.min(12, Math.max(2, Math.round(Math.min(parent.width, parent.height) * 0.15)))
         cursorShape: pressed ? Qt.ClosedHandCursor : Qt.OpenHandCursor
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         preventStealing: true
@@ -549,7 +553,7 @@ Item {
                     return
                 }
             }
-            var gp = mapToItem(null, mouse.x, mouse.y)
+            var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
             startMouseX = gp.x
             startMouseY = gp.y
             startPosX = root.localBasePosX
@@ -578,7 +582,7 @@ Item {
 
         onPositionChanged: mouse => {
             if (pressed) {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+                var gp = root.mapToCanvas(dragBody, mouse.x, mouse.y)
                 var dx = gp.x - startMouseX
                 var dy = gp.y - startMouseY
                 var rawX = startPosX + dx
@@ -969,7 +973,7 @@ Item {
         MouseArea {
             id: handleMa
             anchors.fill: parent
-            anchors.margins: -6
+            anchors.margins: Math.min(root.width, root.height) < 32 ? -2 : -6
             cursorShape: (cornerIdx === 0 || cornerIdx === 2) ? Qt.SizeFDiagCursor : Qt.SizeBDiagCursor
             preventStealing: true
             property real startDist: 0
@@ -1039,7 +1043,7 @@ Item {
     component RadiusHandle: Rectangle {
         id: rHandle
         property string corner: "tl" // "tl", "tr", "br", "bl"
-        visible: root.isRectShape
+        visible: root.isRectShape && Math.min(parent.width, parent.height) >= 54
         width: 8
         height: 8
         radius: 4
@@ -1059,6 +1063,7 @@ Item {
             id: rHandleMa
             anchors.fill: parent
             anchors.margins: -6
+            enabled: rHandle.visible
             cursorShape: Qt.PointingHandCursor
             preventStealing: true
             property real startX: 0

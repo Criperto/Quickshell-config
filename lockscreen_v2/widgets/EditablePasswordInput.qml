@@ -73,6 +73,14 @@ WidgetWrapper {
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
     }
 
+    readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
+    readonly property int effectiveHAlign: {
+        if (objTextAlign === "left") return Text.AlignLeft
+        if (objTextAlign === "right") return Text.AlignRight
+        if (objTextAlign === "justify") return Text.AlignJustify
+        return Text.AlignHCenter
+    }
+
     readonly property real effectiveOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     // ── Sombras ──
@@ -143,62 +151,98 @@ WidgetWrapper {
             NumberAnimation { target: shakeTranslate; property: "x"; to:   0; duration: 40; easing.type: Easing.InQuad }
         }
 
-        // ── 1. PLACEHOLDER CUANDO ESTÁ VACÍO ──
-        Text {
-            id: placeholderText
-            anchors.centerIn: parent
-            visible: root.placeholderVisible
-            text: I18n.t("common.auth.password_placeholder")
-            color: root.effectiveTextColor
-            opacity: 0.45
-            font {
-                family: root.fontFamily
-                pixelSize: root.renderedFontSize
-                weight: root.effectiveFontWeight
-                italic: root.effectiveFontItalic
-                letterSpacing: root.effectiveLetterSpacing
+        // ── Contenedor con Recorte (Clip a las dimensiones del gizmo) ──
+        Item {
+            id: contentClipItem
+            anchors.fill: parent
+            clip: true
+
+            // ── 1. PLACEHOLDER CUANDO ESTÁ VACÍO ──
+            Text {
+                id: placeholderText
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(8 * effScaleX)
+                anchors.rightMargin: Math.round(8 * effScaleX)
+                visible: root.placeholderVisible
+                text: I18n.t("common.auth.password_placeholder")
+                color: root.effectiveTextColor
+                opacity: 0.45
+                font {
+                    family: root.fontFamily
+                    pixelSize: root.renderedFontSize
+                    weight: root.effectiveFontWeight
+                    italic: root.effectiveFontItalic
+                    letterSpacing: root.effectiveLetterSpacing
+                }
+                horizontalAlignment: root.effectiveHAlign
+                verticalAlignment: Text.AlignVCenter
+                renderType: Text.CurveRendering
+                elide: Text.ElideRight
             }
-            horizontalAlignment: Text.AlignHCenter
-            verticalAlignment: Text.AlignVCenter
-            renderType: Text.CurveRendering
-        }
 
-        // ── 2. PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
-        Row {
-            id: dotsRow
-            anchors.centerIn: parent
-            visible: !root.placeholderVisible
-            spacing: Math.max(4, Math.round(root.renderedFontSize * 0.35))
+            // ── 2. PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
+            Item {
+                id: dotsContainer
+                anchors.fill: parent
+                anchors.leftMargin: Math.round(8 * effScaleX)
+                anchors.rightMargin: Math.round(8 * effScaleX)
+                visible: !root.placeholderVisible
 
-            Repeater {
-                model: root.dotsCount
+                Row {
+                    id: dotsRow
+                    spacing: Math.max(4, Math.round(root.renderedFontSize * 0.35))
+                    anchors.verticalCenter: parent.verticalCenter
 
-                delegate: Rectangle {
-                    id: dot
-                    readonly property bool isNew: index === root.dotsCount - 1 && root.dotsCount > root.prevLength
-
-                    width: Math.max(6, Math.round(root.renderedFontSize * 0.45))
-                    height: width
-                    radius: width / 2
-                    color: root.effectiveTextColor
-                    scale: isNew ? 0.0 : 1.0
-
-                    Component.onCompleted: {
-                        if (isNew && Theme.animationsEnabled) {
-                            dotAnim.start()
+                    // Posicionamiento horizontal según textAlign y auto-scroll cuando desborda:
+                    x: {
+                        var availW = dotsContainer.width
+                        var dotsW = dotsRow.implicitWidth
+                        if (dotsW <= availW) {
+                            if (root.objTextAlign === "left") return 0
+                            if (root.objTextAlign === "right") return availW - dotsW
+                            return Math.round((availW - dotsW) / 2)
+                        } else {
+                            // Al desbordar el tamaño del gizmo, mantener visible el extremo de escritura
+                            return availW - dotsW
                         }
                     }
 
-                    // Regla Global: NumberAnimation en property "scale", NUNCA ScaleAnimator
-                    NumberAnimation {
-                        id: dotAnim
-                        target: dot
-                        property: "scale"
-                        from: 0.0
-                        to: 1.0
-                        duration: 220
-                        easing.type: Easing.OutBack
-                        easing.overshoot: 2.5
+                    Behavior on x {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+                    }
+
+                    Repeater {
+                        model: root.dotsCount
+
+                        delegate: Rectangle {
+                            id: dot
+                            readonly property bool isNew: index === root.dotsCount - 1 && root.dotsCount > root.prevLength
+
+                            width: Math.max(6, Math.round(root.renderedFontSize * 0.45))
+                            height: width
+                            radius: width / 2
+                            color: root.effectiveTextColor
+                            scale: isNew ? 0.0 : 1.0
+
+                            Component.onCompleted: {
+                                if (isNew && Theme.animationsEnabled) {
+                                    dotAnim.start()
+                                }
+                            }
+
+                            // Regla Global: NumberAnimation en property "scale", NUNCA ScaleAnimator
+                            NumberAnimation {
+                                id: dotAnim
+                                target: dot
+                                property: "scale"
+                                from: 0.0
+                                to: 1.0
+                                duration: 220
+                                easing.type: Easing.OutBack
+                                easing.overshoot: 2.5
+                            }
+                        }
                     }
                 }
             }

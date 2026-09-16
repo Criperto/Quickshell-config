@@ -74,7 +74,7 @@ Item {
             var single = es.createObjectByType("clock", "clock_1", "Reloj Principal", 1)
             var fields = ["posX_ratio","posY_ratio","baseWidth","baseHeight","scaleX","scaleY",
                           "uniformScale","rotation","elementOpacity","fontChoice","useSystemFont",
-                          "customFontFamily","baseFontSize","timeFormat","letterSpacing",
+                          "customFontFamily","baseFontSize","timeFormat","letterSpacing","textAlign",
                           "textColorChoice","isCustomColor","customHex","customHue","customSat",
                           "customVal","strokeEnabled","strokeWidth","strokeColorChoice",
                           "shadowEnabled","shadowOffsetX","shadowOffsetY","shadowBlur",
@@ -161,7 +161,7 @@ Item {
         property string pendingJson: ""
         property string targetFile: ""
         property string presetName: ""
-        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2\" && (grep -q '^activePreset\\s*=' \"$4\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$3\"'/' \"$4\" || echo 'activePreset = '\"$3\" >> \"$4\")", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath]
+        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && (grep -q '^activePreset\\s*=' \"$4\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$3\"'/' \"$4\" || echo 'activePreset = '\"$3\" >> \"$4\")", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
     }

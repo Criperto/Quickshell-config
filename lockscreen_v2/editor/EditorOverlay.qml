@@ -57,53 +57,64 @@ Item {
 
     property alias marquee: marqueeSel
 
-    // 0. Marco de Selección Elástica (Marquee Drag-Select Estilo Figma)
-    MarqueeSelection {
-        id: marqueeSel
-        stateRef: root.stateRef
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-        screenName: root.screenName
-        isPrimaryScreen: root.isPrimaryScreen
-        screen: root.screen
-    }
+    // ── Lienzo con Zoom y Pan (Transformación en sintonía con objectsLayer) ──
+    Item {
+        id: canvasZoomItem
+        anchors.fill: parent
+        transformOrigin: Item.TopLeft
+        scale: root.stateRef ? root.stateRef.canvasZoom : 1.0
+        x: root.stateRef ? root.stateRef.canvasPanX : 0
+        y: root.stateRef ? root.stateRef.canvasPanY : 0
 
-    // 1. Guías de Cámara y Composición
-    CameraGuidelines {
-        id: guidelines
-        stateRef: root.stateRef
-    }
+        // 0. Marco de Selección Elástica (Marquee Drag-Select Estilo Figma)
+        MarqueeSelection {
+            id: marqueeSel
+            stateRef: root.stateRef
+            screenWidth: root.screenWidth
+            screenHeight: root.screenHeight
+            screenName: root.screenName
+            isPrimaryScreen: root.isPrimaryScreen
+            screen: root.screen
+        }
 
-    // 1.1 Guías Magnéticas Inteligentes (Smart Guides Estilo Figma)
-    SmartGuidesOverlay {
-        id: smartGuides
-        stateRef: root.stateRef
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-    }
+        // 1. Guías de Cámara y Composición
+        CameraGuidelines {
+            id: guidelines
+            stateRef: root.stateRef
+        }
 
-    // 1.2 Visualizador de Relaciones de Máscara de Profundidad
-    DepthMaskVisualizer {
-        id: depthMaskViz
-        stateRef: root.stateRef
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-    }
+        // 1.1 Guías Magnéticas Inteligentes (Smart Guides Estilo Figma)
+        SmartGuidesOverlay {
+            id: smartGuides
+            stateRef: root.stateRef
+            screenWidth: root.screenWidth
+            screenHeight: root.screenHeight
+        }
 
-    // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
-    TransformGizmo {
-        id: gizmo
-        stateRef: root.stateRef
-        visible: root.stateRef.hudVisible && (root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject) || gizmo.isDragging)
-        screen: root.screen
-        screenName: root.screenName
-        isPrimaryScreen: root.isPrimaryScreen
-        screenWidth: root.screenWidth
-        screenHeight: root.screenHeight
-        monitorScaleFactor: root.monitorScaleFactor
-        wallpaperParallaxX: root.wallpaperParallaxX
-        wallpaperParallaxY: root.wallpaperParallaxY
-        wallpaperZoomFactor: root.wallpaperZoomFactor
+        // 1.2 Visualizador de Relaciones de Máscara de Profundidad
+        DepthMaskVisualizer {
+            id: depthMaskViz
+            stateRef: root.stateRef
+            screenWidth: root.screenWidth
+            screenHeight: root.screenHeight
+        }
+
+        // 2. Transform Gizmo 2D (Manipulador del Objeto Seleccionado)
+        TransformGizmo {
+            id: gizmo
+            canvasContainer: canvasZoomItem
+            stateRef: root.stateRef
+            visible: root.stateRef.hudVisible && (root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject) || gizmo.isDragging)
+            screen: root.screen
+            screenName: root.screenName
+            isPrimaryScreen: root.isPrimaryScreen
+            screenWidth: root.screenWidth
+            screenHeight: root.screenHeight
+            monitorScaleFactor: root.monitorScaleFactor
+            wallpaperParallaxX: root.wallpaperParallaxX
+            wallpaperParallaxY: root.wallpaperParallaxY
+            wallpaperZoomFactor: root.wallpaperZoomFactor
+        }
     }
 
     // 3. Panel Izquierdo: Capas y Elementos

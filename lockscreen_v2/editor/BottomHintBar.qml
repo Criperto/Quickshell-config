@@ -15,7 +15,7 @@ Item {
 
     property bool isParallaxPreviewEnabled: true
 
-    visible: stateRef.hudVisible
+    visible: stateRef.hudVisible && (stateRef.hintBarVisible !== false)
     opacity: visible ? 1.0 : 0.0
 
     Behavior on opacity {
@@ -26,14 +26,10 @@ Item {
     readonly property int hintFontSize: Math.max(9, Math.min(11, Math.round(root.screenWidth * 0.0075)))
     readonly property int hintSpacing: Math.max(6, Math.min(12, Math.round(root.screenWidth * 0.007)))
 
-    anchors {
-        bottom: parent.bottom
-        bottomMargin: Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015)))
-        horizontalCenter: parent.horizontalCenter
-    }
-
     width: Math.min(hintRow.implicitWidth + 28, root.screenWidth - 32)
     height: Math.max(30, Math.min(36, Math.round(root.screenHeight * 0.045)))
+    x: Math.round((root.screenWidth - width) / 2)
+    y: Math.round(root.screenHeight - height - Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015))))
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
@@ -70,14 +66,14 @@ Item {
         layer.effect: MultiEffect {
             blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax
+            blurMax: HyprlandConfig.quickshellBlurMax || 32
             saturation: 0.2
             maskEnabled: true
             maskSource: hintMask
         }
     }
 
-    // 2. Tarjeta Translúcida con Sombra
+    // 2. Tarjeta Translúcida con Sombra y Blur visible
     Rectangle {
         id: hintCard
         anchors.fill: parent
@@ -85,11 +81,11 @@ Item {
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
+                      Math.min(1, Theme.surface.hsvValue + 0.05), 0.90)
             : Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
                       Math.min(1, Theme.surface.hsvValue + 0.05),
-                      Theme.panelOpacity)
+                      0.45)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
 
@@ -134,6 +130,16 @@ Item {
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
+            // [F1] Ocultar Barra
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[F1]: " + (I18n.t("lockscreen.editor.hide_bar") || "Barra")
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
             // [L] Capas
             Text {
                 anchors.verticalCenter: parent.verticalCenter
@@ -170,6 +176,22 @@ Item {
                 text: "[R]: " + (I18n.t("common.actions.reset") || "Reset")
                 color: Theme.text
                 font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+            }
+
+            Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
+            // [Ctrl+Wheel] Zoom
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: "[Ctrl+Wheel]: Zoom (" + Math.round((root.stateRef.canvasZoom || 1.0) * 100) + "%)"
+                color: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) ? Theme.accent : Theme.text
+                font { family: Theme.fontFamily; pixelSize: root.hintFontSize; bold: (root.stateRef.canvasZoom && Math.abs(root.stateRef.canvasZoom - 1.0) > 0.01) }
+
+                MouseArea {
+                    anchors.fill: parent
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: root.stateRef.resetZoom()
+                }
             }
 
             Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }

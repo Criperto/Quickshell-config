@@ -19,6 +19,7 @@ Item {
     property real screenHeight: 1080
     property real monitorScaleFactor: 1.0
     property var screen: null
+    property alias timeTextItem: timeTextItem
 
     readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
 
@@ -247,6 +248,13 @@ Item {
     }
     readonly property bool objFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
     readonly property real objLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 0.0) : 0.0
+    readonly property string objTextAlign: effectiveData ? (effectiveData.textAlign ?? "center") : "center"
+    readonly property int effectiveHAlign: {
+        if (objTextAlign === "left") return Text.AlignLeft
+        if (objTextAlign === "right") return Text.AlignRight
+        if (objTextAlign === "justify") return Text.AlignJustify
+        return Text.AlignHCenter
+    }
 
     // ── Colores ──
     readonly property color objTextColor: {
@@ -289,6 +297,7 @@ Item {
         visible: root.objShadowEnabled
 
         Item {
+            id: shadowOuter
             x: Math.round(root.objPosX + root.objShadowOffsetX - root.contentW / 2)
             y: Math.round(root.objPosY + root.objShadowOffsetY - root.contentH / 2)
             width: root.contentW
@@ -297,38 +306,42 @@ Item {
             transformOrigin: Item.Center
             opacity: root.objOpacity
 
-            transform: [
-                Scale {
-                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                    yScale: 1.0
-                    origin.x: root.contentW / 2
-                    origin.y: root.contentH / 2
-                },
-                PerspectiveTransform {
-                    originX: root.contentW / 2
-                    originY: root.contentH / 2
-                    perspX: root.objPerspX
-                    perspY: root.objPerspY
-                    focalDistance: root.objPerspDist
+            Item {
+                id: shadowInner
+                anchors.fill: parent
+
+                transform: [
+                    Scale {
+                        xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                        yScale: 1.0
+                        origin.x: root.contentW / 2
+                        origin.y: root.contentH / 2
+                    },
+                    PerspectiveTransform {
+                        originX: root.contentW / 2
+                        originY: root.contentH / 2
+                        perspX: root.objPerspX
+                        perspY: root.objPerspY
+                        focalDistance: root.objPerspDist
+                    }
+                ]
+
+                layer.enabled: root.objShadowBlur > 0.0 || root.hasPerspective
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: root.objShadowBlur
+                    blurMax: 48
                 }
-            ]
 
-            layer.enabled: root.objShadowBlur > 0.0 || root.hasPerspective
-            layer.smooth: true
-            layer.effect: MultiEffect {
-                blurEnabled: true
-                blur: root.objShadowBlur
-                blurMax: 48
-            }
-
-            Text {
-                id: shadowText
-                anchors.centerIn: parent
-                horizontalAlignment: Text.AlignHCenter
-                verticalAlignment: Text.AlignVCenter
-                text: root.displayString
-                color: root.objShadowColor
-                renderType: Text.CurveRendering
+                Text {
+                    id: shadowText
+                    anchors.fill: parent
+                    horizontalAlignment: root.effectiveHAlign
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.displayString
+                    color: root.objShadowColor
+                    renderType: Text.CurveRendering
 
                 font {
                     family: root.objFontFamily
@@ -341,6 +354,7 @@ Item {
             }
         }
     }
+}
 
     // ─────────────────────────────────────────────────────────────────────────
     // 2. EFECTO macOS FROSTED GLASS (Arquitectura Desacoplada de 2 Etapas)
@@ -382,6 +396,7 @@ Item {
         layer.smooth: true
 
         Item {
+            id: maskOuter
             x: Math.round(root.objPosX - root.contentW / 2)
             y: Math.round(root.objPosY - root.contentH / 2)
             width: root.contentW
@@ -389,34 +404,41 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
 
-            transform: [
-                Scale {
-                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                    yScale: 1.0
-                    origin.x: root.contentW / 2
-                    origin.y: root.contentH / 2
-                },
-                PerspectiveTransform {
-                    originX: root.contentW / 2
-                    originY: root.contentH / 2
-                    perspX: root.objPerspX
-                    perspY: root.objPerspY
-                    focalDistance: root.objPerspDist
-                }
-            ]
+            Item {
+                id: maskInner
+                anchors.fill: parent
 
-            Text {
-                anchors.centerIn: parent
-                text: root.displayString
-                color: "#ffffff"
-                renderType: Text.CurveRendering
-                font {
-                    family: root.objFontFamily
-                    pixelSize: root.renderedFontSize
-                    letterSpacing: root.objLetterSpacing
-                    weight: root.objFontWeight
-                    styleName: root.objStyleName
-                    italic: root.objFontItalic
+                transform: [
+                    Scale {
+                        xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                        yScale: 1.0
+                        origin.x: root.contentW / 2
+                        origin.y: root.contentH / 2
+                    },
+                    PerspectiveTransform {
+                        originX: root.contentW / 2
+                        originY: root.contentH / 2
+                        perspX: root.objPerspX
+                        perspY: root.objPerspY
+                        focalDistance: root.objPerspDist
+                    }
+                ]
+
+                Text {
+                    anchors.fill: parent
+                    horizontalAlignment: root.effectiveHAlign
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.displayString
+                    color: "#ffffff"
+                    renderType: Text.CurveRendering
+                    font {
+                        family: root.objFontFamily
+                        pixelSize: root.renderedFontSize
+                        letterSpacing: root.objLetterSpacing
+                        weight: root.objFontWeight
+                        styleName: root.objStyleName
+                        italic: root.objFontItalic
+                    }
                 }
             }
         }
@@ -438,6 +460,7 @@ Item {
         opacity: root.objOpacity
 
         Item {
+            id: timeTextOuter
             x: Math.round(root.objPosX - root.contentW / 2)
             y: Math.round(root.objPosY - root.contentH / 2)
             width: root.contentW
@@ -445,49 +468,56 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
 
-            transform: [
-                Scale {
-                    xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
-                    yScale: 1.0
-                    origin.x: root.contentW / 2
-                    origin.y: root.contentH / 2
-                },
-                PerspectiveTransform {
-                    originX: root.contentW / 2
-                    originY: root.contentH / 2
-                    perspX: root.objPerspX
-                    perspY: root.objPerspY
-                    focalDistance: root.objPerspDist
-                }
-            ]
+            Item {
+                id: timeTextItem
+                anchors.fill: parent
 
-            // Aislar CurveRendering de la proyección Matrix4x4 no-afín:
-            // rasterizar el texto primero como textura, luego proyectar el quad.
-            layer.enabled: root.hasPerspective
-            layer.smooth: true
+                transform: [
+                    Scale {
+                        xScale: root.effScaleY > 0 ? (root.effScaleX / root.effScaleY) : 1.0
+                        yScale: 1.0
+                        origin.x: root.contentW / 2
+                        origin.y: root.contentH / 2
+                    },
+                    PerspectiveTransform {
+                        originX: root.contentW / 2
+                        originY: root.contentH / 2
+                        perspX: root.objPerspX
+                        perspY: root.objPerspY
+                        focalDistance: root.objPerspDist
+                    }
+                ]
 
-            Text {
-                id: timeText
-                anchors.centerIn: parent
-                text: root.displayString
-                color: root.objBlurEnabled
-                    ? Qt.hsva(root.objTextColor.hsvHue,
-                              root.objTextColor.hsvSaturation,
-                              root.objTextColor.hsvValue,
-                              root.objGlassTintOpacity)
-                    : root.objTextColor
-                renderType: Text.CurveRendering
+                // Aislar CurveRendering de la proyección Matrix4x4 no-afín:
+                // rasterizar el texto primero como textura, luego proyectar el quad.
+                layer.enabled: root.hasPerspective
+                layer.smooth: true
 
-                style: root.objStrokeEnabled ? Text.Outline : Text.Normal
-                styleColor: root.objStrokeColor
+                Text {
+                    id: timeText
+                    anchors.fill: parent
+                    horizontalAlignment: root.effectiveHAlign
+                    verticalAlignment: Text.AlignVCenter
+                    text: root.displayString
+                    color: root.objBlurEnabled
+                        ? Qt.hsva(root.objTextColor.hsvHue,
+                                  root.objTextColor.hsvSaturation,
+                                  root.objTextColor.hsvValue,
+                                  root.objGlassTintOpacity)
+                        : root.objTextColor
+                    renderType: Text.CurveRendering
 
-                font {
-                    family: root.objFontFamily
-                    pixelSize: root.renderedFontSize
-                    letterSpacing: root.objLetterSpacing
-                    weight: root.objFontWeight
-                    styleName: root.objStyleName
-                    italic: root.objFontItalic
+                    style: root.objStrokeEnabled ? Text.Outline : Text.Normal
+                    styleColor: root.objStrokeColor
+
+                    font {
+                        family: root.objFontFamily
+                        pixelSize: root.renderedFontSize
+                        letterSpacing: root.objLetterSpacing
+                        weight: root.objFontWeight
+                        styleName: root.objStyleName
+                        italic: root.objFontItalic
+                    }
                 }
             }
         }
