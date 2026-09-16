@@ -783,7 +783,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.shapeData !== null && root.stateRef && root.stateRef.hudVisible && !root.shapeData.locked
+            enabled: root.shapeData !== null && root.stateRef && root.stateRef.hudVisible && !root.shapeData.locked && !(root.stateRef && root.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (root.screen && root.stateRef) {

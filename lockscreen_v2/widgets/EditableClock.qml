@@ -580,7 +580,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked
+            enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked && !(root.stateRef && root.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (root.screen && root.stateRef) {
