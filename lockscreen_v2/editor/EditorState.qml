@@ -299,6 +299,7 @@ Item {
             dateFormat: 0,
             customContent: "Quickshell Lockscreen",
             letterSpacing: t === "password_input" ? 3.0 : 0.0,
+            textAlign: "center",
             textColorChoice: t === "shape" ? "surface" : (t === "password_submit" ? "accent" : "text"),
             iconName: "send.svg",
             isCustomColor: false,
@@ -374,6 +375,7 @@ Item {
         if (tpl.fontItalic !== undefined) newObj.fontItalic = tpl.fontItalic
         if (tpl.fontWeight !== undefined) newObj.fontWeight = tpl.fontWeight
         if (tpl.letterSpacing !== undefined) newObj.letterSpacing = tpl.letterSpacing
+        if (tpl.textAlign !== undefined) newObj.textAlign = tpl.textAlign
         if (tpl.shapeType !== undefined) newObj.shapeType = tpl.shapeType
         if (tpl.radiusUniform !== undefined) newObj.radiusUniform = tpl.radiusUniform
         if (tpl.radiusIndependent !== undefined) newObj.radiusIndependent = tpl.radiusIndependent
@@ -1958,12 +1960,8 @@ Item {
     property real baseFontSize: 110
     property int timeFormat: 0
     property real letterSpacing: 0.0
+    property string textAlign: "center"
     property string iconName: "send.svg"
-    onIconNameChanged: {
-        if (!isSyncing && selectedObjectId) {
-            commitSelectedObjectProperty("iconName", iconName)
-        }
-    }
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -2104,6 +2102,7 @@ Item {
         baseFontSize = obj.baseFontSize ?? (obj.type === "password_input" ? 20 : (obj.type === "date" ? 32 : (obj.type === "custom_text" ? 24 : 110)))
         timeFormat = obj.timeFormat ?? 0
         letterSpacing = obj.letterSpacing ?? (obj.type === "password_input" ? 3.0 : 0.0)
+        textAlign = obj.textAlign ?? "center"
         iconName = obj.iconName ?? "send.svg"
 
         textColorChoice = obj.textColorChoice ?? "text"
@@ -2242,6 +2241,7 @@ Item {
         obj.dateFormat = dateFormat
         obj.customContent = customContent
         obj.letterSpacing = Number(letterSpacing.toFixed(1))
+        obj.textAlign = textAlign
         obj.iconName = iconName
 
         obj.textColorChoice = textColorChoice
@@ -2318,6 +2318,8 @@ Item {
     onDateFormatChanged: syncToSelectedObject()
     onCustomContentChanged: syncToSelectedObject()
     onLetterSpacingChanged: syncToSelectedObject()
+    onTextAlignChanged: syncToSelectedObject()
+    onIconNameChanged: syncToSelectedObject()
     onTextColorChoiceChanged: syncToSelectedObject()
     onIsCustomColorChanged: syncToSelectedObject()
     onCustomHexChanged: syncToSelectedObject()
@@ -2508,6 +2510,7 @@ Item {
 
     // ── Estado de la Interfaz del Editor (HUD) ──────────────────────────────
     property bool hudVisible: true
+    property bool hintBarVisible: true
     property bool panelVisible: true
     property bool layersPanelVisible: true
     property bool guidelinesVisible: false
@@ -2517,6 +2520,42 @@ Item {
     property string activeInteractionType: ""
     property bool shiftPressed: false
     property bool ctrlPressed: false
+
+    // ── Zoom y Pan del Canvas ───────────────────────────────────────────────
+    property real canvasZoom: 1.0
+    property real canvasPanX: 0.0
+    property real canvasPanY: 0.0
+
+    function applyZoomAt(mouseX, mouseY, factor, screenW, screenH) {
+        var oldZoom = canvasZoom
+        var newZoom = Math.max(0.25, Math.min(5.0, Number((oldZoom * factor).toFixed(2))))
+        if (Math.abs(newZoom - oldZoom) < 0.001) return
+
+        var cx = (mouseX - canvasPanX) / oldZoom
+        var cy = (mouseY - canvasPanY) / oldZoom
+
+        canvasZoom = newZoom
+        canvasPanX = Number((mouseX - cx * newZoom).toFixed(1))
+        canvasPanY = Number((mouseY - cy * newZoom).toFixed(1))
+    }
+
+    function zoomIn(screenW, screenH) {
+        var sw = screenW || (activeScreen ? activeScreen.width : 1920)
+        var sh = screenH || (activeScreen ? activeScreen.height : 1080)
+        applyZoomAt(sw / 2, sh / 2, 1.2, sw, sh)
+    }
+
+    function zoomOut(screenW, screenH) {
+        var sw = screenW || (activeScreen ? activeScreen.width : 1920)
+        var sh = screenH || (activeScreen ? activeScreen.height : 1080)
+        applyZoomAt(sw / 2, sh / 2, 1.0 / 1.2, sw, sh)
+    }
+
+    function resetZoom() {
+        canvasZoom = 1.0
+        canvasPanX = 0.0
+        canvasPanY = 0.0
+    }
 
     // ── Feedback y Notificaciones ────────────────────────────────────────────
     property bool saveFeedback: false

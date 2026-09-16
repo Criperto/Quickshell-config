@@ -18,6 +18,10 @@
     "snapping": "スナップ 15°",
     "exit": "終了",
     "delete": "削除",
-    "fullscreen": "ウィンドウ / フルスクリーン"
+    "fullscreen": "ウィンドウ / フルスクリーン",
+    "copy_paste": "コピー/貼り付け",
+    "multi_select": "複数選択",
+    "context_menu": "コンテキストメニュー",
+    "hide_bar": "ヒントバー切替"
   }
 }

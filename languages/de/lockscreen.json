@@ -18,6 +18,10 @@
     "snapping": "Einrasten 15°",
     "exit": "Beenden",
     "delete": "Löschen",
-    "fullscreen": "Fenster / Vollbild"
+    "fullscreen": "Fenster / Vollbild",
+    "copy_paste": "Kopieren/Einfügen",
+    "multi_select": "Mehrfachauswahl",
+    "context_menu": "Kontextmenü",
+    "hide_bar": "Hinweisleiste umschalten"
   }
 }

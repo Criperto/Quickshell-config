@@ -18,6 +18,10 @@
     "snapping": "Ajuste 15°",
     "exit": "Sair",
     "delete": "Excluir",
-    "fullscreen": "Janela / Ecrã inteiro"
+    "fullscreen": "Janela / Ecrã inteiro",
+    "copy_paste": "Copiar/Colar",
+    "multi_select": "Seleção múltipla",
+    "context_menu": "Menu de contexto",
+    "hide_bar": "Alternar Barra de Dicas"
   }
 }
