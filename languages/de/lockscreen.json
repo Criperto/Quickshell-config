@@ -22,6 +22,9 @@
     "copy_paste": "Kopieren/Einfügen",
     "multi_select": "Mehrfachauswahl",
     "context_menu": "Kontextmenü",
-    "hide_bar": "Hinweisleiste umschalten"
+    "hide_bar": "Hinweisleiste umschalten",
+    "duplicate": "Duplizieren",
+    "test_password": "Passwort testen",
+    "testing_password": "Testen..."
   }
 }
