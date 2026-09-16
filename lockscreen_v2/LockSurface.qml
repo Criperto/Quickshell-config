@@ -307,8 +307,8 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: canvasZoomContainer
-        anchors.fill: parent
-        clip: root.isEditMode
+        width: root.sWidth
+        height: root.sHeight
         transformOrigin: Item.TopLeft
         scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
         x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
@@ -982,9 +982,9 @@ Item {
         }
     }
 
-    // Zoom In (Ctrl++ / Ctrl+=)
+    // Zoom In (Ctrl++ / Ctrl+= / StandardKey.ZoomIn / Numpad+)
     Shortcut {
-        sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Plus"]
+        sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Plus", "Ctrl+Shift++", "Ctrl+Shift+=", StandardKey.ZoomIn]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -992,9 +992,9 @@ Item {
         }
     }
 
-    // Zoom Out (Ctrl+-)
+    // Zoom Out (Ctrl+- / StandardKey.ZoomOut / Numpad-)
     Shortcut {
-        sequences: ["Ctrl+-", "Ctrl+Minus"]
+        sequences: ["Ctrl+-", "Ctrl+Minus", "Ctrl+Shift+-", "Ctrl+_", StandardKey.ZoomOut]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1002,9 +1002,9 @@ Item {
         }
     }
 
-    // Reset Zoom (Ctrl+0)
+    // Reset Zoom (Ctrl+0 / Ctrl+1)
     Shortcut {
-        sequence: "Ctrl+0"
+        sequences: ["Ctrl+0", "Ctrl+1"]
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1012,16 +1012,57 @@ Item {
         }
     }
 
-    // Zoom dinámico con rueda del ratón (Ctrl+Wheel)
+    // Zoom dinámico con rueda del ratón (Ctrl+Wheel) y Desplazamiento (Pan de lienzo)
     WheelHandler {
         id: zoomWheelHandler
         enabled: root.isEditMode
-        acceptedModifiers: Qt.ControlModifier
+        target: null
         onWheel: event => {
             if (!editorState) return
-            var zoomFactor = event.angleDelta.y > 0 ? 1.15 : (1.0 / 1.15)
-            editorState.applyZoomAt(event.x, event.y, zoomFactor, root.sWidth, root.sHeight)
-            event.accepted = true
+
+            var deltaY = event.angleDelta ? event.angleDelta.y : 0
+            var deltaX = event.angleDelta ? event.angleDelta.x : 0
+            if (deltaY === 0 && deltaX === 0) return
+
+            var isCtrl = !!(event.modifiers & Qt.ControlModifier)
+            if (isCtrl) {
+                // Modo Zoom: Zoom in / Zoom out en el punto del cursor
+                var zoomFactor = deltaY > 0 ? 1.15 : (1.0 / 1.15)
+                var mx = (event.position && event.position.x !== undefined) ? event.position.x : ((event.x !== undefined) ? event.x : zoomWheelHandler.point.position.x)
+                var my = (event.position && event.position.y !== undefined) ? event.position.y : ((event.y !== undefined) ? event.y : zoomWheelHandler.point.position.y)
+                editorState.applyZoomAt(mx, my, zoomFactor, root.sWidth, root.sHeight)
+                event.accepted = true
+            } else if (event.modifiers & Qt.ShiftModifier) {
+                // Shift+Wheel: Pan horizontal
+                editorState.canvasPanX += (deltaY !== 0 ? deltaY : deltaX)
+                event.accepted = true
+            } else {
+                // Wheel normal o touchpad two-finger scroll: Pan vertical / bidireccional
+                if (deltaX !== 0) editorState.canvasPanX += deltaX
+                if (deltaY !== 0) editorState.canvasPanY += deltaY
+                event.accepted = true
+            }
+        }
+    }
+
+    // Zoom gestual con touchpad (Pinch to Zoom)
+    PinchHandler {
+        id: pinchZoomHandler
+        enabled: root.isEditMode
+        target: null
+        property real previousScale: 1.0
+        onGrabChanged: (transition, point) => {
+            if (transition === PointerDevice.GrabExclusive || transition === PointerDevice.GrabPassive) {
+                previousScale = 1.0
+            }
+        }
+        onScaleChanged: (delta) => {
+            if (!editorState) return
+            var factor = delta / (previousScale > 0 ? previousScale : 1.0)
+            previousScale = delta
+            var px = pinchZoomHandler.centroid.position.x
+            var py = pinchZoomHandler.centroid.position.y
+            editorState.applyZoomAt(px, py, factor, root.sWidth, root.sHeight)
         }
     }
 
