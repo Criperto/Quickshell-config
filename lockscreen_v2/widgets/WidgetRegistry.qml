@@ -12,7 +12,9 @@ QtObject {
         "shape": "shape",
         "battery": "battery",
         "media": "media",
-        "wallpaper_mask": "wallpaper_mask"
+        "wallpaper_mask": "wallpaper_mask",
+        "password_input": "password_input",
+        "password_submit": "password_submit"
     })
 
     function getCategory(type) {
@@ -24,7 +26,15 @@ QtObject {
     }
 
     function isTextBased(type) {
-        return type === "clock" || type === "date" || type === "custom_text"
+        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input"
+    }
+
+    function isPasswordInput(type) {
+        return type === "password_input"
+    }
+
+    function isPasswordSubmit(type) {
+        return type === "password_submit"
     }
 
     function isGroup(type) {
@@ -50,6 +60,8 @@ QtObject {
         if (type === "battery") return { width: 190, height: 64 }
         if (type === "media") return { width: 380, height: 130 }
         if (type === "wallpaper_mask") return { width: 360, height: 200 }
+        if (type === "password_input") return { width: 280, height: 44 }
+        if (type === "password_submit") return { width: 44, height: 44 }
         return { width: 320, height: 130 }
     }
 }

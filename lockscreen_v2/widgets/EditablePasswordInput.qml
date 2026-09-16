@@ -1,0 +1,215 @@
+import QtQuick
+import QtQuick.Layouts
+import QtQuick.Effects
+import quickshell 1.0
+import ".."
+
+WidgetWrapper {
+    id: root
+
+    property var passwordData: null
+    property var context: null
+    property real monitorScaleFactor: 1.0
+
+    signal inputClicked()
+
+    objectData: passwordData
+
+    // Dimensiones base y escala
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 280) : 280
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 44) : 44
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+
+    contentWidth: Math.max(20, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(20, Math.round(baseH * effScaleY))
+    unscaledContentWidth: baseW
+    unscaledContentHeight: baseH
+
+    // ── Estado de Contraseña y Reactividad ──
+    readonly property string passwordText: root.context ? root.context.currentText : ""
+    property int prevLength: 0
+    readonly property bool placeholderVisible: passwordText.length === 0
+    readonly property int dotsCount: passwordText.length
+
+    onPasswordTextChanged: {
+        Qt.callLater(function() {
+            prevLength = passwordText.length
+        })
+    }
+
+    // ── Propiedades Tipográficas ──
+    readonly property string fontFamily: {
+        if (!effectiveData) return Theme.fontFamily
+        if (effectiveData.useSystemFont && effectiveData.customFontFamily && effectiveData.customFontFamily !== "") {
+            return effectiveData.customFontFamily
+        }
+        var fc = effectiveData.fontChoice ?? 0
+        if (fc === 0) return Theme.fontFamilyDisplay || Theme.fontFamily
+        if (fc === 1) return Theme.fontFamily
+        if (fc === 2) return Theme.fontFamilyRounded || Theme.fontFamily
+        if (fc === 3) return "monospace"
+        return (effectiveData.customFontFamily && effectiveData.customFontFamily !== "") ? effectiveData.customFontFamily : Theme.fontFamily
+    }
+
+    readonly property real baseFontSize: effectiveData ? (effectiveData.baseFontSize ?? 20) : 20
+    readonly property real renderedFontSize: {
+        var base = baseFontSize
+        if (effectiveData && effectiveData.responsiveScale) {
+            base *= root.monitorScaleFactor
+        }
+        return Math.max(8, Math.round(base * effScaleY))
+    }
+
+    readonly property int effectiveFontWeight: effectiveData ? (effectiveData.fontWeight ?? Font.Normal) : Font.Normal
+    readonly property bool effectiveFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
+    readonly property real effectiveLetterSpacing: effectiveData ? (effectiveData.letterSpacing ?? 3.0) : 3.0
+
+    readonly property color effectiveTextColor: {
+        if (!effectiveData) return Theme.text
+        if (effectiveData.isCustomColor) {
+            return ColorUtils.resolveCustomColor(effectiveData.customHex, effectiveData.customHue, effectiveData.customSat, effectiveData.customVal)
+        }
+        return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
+    }
+
+    readonly property real effectiveOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+
+    // ── Sombras ──
+    readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
+    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
+    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+    readonly property color objShadowColor: {
+        if (!effectiveData) return "#000000"
+        if (effectiveData.isCustomShadowColor) return effectiveData.customShadowHex || "#000000"
+        return ColorUtils.resolveColor(effectiveData.shadowColorChoice ?? "black")
+    }
+    readonly property real objShadowAlpha: effectiveData ? (effectiveData.customShadowAlpha ?? 0.85) : 0.85
+
+    // ── Contenedor Principal con Transformaciones ──
+    Item {
+        id: visualContainer
+        x: Math.round(root.objPosX - root.contentWidth / 2)
+        y: Math.round(root.objPosY - root.contentHeight / 2)
+        width: root.contentWidth
+        height: root.contentHeight
+        rotation: root.objRotation
+        transformOrigin: Item.Center
+        opacity: root.effectiveOpacity
+
+        transform: [
+            PerspectiveTransform {
+                originX: root.contentWidth / 2
+                originY: root.contentHeight / 2
+                perspX: root.objPerspX
+                perspY: root.objPerspY
+                focalDistance: root.objPerspDist
+            },
+            Translate {
+                id: shakeTranslate
+                x: 0
+            }
+        ]
+
+        // Aislar CurveRendering de proyección no afín
+        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.smooth: true
+        layer.effect: MultiEffect {
+            shadowEnabled: root.objShadowEnabled
+            shadowHorizontalOffset: root.objShadowOffsetX
+            shadowVerticalOffset: root.objShadowOffsetY
+            shadowBlur: root.objShadowBlur
+            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+        }
+
+        // Shake animado al fallar contraseña
+        Connections {
+            target: root.context
+            function onShowFailureChanged() {
+                if (root.context && root.context.showFailure && Theme.animationsEnabled) {
+                    shakeAnim.start()
+                }
+            }
+        }
+
+        SequentialAnimation {
+            id: shakeAnim
+            NumberAnimation { target: shakeTranslate; property: "x"; to: -10; duration: 50; easing.type: Easing.OutQuad }
+            NumberAnimation { target: shakeTranslate; property: "x"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeTranslate; property: "x"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeTranslate; property: "x"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeTranslate; property: "x"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
+            NumberAnimation { target: shakeTranslate; property: "x"; to:   0; duration: 40; easing.type: Easing.InQuad }
+        }
+
+        // ── 1. PLACEHOLDER CUANDO ESTÁ VACÍO ──
+        Text {
+            id: placeholderText
+            anchors.centerIn: parent
+            visible: root.placeholderVisible
+            text: I18n.t("common.auth.password_placeholder")
+            color: root.effectiveTextColor
+            opacity: 0.45
+            font {
+                family: root.fontFamily
+                pixelSize: root.renderedFontSize
+                weight: root.effectiveFontWeight
+                italic: root.effectiveFontItalic
+                letterSpacing: root.effectiveLetterSpacing
+            }
+            horizontalAlignment: Text.AlignHCenter
+            verticalAlignment: Text.AlignVCenter
+            renderType: Text.CurveRendering
+        }
+
+        // ── 2. PUNTOS ANIMADOS AL ESCRIBIR LA CONTRASEÑA ──
+        Row {
+            id: dotsRow
+            anchors.centerIn: parent
+            visible: !root.placeholderVisible
+            spacing: Math.max(4, Math.round(root.renderedFontSize * 0.35))
+
+            Repeater {
+                model: root.dotsCount
+
+                delegate: Rectangle {
+                    id: dot
+                    readonly property bool isNew: index === root.dotsCount - 1 && root.dotsCount > root.prevLength
+
+                    width: Math.max(6, Math.round(root.renderedFontSize * 0.45))
+                    height: width
+                    radius: width / 2
+                    color: root.effectiveTextColor
+                    scale: isNew ? 0.0 : 1.0
+
+                    Component.onCompleted: {
+                        if (isNew && Theme.animationsEnabled) {
+                            dotAnim.start()
+                        }
+                    }
+
+                    // Regla Global: NumberAnimation en property "scale", NUNCA ScaleAnimator
+                    NumberAnimation {
+                        id: dotAnim
+                        target: dot
+                        property: "scale"
+                        from: 0.0
+                        to: 1.0
+                        duration: 220
+                        easing.type: Easing.OutBack
+                        easing.overshoot: 2.5
+                    }
+                }
+            }
+        }
+
+        // ── Interacción en Lockscreen Normal ──
+        MouseArea {
+            anchors.fill: parent
+            enabled: !root.isEditMode
+            cursorShape: Qt.IBeamCursor
+            onClicked: root.inputClicked()
+        }
+    }
+}
