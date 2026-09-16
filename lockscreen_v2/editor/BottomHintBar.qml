@@ -26,21 +26,21 @@ Item {
     readonly property int hintFontSize: Math.max(9, Math.min(11, Math.round(root.screenWidth * 0.0072)))
     readonly property int hintSpacing: Math.max(6, Math.min(10, Math.round(root.screenWidth * 0.006)))
 
-    width: Math.min(Math.max(row1.implicitWidth, row2.implicitWidth) + 32, root.screenWidth - 32)
-    height: Math.max(54, Math.min(64, Math.round(root.screenHeight * 0.062)))
-    x: Math.round((root.screenWidth - width) / 2)
-    y: Math.round(root.screenHeight - height - Math.max(10, Math.min(16, Math.round(root.screenHeight * 0.015))))
+    width: Math.min(Math.max(row1.implicitWidth, row2.implicitWidth) + 36, root.screenWidth - 32)
+    height: Math.max(56, Math.min(68, Math.round(root.screenHeight * 0.064)))
 
     readonly property real wallpaperX: root.wallpaperItem ? root.wallpaperItem.x : 0
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
 
-    // 1. Backdrop Blur Real con mapeo de coordenadas proyectadas
+    // ─────────────────────────────────────────────────────────────────────────
+    // 1. EFECTO macOS FROSTED GLASS (Idéntico a LayersPanel y InspectorPanel)
+    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: hintMask
         anchors.fill: parent
-        radius: 16
+        radius: 18
         visible: false
         layer.enabled: true
         layer.smooth: true
@@ -52,13 +52,11 @@ Item {
         sourceItem: root.underLayer
         sourceRect: {
             if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-            var p0 = root.mapToItem(root.underLayer, 0, 0)
-            var p1 = root.mapToItem(root.underLayer, root.width, root.height)
-            var sx = Math.max(0, Math.round(p0.x))
-            var sy = Math.max(0, Math.round(p0.y))
-            var sw = Math.min(Math.round(p1.x - p0.x), Math.max(1, Math.round(root.underLayer.width - sx)))
-            var sh = Math.min(Math.round(p1.y - p0.y), Math.max(1, Math.round(root.underLayer.height - sy)))
-            return Qt.rect(sx, sy, Math.max(1, sw), Math.max(1, sh))
+            var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
+            var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
+            var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
+            var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
+            return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
         }
         live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
         visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
@@ -68,35 +66,37 @@ Item {
         layer.effect: MultiEffect {
             blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
             blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax || 32
+            blurMax: HyprlandConfig.quickshellBlurMax
             saturation: 0.2
             maskEnabled: true
             maskSource: hintMask
         }
     }
 
-    // 2. Tarjeta Translúcida con Sombra y Doble Fila de Contenido
+    // ─────────────────────────────────────────────────────────────────────────
+    // 2. TARJETA TRANSLÚCIDA CON SOMBRA (Idéntico a LayersPanel y InspectorPanel)
+    // ─────────────────────────────────────────────────────────────────────────
     Rectangle {
         id: hintCard
         anchors.fill: parent
-        radius: 16
+        radius: 18
         color: (GamemodeService.gamemodeActive || !HyprlandConfig.blurEnabled)
             ? Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
-                      Math.min(1, Theme.surface.hsvValue + 0.05), 0.90)
+                      Math.min(1, Theme.surface.hsvValue + 0.05), 1.0)
             : Qt.hsva(Theme.surface.hsvHue,
                       Math.min(1, Theme.surface.hsvSaturation),
                       Math.min(1, Theme.surface.hsvValue + 0.05),
-                      0.50)
+                      Theme.panelOpacity)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
         border.width: 1
 
         layer.enabled: true
         layer.effect: MultiEffect {
             shadowEnabled: true
-            shadowColor: "#60000000"
-            shadowBlur: 0.5
-            shadowVerticalOffset: 4
+            shadowColor: "#80000000"
+            shadowBlur: 0.7
+            shadowVerticalOffset: 8
         }
 
         Column {
