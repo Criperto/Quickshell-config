@@ -211,6 +211,8 @@ Item {
     onIsActiveScreenChanged: {
         if (isActiveScreen) {
             hiddenPasswordInput.forceActiveFocus()
+        } else if (editorState) {
+            editorState.spacePressed = false
         }
     }
 
@@ -223,13 +225,22 @@ Item {
         property real lastMouseY: 0
         property bool isPanning: false
 
+        cursorShape: {
+            if (!root.isEditMode) return Qt.ArrowCursor
+            if (isPanning) return Qt.ClosedHandCursor
+            if (editorState && (editorState.spacePressed || editorState.altPressed)) return Qt.OpenHandCursor
+            return Qt.ArrowCursor
+        }
+
         onPressed: mouse => {
             if (!root.isEditMode || (editorState && editorState.passwordTestingActive)) {
                 hiddenPasswordInput.forceActiveFocus()
             }
             if (root.isEditMode && editorState) {
                 editorState.setActiveScreenDirectly(root.screen)
-                if (mouse.button === Qt.MiddleButton || (mouse.modifiers & Qt.AltModifier)) {
+                var spaceActive = !!(editorState && editorState.spacePressed)
+                var altActive = !!(mouse.modifiers & Qt.AltModifier) || !!(editorState && editorState.altPressed)
+                if (mouse.button === Qt.MiddleButton || altActive || (spaceActive && mouse.button === Qt.LeftButton)) {
                     isPanning = true
                     lastMouseX = mouse.x
                     lastMouseY = mouse.y
@@ -282,7 +293,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: "black"
+        color: root.isEditMode ? "#141419" : "black"
         z: -2
     }
 
@@ -309,6 +320,7 @@ Item {
         id: canvasZoomContainer
         width: root.sWidth
         height: root.sHeight
+        clip: root.isEditMode
         transformOrigin: Item.TopLeft
         scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
         x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
@@ -1467,6 +1479,35 @@ Item {
 
             if (root.isEditMode) {
                 var isCtrl = !!(event.modifiers & Qt.ControlModifier)
+
+                // Paneo con Espacio (Estándar Figma / Photoshop)
+                if (event.key === Qt.Key_Space && !event.isAutoRepeat) {
+                    if (!root.isTextEditingActive()) {
+                        editorState.spacePressed = true
+                        event.accepted = true
+                        return
+                    }
+                }
+
+                // Atajos directos de Zoom con teclado (Inmunes a NumLock y layouts)
+                if (isCtrl) {
+                    if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
+                        editorState.zoomIn(root.sWidth, root.sHeight)
+                        event.accepted = true
+                        return
+                    }
+                    if (event.key === Qt.Key_Minus || event.key === Qt.Key_Underscore) {
+                        editorState.zoomOut(root.sWidth, root.sHeight)
+                        event.accepted = true
+                        return
+                    }
+                    if (event.key === Qt.Key_0 || event.key === Qt.Key_1) {
+                        editorState.resetZoom()
+                        event.accepted = true
+                        return
+                    }
+                }
+
                 if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
                     editorState.copySelectedObjects()
                     event.accepted = true
@@ -1550,6 +1591,12 @@ Item {
             editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier)
             editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier)
             editorState.altPressed = !!(event.modifiers & Qt.AltModifier)
+            if (event.key === Qt.Key_Space) {
+                editorState.spacePressed = false
+                if (!bgCanvasMouseArea.pressed) {
+                    bgCanvasMouseArea.isPanning = false
+                }
+            }
             if (!editorState.altPressed) {
                 editorState.clearAltMeasure()
             }

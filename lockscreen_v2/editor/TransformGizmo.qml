@@ -61,7 +61,7 @@ Item {
         return false
     }
 
-    enabled: root.isObjectVisibleHere || root.isDragging
+    enabled: (root.isObjectVisibleHere || root.isDragging) && !(root.stateRef && root.stateRef.spacePressed)
     visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
     opacity: (visible && root.isObjectVisibleHere) ? 1.0 : 0.0
 
@@ -548,6 +548,10 @@ Item {
         property var startPositions: ({})
 
         onPressed: mouse => {
+            if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
+                mouse.accepted = false
+                return
+            }
             if (mouse.button === Qt.RightButton) {
                 if (root.stateRef) {
                     var rgp = mapToItem(null, mouse.x, mouse.y)
