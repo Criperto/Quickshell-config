@@ -907,6 +907,21 @@ Item {
                                     previewText: "✂",
                                     previewSub: "Profundidad IA",
                                     previewFontBold: true
+                                },
+                                {
+                                    name: "Campo Contraseña",
+                                    type: "password_input",
+                                    previewText: "••••",
+                                    previewSub: "Contraseña",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Enviar",
+                                    type: "password_submit",
+                                    iconName: "send.svg",
+                                    previewText: "➔",
+                                    previewSub: "Confirmar",
+                                    previewFontBold: true
                                 }
                             ]
 
@@ -917,13 +932,16 @@ Item {
                                     Layout.fillWidth: true
                                     height: 62
                                     radius: 8
-                                    color: cardHover.hovered
+                                    readonly property bool canAdd: root.stateRef ? root.stateRef.canAddObjectType(modelData.type) : true
+                                    opacity: canAdd ? 1.0 : 0.35
+                                    enabled: canAdd
+                                    color: (canAdd && cardHover.hovered)
                                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
                                         : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.04, 0.50)
-                                    border.color: cardHover.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                    border.width: cardHover.hovered ? 1.5 : 1
+                                    border.color: (canAdd && cardHover.hovered) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                                    border.width: (canAdd && cardHover.hovered) ? 1.5 : 1
 
-                                    HoverHandler { id: cardHover }
+                                    HoverHandler { id: cardHover; enabled: canAdd }
 
                                     ColumnLayout {
                                         anchors.fill: parent
@@ -942,7 +960,7 @@ Item {
                                             Text {
                                                 anchors.centerIn: parent
                                                 text: modelData.previewText
-                                                color: cardHover.hovered ? Theme.accent : Theme.text
+                                                color: (canAdd && cardHover.hovered) ? Theme.accent : Theme.text
                                                 font {
                                                     family: Theme.fontFamily
                                                     pixelSize: modelData.type === "clock" ? 11 : 9
@@ -955,7 +973,7 @@ Item {
                                         // Nombre del template
                                         Text {
                                             text: modelData.name
-                                            color: cardHover.hovered ? Theme.accent : Theme.muted
+                                            color: (canAdd && cardHover.hovered) ? Theme.accent : Theme.muted
                                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                             Layout.alignment: Qt.AlignHCenter
                                         }
@@ -963,7 +981,8 @@ Item {
 
                                     MouseArea {
                                         anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
+                                        enabled: canAdd
+                                        cursorShape: canAdd ? Qt.PointingHandCursor : Qt.ArrowCursor
                                         onClicked: {
                                             root.stateRef.addNewObjectFromTemplate(modelData)
                                             root.addMenuOpen = false
@@ -1465,7 +1484,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -1746,17 +1765,21 @@ Item {
                                                             ? (isCollapsed ? "Grupo de Capas (Plegado)" : "Grupo de Capas")
                                                             : (isMask
                                                                 ? ("Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")")
-                                                                : (itemObj.type === "date"
-                                                                    ? "Widget Fecha"
-                                                                    : (itemObj.type === "custom_text"
-                                                                        ? "Texto Fijo"
-                                                                        : (itemObj.type === "shape"
-                                                                            ? (itemObj.shapeType === "circle"
-                                                                                ? (itemObj.circleRatio > 0 ? "Anillo / Dona" : (itemObj.circleSweep < 360 ? "Arco Círculo" : "Círculo"))
-                                                                                : ((itemObj.shapeType === "triangle" || itemObj.shapeType === "polygon")
-                                                                                    ? (itemObj.polygonSides && itemObj.polygonSides > 3 ? ("Polígono (" + itemObj.polygonSides + ")") : "Triángulo")
-                                                                                    : (itemObj.shapeType === "star" ? ("Estrella (" + (itemObj.starPoints ?? 5) + ")") : "Rectángulo")))
-                                                                            : (itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar"))))))
+                                                                 : (itemObj.type === "password_input"
+                                                                     ? "Entrada de Contraseña"
+                                                                     : (itemObj.type === "password_submit"
+                                                                         ? "Botón Confirmar"
+                                                                         : (itemObj.type === "date"
+                                                                             ? "Widget Fecha"
+                                                                             : (itemObj.type === "custom_text"
+                                                                                 ? "Texto Fijo"
+                                                                                 : (itemObj.type === "shape"
+                                                                                     ? (itemObj.shapeType === "circle"
+                                                                                         ? (itemObj.circleRatio > 0 ? "Anillo / Dona" : (itemObj.circleSweep < 360 ? "Arco Círculo" : "Círculo"))
+                                                                                         : ((itemObj.shapeType === "triangle" || itemObj.shapeType === "polygon")
+                                                                                             ? (itemObj.polygonSides && itemObj.polygonSides > 3 ? ("Polígono (" + itemObj.polygonSides + ")") : "Triángulo")
+                                                                                             : (itemObj.shapeType === "star" ? ("Estrella (" + (itemObj.starPoints ?? 5) + ")") : "Rectángulo")))
+                                                                                     : (itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar"))))))))
                                                         color: Theme.muted
                                                         font { family: Theme.fontFamily; pixelSize: 10 }
                                                         elide: Text.ElideRight
