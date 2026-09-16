@@ -421,39 +421,53 @@ Item {
         return treeList
     }
 
-    Rectangle {
+    Item {
         id: cardMask
         anchors.fill: parent
-        radius: 18
         visible: false
         layer.enabled: true
         layer.smooth: true
+        Rectangle {
+            anchors.fill: parent
+            radius: 18
+            color: "#ffffff"
+        }
     }
 
-    ShaderEffectSource {
-        id: blurShaderSrc
+    Item {
+        id: blurContainer
         anchors.fill: parent
-        sourceItem: root.underLayer
-        sourceRect: {
-            if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
-            var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
-            var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
-            var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
-            var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
-            return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
-        }
-        live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        clip: true
         visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        hideSource: false
         layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
         layer.smooth: true
         layer.effect: MultiEffect {
-            blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            blur: 1.0
-            blurMax: HyprlandConfig.quickshellBlurMax
-            saturation: 0.2
             maskEnabled: true
             maskSource: cardMask
+        }
+
+        ShaderEffectSource {
+            id: blurShaderSrc
+            anchors.fill: parent
+            sourceItem: root.underLayer
+            sourceRect: {
+                if (!root.underLayer) return Qt.rect(0, 0, 0, 0)
+                var sx = Math.max(0, Math.min(root.wallpaperW - root.width, root.x - root.wallpaperX))
+                var sy = Math.max(0, Math.min(root.wallpaperH - root.height, root.y - root.wallpaperY))
+                var sw = Math.min(root.width, Math.max(0, root.wallpaperW - sx))
+                var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
+                return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
+            }
+            live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            hideSource: false
+            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            layer.smooth: true
+            layer.effect: MultiEffect {
+                blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                blur: 1.0
+                blurMax: HyprlandConfig.quickshellBlurMax
+                saturation: 0.2
+            }
         }
     }
 
