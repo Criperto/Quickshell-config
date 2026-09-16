@@ -12,6 +12,7 @@ Item {
     property real monitorScaleFactor: 1.0
     property var screen: null
     property string screenName: ""
+    property bool isPrimaryScreen: false
     readonly property bool isDragging: dragBody.pressed
     property Item canvasContainer: null
     function mapToCanvas(srcItem, mx, my) {
