@@ -1,3 +1,7 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// PasswordGlyphAlignmentSection — Panel de inspector para ajuste fino de
+// alineación y centrado de glifos en el campo de contraseña.
+// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
 import quickshell 1.0

@@ -1,3 +1,14 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// MicroShapeRenderer — Renderizador vectorial de alta fidelidad geométrica para
+// glifos en el campo de contraseña.
+//
+// Responsabilidades:
+// 1. Preservar las proporciones exactas (aspect ratio) de la figura original.
+// 2. Calcular el bounding box rotado exacto para evitar clipping en ángulos arbitrarios.
+// 3. Escalar proporcionalmente los radios de esquinas (estrellas, polígonos, rectángulos).
+// 4. Renderizado vectorial directo por GPU (Shape.CurveRenderer) con antialiasing nítido.
+// 5. Aplicar desplazamientos finos de alineación vertical y horizontal (glyphOffsetY/X).
+// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Shapes
 import ".."
@@ -5,9 +16,16 @@ import ".."
 Item {
     id: root
 
+    /** Datos del objeto forma provenientes de EditorState.objects */
     property var shapeData: null
+
+    /** Ancho disponible del slot del glifo (en píxeles) */
     property real glyphWidth: 16
+
+    /** Alto disponible del slot del glifo (en píxeles) */
     property real glyphHeight: 16
+
+    /** Color de reserva si la forma no define un color semántico o personalizado */
     property color fallbackColor: "#ffffff"
 
     implicitWidth: glyphWidth
