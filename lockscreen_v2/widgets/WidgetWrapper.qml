@@ -210,6 +210,9 @@ Item {
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (wrapper.stateRef && wrapper.stateRef.shiftPressed))
                     wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
                 }
+                if (wrapper.stateRef) {
+                    wrapper.stateRef.requestEditorFocus()
+                }
                 mouse.accepted = true
             }
         }

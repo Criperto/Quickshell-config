@@ -24,9 +24,6 @@ Scope {
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
-	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
-	property var activeScreen: null
-
 	function resolveInitialScreen() {
 		if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
 			var found = Quickshell.screens.find(s => s.name === Hyprland.focusedMonitor.name)
@@ -34,6 +31,9 @@ Scope {
 		}
 		return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
 	}
+
+	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
+	property var activeScreen: resolveInitialScreen()
 
 	function setActiveScreen(s) {
 		if (s) {

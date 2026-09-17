@@ -60,13 +60,21 @@ Item {
             root.updateFocus()
         }
         function onRequestEditorFocus() {
-            if (root.isEditMode && root.isActiveEditorScreen && !root.isTextEditingActive()) {
-                root.forceActiveFocus()
+            if (root.isEditMode && root.isActiveEditorScreen) {
+                if (editorState && editorState.passwordTestingActive) {
+                    hiddenPasswordInput.forceActiveFocus()
+                } else {
+                    root.forceActiveFocus()
+                }
             }
         }
         function onSelectedObjectIdChanged() {
-            if (root.isEditMode && root.isActiveEditorScreen && !root.isTextEditingActive()) {
-                root.forceActiveFocus()
+            if (root.isEditMode && root.isActiveEditorScreen) {
+                if (editorState && editorState.passwordTestingActive) {
+                    hiddenPasswordInput.forceActiveFocus()
+                } else {
+                    root.forceActiveFocus()
+                }
             }
         }
         function onActiveScreenChanged() {
@@ -139,21 +147,23 @@ Item {
             }
         }
 
-        if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
+        var keyLower = event.text ? event.text.toLowerCase() : ""
+
+        if (isCtrl && (event.key === Qt.Key_C || event.key === 0x43 || keyLower === "c" || event.key === Qt.Key_Insert)) {
             if (!root.isTextEditingActive()) {
                 editorState.copySelectedObjects()
                 event.accepted = true
                 return
             }
         }
-        if (isCtrl && (event.key === Qt.Key_V || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
+        if (isCtrl && (event.key === Qt.Key_V || event.key === 0x56 || keyLower === "v" || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
             if (!root.isTextEditingActive()) {
                 editorState.pasteObjects()
                 event.accepted = true
                 return
             }
         }
-        if (isCtrl && event.key === Qt.Key_D) {
+        if (isCtrl && (event.key === Qt.Key_D || event.key === 0x44 || keyLower === "d")) {
             if (!root.isTextEditingActive()) {
                 editorState.duplicateSelectedObjects()
                 event.accepted = true
@@ -1537,7 +1547,7 @@ Item {
         if (root.isEditMode && editorState && editorState.passwordTestingActive) {
             return true
         }
-        var win = root.Window.window
+        var win = root.windowRef || root.Window.window
         var af = win ? win.activeFocusItem : null
         if (!af || af === hiddenPasswordInput || af === root) return false
         return (af.cursorPosition !== undefined || af.echoMode !== undefined)

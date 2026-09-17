@@ -240,8 +240,28 @@ Item {
         return "Elemento " + num
     }
 
+    function getViewportCenterRatio() {
+        var sW = (typeof screenWidth === "number" && !isNaN(screenWidth) && screenWidth > 0) ? screenWidth : (activeScreen ? activeScreen.width : 1920)
+        var sH = (typeof screenHeight === "number" && !isNaN(screenHeight) && screenHeight > 0) ? screenHeight : (activeScreen ? activeScreen.height : 1080)
+        var zoom = (typeof canvasZoom === "number" && !isNaN(canvasZoom) && canvasZoom > 0.05) ? canvasZoom : 1.0
+        var panX = (typeof canvasPanX === "number" && !isNaN(canvasPanX)) ? canvasPanX : 0.0
+        var panY = (typeof canvasPanY === "number" && !isNaN(canvasPanY)) ? canvasPanY : 0.0
+
+        var canvasCenterX = (sW / 2.0 - panX) / zoom
+        var canvasCenterY = (sH / 2.0 - panY) / zoom
+
+        var rx = Number((canvasCenterX / sW).toFixed(4))
+        var ry = Number((canvasCenterY / sH).toFixed(4))
+
+        return {
+            x: rx,
+            y: ry
+        }
+    }
+
     function createObjectByType(type, id, name, zIdx) {
         var t = type || "clock"
+        var center = getViewportCenterRatio()
         return {
             id: id || (t + "_" + Date.now()),
             type: t,
@@ -263,8 +283,8 @@ Item {
             targetScreen: root.activeScreen ? (root.activeScreen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null) ? "primary" : (root.activeScreen.name || "primary")) : "primary",
             focusMode: "always",
             responsiveScale: true,
-            posX_ratio: 0.5,
-            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "date" ? 0.48 : (t === "custom_text" ? 0.54 : (t === "shape" ? 0.40 : (t === "battery" ? 0.20 : (t === "media" ? 0.70 : (t === "wallpaper_mask" ? 0.50 : 0.38)))))),
+            posX_ratio: center.x,
+            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "wallpaper_mask" ? 0.50 : center.y),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
             baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
@@ -355,16 +375,18 @@ Item {
         }
         pushHistorySnapshot()
         var newObj = createObjectByType(type || "clock")
-        if (objects.length > 0) {
-            newObj.posX_ratio = Math.min(0.85, Math.max(0.15, 0.50 + (objects.length * 0.04)))
-            newObj.posY_ratio = Math.min(0.85, Math.max(0.15, newObj.posY_ratio + (objects.length * 0.05)))
-        }
+        var center = getViewportCenterRatio()
+        newObj.posX_ratio = center.x
+        newObj.posY_ratio = center.y
         var newArr = objects.slice()
         newArr.push(newObj)
         objects = newArr
         selectedObjectId = newObj.id
+        selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        requestEditorFocus()
+        return newObj
     }
 
     function addNewObjectFromTemplate(tpl) {
@@ -416,18 +438,23 @@ Item {
         if (tpl.perspectiveY !== undefined) newObj.perspectiveY = tpl.perspectiveY
         if (tpl.perspectiveDistance !== undefined) newObj.perspectiveDistance = tpl.perspectiveDistance
 
-        if (objects.length > 0) {
-            newObj.posX_ratio = Math.min(0.85, Math.max(0.15, 0.50 + (objects.length * 0.04)))
-            newObj.posY_ratio = Math.min(0.85, Math.max(0.15, newObj.posY_ratio + (objects.length * 0.05)))
-        }
+        var center = getViewportCenterRatio()
+        newObj.posX_ratio = center.x
+        newObj.posY_ratio = center.y
+
         var newArr = objects.slice()
         newArr.push(newObj)
         objects = newArr
         selectedObjectId = newObj.id
+        selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
+        commitObjectsNow()
+        requestEditorFocus()
+        return newObj
     }
 
     function createNewGroup(name) {
+        var center = getViewportCenterRatio()
         var grp = {
             id: "group_" + Date.now(),
             type: "group",
@@ -440,8 +467,8 @@ Item {
             childrenIds: [],
             isMaskGroup: false,
             maskMode: "cutout",
-            posX_ratio: 0.5,
-            posY_ratio: 0.4,
+            posX_ratio: center.x,
+            posY_ratio: center.y,
             baseWidth: 360,
             baseHeight: 200,
             scaleX: 1.0,
@@ -460,7 +487,11 @@ Item {
         newArr.push(grp)
         objects = newArr
         selectedObjectId = grp.id
+        selectedObjectIds = [grp.id]
         syncFromSelectedObject()
+        commitObjectsNow()
+        requestEditorFocus()
+        return grp
     }
 
     function getObjectWorldCenter(obj) {
@@ -903,6 +934,7 @@ Item {
         clipboardObjects = toCopy
 
         if (toCopy.length > 0) {
+            console.log("[Editor] Copied " + toCopy.length + " objects to clipboard. Targets: " + JSON.stringify(targets))
             saveFeedback = true
             saveMsg = toCopy.length === 1 ? ("Copiado: " + (toCopy[0].name || toCopy[0].type)) : (toCopy.length + " elementos copiados")
             feedbackTimer.restart()
@@ -946,8 +978,9 @@ Item {
                 for (var gIdx = 0; gIdx < newObjects.length; gIdx++) {
                     if (newObjects[gIdx].id === item.groupId) {
                         newObjects[gIdx] = Object.assign({}, newObjects[gIdx])
-                        if (!newObjects[gIdx].childrenIds) newObjects[gIdx].childrenIds = []
-                        newObjects[gIdx].childrenIds.push(item.id)
+                        var cIds = newObjects[gIdx].childrenIds ? newObjects[gIdx].childrenIds.slice() : []
+                        cIds.push(item.id)
+                        newObjects[gIdx].childrenIds = cIds
                         break
                     }
                 }
@@ -1019,6 +1052,7 @@ Item {
         saveFeedback = true
         saveMsg = addedCount === 1 ? "Elemento pegado" : (addedCount + " elementos pegados")
         feedbackTimer.restart()
+        console.log("[Editor] Pasted " + addedCount + " objects. Primary: " + primarySelectedId + " Total: " + objects.length)
     }
 
     function moveObjectToGroup(childId, targetGroupId) {
@@ -2044,6 +2078,7 @@ Item {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
 
+        console.log("[Editor] Duplicating targets: " + JSON.stringify(targets))
         var prevClipboard = clipboardObjects ? clipboardObjects.slice() : []
         copySelectedObjects()
         pasteObjects()

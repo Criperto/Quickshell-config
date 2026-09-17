@@ -837,6 +837,7 @@ Item {
                     } else {
                         root.stateRef.selectObject(root.shapeData.id, isMulti)
                     }
+                    root.stateRef.requestEditorFocus()
                 }
                 mouse.accepted = true
             }
