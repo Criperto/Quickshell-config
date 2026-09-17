@@ -23,8 +23,11 @@ Item {
 
     anchors.fill: parent
 
+    readonly property bool isCurrentActiveScreen: root.stateRef ? (root.screen === root.stateRef.activeScreen || (root.screenName !== "" && root.stateRef.activeScreen && root.screenName === root.stateRef.activeScreen.name)) : root.isPrimaryScreen
+
     function isObjectVisibleOnThisScreen(obj) {
         if (!obj) return false
+        if (root.isCurrentActiveScreen) return true
         var ts = obj.targetScreen ?? "all"
         var grp = null
         if (obj.groupId && root.stateRef) {
@@ -72,9 +75,9 @@ Item {
         width: root.screenWidth
         height: root.screenHeight
         transformOrigin: Item.TopLeft
-        scale: root.stateRef ? root.stateRef.canvasZoom : 1.0
-        x: root.stateRef ? root.stateRef.canvasPanX : 0
-        y: root.stateRef ? root.stateRef.canvasPanY : 0
+        scale: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasZoom : 1.0
+        x: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasPanX : 0
+        y: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasPanY : 0
 
         // -1. Marco y Etiqueta del Artboard / Mesa de Trabajo (Figma style)
         Rectangle {
@@ -110,6 +113,57 @@ Item {
                         family: Theme.fontFamily
                         pixelSize: Math.max(7, Math.round(9 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
                         bold: true
+                    }
+                }
+            }
+        }
+
+        // -1.1 Marcos de Otras Pantallas en Vista Mundial (World Viewport Figma-Style)
+        Repeater {
+            model: (root.isCurrentActiveScreen && Quickshell.screens && Quickshell.screens.length > 1)
+                   ? Quickshell.screens
+                   : []
+            delegate: Item {
+                id: otherArtboardItem
+                required property var modelData
+                readonly property bool isCur: (modelData === root.screen) || (root.screenName !== "" && modelData && root.screenName === modelData.name)
+                visible: !isCur
+                x: modelData ? (modelData.x - (root.screen ? root.screen.x : 0)) : 0
+                y: modelData ? (modelData.y - (root.screen ? root.screen.y : 0)) : 0
+                width: (modelData && modelData.width > 0) ? modelData.width : 1920
+                height: (modelData && modelData.height > 0) ? modelData.height : 1080
+
+                Rectangle {
+                    anchors.fill: parent
+                    color: "transparent"
+                    border.color: Qt.rgba(1, 1, 1, 0.35)
+                    border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+                    z: -1
+                }
+
+                Item {
+                    x: 0
+                    y: -Math.round(22 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                    z: -1
+                    Rectangle {
+                        height: Math.round(18 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                        implicitWidth: otherArtboardLabel.implicitWidth + Math.round(12 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                        radius: Math.round(3 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0)))
+                        color: Theme.color0
+                        border.color: Qt.rgba(1, 1, 1, 0.25)
+                        border.width: Math.max(1, Math.round(1.0 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+
+                        Text {
+                            id: otherArtboardLabel
+                            anchors.centerIn: parent
+                            text: (otherArtboardItem.modelData ? otherArtboardItem.modelData.name : "Monitor") + " · " + Math.round(otherArtboardItem.width) + " × " + Math.round(otherArtboardItem.height)
+                            color: Qt.rgba(1, 1, 1, 0.75)
+                            font {
+                                family: Theme.fontFamily
+                                pixelSize: Math.max(7, Math.round(9 / Math.max(0.1, (root.stateRef ? root.stateRef.canvasZoom : 1.0))))
+                                bold: true
+                            }
+                        }
                     }
                 }
             }
