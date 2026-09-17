@@ -27,12 +27,36 @@ Item {
     property real unscaledContentWidth: contentWidth
     property real unscaledContentHeight: contentHeight
 
+    property real monitorScaleFactor: 1.0
+
     readonly property bool isSelected: wrapper.objectData ? (wrapper.stateRef && wrapper.stateRef.selectedObjectId === wrapper.objectData.id && wrapper.visible) : true
     readonly property var effectiveData: (wrapper.isSelected && wrapper.stateRef) ? wrapper.stateRef : (objectData ? objectData : null)
 
-    // ── Parallax & Zoom radial alrededor del centro ──
-    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
-    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
+    readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : []
+    readonly property var parentGroup: {
+        var _ = _objectsRef
+        if (!effectiveData || !effectiveData.groupId || !wrapper.stateRef) return null
+        return wrapper.stateRef.getObjectById(effectiveData.groupId)
+    }
+    readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
+
+    // ── Bloqueo de Posición (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupLocked: isParentGroupSelected ? (wrapper.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
+    readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
+
+    // ── Escalado Responsivo (heredado del grupo si aplica) ──
+    readonly property bool responsiveScale: {
+        if (isParentGroupSelected) return wrapper.stateRef.responsiveScale ?? false
+        if (parentGroup) return parentGroup.responsiveScale ?? false
+        return effectiveData ? (effectiveData.responsiveScale ?? true) : true
+    }
+    readonly property real effectiveMonitorScale: responsiveScale ? wrapper.monitorScaleFactor : 1.0
+
+    // ── Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupParallax: isParentGroupSelected ? (wrapper.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
+    readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (wrapper.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
+    readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
+    readonly property real parallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
     readonly property bool isParallaxActive: parallaxFollow && wrapper.parallaxEnabled && (!wrapper.stateRef || !wrapper.stateRef.isInteracting)
     readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (wrapper.wallpaperZoomFactor - 1.0) * wrapper.parallaxFactor) : 1.0
     property real effectiveParallaxScale: 1.0
@@ -42,13 +66,6 @@ Item {
         NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
     }
 
-    readonly property var _objectsRef: (wrapper.stateRef && wrapper.stateRef.objects) ? wrapper.stateRef.objects : []
-    readonly property var parentGroup: {
-        var _ = _objectsRef
-        if (!effectiveData || !effectiveData.groupId || !wrapper.stateRef) return null
-        return wrapper.stateRef.getObjectById(effectiveData.groupId)
-    }
-    readonly property bool isParentGroupSelected: wrapper.stateRef && effectiveData && wrapper.stateRef.selectedObjectId === effectiveData.groupId
     readonly property real groupRatioX: isParentGroupSelected ? wrapper.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
     readonly property real groupRatioY: isParentGroupSelected ? wrapper.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
 
@@ -156,7 +173,7 @@ Item {
 
         MouseArea {
             anchors.fill: parent
-            enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.objectData.locked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
+            enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.isEffectivelyLocked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (wrapper.screen && wrapper.stateRef) {

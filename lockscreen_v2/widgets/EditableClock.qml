@@ -92,15 +92,6 @@ Item {
     // position simultaneously so zoom + displacement animate in parallel
     property bool parallaxEnabled: true
 
-    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
-    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
-
-    readonly property bool isParallaxActive: parallaxFollow && root.parallaxEnabled && (!root.stateRef || !root.stateRef.isInteracting)
-    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
-    property real effectiveParallaxScale: 1.0
-    Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
-
-    // ── Propiedades de Posición y Transformación ──
     readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
     readonly property var parentGroup: {
         var _ = _objectsRef
@@ -108,6 +99,23 @@ Item {
         return root.stateRef.getObjectById(effectiveData.groupId)
     }
     readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
+
+    // ── Bloqueo de Posición (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupLocked: isParentGroupSelected ? (root.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
+    readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
+
+    // ── Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupParallax: isParentGroupSelected ? (root.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
+    readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (root.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
+    readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
+    readonly property real parallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
+
+    readonly property bool isParallaxActive: parallaxFollow && root.parallaxEnabled && (!root.stateRef || !root.stateRef.isInteracting)
+    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
+    property real effectiveParallaxScale: 1.0
+    Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
+
+    // ── Propiedades de Posición y Transformación ──
     readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
     readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
 
@@ -172,12 +180,11 @@ Item {
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
     readonly property bool responsiveScale: {
+        if (isParentGroupSelected) return root.stateRef.responsiveScale ?? false
         if (parentGroup) return parentGroup.responsiveScale ?? false
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
-    readonly property real effectiveMonitorScale: (parentGroup !== null)
-        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
-        : (responsiveScale ? root.monitorScaleFactor : 1.0)
+    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale)
     readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : 110)) : 110) * effScaleY * effectiveMonitorScale))
@@ -580,7 +587,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.clockData !== null && root.stateRef.hudVisible && !root.clockData.locked && !(root.stateRef && root.stateRef.spacePressed)
+            enabled: root.clockData !== null && root.stateRef.hudVisible && !root.isEffectivelyLocked && !(root.stateRef && root.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (root.screen && root.stateRef) {

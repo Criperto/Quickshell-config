@@ -2296,6 +2296,7 @@ Item {
                 if (objects[c].groupId === obj.id) {
                     objects[c].targetScreen = targetScreen
                     objects[c].responsiveScale = responsiveScale
+                    objects[c].focusMode = focusMode
                 }
             }
         }
@@ -2937,6 +2938,13 @@ Item {
             if (objects[i].id === id) {
                 objects[i].focusMode = fMode
                 if (selectedObjectId === id) root.focusMode = fMode
+                if (objects[i].type === "group") {
+                    for (var j = 0; j < objects.length; j++) {
+                        if (objects[j].groupId === id) {
+                            objects[j].focusMode = fMode
+                        }
+                    }
+                }
                 break
             }
         }

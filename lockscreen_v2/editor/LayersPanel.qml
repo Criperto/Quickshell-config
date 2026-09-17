@@ -1147,6 +1147,8 @@ Item {
                                     }
                                     return null
                                 }
+                                readonly property bool isParentGroupLocked: parentGroup ? !!parentGroup.locked : false
+                                readonly property bool isParentGroupHidden: parentGroup ? (parentGroup.visible === false) : false
                                 readonly property bool isGroupMenuOpen: (itemObj && itemObj.id) ? (root.openGroupMenuId === itemObj.id) : false
                                 readonly property bool isMaskMenuOpen: (itemObj && itemObj.id) ? (root.openMaskMenuId === itemObj.id) : false
                                 property bool isRenaming: false
@@ -1941,18 +1943,18 @@ Item {
 
                                                         // 7. Visibilidad
                                                         LayerActionBtn {
-                                                            iconSource: Theme.iconsPath + ((itemObj.visible !== false) ? "visibility.svg" : "visibility-off.svg")
-                                                            iconColor: (itemObj.visible !== false) ? Theme.text : Theme.muted
-                                                            tooltipText: (itemObj.visible !== false) ? "Ocultar capa" : "Mostrar capa"
+                                                            iconSource: Theme.iconsPath + (((itemObj.visible !== false) && !isParentGroupHidden) ? "visibility.svg" : "visibility-off.svg")
+                                                            iconColor: ((itemObj.visible !== false) && !isParentGroupHidden) ? Theme.text : Theme.muted
+                                                            tooltipText: isParentGroupHidden ? "Oculto por el grupo" : ((itemObj.visible !== false) ? "Ocultar capa" : "Mostrar capa")
                                                             onActionTriggered: root.stateRef.toggleObjectVisibility(itemObj.id)
                                                         }
 
                                                         // 8. Bloqueo
                                                         LayerActionBtn {
                                                             iconSource: Theme.iconsPath + "lock.svg"
-                                                            iconColor: itemObj.locked ? Theme.warning : Theme.text
-                                                            activeBadge: itemObj.locked ?? false
-                                                            tooltipText: itemObj.locked ? "Desbloquear capa" : "Bloquear posición"
+                                                            iconColor: (itemObj.locked || isParentGroupLocked) ? Theme.warning : Theme.text
+                                                            activeBadge: (itemObj.locked ?? false) || isParentGroupLocked
+                                                            tooltipText: isParentGroupLocked ? "Bloqueado por el grupo" : (itemObj.locked ? "Desbloquear capa" : "Bloquear posición")
                                                             onActionTriggered: root.stateRef.toggleObjectLock(itemObj.id)
                                                         }
 

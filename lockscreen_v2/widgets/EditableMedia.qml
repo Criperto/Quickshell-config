@@ -15,8 +15,8 @@ WidgetWrapper {
     // Dimensiones efectivas
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 380) : 380
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 130) : 130
-    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
     contentWidth: Math.max(40, Math.round(baseW * effScaleX))
     contentHeight: Math.max(30, Math.round(baseH * effScaleY))
