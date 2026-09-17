@@ -98,18 +98,45 @@ Item {
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
     readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
+    function getGroupWorldPos(grp) {
+        if (!grp) return { x: Math.round(root.screenWidth * 0.5), y: Math.round(root.screenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        var isGrpSel = root.stateRef && root.stateRef.selectedObjectId === grp.id
+        if (grp.groupId && root.stateRef) {
+            var p = root.stateRef.getObjectById(grp.groupId)
+            if (p) {
+                var pPos = getGroupWorldPos(p)
+                var offX = (isGrpSel ? root.stateRef.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
+                var offY = (isGrpSel ? root.stateRef.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
+                var rad = pPos.rot * (Math.PI / 180.0)
+                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                var myRot = pPos.rot + (isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0))
+                var mySx = pPos.scaleX * ((isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                var mySy = pPos.scaleY * ((isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+            }
+        }
+        var rx = isGrpSel ? root.stateRef.posX_ratio : (grp.posX_ratio ?? 0.5)
+        var ry = isGrpSel ? root.stateRef.posY_ratio : (grp.posY_ratio ?? 0.5)
+        var rot = isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0)
+        var sx = (isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        var sy = (isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        return { x: Math.round(rx * root.screenWidth), y: Math.round(ry * root.screenHeight), rot: rot, scaleX: sx, scaleY: sy }
+    }
+
+    readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
     readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
     readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
 
     readonly property real parentGroupScaleX: isParentGroupSelected ? (root.stateRef.scaleX ?? 1.0) : (parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0)
     readonly property real parentGroupScaleY: isParentGroupSelected ? (root.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
     readonly property real parentGroupUniformScale: isParentGroupSelected ? (root.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
-    readonly property real parentGroupRotation: isParentGroupSelected ? (root.stateRef.rotation ?? 0.0) : (parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0)
+    readonly property real parentGroupRotation: parentGroup ? parentGroupWorldPos.rot : 0.0
     readonly property real parentGroupPerspX: isParentGroupSelected ? (root.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
     readonly property real parentGroupPerspY: isParentGroupSelected ? (root.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
     readonly property real parentGroupPerspDist: isParentGroupSelected ? (root.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
-    readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
-    readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
+    readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
+    readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
 
     readonly property real contentW: Math.max(10, baseW * objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale * effectiveMonitorScale)
     readonly property real contentH: Math.max(10, baseH * objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale * effectiveMonitorScale)
@@ -141,23 +168,23 @@ Item {
 
     readonly property real basePosX: {
         if (parentGroup) {
-            var grpX = Math.round(groupRatioX * root.screenWidth)
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * effGroupScaleY
-            var rad = parentGroupRotation * (Math.PI / 180.0)
+            var grpPos = parentGroupWorldPos
+            var unrotX = (effectiveData.groupOffsetX ?? 0) * grpPos.scaleX
+            var unrotY = (effectiveData.groupOffsetY ?? 0) * grpPos.scaleY
+            var rad = grpPos.rot * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
-            return grpX + Math.round(rotX)
+            return grpPos.x + Math.round(rotX)
         }
         return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
     }
     readonly property real basePosY: {
         if (parentGroup) {
-            var grpY = Math.round(groupRatioY * root.screenHeight)
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * effGroupScaleY
-            var rad = parentGroupRotation * (Math.PI / 180.0)
+            var grpPos = parentGroupWorldPos
+            var unrotX = (effectiveData.groupOffsetX ?? 0) * grpPos.scaleX
+            var unrotY = (effectiveData.groupOffsetY ?? 0) * grpPos.scaleY
+            var rad = grpPos.rot * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
-            return grpY + Math.round(rotY)
+            return grpPos.y + Math.round(rotY)
         }
         return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.5) * root.screenHeight) : Math.round(root.screenHeight / 2)
     }

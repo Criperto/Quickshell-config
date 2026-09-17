@@ -9,6 +9,7 @@ Item {
 
     // ── Referencia de pantalla y contenedor ─────────────────────────────────
     property var activeScreen: null
+    property string activeScreenName: activeScreen ? (activeScreen.name ?? "") : ""
     property real screenWidth: activeScreen ? activeScreen.width : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].width : 1920)
     property real screenHeight: activeScreen ? activeScreen.height : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].height : 1080)
 
@@ -1374,10 +1375,12 @@ Item {
         specialGroup.isPasswordShapesGroup = true
         specialGroup.passwordInputId = passwordInputId || ""
 
-        if (pwdObj) {
-            specialGroup.posX_ratio = pwdObj.posX_ratio
-            specialGroup.posY_ratio = Math.max(0.12, pwdObj.posY_ratio - 0.15)
-        }
+        // Posicionar fuera del espacio de pantalla por defecto (abajo del marco visible)
+        specialGroup.posX_ratio = pwdObj ? pwdObj.posX_ratio : 0.5
+        specialGroup.posY_ratio = 1.15
+
+        var groupAbsX = specialGroup.posX_ratio * sW
+        var groupAbsY = specialGroup.posY_ratio * sH
 
         var shape1Id = "pwd_shape_rect_" + Date.now()
         var shape1 = createObjectByType("shape", shape1Id, "Cuadrado", specialGroup.zIndex + 1)
@@ -1388,6 +1391,8 @@ Item {
         shape1.groupOffsetY = 0
         shape1.baseWidth = 32
         shape1.baseHeight = 32
+        shape1.posX_ratio = Number(((groupAbsX - 80) / sW).toFixed(4))
+        shape1.posY_ratio = Number((groupAbsY / sH).toFixed(4))
 
         var shape2Id = "pwd_shape_circle_" + (Date.now() + 1)
         var shape2 = createObjectByType("shape", shape2Id, "Círculo", specialGroup.zIndex + 2)
@@ -1397,6 +1402,8 @@ Item {
         shape2.groupOffsetY = 0
         shape2.baseWidth = 32
         shape2.baseHeight = 32
+        shape2.posX_ratio = Number(((groupAbsX - 20) / sW).toFixed(4))
+        shape2.posY_ratio = Number((groupAbsY / sH).toFixed(4))
 
         var subGroupId = "pwd_subgroup_cross_" + (Date.now() + 2)
         var subGroup = createObjectByType("group", subGroupId, "Cruz Compuesta", specialGroup.zIndex + 3)
@@ -1405,6 +1412,10 @@ Item {
         subGroup.groupOffsetY = 0
         subGroup.baseWidth = 32
         subGroup.baseHeight = 32
+        var subGroupAbsX = groupAbsX + 50
+        var subGroupAbsY = groupAbsY + 0
+        subGroup.posX_ratio = Number((subGroupAbsX / sW).toFixed(4))
+        subGroup.posY_ratio = Number((subGroupAbsY / sH).toFixed(4))
 
         var subChild1Id = "pwd_sub_cross_h_" + (Date.now() + 3)
         var subChild1 = createObjectByType("shape", subChild1Id, "Barra Horizontal", subGroup.zIndex + 1)
@@ -1415,6 +1426,8 @@ Item {
         subChild1.groupOffsetY = 0
         subChild1.baseWidth = 28
         subChild1.baseHeight = 8
+        subChild1.posX_ratio = subGroup.posX_ratio
+        subChild1.posY_ratio = subGroup.posY_ratio
 
         var subChild2Id = "pwd_sub_cross_v_" + (Date.now() + 4)
         var subChild2 = createObjectByType("shape", subChild2Id, "Barra Vertical", subGroup.zIndex + 2)
@@ -1425,6 +1438,8 @@ Item {
         subChild2.groupOffsetY = 0
         subChild2.baseWidth = 8
         subChild2.baseHeight = 28
+        subChild2.posX_ratio = subGroup.posX_ratio
+        subChild2.posY_ratio = subGroup.posY_ratio
 
         subGroup.childrenIds = [subChild1Id, subChild2Id]
         specialGroup.childrenIds = [shape1Id, shape2Id, subGroupId]
