@@ -608,7 +608,7 @@ Item {
         id: canvasZoomContainer
         width: root.sWidth
         height: root.sHeight
-        clip: root.isEditMode
+        clip: false
         transformOrigin: Item.TopLeft
         scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
         x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0

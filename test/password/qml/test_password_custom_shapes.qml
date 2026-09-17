@@ -1,0 +1,340 @@
+import QtQuick
+import quickshell 1.0
+import "file:///home/tomas/.config/quickshell/lockscreen_v2"
+import "file:///home/tomas/.config/quickshell/lockscreen_v2/widgets"
+import "file:///home/tomas/.config/quickshell/lockscreen_v2/editor"
+import "file:///home/tomas/.config/quickshell/Singletons"
+
+Item {
+    id: testRoot
+    width: 1200
+    height: 800
+
+    EditorState {
+        id: es
+    }
+
+    QtObject {
+        id: mockContext
+        property string currentText: ""
+        property bool showFailure: false
+        property bool unlockInProgress: false
+    }
+
+    Item {
+        id: widgetContainer
+        width: 400
+        height: 100
+
+        Loader {
+            id: inputLoader
+            active: false
+            sourceComponent: Component {
+                EditablePasswordInput {
+                    id: testPasswordInput
+                    objectData: es.selectedObject || (es.objects && es.objects.length > 0 ? es.objects[0] : null)
+                    stateRef: es
+                    context: mockContext
+                    isEditMode: true
+                    screenWidth: 1920
+                    screenHeight: 1080
+                }
+            }
+        }
+    }
+
+    Component.onCompleted: {
+        console.log("=== INICIANDO TESTS UNITARIOS: Formas Custom de Contraseña y Subgrupos ===")
+        runTests()
+    }
+
+    function runTests() {
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 1: Creación Automática del Grupo Especial
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 1: Creación Automática de Grupo Especial...")
+        es.objects = []
+        es.addNewObject("password_input")
+        var pwdObj = es.objects[0]
+
+        if (!pwdObj || pwdObj.type !== "password_input") {
+            console.error("FAIL: No se creó el password_input base")
+            Qt.quit()
+            return
+        }
+
+        if (typeof es.ensurePasswordShapesGroup !== "function") {
+            console.error("FAIL: es.ensurePasswordShapesGroup no está implementada en EditorState")
+            Qt.quit()
+            return
+        }
+
+        var shapesGroupId = es.ensurePasswordShapesGroup(pwdObj.id)
+        if (!shapesGroupId) {
+            console.error("FAIL: ensurePasswordShapesGroup no retornó un ID válido")
+            Qt.quit()
+            return
+        }
+
+        var specialGroup = es.getObjectById(shapesGroupId)
+        if (!specialGroup || specialGroup.type !== "group" || !specialGroup.isPasswordShapesGroup) {
+            console.error("FAIL: El grupo creado no tiene type='group' o isPasswordShapesGroup=true")
+            Qt.quit()
+            return
+        }
+
+        if (specialGroup.name !== "Formas de Contraseña") {
+            console.error("FAIL: El nombre del grupo especial debió ser 'Formas de Contraseña', obtenido: " + specialGroup.name)
+            Qt.quit()
+            return
+        }
+
+        // Verificar vinculación en password_input
+        pwdObj = es.getObjectById(pwdObj.id)
+        if (!pwdObj.useCustomShapes || pwdObj.glyphGroupId !== shapesGroupId) {
+            console.error("FAIL: password_input no vinculó useCustomShapes=true o glyphGroupId correcto")
+            Qt.quit()
+            return
+        }
+
+        // Idempotencia: llamar de nuevo no debe duplicar el grupo
+        var prevCount = es.objects.length
+        var secondId = es.ensurePasswordShapesGroup(pwdObj.id)
+        if (secondId !== shapesGroupId || es.objects.length !== prevCount) {
+            console.error("FAIL: ensurePasswordShapesGroup duplicó objetos en la segunda llamada!")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 1 Creación Automática de Grupo Especial completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 2: Resolución de Glifos de Primer Nivel
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 2: Resolución de Glifos de Primer Nivel...")
+        if (typeof es.resolvePasswordGlyphs !== "function") {
+            console.error("FAIL: es.resolvePasswordGlyphs no está implementada en EditorState")
+            Qt.quit()
+            return
+        }
+
+        var glyphs = es.resolvePasswordGlyphs(shapesGroupId)
+        if (!glyphs || glyphs.length < 3) {
+            console.error("FAIL: Se esperaban al menos 3 glifos iniciales en el grupo especial, obtenidos: " + (glyphs ? glyphs.length : 0))
+            Qt.quit()
+            return
+        }
+
+        // Verificar que todos los glifos resueltos pertenezcan directamente al grupo especial
+        for (var g = 0; g < glyphs.length; g++) {
+            if (glyphs[g].groupId !== shapesGroupId) {
+                console.error("FAIL: Glifo de primer nivel tiene groupId incorrecto: " + glyphs[g].groupId)
+                Qt.quit()
+                return
+            }
+        }
+        console.log("PASS: Test 2 Resolución de Glifos de Primer Nivel completado. Cantidad: " + glyphs.length)
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 3: Subgrupos Compuestos como un Glifo Único
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 3: Subgrupos Compuestos como un Glifo Único...")
+        // Encontrar el subgrupo entre los glifos
+        var compositeSubgroup = null
+        for (var s = 0; s < glyphs.length; s++) {
+            if (glyphs[s].type === "group") {
+                compositeSubgroup = glyphs[s]
+                break
+            }
+        }
+
+        if (!compositeSubgroup) {
+            console.error("FAIL: No se encontró un subgrupo compuesto inicial entre los glifos resueltos")
+            Qt.quit()
+            return
+        }
+
+        // Obtener hijos del subgrupo
+        var subChildren = []
+        for (var c = 0; c < es.objects.length; c++) {
+            if (es.objects[c].groupId === compositeSubgroup.id) {
+                subChildren.push(es.objects[c])
+            }
+        }
+
+        if (subChildren.length < 2) {
+            console.error("FAIL: El subgrupo compuesto debe tener al menos 2 formas hijas, encontradas: " + subChildren.length)
+            Qt.quit()
+            return
+        }
+
+        // Verificar que los hijos del subgrupo NO estén en la lista de glifos de primer nivel
+        for (var sc = 0; sc < subChildren.length; sc++) {
+            for (var gl = 0; gl < glyphs.length; gl++) {
+                if (glyphs[gl].id === subChildren[sc].id) {
+                    console.error("FAIL: El hijo del subgrupo " + subChildren[sc].id + " apareció como glifo de primer nivel!")
+                    Qt.quit()
+                    return
+                }
+            }
+        }
+        console.log("PASS: Test 3 Subgrupos Compuestos como Glifo Único completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 4: Distribución Cíclica y Aleatoria Determinista
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 4: Distribución Cíclica y Aleatoria Determinista...")
+        if (typeof es.getGlyphForIndex !== "function") {
+            console.error("FAIL: es.getGlyphForIndex no está implementada en EditorState")
+            Qt.quit()
+            return
+        }
+
+        // Modo cíclico
+        var g0 = es.getGlyphForIndex(shapesGroupId, 0, "cycle")
+        var g1 = es.getGlyphForIndex(shapesGroupId, 1, "cycle")
+        var g2 = es.getGlyphForIndex(shapesGroupId, 2, "cycle")
+        var g3 = es.getGlyphForIndex(shapesGroupId, glyphs.length, "cycle") // Debe volver al inicio
+
+        if (!g0 || !g1 || !g2 || !g3) {
+            console.error("FAIL: getGlyphForIndex retornó null en modo cíclico")
+            Qt.quit()
+            return
+        }
+        if (g0.id !== glyphs[0].id) {
+            console.error("FAIL: g0 id debió ser " + glyphs[0].id + ", obtenido: " + g0.id)
+            Qt.quit()
+            return
+        }
+        if (g3.id !== glyphs[0].id) {
+            console.error("FAIL: Modo cíclico no retornó al índice 0 para índice " + glyphs.length)
+            Qt.quit()
+            return
+        }
+
+        // Modo aleatorio determinista
+        var r0_a = es.getGlyphForIndex(shapesGroupId, 0, "random")
+        var r0_b = es.getGlyphForIndex(shapesGroupId, 0, "random")
+        var r1 = es.getGlyphForIndex(shapesGroupId, 1, "random")
+
+        if (r0_a.id !== r0_b.id) {
+            console.error("FAIL: El modo aleatorio no es determinista para el mismo índice")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 4 Distribución Cíclica y Aleatoria Determinista completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 5: Renderizado Reactivo en EditablePasswordInput
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 5: Renderizado Reactivo en EditablePasswordInput...")
+        es.selectObject(pwdObj.id, false)
+        inputLoader.active = true
+        var inputItem = inputLoader.item
+        if (!inputItem) {
+            console.error("FAIL: No se pudo instanciar EditablePasswordInput")
+            Qt.quit()
+            return
+        }
+
+        // Inicialmente con texto vacío: placeholder visible, glyphs no renderizados
+        mockContext.currentText = ""
+        if (!inputItem.placeholderVisible) {
+            console.error("FAIL: placeholderVisible debió ser true con texto vacío")
+            Qt.quit()
+            return
+        }
+
+        // Al ingresar 4 caracteres:
+        mockContext.currentText = "abcd"
+        if (inputItem.placeholderVisible) {
+            console.error("FAIL: placeholderVisible debió ser false con 'abcd'")
+            Qt.quit()
+            return
+        }
+        if (inputItem.dotsCount !== 4) {
+            console.error("FAIL: dotsCount debió ser 4, obtenido: " + inputItem.dotsCount)
+            Qt.quit()
+            return
+        }
+        if (!inputItem.isCustomShapesActive) {
+            console.error("FAIL: isCustomShapesActive debió ser true en EditablePasswordInput")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 5 Renderizado Reactivo en EditablePasswordInput completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 6: Restricción de Tipos en el Grupo Especial
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 6: Restricción de Tipos en el Grupo Especial...")
+        if (typeof es.canAddToPasswordShapesGroup !== "function") {
+            console.error("FAIL: es.canAddToPasswordShapesGroup no está implementada en EditorState")
+            Qt.quit()
+            return
+        }
+
+        if (!es.canAddToPasswordShapesGroup("shape")) {
+            console.error("FAIL: canAddToPasswordShapesGroup('shape') debió ser true")
+            Qt.quit()
+            return
+        }
+        if (!es.canAddToPasswordShapesGroup("group")) {
+            console.error("FAIL: canAddToPasswordShapesGroup('group') debió ser true")
+            Qt.quit()
+            return
+        }
+        if (es.canAddToPasswordShapesGroup("clock")) {
+            console.error("FAIL: canAddToPasswordShapesGroup('clock') debió ser false")
+            Qt.quit()
+            return
+        }
+        if (es.canAddToPasswordShapesGroup("battery")) {
+            console.error("FAIL: canAddToPasswordShapesGroup('battery') debió ser false")
+            Qt.quit()
+            return
+        }
+        if (es.canAddToPasswordShapesGroup("password_input")) {
+            console.error("FAIL: canAddToPasswordShapesGroup('password_input') debió ser false")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 6 Restricción de Tipos completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 7: Desvinculación y Persistencia (Toggle OFF / ON)
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 7: Desvinculación y Persistencia...")
+        if (typeof es.togglePasswordCustomShapes !== "function") {
+            console.error("FAIL: es.togglePasswordCustomShapes no está implementada en EditorState")
+            Qt.quit()
+            return
+        }
+
+        es.togglePasswordCustomShapes(pwdObj.id, false)
+        pwdObj = es.getObjectById(pwdObj.id)
+        if (pwdObj.useCustomShapes !== false) {
+            console.error("FAIL: useCustomShapes debió ser false tras togglePasswordCustomShapes(..., false)")
+            Qt.quit()
+            return
+        }
+        // El grupo especial debe seguir existiendo en el canvas para no perder el trabajo del usuario
+        if (!es.getObjectById(shapesGroupId)) {
+            console.error("FAIL: El grupo especial no debió borrarse al desactivar la opción")
+            Qt.quit()
+            return
+        }
+
+        // Volver a activar
+        es.togglePasswordCustomShapes(pwdObj.id, true)
+        pwdObj = es.getObjectById(pwdObj.id)
+        if (pwdObj.useCustomShapes !== true || pwdObj.glyphGroupId !== shapesGroupId) {
+            console.error("FAIL: No se reactivó correctamente el grupo existente")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 7 Desvinculación y Persistencia completado.")
+
+        console.log("ALL_PASSWORD_CUSTOM_SHAPES_TESTS_PASSED")
+        Qt.quit()
+    }
+}
