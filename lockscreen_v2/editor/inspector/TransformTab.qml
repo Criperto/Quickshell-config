@@ -238,14 +238,18 @@ ColumnLayout {
     KitchenSinkSlider {
         label: "Posición X (Horizontal)"
         value: root.stateRef.posX
-        from: 0; to: root.screenWidth; stepSize: 1; suffix: " px"
+        from: Math.min(-Math.round(root.screenWidth * 2), Math.floor((root.stateRef ? root.stateRef.posX : 0) - 200))
+        to: Math.max(Math.round(root.screenWidth * 3), Math.ceil((root.stateRef ? root.stateRef.posX : 0) + 200))
+        stepSize: 1; suffix: " px"
         onValueModified: val => root.stateRef.posX = val
     }
 
     KitchenSinkSlider {
         label: "Posición Y (Vertical)"
         value: root.stateRef.posY
-        from: 0; to: root.screenHeight; stepSize: 1; suffix: " px"
+        from: Math.min(-Math.round(root.screenHeight * 2), Math.floor((root.stateRef ? root.stateRef.posY : 0) - 200))
+        to: Math.max(Math.round(root.screenHeight * 3), Math.ceil((root.stateRef ? root.stateRef.posY : 0) + 200))
+        stepSize: 1; suffix: " px"
         onValueModified: val => root.stateRef.posY = val
     }
 

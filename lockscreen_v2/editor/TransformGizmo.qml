@@ -119,33 +119,51 @@ Item {
         ? (responsiveScale ? root.monitorScaleFactor : 1.0)
         : (responsiveScale ? root.monitorScaleFactor : 1.0)
 
+    // Resolución de la pantalla asignada al objeto para posicionamiento relativo en lienzo multi-pantalla
+    readonly property var objectScreen: {
+        if (!stateRef || !stateRef.selectedObject) return root.screen
+        var ts = stateRef.selectedObject.targetScreen ?? "all"
+        if (ts === "all" || ts === "primary") return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : root.screen
+        if (ts === "secondary") return (Quickshell.screens && Quickshell.screens.length > 1) ? Quickshell.screens[1] : root.screen
+        var screens = Quickshell.screens ?? []
+        for (var i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === ts) return screens[i]
+        }
+        return root.screen
+    }
+
+    readonly property real screenRelOffsetX: (objectScreen && root.screen && objectScreen !== root.screen) ? (objectScreen.x - root.screen.x) : 0
+    readonly property real screenRelOffsetY: (objectScreen && root.screen && objectScreen !== root.screen) ? (objectScreen.y - root.screen.y) : 0
+    readonly property real targetScreenWidth: (objectScreen && objectScreen.width > 0) ? objectScreen.width : root.screenWidth
+    readonly property real targetScreenHeight: (objectScreen && objectScreen.height > 0) ? objectScreen.height : root.screenHeight
+
     readonly property real localBasePosX: {
-        if (!stateRef) return Math.round(root.screenWidth / 2)
+        if (!stateRef) return screenRelOffsetX + Math.round(targetScreenWidth / 2)
         if (isGroupChild && parentGroup) {
-            var grpX = Math.round((parentGroup.posX_ratio ?? 0.5) * root.screenWidth)
+            var grpX = Math.round((parentGroup.posX_ratio ?? 0.5) * targetScreenWidth)
             var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
             var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
             var rad = parentGroupRotation * (Math.PI / 180.0)
             var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
-            return grpX + Math.round(rotX)
+            return screenRelOffsetX + grpX + Math.round(rotX)
         }
-        return Math.round((stateRef.posX_ratio ?? 0.5) * root.screenWidth)
+        return screenRelOffsetX + Math.round((stateRef.posX_ratio ?? 0.5) * targetScreenWidth)
     }
     readonly property real localBasePosY: {
-        if (!stateRef) return Math.round(root.screenHeight / 2)
+        if (!stateRef) return screenRelOffsetY + Math.round(targetScreenHeight / 2)
         if (isGroupChild && parentGroup) {
-            var grpY = Math.round((parentGroup.posY_ratio ?? 0.5) * root.screenHeight)
+            var grpY = Math.round((parentGroup.posY_ratio ?? 0.5) * targetScreenHeight)
             var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
             var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
             var rad = parentGroupRotation * (Math.PI / 180.0)
             var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
-            return grpY + Math.round(rotY)
+            return screenRelOffsetY + grpY + Math.round(rotY)
         }
-        return Math.round((stateRef.posY_ratio ?? 0.5) * root.screenHeight)
+        return screenRelOffsetY + Math.round((stateRef.posY_ratio ?? 0.5) * targetScreenHeight)
     }
 
-    readonly property real zoomOffsetX: (localBasePosX - root.screenWidth / 2) * (wallpaperZoomFactor - 1.0)
-    readonly property real zoomOffsetY: (localBasePosY - root.screenHeight / 2) * (wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetX: (localBasePosX - (screenRelOffsetX + targetScreenWidth / 2)) * (wallpaperZoomFactor - 1.0)
+    readonly property real zoomOffsetY: (localBasePosY - (screenRelOffsetY + targetScreenHeight / 2)) * (wallpaperZoomFactor - 1.0)
 
     readonly property real effParallaxX: pFollow ? ((wallpaperParallaxX + zoomOffsetX) * pFactor) : 0
     readonly property real effParallaxY: pFollow ? ((wallpaperParallaxY + zoomOffsetY) * pFactor) : 0
@@ -659,11 +677,11 @@ Item {
                 var localY = globalY - tOriginY
 
                 var snapped = root.checkSnapping(localX, localY, tWidth, tHeight)
-                var newX = Math.round(Math.max(20, Math.min(tWidth - 20, snapped.x)))
-                var newY = Math.round(Math.max(20, Math.min(tHeight - 20, snapped.y)))
+                var newX = Math.round(snapped.x)
+                var newY = Math.round(snapped.y)
 
-                var newRatioX = Math.max(0.02, Math.min(0.98, newX / tWidth))
-                var newRatioY = Math.max(0.02, Math.min(0.98, newY / tHeight))
+                var newRatioX = Number((newX / tWidth).toFixed(4))
+                var newRatioY = Number((newY / tHeight).toFixed(4))
 
                 var isPrimary = (Quickshell.screens && Quickshell.screens.length > 0 && targetScreen === Quickshell.screens[0])
                 var targetScreenId = isPrimary ? "primary" : (targetScreen ? (targetScreen.name || "primary") : "primary")
@@ -732,8 +750,8 @@ Item {
                                 newObjs[i].groupOffsetX = Math.round(startPositions[oId].groupOffsetX + deltaPxX)
                                 newObjs[i].groupOffsetY = Math.round(startPositions[oId].groupOffsetY + deltaPxY)
                             }
-                            newObjs[i].posX_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].x + deltaRatioX)).toFixed(4))
-                            newObjs[i].posY_ratio = Number(Math.max(0.05, Math.min(0.95, startPositions[oId].y + deltaRatioY)).toFixed(4))
+                            newObjs[i].posX_ratio = Number((startPositions[oId].x + deltaRatioX).toFixed(4))
+                            newObjs[i].posY_ratio = Number((startPositions[oId].y + deltaRatioY).toFixed(4))
                         }
                     }
                     root.stateRef.objects = newObjs
@@ -823,8 +841,8 @@ Item {
         var newRatioX = (startPxX + deltaScreenX) / (root.screenWidth > 0 ? root.screenWidth : 1.0)
         var newRatioY = (startPxY + deltaScreenY) / (root.screenHeight > 0 ? root.screenHeight : 1.0)
 
-        newRatioX = Math.max(-0.5, Math.min(1.5, newRatioX))
-        newRatioY = Math.max(-0.5, Math.min(1.5, newRatioY))
+        newRatioX = Math.max(-5.0, Math.min(5.0, newRatioX))
+        newRatioY = Math.max(-5.0, Math.min(5.0, newRatioY))
 
         if (root.stateRef.selectedObject) {
             root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))

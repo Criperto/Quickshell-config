@@ -2117,20 +2117,57 @@ Item {
 
     property real posX_ratio: 0.5
     property real posY_ratio: 0.38
-    property real posX: Math.round(posX_ratio * screenWidth)
-    property real posY: Math.round(posY_ratio * screenHeight)
+    property real posX: 960
+    property real posY: 410
+    property bool _internalPosUpdating: false
+
+    onScreenWidthChanged: {
+        if (!_internalPosUpdating && screenWidth > 0) {
+            _internalPosUpdating = true
+            posX = Math.round(posX_ratio * screenWidth)
+            _internalPosUpdating = false
+        }
+    }
+    onScreenHeightChanged: {
+        if (!_internalPosUpdating && screenHeight > 0) {
+            _internalPosUpdating = true
+            posY = Math.round(posY_ratio * screenHeight)
+            _internalPosUpdating = false
+        }
+    }
+
+    onPosX_ratioChanged: {
+        if (!_internalPosUpdating && screenWidth > 0) {
+            _internalPosUpdating = true
+            var px = Math.round(posX_ratio * screenWidth)
+            if (posX !== px) posX = px
+            _internalPosUpdating = false
+        }
+    }
+    onPosY_ratioChanged: {
+        if (!_internalPosUpdating && screenHeight > 0) {
+            _internalPosUpdating = true
+            var py = Math.round(posY_ratio * screenHeight)
+            if (posY !== py) posY = py
+            _internalPosUpdating = false
+        }
+    }
 
     onPosXChanged: {
-        if (!isSyncing && screenWidth > 0) {
+        if (!isSyncing && !_internalPosUpdating && screenWidth > 0) {
+            _internalPosUpdating = true
             var r = Number((posX / screenWidth).toFixed(4))
             if (Math.abs(r - posX_ratio) > 0.0001) posX_ratio = r
+            _internalPosUpdating = false
         }
         syncToSelectedObject()
     }
     onPosYChanged: {
-        if (!isSyncing && screenHeight > 0) {
+        if (!isSyncing && !_internalPosUpdating && screenHeight > 0) {
+            _internalPosUpdating = true
             var r = Number((posY / screenHeight).toFixed(4))
             if (Math.abs(r - posY_ratio) > 0.0001) posY_ratio = r
+            _internalPosUpdating = false
         }
         syncToSelectedObject()
     }
@@ -3159,8 +3196,8 @@ Item {
                     var curY = (item.posY_ratio ?? 0.5) * sHeight
                     var nextX = curX + deltaPxX
                     var nextY = curY + deltaPxY
-                    item.posX_ratio = Number(Math.max(0.01, Math.min(0.99, nextX / sWidth)).toFixed(4))
-                    item.posY_ratio = Number(Math.max(0.01, Math.min(0.99, nextY / sHeight)).toFixed(4))
+                    item.posX_ratio = Number((nextX / sWidth).toFixed(4))
+                    item.posY_ratio = Number((nextY / sHeight).toFixed(4))
                 }
                 newArr[k] = item
             }
