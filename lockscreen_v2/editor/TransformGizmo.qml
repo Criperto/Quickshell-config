@@ -86,11 +86,43 @@ Item {
     readonly property bool isGroupChild: !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.groupId)
     readonly property var parentGroup: (isGroupChild && root.stateRef) ? root.stateRef.getObjectById(root.stateRef.selectedObject.groupId) : null
 
-    // Bloqueo de posición (heredado si el grupo padre está bloqueado)
+    function getGroupWorldPos(grp) {
+        if (!grp) return { x: Math.round(targetScreenWidth * 0.5), y: Math.round(targetScreenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        var isGrpSel = root.stateRef && root.stateRef.selectedObjectId === grp.id
+        if (grp.groupId && root.stateRef) {
+            var p = root.stateRef.getObjectById(grp.groupId)
+            if (p) {
+                var pPos = getGroupWorldPos(p)
+                var offX = (isGrpSel ? root.stateRef.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
+                var offY = (isGrpSel ? root.stateRef.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
+                var rad = pPos.rot * (Math.PI / 180.0)
+                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                var myRot = pPos.rot + (isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0))
+                var mySx = pPos.scaleX * ((isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                var mySy = pPos.scaleY * ((isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
+                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+            }
+        }
+        var rx = isGrpSel ? root.stateRef.posX_ratio : (grp.posX_ratio ?? 0.5)
+        var ry = isGrpSel ? root.stateRef.posY_ratio : (grp.posY_ratio ?? 0.5)
+        var rot = isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0)
+        var sx = (isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        var sy = (isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
+        return { x: Math.round(rx * targetScreenWidth), y: Math.round(ry * targetScreenHeight), rot: rot, scaleX: sx, scaleY: sy }
+    }
+
+    readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
+
+    // Bloqueo de posición (heredado si algún grupo ancestro está bloqueado)
     readonly property bool isCurrentLocked: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
         if (root.stateRef.selectedObject.locked) return true
-        if (isGroupChild && parentGroup && parentGroup.locked) return true
+        var cur = parentGroup
+        while (cur) {
+            if (cur.locked) return true
+            cur = (cur.groupId && root.stateRef) ? root.stateRef.getObjectById(cur.groupId) : null
+        }
         return false
     }
 
@@ -103,12 +135,31 @@ Item {
     readonly property real parentGroupScaleX: parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0
     readonly property real parentGroupScaleY: parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0
     readonly property real parentGroupUniformScale: parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0
-    readonly property real parentGroupRotation: parentGroup ? (parentGroup.rotation ?? 0.0) : 0.0
-    readonly property real parentGroupPerspX: parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0
-    readonly property real parentGroupPerspY: parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0
-    readonly property real parentGroupPerspDist: parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0
-    readonly property real effGroupScaleX: parentGroup ? (parentGroupScaleX * parentGroupUniformScale) : 1.0
-    readonly property real effGroupScaleY: parentGroup ? (parentGroupScaleY * parentGroupUniformScale) : 1.0
+    readonly property real parentGroupRotation: parentGroup ? parentGroupWorldPos.rot : 0.0
+    function getAncestorPersp() {
+        var px = 0.0
+        var py = 0.0
+        var dist = 800.0
+        var hasDist = false
+        var cur = parentGroup
+        while (cur) {
+            var isSel = root.stateRef && root.stateRef.selectedObjectId === cur.id
+            px += isSel ? (root.stateRef.perspectiveX ?? 0.0) : (cur.perspectiveX ?? 0.0)
+            py += isSel ? (root.stateRef.perspectiveY ?? 0.0) : (cur.perspectiveY ?? 0.0)
+            if (!hasDist) {
+                dist = isSel ? (root.stateRef.perspectiveDistance ?? 800.0) : (cur.perspectiveDistance ?? 800.0)
+                hasDist = true
+            }
+            cur = (cur.groupId && root.stateRef) ? root.stateRef.getObjectById(cur.groupId) : null
+        }
+        return { px: px, py: py, dist: dist }
+    }
+    readonly property var ancestorPersp: getAncestorPersp()
+    readonly property real parentGroupPerspX: ancestorPersp.px
+    readonly property real parentGroupPerspY: ancestorPersp.py
+    readonly property real parentGroupPerspDist: ancestorPersp.dist
+    readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
+    readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
 
     readonly property bool responsiveScale: {
         if (isGroupSelected) return stateRef.responsiveScale ?? false
@@ -140,7 +191,7 @@ Item {
     readonly property real localBasePosX: {
         if (!stateRef) return screenRelOffsetX + Math.round(targetScreenWidth / 2)
         if (isGroupChild && parentGroup) {
-            var grpX = Math.round((parentGroup.posX_ratio ?? 0.5) * targetScreenWidth)
+            var grpX = parentGroupWorldPos.x
             var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
             var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
             var rad = parentGroupRotation * (Math.PI / 180.0)
@@ -152,7 +203,7 @@ Item {
     readonly property real localBasePosY: {
         if (!stateRef) return screenRelOffsetY + Math.round(targetScreenHeight / 2)
         if (isGroupChild && parentGroup) {
-            var grpY = Math.round((parentGroup.posY_ratio ?? 0.5) * targetScreenHeight)
+            var grpY = parentGroupWorldPos.y
             var unrotX = (stateRef.groupOffsetX ?? 0) * effGroupScaleX
             var unrotY = (stateRef.groupOffsetY ?? 0) * effGroupScaleY
             var rad = parentGroupRotation * (Math.PI / 180.0)
@@ -186,8 +237,15 @@ Item {
                 var offY = o.groupOffsetY ?? 0
                 var oScaleX = (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
                 var oScaleY = (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
-                var baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * oScaleX
-                var baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * oScaleY
+                var baseW = 0
+                var baseH = 0
+                if (o.type === "group") {
+                    baseW = (o.groupWidth > 0 ? o.groupWidth : 100) * oScaleX
+                    baseH = (o.groupHeight > 0 ? o.groupHeight : 100) * oScaleY
+                } else {
+                    baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * oScaleX
+                    baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * oScaleY
+                }
 
                 // Límites sin escala de grupo
                 var uLeft = offX - baseW / 2
@@ -706,15 +764,14 @@ Item {
                     if (root.stateRef.selectedObject.groupId) {
                         var pGrp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
                         if (pGrp) {
-                            var pGrpX = (pGrp.posX_ratio ?? 0.5) * tWidth
-                            var pGrpY = (pGrp.posY_ratio ?? 0.5) * tHeight
-                            var pScaleX = (pGrp.scaleX ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                            var pScaleY = (pGrp.scaleY ?? 1.0) * (pGrp.uniformScale ?? 1.0)
-                            if (pScaleX <= 0.001) pScaleX = 1.0
-                            if (pScaleY <= 0.001) pScaleY = 1.0
+                            var pPos = root.getGroupWorldPos(pGrp)
+                            var pGrpX = pPos.x
+                            var pGrpY = pPos.y
+                            var pScaleX = pPos.scaleX <= 0.001 ? 1.0 : pPos.scaleX
+                            var pScaleY = pPos.scaleY <= 0.001 ? 1.0 : pPos.scaleY
                             var diffX = newX - pGrpX
                             var diffY = newY - pGrpY
-                            var pRotRad = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
+                            var pRotRad = (pPos.rot ?? 0.0) * (Math.PI / 180.0)
                             var unrotDiffX = diffX * Math.cos(pRotRad) + diffY * Math.sin(pRotRad)
                             var unrotDiffY = -diffX * Math.sin(pRotRad) + diffY * Math.cos(pRotRad)
                             var newOffX = Math.round(unrotDiffX / pScaleX)
@@ -817,8 +874,7 @@ Item {
         var deltaScreenY = localShiftX * Math.sin(rotRad) + localShiftY * Math.cos(rotRad)
 
         if (root.isGroupChild && root.parentGroup) {
-            var pGrp = root.parentGroup
-            var pRotRad = (pGrp.rotation ?? 0.0) * (Math.PI / 180.0)
+            var pRotRad = root.parentGroupRotation * (Math.PI / 180.0)
             var unrotDiffX = deltaScreenX * Math.cos(pRotRad) + deltaScreenY * Math.sin(pRotRad)
             var unrotDiffY = -deltaScreenX * Math.sin(pRotRad) + deltaScreenY * Math.cos(pRotRad)
 

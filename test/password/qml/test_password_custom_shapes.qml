@@ -332,7 +332,111 @@ Item {
             Qt.quit()
             return
         }
-        console.log("PASS: Test 7 Desvinculación y Persistencia completado.")
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 8: Jerarquías y Posicionamiento en Profundidad Arbitraria
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 8: Jerarquías y Posicionamiento en Profundidad Arbitraria...")
+        es.objects = []
+        es.screenWidth = 1920
+        es.screenHeight = 1080
+
+        var g1 = es.createObjectByType("group", "g1_root", "Grupo 1", 1)
+        g1.posX_ratio = 0.5
+        g1.posY_ratio = 0.5
+        es.objects = [g1]
+
+        var g2 = es.createObjectByType("group", "g2_mid", "Grupo 2", 2)
+        g2.groupId = "g1_root"
+        g2.groupOffsetX = 100
+        g2.groupOffsetY = 50
+        es.objects = es.objects.concat([g2])
+
+        var g3 = es.createObjectByType("group", "g3_leaf", "Grupo 3", 3)
+        g3.groupId = "g2_mid"
+        g3.groupOffsetX = 50
+        g3.groupOffsetY = 20
+        es.objects = es.objects.concat([g3])
+
+        var s1 = es.createObjectByType("shape", "s1_deep", "Forma Anidada", 4)
+        s1.groupId = "g3_leaf"
+        s1.groupOffsetX = 10
+        s1.groupOffsetY = 5
+        es.objects = es.objects.concat([s1])
+
+        var s1World = es.getObjectWorldCenter(s1)
+        var expectedX = 960 + 100 + 50 + 10 // 1120
+        var expectedY = 540 + 50 + 20 + 5   // 615
+
+        if (Math.abs(s1World.x - expectedX) > 1 || Math.abs(s1World.y - expectedY) > 1) {
+            console.error("FAIL: getObjectWorldCenter en profundidad 3 falló. Esperado: (" + expectedX + "," + expectedY + "), Obtenido: (" + s1World.x + "," + s1World.y + ")")
+            Qt.quit()
+            return
+        }
+
+        // Prevención de ciclos: intentar meter g1 dentro de g3
+        es.addToGroup("g1_root", "g3_leaf")
+        g1 = es.getObjectById("g1_root")
+        if (g1.groupId === "g3_leaf") {
+            console.error("FAIL: addToGroup permitió crear un ciclo (g1 dentro de su descendiente g3)")
+            Qt.quit()
+            return
+        }
+
+        // getAvailableGroups con exclusión de descendientes
+        var avail = es.getAvailableGroups("g2_mid")
+        for (var a = 0; a < avail.length; a++) {
+            if (avail[a].id === "g2_mid" || avail[a].id === "g3_leaf") {
+                console.error("FAIL: getAvailableGroups retornó el propio grupo o un descendiente!")
+                Qt.quit()
+                return
+            }
+        }
+        console.log("PASS: Test 8 Jerarquías y Posicionamiento en Profundidad Arbitraria completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 9: Desagrupado Recursivo y Re-emparentamiento
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 9: Desagrupado Recursivo y Re-emparentamiento...")
+        es.ungroupObject("g2_mid")
+        g3 = es.getObjectById("g3_leaf")
+        if (!g3) {
+            console.error("FAIL: g3_leaf desapareció al desagrupar g2_mid")
+            Qt.quit()
+            return
+        }
+        if (g3.groupId !== "g1_root") {
+            console.error("FAIL: g3_leaf debió re-emparentarse a g1_root, obtenido: " + g3.groupId)
+            Qt.quit()
+            return
+        }
+        // La posición de mundo debe conservarse tras el desagrupado
+        s1 = es.getObjectById("s1_deep")
+        var s1AfterUngroup = es.getObjectWorldCenter(s1)
+        if (Math.abs(s1AfterUngroup.x - expectedX) > 1 || Math.abs(s1AfterUngroup.y - expectedY) > 1) {
+            console.error("FAIL: La posición de mundo de s1 varió tras el desagrupado: (" + s1AfterUngroup.x + "," + s1AfterUngroup.y + ")")
+            Qt.quit()
+            return
+        }
+        console.log("PASS: Test 9 Desagrupado Recursivo completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 10: Glifos por Defecto Visibles (textColorChoice: 'color15')
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 10: Glifos por Defecto Visibles...")
+        es.objects = []
+        var specialGrpId = es.createSpecialPasswordShapesGroup(null)
+        var spObjects = es.objects
+        for (var oIdx = 0; oIdx < spObjects.length; oIdx++) {
+            var item = spObjects[oIdx]
+            if (item.type === "shape") {
+                if (item.textColorChoice !== "color15") {
+                    console.error("FAIL: La forma " + item.name + " (" + item.id + ") tiene textColorChoice: " + item.textColorChoice + " en lugar de 'color15'")
+                    Qt.quit()
+                    return
+                }
+            }
+        }
+        console.log("PASS: Test 10 Glifos por Defecto Visibles completado.")
 
         console.log("ALL_PASSWORD_CUSTOM_SHAPES_TESTS_PASSED")
         Qt.quit()

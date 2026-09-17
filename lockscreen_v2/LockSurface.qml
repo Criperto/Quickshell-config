@@ -467,31 +467,41 @@ Item {
             return true
         }
 
-        // Si pertenece a un grupo, la visibilidad, pantalla destino y regla de foco están subordinadas al grupo
-        var grp = null
-        if (obj.groupId && root.editorState) {
-            grp = root.editorState.getObjectById(obj.groupId)
-            if (grp) {
-                var isGrpSel = root.editorState.selectedObjectId === grp.id
-                var grpVis = isGrpSel ? (root.editorState.visible ?? true) : (grp.visible !== false)
-                if (!grpVis) return false
+        // Si pertenece a un grupo, la visibilidad, pantalla destino y regla de foco están subordinadas a la cadena de grupos ancestros
+        var curGid = obj.groupId
+        var effectiveFm = "always"
+        var hasGroupFm = false
+        var targetScreenChecked = false
 
-                var grpTs = isGrpSel ? (root.editorState.targetScreen ?? "all") : (grp.targetScreen ?? "all")
-                if (!isScreenTargetMatch(grpTs)) return false
+        while (curGid && root.editorState) {
+            var curGrp = root.editorState.getObjectById(curGid)
+            if (!curGrp) break
+
+            var isGrpSel = root.editorState.selectedObjectId === curGrp.id
+            var grpVis = isGrpSel ? (root.editorState.visible ?? true) : (curGrp.visible !== false)
+            if (!grpVis) return false
+
+            var grpTs = isGrpSel ? (root.editorState.targetScreen ?? "all") : (curGrp.targetScreen ?? "all")
+            if (!isScreenTargetMatch(grpTs)) return false
+            targetScreenChecked = true
+
+            var curGrpFm = isGrpSel ? (root.editorState.focusMode ?? "always") : (curGrp.focusMode ?? "always")
+            if (!hasGroupFm && curGrpFm !== "always") {
+                effectiveFm = curGrpFm
+                hasGroupFm = true
             }
-        } else {
-            // 1. Verificación de pantalla destino para objetos independientes
+
+            curGid = curGrp.groupId
+        }
+
+        if (!targetScreenChecked) {
             if (!isScreenTargetMatch(obj.targetScreen)) return false
         }
 
-        // 2. Verificación de modo de enfoque / interacción (heredado del grupo si el grupo lo define, o propio)
-        var isSelfSel = root.editorState && root.editorState.selectedObjectId === obj.id
-        var selfFm = isSelfSel ? (root.editorState.focusMode ?? "always") : (obj.focusMode ?? "always")
-        var grpFm = (grp && root.editorState && root.editorState.selectedObjectId === grp.id)
-            ? (root.editorState.focusMode ?? "always")
-            : (grp ? (grp.focusMode ?? "always") : "always")
-
-        var effectiveFm = (grpFm !== "always") ? grpFm : selfFm
+        if (!hasGroupFm) {
+            var isSelfSel = root.editorState && root.editorState.selectedObjectId === obj.id
+            effectiveFm = isSelfSel ? (root.editorState.focusMode ?? "always") : (obj.focusMode ?? "always")
+        }
 
         if (effectiveFm !== "always") {
             if (root.isEditMode && editorState && editorState.previewFocusFilter !== "realistic") {
@@ -829,20 +839,30 @@ Item {
                 transformOrigin: Item.Center
                 opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
 
-                readonly property var _objectsRef: (editorState && editorState.objects) ? editorState.objects : []
-                readonly property var parentGroup: {
-                    var _ = _objectsRef
-                    if (!modelData || !modelData.groupId || !editorState) return null
-                    return editorState.getObjectById(modelData.groupId)
+                function getAncestorPersp() {
+                    var px = 0.0
+                    var py = 0.0
+                    var dist = 800.0
+                    var hasDist = false
+                    var curGid = modelData ? modelData.groupId : null
+                    while (curGid && editorState) {
+                        var g = editorState.getObjectById(curGid)
+                        if (!g) break
+                        var isSel = editorState.selectedObjectId === g.id
+                        px += isSel ? (editorState.perspectiveX ?? 0.0) : (g.perspectiveX ?? 0.0)
+                        py += isSel ? (editorState.perspectiveY ?? 0.0) : (g.perspectiveY ?? 0.0)
+                        if (!hasDist) {
+                            dist = isSel ? (editorState.perspectiveDistance ?? 800.0) : (g.perspectiveDistance ?? 800.0)
+                            hasDist = true
+                        }
+                        curGid = g.groupId
+                    }
+                    return { px: px, py: py, dist: dist }
                 }
-                readonly property bool isParentGroupSelected: editorState && modelData && editorState.selectedObjectId === modelData.groupId
-                readonly property real parentGroupPerspX: isParentGroupSelected ? (editorState.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
-                readonly property real parentGroupPerspY: isParentGroupSelected ? (editorState.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
-                readonly property real parentGroupPerspDist: isParentGroupSelected ? (editorState.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
-
-                readonly property real objPerspX: (isMaskSelected ? editorState.perspectiveX : (modelData.perspectiveX ?? 0.0)) + (parentGroup ? parentGroupPerspX : 0.0)
-                readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + (parentGroup ? parentGroupPerspY : 0.0)
-                readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
+                readonly property var ancestorPersp: getAncestorPersp()
+                readonly property real objPerspX: (isMaskSelected ? editorState.perspectiveX : (modelData.perspectiveX ?? 0.0)) + ancestorPersp.px
+                readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + ancestorPersp.py
+                readonly property real objPerspDist: (modelData && modelData.groupId) ? ancestorPersp.dist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
 
                 transform: isWpMask ? null : wpPerspTransform
                 PerspectiveTransform {
@@ -1038,22 +1058,28 @@ Item {
                     return baseZ
                 }
 
-                // Si pertenece a un grupo, calcular la opacidad y propiedades heredadas del grupo
-                readonly property var parentGroup: {
-                    var _ = (root.editorState && root.editorState.objects) ? root.editorState.objects : null
-                    if (!modelData || !modelData.groupId || !root.editorState) return null
-                    return root.editorState.getObjectById(modelData.groupId)
+                // Si pertenece a un grupo, calcular la opacidad y propiedades heredadas de todos los grupos ancestros
+                function getEffectiveGroupOpacity(startGroupId) {
+                    var mult = 1.0
+                    var curGid = startGroupId
+                    while (curGid && root.editorState) {
+                        var grp = root.editorState.getObjectById(curGid)
+                        if (!grp) break
+                        var isSel = root.editorState.selectedObjectId === grp.id
+                        var op = isSel ? (root.editorState.elementOpacity ?? 1.0) : (grp.elementOpacity ?? 1.0)
+                        mult *= op
+                        curGid = grp.groupId
+                    }
+                    return mult
                 }
-                readonly property bool isParentGroupSelected: root.editorState && modelData && root.editorState.selectedObjectId === modelData.groupId
-                readonly property real parentGroupOpacity: isParentGroupSelected
-                    ? (root.editorState.elementOpacity ?? 1.0)
-                    : (parentGroup ? (parentGroup.elementOpacity ?? 1.0) : 1.0)
+                readonly property real parentGroupOpacity: (modelData && modelData.groupId)
+                    ? getEffectiveGroupOpacity(modelData.groupId)
+                    : 1.0
 
                 // Visibilidad reactiva filtrada por monitor destino y regla de foco
                 readonly property bool isTargetVisible: {
                     var _a = root.isActiveScreen
                     var _b = (root.editorState && root.editorState.objects) ? root.editorState.objects : null
-                    var _c = isParentGroupSelected ? (root.editorState.visible && root.editorState.targetScreen && root.editorState.focusMode) : null
                     return root.isObjectVisibleForScreen(modelData)
                 }
 
@@ -1068,17 +1094,34 @@ Item {
                 visible: isTargetVisible || visibleFade > 0.005
                 enabled: isTargetVisible
 
-                // Máscaras activas que recortan a este objeto (por ID propio o por ID de grupo)
+                // Máscaras activas que recortan a este objeto (por ID propio o por cualquier ID de grupo ancestro)
                 readonly property var activeMasks: {
                     var list = []
-                    if (!editorState || !editorState.objects) return list
+                    if (!editorState || !editorState.objects || !itemContainer.modelData) return list
                     var myId = itemContainer.modelData.id
-                    var myGroupId = itemContainer.modelData.groupId
+                    var ancestorIds = {}
+                    var curGid = itemContainer.modelData.groupId
+                    while (curGid && root.editorState) {
+                        ancestorIds[curGid] = true
+                        var g = root.editorState.getObjectById(curGid)
+                        curGid = g ? g.groupId : null
+                    }
                     for (var i = 0; i < editorState.objects.length; i++) {
                         var o = editorState.objects[i]
                         if (o.isMask === true && o.visible !== false) {
                             var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                            if (targets.indexOf(myId) !== -1 || (myGroupId && targets.indexOf(myGroupId) !== -1)) {
+                            var matched = false
+                            if (targets.indexOf(myId) !== -1) {
+                                matched = true
+                            } else {
+                                for (var t = 0; t < targets.length; t++) {
+                                    if (ancestorIds[targets[t]]) {
+                                        matched = true
+                                        break
+                                    }
+                                }
+                            }
+                            if (matched) {
                                 list.push(o)
                             }
                         }

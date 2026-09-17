@@ -456,6 +456,33 @@ Item {
         syncFromSelectedObject()
     }
 
+    function getObjectWorldCenter(obj) {
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+        if (!obj) return { x: Math.round(sW * 0.5), y: Math.round(sH * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
+        if (obj.groupId) {
+            var p = getObjectById(obj.groupId)
+            if (p) {
+                var pPos = getObjectWorldCenter(p)
+                var offX = (obj.groupOffsetX ?? 0) * pPos.scaleX
+                var offY = (obj.groupOffsetY ?? 0) * pPos.scaleY
+                var rad = pPos.rot * (Math.PI / 180.0)
+                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
+                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
+                var myRot = pPos.rot + (obj.rotation ?? 0.0)
+                var mySx = pPos.scaleX * ((obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0))
+                var mySy = pPos.scaleY * ((obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0))
+                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
+            }
+        }
+        var rx = obj.posX_ratio ?? 0.5
+        var ry = obj.posY_ratio ?? 0.5
+        var rot = obj.rotation ?? 0.0
+        var sx = (obj.scaleX ?? 1.0) * (obj.uniformScale ?? 1.0)
+        var sy = (obj.scaleY ?? 1.0) * (obj.uniformScale ?? 1.0)
+        return { x: Math.round(rx * sW), y: Math.round(ry * sH), rot: rot, scaleX: sx, scaleY: sy }
+    }
+
     function recalculateGroupBounds(groupId) {
         if (!groupId) return
         var sW = (screenWidth > 0) ? screenWidth : 1920
@@ -473,8 +500,10 @@ Item {
             var ch = children[c]
             var offX = ch.groupOffsetX ?? 0
             var offY = ch.groupOffsetY ?? 0
-            var w = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth ?? 200)) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
-            var h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight ?? 100)) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var fallbackW = ch.type === "group" ? (ch.groupWidth || 100) : 200
+            var fallbackH = ch.type === "group" ? (ch.groupHeight || 60) : 100
+            var w = (ch.activeContentWidth > 0 ? ch.activeContentWidth : (ch.baseWidth ?? fallbackW)) * (ch.scaleX ?? 1.0) * (ch.uniformScale ?? 1.0)
+            var h = (ch.activeContentHeight > 0 ? ch.activeContentHeight : (ch.baseHeight ?? fallbackH)) * (ch.scaleY ?? 1.0) * (ch.uniformScale ?? 1.0)
             var left = offX - w / 2
             var right = offX + w / 2
             var top = offY - h / 2
@@ -512,6 +541,12 @@ Item {
             maxX -= driftX
             minY -= driftY
             maxY -= driftY
+
+            if (grp.groupId) {
+                grp.groupOffsetX = (grp.groupOffsetX ?? 0) + Math.round(worldDriftX)
+                grp.groupOffsetY = (grp.groupOffsetY ?? 0) + Math.round(worldDriftY)
+                recalculateGroupBounds(grp.groupId)
+            }
         }
 
         var bw = Math.max(100, Math.round((maxX - minX) + 24))
@@ -615,12 +650,15 @@ Item {
 
         for (var i = 0; i < objects.length; i++) {
             var o = objects[i]
-            if (targets.indexOf(o.id) !== -1 && o.type !== "group") {
+            if (targets.indexOf(o.id) !== -1) {
                 targetObjs.push(o)
-                var cx = (o.posX_ratio ?? 0.5) * sW
-                var cy = (o.posY_ratio ?? 0.5) * sH
-                var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? 200)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
-                var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? 100)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
+                var center = getObjectWorldCenter(o)
+                var cx = center.x
+                var cy = center.y
+                var fallbackW = o.type === "group" ? (o.groupWidth || 100) : 200
+                var fallbackH = o.type === "group" ? (o.groupHeight || 60) : 100
+                var w = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth ?? fallbackW)) * (o.scaleX ?? 1.0) * (o.uniformScale ?? 1.0)
+                var h = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight ?? fallbackH)) * (o.scaleY ?? 1.0) * (o.uniformScale ?? 1.0)
                 var left = cx - w / 2
                 var right = cx + w / 2
                 var top = cy - h / 2
@@ -639,6 +677,26 @@ Item {
         var groupW = Math.max(100, Math.round((maxX - minX) + 24))
         var groupH = Math.max(60, Math.round((maxY - minY) + 24))
 
+        var commonParentGroupId = targetObjs.length > 0 ? targetObjs[0].groupId : null
+        for (var cp = 1; cp < targetObjs.length; cp++) {
+            if (targetObjs[cp].groupId !== commonParentGroupId) {
+                commonParentGroupId = null
+                break
+            }
+        }
+
+        var parentGrp = commonParentGroupId ? getObjectById(commonParentGroupId) : null
+        var pWorld = parentGrp ? getObjectWorldCenter(parentGrp) : null
+        var pOffX = 0
+        var pOffY = 0
+        if (pWorld) {
+            var invPRad = -pWorld.rot * (Math.PI / 180.0)
+            var pdx = groupCenterX - pWorld.x
+            var pdy = groupCenterY - pWorld.y
+            pOffX = Math.round((pdx * Math.cos(invPRad) - pdy * Math.sin(invPRad)) / Math.max(0.001, pWorld.scaleX))
+            pOffY = Math.round((pdx * Math.sin(invPRad) + pdy * Math.cos(invPRad)) / Math.max(0.001, pWorld.scaleY))
+        }
+
         var grp = {
             id: "group_" + Date.now(),
             type: "group",
@@ -646,7 +704,9 @@ Item {
             zIndex: objects.length + 1,
             visible: true,
             locked: false,
-            groupId: null,
+            groupId: commonParentGroupId,
+            groupOffsetX: commonParentGroupId ? pOffX : null,
+            groupOffsetY: commonParentGroupId ? pOffY : null,
             collapsed: false,
             childrenIds: targetObjs.map(function(to) { return to.id }),
             isMaskGroup: false,
@@ -659,6 +719,8 @@ Item {
             posY_ratio: Number((groupCenterY / sH).toFixed(4)),
             baseWidth: groupW,
             baseHeight: groupH,
+            groupWidth: groupW,
+            groupHeight: groupH,
             scaleX: 1.0,
             scaleY: 1.0,
             uniformScale: 1.0,
@@ -675,19 +737,29 @@ Item {
 
         var newArr = objects.slice()
         for (var j = 0; j < newArr.length; j++) {
-            if (targets.indexOf(newArr[j].id) !== -1 && newArr[j].type !== "group") {
+            if (targets.indexOf(newArr[j].id) !== -1) {
                 newArr[j] = Object.assign({}, newArr[j])
                 newArr[j].groupId = grp.id
                 newArr[j].targetScreen = grp.targetScreen
                 newArr[j].responsiveScale = false
-                var childCx = (newArr[j].posX_ratio ?? 0.5) * sW
-                var childCy = (newArr[j].posY_ratio ?? 0.5) * sH
-                newArr[j].groupOffsetX = Math.round(childCx - groupCenterX)
-                newArr[j].groupOffsetY = Math.round(childCy - groupCenterY)
+                var cCenter = getObjectWorldCenter(newArr[j])
+                newArr[j].groupOffsetX = Math.round(cCenter.x - groupCenterX)
+                newArr[j].groupOffsetY = Math.round(cCenter.y - groupCenterY)
+            }
+            if (commonParentGroupId && newArr[j].id === commonParentGroupId) {
+                newArr[j] = Object.assign({}, newArr[j])
+                var updatedChildren = (newArr[j].childrenIds || []).filter(function(cid) {
+                    return targets.indexOf(cid) === -1
+                })
+                updatedChildren.push(grp.id)
+                newArr[j].childrenIds = updatedChildren
             }
         }
         newArr.push(grp)
         objects = newArr
+        if (commonParentGroupId) {
+            recalculateGroupBounds(commonParentGroupId)
+        }
         selectedObjectId = grp.id
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
@@ -705,19 +777,33 @@ Item {
         var grpY = (grp.posY_ratio ?? 0.5) * sH
         var grpScaleX = (grp.scaleX ?? 1.0) * (grp.uniformScale ?? 1.0)
         var grpScaleY = (grp.scaleY ?? 1.0) * (grp.uniformScale ?? 1.0)
+        var grpRotRad = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
+
+        var parentGrpId = grp.groupId
+        var parentGrp = parentGrpId ? getObjectById(parentGrpId) : null
 
         var newArr = []
         var releasedIds = []
-        var grpRotRad = (grp.rotation ?? 0.0) * (Math.PI / 180.0)
         for (var i = 0; i < objects.length; i++) {
             var o = Object.assign({}, objects[i])
             if (o.groupId === groupId) {
                 var unrotX = (o.groupOffsetX ?? 0) * grpScaleX
                 var unrotY = (o.groupOffsetY ?? 0) * grpScaleY
-                var absX = grpX + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
-                var absY = grpY + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
-                o.posX_ratio = Number((absX / sW).toFixed(4))
-                o.posY_ratio = Number((absY / sH).toFixed(4))
+                if (parentGrp) {
+                    o.groupId = parentGrpId
+                    var localX = (grp.groupOffsetX ?? 0) + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
+                    var localY = (grp.groupOffsetY ?? 0) + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
+                    o.groupOffsetX = Math.round(localX)
+                    o.groupOffsetY = Math.round(localY)
+                } else {
+                    var absX = grpX + (unrotX * Math.cos(grpRotRad) - unrotY * Math.sin(grpRotRad))
+                    var absY = grpY + (unrotX * Math.sin(grpRotRad) + unrotY * Math.cos(grpRotRad))
+                    o.posX_ratio = Number((absX / sW).toFixed(4))
+                    o.posY_ratio = Number((absY / sH).toFixed(4))
+                    o.groupId = null
+                    o.groupOffsetX = null
+                    o.groupOffsetY = null
+                }
                 o.scaleX = Number(((o.scaleX ?? 1.0) * (grp.scaleX ?? 1.0)).toFixed(3))
                 o.scaleY = Number(((o.scaleY ?? 1.0) * (grp.scaleY ?? 1.0)).toFixed(3))
                 o.uniformScale = Number(((o.uniformScale ?? 1.0) * (grp.uniformScale ?? 1.0)).toFixed(3))
@@ -732,16 +818,20 @@ Item {
                 if (grp.perspectiveDistance !== undefined && grp.perspectiveDistance !== 800) {
                     o.perspectiveDistance = grp.perspectiveDistance
                 }
-                o.groupId = null
-                o.groupOffsetX = null
-                o.groupOffsetY = null
                 releasedIds.push(o.id)
+                newArr.push(o)
+            } else if (o.id === parentGrpId) {
+                var pChildren = (o.childrenIds || []).filter(function(cid) { return cid !== groupId })
+                o.childrenIds = pChildren.concat(releasedIds)
                 newArr.push(o)
             } else if (o.id !== groupId) {
                 newArr.push(o)
             }
         }
         objects = newArr
+        if (parentGrpId) {
+            recalculateGroupBounds(parentGrpId)
+        }
         if (releasedIds.length > 0) {
             selectedObjectId = releasedIds[0]
             selectedObjectIds = releasedIds
@@ -1262,10 +1352,26 @@ Item {
         addNewObject("wallpaper_mask")
     }
 
-    function getAvailableGroups() {
+    function getAvailableGroups(excludeId) {
         var grps = []
+        var excluded = {}
+        if (excludeId) {
+            excluded[excludeId] = true
+            var changed = true
+            while (changed) {
+                changed = false
+                for (var k = 0; k < objects.length; k++) {
+                    if (objects[k].groupId && excluded[objects[k].groupId] && !excluded[objects[k].id]) {
+                        excluded[objects[k].id] = true
+                        changed = true
+                    }
+                }
+            }
+        }
         for (var i = 0; i < objects.length; i++) {
-            if (objects[i].type === "group") grps.push(objects[i])
+            if (objects[i].type === "group" && !excluded[objects[i].id]) {
+                grps.push(objects[i])
+            }
         }
         return grps
     }
@@ -1274,7 +1380,14 @@ Item {
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
         var grp = getObjectById(groupId)
-        if (!grp) return
+        if (!grp || childId === groupId) return
+
+        // Cycle check: verify groupId is not childId and not a descendant of childId
+        var checkG = grp
+        while (checkG) {
+            if (checkG.id === childId) return
+            checkG = checkG.groupId ? getObjectById(checkG.groupId) : null
+        }
 
         var isPwdGroup = grp.isPasswordShapesGroup
         if (!isPwdGroup && grp.groupId) {
@@ -1295,8 +1408,13 @@ Item {
             return
         }
 
-        var grpX = (grp.posX_ratio ?? 0.5) * sW
-        var grpY = (grp.posY_ratio ?? 0.5) * sH
+        var grpPos = getObjectWorldCenter(grp)
+        var childPos = getObjectWorldCenter(child)
+        var dx = childPos.x - grpPos.x
+        var dy = childPos.y - grpPos.y
+        var invRad = -grpPos.rot * (Math.PI / 180.0)
+        var unrotX = Math.round((dx * Math.cos(invRad) - dy * Math.sin(invRad)) / Math.max(0.001, grpPos.scaleX))
+        var unrotY = Math.round((dx * Math.sin(invRad) + dy * Math.cos(invRad)) / Math.max(0.001, grpPos.scaleY))
 
         var newArr = objects.slice()
         for (var i = 0; i < newArr.length; i++) {
@@ -1304,10 +1422,8 @@ Item {
                 newArr[i] = Object.assign({}, newArr[i])
                 newArr[i].groupId = groupId
                 newArr[i].targetScreen = grp.targetScreen
-                var childX = (newArr[i].posX_ratio ?? 0.5) * sW
-                var childY = (newArr[i].posY_ratio ?? 0.5) * sH
-                newArr[i].groupOffsetX = Math.round(childX - grpX)
-                newArr[i].groupOffsetY = Math.round(childY - grpY)
+                newArr[i].groupOffsetX = unrotX
+                newArr[i].groupOffsetY = unrotY
             }
             if (newArr[i].id === groupId) {
                 newArr[i] = Object.assign({}, newArr[i])
@@ -1384,6 +1500,7 @@ Item {
 
         var shape1Id = "pwd_shape_rect_" + Date.now()
         var shape1 = createObjectByType("shape", shape1Id, "Cuadrado", specialGroup.zIndex + 1)
+        shape1.textColorChoice = "color15"
         shape1.shapeType = "rectangle"
         shape1.radiusUniform = 4.0
         shape1.groupId = shapesGroupId
@@ -1396,6 +1513,7 @@ Item {
 
         var shape2Id = "pwd_shape_circle_" + (Date.now() + 1)
         var shape2 = createObjectByType("shape", shape2Id, "Círculo", specialGroup.zIndex + 2)
+        shape2.textColorChoice = "color15"
         shape2.shapeType = "circle"
         shape2.groupId = shapesGroupId
         shape2.groupOffsetX = -20
@@ -1419,6 +1537,7 @@ Item {
 
         var subChild1Id = "pwd_sub_cross_h_" + (Date.now() + 3)
         var subChild1 = createObjectByType("shape", subChild1Id, "Barra Horizontal", subGroup.zIndex + 1)
+        subChild1.textColorChoice = "color15"
         subChild1.shapeType = "rectangle"
         subChild1.radiusUniform = 2.0
         subChild1.groupId = subGroupId
@@ -1431,6 +1550,7 @@ Item {
 
         var subChild2Id = "pwd_sub_cross_v_" + (Date.now() + 4)
         var subChild2 = createObjectByType("shape", subChild2Id, "Barra Vertical", subGroup.zIndex + 2)
+        subChild2.textColorChoice = "color15"
         subChild2.shapeType = "rectangle"
         subChild2.radiusUniform = 2.0
         subChild2.groupId = subGroupId
@@ -1464,6 +1584,7 @@ Item {
         }
 
         objects = newArr
+        recalculateGroupBounds(subGroupId)
         recalculateGroupBounds(shapesGroupId)
         commitObjectsNow()
         if (selectedObjectId === (pwdObj ? pwdObj.id : "")) {
@@ -1494,8 +1615,8 @@ Item {
     }
 
     function togglePasswordCustomShapes(passwordInputId, enable) {
-        var pwd = getObjectById(passwordInputId)
-        if (!pwd) return
+        if (!passwordInputId) return
+        pushHistorySnapshot()
         if (enable) {
             ensurePasswordShapesGroup(passwordInputId)
         } else {
@@ -1526,18 +1647,31 @@ Item {
                 oldGrpId = newArr[i].groupId
                 if (oldGrpId) {
                     var grp = getObjectById(oldGrpId)
-                    if (grp) {
-                        var grpX = (grp.posX_ratio ?? 0.5) * sW
-                        var grpY = (grp.posY_ratio ?? 0.5) * sH
-                        var absX = grpX + (newArr[i].groupOffsetX ?? 0)
-                        var absY = grpY + (newArr[i].groupOffsetY ?? 0)
-                        newArr[i].posX_ratio = Number((absX / sW).toFixed(4))
-                        newArr[i].posY_ratio = Number((absY / sH).toFixed(4))
+                    var worldPos = getObjectWorldCenter(newArr[i])
+                    if (grp && grp.groupId) {
+                        var parentGrp = getObjectById(grp.groupId)
+                        newArr[i].groupId = parentGrp ? parentGrp.id : null
+                        if (parentGrp) {
+                            var pPos = getObjectWorldCenter(parentGrp)
+                            var dx = worldPos.x - pPos.x
+                            var dy = worldPos.y - pPos.y
+                            var invPRad = -pPos.rot * (Math.PI / 180.0)
+                            newArr[i].groupOffsetX = Math.round((dx * Math.cos(invPRad) - dy * Math.sin(invPRad)) / Math.max(0.001, pPos.scaleX))
+                            newArr[i].groupOffsetY = Math.round((dx * Math.sin(invPRad) + dy * Math.cos(invPRad)) / Math.max(0.001, pPos.scaleY))
+                        } else {
+                            newArr[i].posX_ratio = Number((worldPos.x / sW).toFixed(4))
+                            newArr[i].posY_ratio = Number((worldPos.y / sH).toFixed(4))
+                            newArr[i].groupOffsetX = null
+                            newArr[i].groupOffsetY = null
+                        }
+                    } else {
+                        newArr[i].posX_ratio = Number((worldPos.x / sW).toFixed(4))
+                        newArr[i].posY_ratio = Number((worldPos.y / sH).toFixed(4))
+                        newArr[i].groupId = null
+                        newArr[i].groupOffsetX = null
+                        newArr[i].groupOffsetY = null
                     }
                 }
-                newArr[i].groupId = null
-                newArr[i].groupOffsetX = null
-                newArr[i].groupOffsetY = null
             }
         }
         if (oldGrpId) {
