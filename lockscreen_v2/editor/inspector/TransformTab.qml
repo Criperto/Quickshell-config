@@ -429,4 +429,10 @@ ColumnLayout {
         AlignBtn { label: "↓ Abajo Centro"; onTriggered: root.stateRef.alignBottomCenter() }
         AlignBtn { label: "↘ Abajo Der"; onTriggered: root.stateRef.alignBottomRight() }
     }
+
+    // ── Alineación en Campo de Contraseña (visible si pertenece a Formas de Contraseña) ──
+    PasswordGlyphAlignmentSection {
+        stateRef: root.stateRef
+        visible: root.stateRef && root.stateRef.isSelectedInPasswordGroup
+    }
 }

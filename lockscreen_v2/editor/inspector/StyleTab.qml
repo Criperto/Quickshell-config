@@ -206,6 +206,12 @@ ColumnLayout {
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
         }
+
+        // ── Alineación de Subgrupo en Campo de Contraseña (Glifo Compuesto) ──
+        PasswordGlyphAlignmentSection {
+            stateRef: root.stateRef
+            visible: root.stateRef && root.stateRef.isSelectedInPasswordGroup
+        }
     }
 
     // ── CONTROLES DE ESTILO (SÓLO PARA ELEMENTOS INDIVIDUALES) ──
