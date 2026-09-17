@@ -21,10 +21,20 @@ ColumnLayout {
             systemFonts = Qt.fontFamilies().sort()
         }
     }
-    property var filteredSystemFonts: {
-        if (fontDropdownOpen || (fontSearchText && fontSearchText.trim() !== "")) {
+
+    onFontDropdownOpenChanged: {
+        if (fontDropdownOpen) {
             ensureSystemFontsLoaded()
         }
+    }
+
+    onFontSearchTextChanged: {
+        if (fontSearchText && fontSearchText.trim() !== "") {
+            ensureSystemFontsLoaded()
+        }
+    }
+
+    property var filteredSystemFonts: {
         if (!systemFonts || systemFonts.length === 0) return []
         if (!fontSearchText || fontSearchText.trim() === "") {
             return systemFonts.slice(0, 100)

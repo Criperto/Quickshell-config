@@ -987,11 +987,24 @@ Item {
         return null
     }
 
+    function isAncestorGroup(ancestorId, objId) {
+        if (!ancestorId || !objId) return false
+        var cur = getObjectById(objId)
+        while (cur && cur.groupId) {
+            if (cur.groupId === ancestorId) return true
+            cur = getObjectById(cur.groupId)
+        }
+        return false
+    }
+
     function getAvailableMaskTargets(maskObjId) {
         var res = []
         for (var i = 0; i < objects.length; i++) {
             var o = objects[i]
-            if (o.id !== maskObjId && o.type !== "group" && !o.isMask) {
+            if (o.id !== maskObjId && !o.isMask) {
+                if (o.type === "group" && isAncestorGroup(o.id, maskObjId)) {
+                    continue
+                }
                 res.push(o)
             }
         }
@@ -1012,7 +1025,7 @@ Item {
         var selObjs = []
         for (var i = 0; i < selIds.length; i++) {
             var o = getObjectById(selIds[i])
-            if (o && o.type !== "group") selObjs.push(o)
+            if (o) selObjs.push(o)
         }
         if (selObjs.length < 2) return
         selObjs.sort(function(a, b) {
@@ -1076,7 +1089,10 @@ Item {
             if (currentTargets.length === 0) {
                 var candidates = []
                 for (var j = 0; j < newArr.length; j++) {
-                    if (j !== idx && newArr[j].type !== "group" && !newArr[j].isMask) {
+                    if (j !== idx && !newArr[j].isMask) {
+                        if (newArr[j].type === "group" && isAncestorGroup(newArr[j].id, objId)) {
+                            continue
+                        }
                         candidates.push({
                             id: newArr[j].id,
                             index: j,

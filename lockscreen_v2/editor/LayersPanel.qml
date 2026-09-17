@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
+import QtQuick.Shapes
 import Quickshell
 import quickshell 1.0
 
@@ -309,20 +310,24 @@ Item {
                     var targetObj = targets[m]
                     var isLastChildOfMask = (m === targets.length - 1)
                     var maskContinuations = (ancestorContinuations || []).concat([!isLastChildOfMask])
-                    treeList.push({
-                        data: targetObj,
-                        treeType: "mask_child",
-                        treeIndent: indent + 1,
-                        parentMaskId: maskItem.id,
-                        parentMaskName: maskItem.name || "Máscara",
-                        isFirstMaskChild: (m === 0),
-                        isLastMaskChild: isLastChildOfMask,
-                        parentGroupId: parentGroupId,
-                        isInsideGroup: !!parentGroupId,
-                        isInsideGroupLast: isInsideGroupLast && isLastChildOfMask,
-                        hasGroupContinuation: hasGroupContinuation || !isLastChildOfMask,
-                        ancestorContinuations: maskContinuations
-                    })
+                    if (targetObj.type === "group") {
+                        addGroupAndChildren(targetObj, indent + 1, parentGroupId, isLastChildOfMask, !isLastChildOfMask, maskContinuations)
+                    } else {
+                        treeList.push({
+                            data: targetObj,
+                            treeType: "mask_child",
+                            treeIndent: indent + 1,
+                            parentMaskId: maskItem.id,
+                            parentMaskName: maskItem.name || "Máscara",
+                            isFirstMaskChild: (m === 0),
+                            isLastMaskChild: isLastChildOfMask,
+                            parentGroupId: parentGroupId,
+                            isInsideGroup: !!parentGroupId,
+                            isInsideGroupLast: isInsideGroupLast && isLastChildOfMask,
+                            hasGroupContinuation: hasGroupContinuation || !isLastChildOfMask,
+                            ancestorContinuations: maskContinuations
+                        })
+                    }
                 }
             }
         }
@@ -2000,20 +2005,20 @@ Item {
                                             z: 1001
                                             anchors.right: parent.right
                                             anchors.top: parent.bottom
-                                            anchors.topMargin: 2
-                                            width: 180
-                                            height: grpCol.implicitHeight + 12
-                                            radius: 8
-                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
-                                            border.color: Theme.accent
+                                            anchors.topMargin: 4
+                                            width: 210
+                                            height: Math.min(320, grpCol.implicitHeight + 16)
+                                            radius: 10
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.04), 0.98)
+                                            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                                             border.width: 1
 
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 shadowEnabled: true
-                                                shadowColor: "#80000000"
-                                                shadowBlur: 0.5
-                                                shadowVerticalOffset: 4
+                                                shadowColor: "#B0000000"
+                                                shadowBlur: 0.65
+                                                shadowVerticalOffset: 5
                                             }
 
                                             HoverHandler {
@@ -2025,80 +2030,166 @@ Item {
                                                 onClicked: mouse => mouse.accepted = true
                                             }
 
-                                            ColumnLayout {
-                                                id: grpCol
+                                            Flickable {
                                                 anchors.fill: parent
-                                                anchors.margins: 6
-                                                spacing: 3
+                                                anchors.margins: 8
+                                                contentWidth: width
+                                                contentHeight: grpCol.implicitHeight
+                                                clip: true
 
-                                                Text {
-                                                    text: "Asignar a Grupo:"
-                                                    color: Theme.muted
-                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                }
+                                                ColumnLayout {
+                                                    id: grpCol
+                                                    width: parent.width
+                                                    spacing: 5
 
-                                                // Opción: Crear Nuevo Grupo con esta Capa
-                                                Rectangle {
-                                                    Layout.fillWidth: true
-                                                    height: 22; radius: 4
-                                                    color: ngrpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
-                                                    HoverHandler { id: ngrpHov }
-                                                    Text { anchors.centerIn: parent; text: "➕ Nuevo Grupo"; color: Theme.accent; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            var cId = itemObj.id
-                                                            root.openGroupMenuId = ""
-                                                            root.stateRef.selectObject(cId, false)
-                                                            root.stateRef.groupSelectedObjects()
+                                                    // Encabezado
+                                                    RowLayout {
+                                                        Layout.fillWidth: true
+                                                        spacing: 6
+                                                        Image {
+                                                            width: 13; height: 13
+                                                            source: Theme.iconsPath + "folder.svg"
+                                                            sourceSize: Qt.size(13, 13)
+                                                            layer.enabled: true
+                                                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                                        }
+                                                        Text {
+                                                            text: "Asignar a Grupo"
+                                                            color: Theme.text
+                                                            font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                            Layout.fillWidth: true
                                                         }
                                                     }
-                                                }
 
-                                                // Grupos Existentes
-                                                Repeater {
-                                                    model: root.stateRef.getAvailableGroups()
-                                                    delegate: Rectangle {
-                                                        required property var modelData
+                                                    Rectangle {
+                                                        Layout.fillWidth: true; height: 1
+                                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                    }
+
+                                                    // Opción: Crear Nuevo Grupo con esta Capa
+                                                    Rectangle {
                                                         Layout.fillWidth: true
-                                                        height: 22; radius: 4
-                                                        color: gHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
-                                                        HoverHandler { id: gHov }
-                                                        Text {
-                                                            anchors.left: parent.left; anchors.leftMargin: 6; anchors.verticalCenter: parent.verticalCenter
-                                                            text: "📁 " + modelData.name
-                                                            color: itemObj.groupId === modelData.id ? Theme.accent : Theme.text
-                                                            font { family: Theme.fontFamily; pixelSize: 10; bold: itemObj.groupId === modelData.id }
+                                                        height: 26; radius: 6
+                                                        color: ngrpHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.08)
+                                                        border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, ngrpHov.hovered ? 0.50 : 0.20)
+                                                        border.width: 1
+                                                        HoverHandler { id: ngrpHov }
+                                                        RowLayout {
+                                                            anchors.centerIn: parent
+                                                            spacing: 6
+                                                            Image {
+                                                                width: 11; height: 11
+                                                                source: Theme.iconsPath + "add.svg"
+                                                                sourceSize: Qt.size(11, 11)
+                                                                layer.enabled: true
+                                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
+                                                            }
+                                                            Text {
+                                                                text: "Nuevo Grupo"
+                                                                color: Theme.accent
+                                                                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                            }
                                                         }
                                                         MouseArea {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
                                                             onClicked: {
                                                                 var cId = itemObj.id
-                                                                var targetGId = modelData.id
                                                                 root.openGroupMenuId = ""
-                                                                root.stateRef.moveObjectToGroup(cId, targetGId)
+                                                                root.stateRef.selectObject(cId, false)
+                                                                root.stateRef.groupSelectedObjects()
                                                             }
                                                         }
                                                     }
-                                                }
 
-                                                // Opción: Quitar de Grupo (si está en uno)
-                                                Rectangle {
-                                                    visible: layerDelegate.isInsideGroup
-                                                    Layout.fillWidth: true
-                                                    height: 22; radius: 4
-                                                    color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
-                                                    HoverHandler { id: qgrpHov }
-                                                    Text { anchors.centerIn: parent; text: "❌ Quitar del Grupo"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
-                                                    MouseArea {
-                                                        anchors.fill: parent
-                                                        cursorShape: Qt.PointingHandCursor
-                                                        onClicked: {
-                                                            var cId = itemObj.id
-                                                            root.openGroupMenuId = ""
-                                                            root.stateRef.removeFromGroup(cId)
+                                                    // Grupos Existentes
+                                                    Repeater {
+                                                        model: root.stateRef.getAvailableGroups(itemObj.id)
+                                                        delegate: Rectangle {
+                                                            required property var modelData
+                                                            readonly property bool isCurrentGroup: itemObj.groupId === modelData.id
+                                                            Layout.fillWidth: true
+                                                            height: 26; radius: 6
+                                                            color: gHov.hovered
+                                                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
+                                                                : (isCurrentGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.10) : "transparent")
+                                                            border.color: isCurrentGroup ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : "transparent"
+                                                            border.width: 1
+                                                            HoverHandler { id: gHov }
+                                                            RowLayout {
+                                                                anchors.fill: parent
+                                                                anchors.leftMargin: 8
+                                                                anchors.rightMargin: 8
+                                                                spacing: 6
+                                                                Image {
+                                                                    width: 12; height: 12
+                                                                    source: Theme.iconsPath + "folder.svg"
+                                                                    sourceSize: Qt.size(12, 12)
+                                                                    layer.enabled: true
+                                                                    layer.effect: MultiEffect {
+                                                                        colorization: 1.0
+                                                                        colorizationColor: isCurrentGroup ? Theme.accent : Theme.muted
+                                                                    }
+                                                                }
+                                                                Text {
+                                                                    Layout.fillWidth: true
+                                                                    text: modelData.name || "Grupo"
+                                                                    color: isCurrentGroup ? Theme.accent : Theme.text
+                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isCurrentGroup }
+                                                                    elide: Text.ElideRight
+                                                                }
+                                                                Rectangle {
+                                                                    visible: isCurrentGroup
+                                                                    width: 6; height: 6; radius: 3
+                                                                    color: Theme.accent
+                                                                }
+                                                            }
+                                                            MouseArea {
+                                                                anchors.fill: parent
+                                                                cursorShape: Qt.PointingHandCursor
+                                                                onClicked: {
+                                                                    var cId = itemObj.id
+                                                                    var targetGId = modelData.id
+                                                                    root.openGroupMenuId = ""
+                                                                    root.stateRef.moveObjectToGroup(cId, targetGId)
+                                                                }
+                                                            }
+                                                        }
+                                                    }
+
+                                                    // Opción: Quitar de Grupo (si está en uno)
+                                                    Rectangle {
+                                                        visible: layerDelegate.isInsideGroup
+                                                        Layout.fillWidth: true
+                                                        height: 24; radius: 6
+                                                        color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                                        border.color: qgrpHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.35) : "transparent"
+                                                        border.width: 1
+                                                        HoverHandler { id: qgrpHov }
+                                                        RowLayout {
+                                                            anchors.centerIn: parent
+                                                            spacing: 5
+                                                            Image {
+                                                                width: 10; height: 10
+                                                                source: Theme.iconsPath + "delete.svg"
+                                                                sourceSize: Qt.size(10, 10)
+                                                                layer.enabled: true
+                                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
+                                                            }
+                                                            Text {
+                                                                text: "Quitar del Grupo"
+                                                                color: Theme.danger
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                            }
+                                                        }
+                                                        MouseArea {
+                                                            anchors.fill: parent
+                                                            cursorShape: Qt.PointingHandCursor
+                                                            onClicked: {
+                                                                var cId = itemObj.id
+                                                                root.openGroupMenuId = ""
+                                                                root.stateRef.removeFromGroup(cId)
+                                                            }
                                                         }
                                                     }
                                                 }
@@ -2112,20 +2203,20 @@ Item {
                                             z: 1001
                                             anchors.right: parent.right
                                             anchors.top: parent.bottom
-                                            anchors.topMargin: 2
-                                            width: 220
-                                            height: Math.min(320, maskCol.implicitHeight + 16)
-                                            radius: 8
-                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue - 0.04, 0.98)
-                                            border.color: Theme.warning
+                                            anchors.topMargin: 4
+                                            width: 250
+                                            height: Math.min(340, maskCol.implicitHeight + 16)
+                                            radius: 10
+                                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1.0, Theme.surface.hsvValue + 0.04), 0.98)
+                                            border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.45)
                                             border.width: 1
 
                                             layer.enabled: true
                                             layer.effect: MultiEffect {
                                                 shadowEnabled: true
-                                                shadowColor: "#80000000"
-                                                shadowBlur: 0.5
-                                                shadowVerticalOffset: 4
+                                                shadowColor: "#B0000000"
+                                                shadowBlur: 0.65
+                                                shadowVerticalOffset: 5
                                             }
 
                                             HoverHandler {
@@ -2147,7 +2238,7 @@ Item {
                                                 ColumnLayout {
                                                     id: maskCol
                                                     width: parent.width
-                                                    spacing: 5
+                                                    spacing: 6
 
                                                     // ── MODO 1: EL OBJETO ES UNA MÁSCARA ──
                                                     Item {
@@ -2158,18 +2249,55 @@ Item {
                                                         RowLayout {
                                                             id: maskHeaderRow
                                                             anchors.fill: parent
+                                                            spacing: 6
 
-                                                            Text {
-                                                                text: "✂ Recortar Capas (" + (itemObj.maskTargetIds ? itemObj.maskTargetIds.length : (itemObj.maskTargetId ? 1 : 0)) + "):"
-                                                                color: Theme.warning
-                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                                                Layout.fillWidth: true
+                                                            Image {
+                                                                width: 13; height: 13
+                                                                source: Theme.iconsPath + "crop.svg"
+                                                                sourceSize: Qt.size(13, 13)
+                                                                layer.enabled: true
+                                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
                                                             }
 
                                                             Text {
-                                                                text: "Todos"
-                                                                color: Theme.accent
-                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                text: "Recortar Capas"
+                                                                color: Theme.text
+                                                                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                            }
+
+                                                            Rectangle {
+                                                                readonly property int count: itemObj.maskTargetIds ? itemObj.maskTargetIds.length : (itemObj.maskTargetId ? 1 : 0)
+                                                                implicitWidth: countTxt.implicitWidth + 8
+                                                                height: 16
+                                                                radius: 8
+                                                                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
+                                                                Text {
+                                                                    id: countTxt
+                                                                    anchors.centerIn: parent
+                                                                    text: parent.count.toString()
+                                                                    color: Theme.warning
+                                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                }
+                                                            }
+
+                                                            Item { Layout.fillWidth: true }
+
+                                                            // Botón Todos
+                                                            Rectangle {
+                                                                implicitWidth: allTxt.implicitWidth + 10
+                                                                height: 20
+                                                                radius: 4
+                                                                color: allHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20) : "transparent"
+                                                                border.color: allHov.hovered ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                                                                border.width: 1
+                                                                HoverHandler { id: allHov }
+                                                                Text {
+                                                                    id: allTxt
+                                                                    anchors.centerIn: parent
+                                                                    text: "Todos"
+                                                                    color: allHov.hovered ? Theme.accent : Theme.muted
+                                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                }
                                                                 MouseArea {
                                                                     anchors.fill: parent
                                                                     cursorShape: Qt.PointingHandCursor
@@ -2182,16 +2310,22 @@ Item {
                                                                 }
                                                             }
 
-                                                            Text {
-                                                                text: "·"
-                                                                color: Theme.muted
-                                                                font { family: Theme.fontFamily; pixelSize: 9 }
-                                                            }
-
-                                                            Text {
-                                                                text: "Limpiar"
-                                                                color: Theme.danger
-                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                            // Botón Limpiar
+                                                            Rectangle {
+                                                                implicitWidth: clrTxt.implicitWidth + 10
+                                                                height: 20
+                                                                radius: 4
+                                                                color: clrHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                                                border.color: clrHov.hovered ? Theme.danger : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                                                                border.width: 1
+                                                                HoverHandler { id: clrHov }
+                                                                Text {
+                                                                    id: clrTxt
+                                                                    anchors.centerIn: parent
+                                                                    text: "Limpiar"
+                                                                    color: clrHov.hovered ? Theme.danger : Theme.muted
+                                                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                                }
                                                                 MouseArea {
                                                                     anchors.fill: parent
                                                                     cursorShape: Qt.PointingHandCursor
@@ -2206,18 +2340,25 @@ Item {
                                                         }
                                                     }
 
+                                                    Rectangle {
+                                                        visible: itemObj.isMask ?? false
+                                                        Layout.fillWidth: true; height: 1
+                                                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                                                    }
+
                                                     // Lista de Objetivos Disponibles
                                                     Repeater {
                                                         visible: itemObj.isMask ?? false
                                                         model: (itemObj.isMask && layerDelegate.isMaskMenuOpen) ? root.stateRef.getAvailableMaskTargets(itemObj.id) : []
                                                         delegate: Rectangle {
                                                             required property var modelData
+                                                            readonly property bool isGroupTarget: modelData.type === "group"
                                                             readonly property bool isTarget: {
                                                                 var tList = itemObj.maskTargetIds || (itemObj.maskTargetId ? [itemObj.maskTargetId] : [])
                                                                 return tList.indexOf(modelData.id) !== -1
                                                             }
                                                             Layout.fillWidth: true
-                                                            height: 24; radius: 4
+                                                            height: 26; radius: 5
                                                             color: mtHov.hovered
                                                                 ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.18)
                                                                 : (isTarget ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08) : "transparent")
@@ -2228,22 +2369,70 @@ Item {
 
                                                             RowLayout {
                                                                 anchors.fill: parent
-                                                                anchors.leftMargin: 6
-                                                                anchors.rightMargin: 6
-                                                                spacing: 6
+                                                                anchors.leftMargin: 8
+                                                                anchors.rightMargin: 8
+                                                                spacing: 7
 
-                                                                Text {
-                                                                    text: isTarget ? "✓" : "☐"
-                                                                    color: isTarget ? Theme.warning : Theme.muted
-                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTarget }
+                                                                // Checkbox Vectorial
+                                                                Rectangle {
+                                                                    width: 14; height: 14; radius: 3
+                                                                    color: isTarget ? Theme.warning : "transparent"
+                                                                    border.color: isTarget ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.30)
+                                                                    border.width: 1
+
+                                                                    Shape {
+                                                                        anchors.centerIn: parent
+                                                                        width: 8; height: 6
+                                                                        visible: isTarget
+                                                                        ShapePath {
+                                                                            strokeColor: "#121216"
+                                                                            strokeWidth: 1.5
+                                                                            fillColor: "transparent"
+                                                                            capStyle: ShapePath.RoundCap
+                                                                            joinStyle: ShapePath.RoundJoin
+                                                                            startX: 1; startY: 3
+                                                                            PathLine { x: 3; y: 5.5 }
+                                                                            PathLine { x: 7.5; y: 1 }
+                                                                        }
+                                                                    }
+                                                                }
+
+                                                                // Icono SVG según tipo de capa
+                                                                Image {
+                                                                    width: 12; height: 12
+                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))
+                                                                    sourceSize: Qt.size(12, 12)
+                                                                    layer.enabled: true
+                                                                    layer.effect: MultiEffect {
+                                                                        colorization: 1.0
+                                                                        colorizationColor: isTarget ? Theme.warning : (isGroupTarget ? Theme.accent : Theme.muted)
+                                                                    }
                                                                 }
 
                                                                 Text {
-                                                                    text: (modelData.type === "clock" ? "🕒 " : (modelData.type === "custom_text" ? "🔤 " : "🔷 ")) + (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
+                                                                    text: modelData.name || (modelData.type === "clock" ? "Reloj" : (modelData.type === "group" ? "Grupo" : "Forma"))
                                                                     color: isTarget ? Theme.warning : Theme.text
-                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTarget }
+                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTarget || isGroupTarget }
                                                                     Layout.fillWidth: true
                                                                     elide: Text.ElideRight
+                                                                }
+
+                                                                // Badge si es un grupo
+                                                                Rectangle {
+                                                                    visible: isGroupTarget
+                                                                    implicitWidth: grpBadgeTxt.implicitWidth + 8
+                                                                    height: 14
+                                                                    radius: 4
+                                                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                                                                    border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.30)
+                                                                    border.width: 1
+                                                                    Text {
+                                                                        id: grpBadgeTxt
+                                                                        anchors.centerIn: parent
+                                                                        text: "Grupo"
+                                                                        color: Theme.accent
+                                                                        font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+                                                                    }
                                                                 }
                                                             }
 
@@ -2261,10 +2450,27 @@ Item {
                                                     Rectangle {
                                                         visible: itemObj.isMask ?? false
                                                         Layout.fillWidth: true
-                                                        height: 22; radius: 4
+                                                        height: 24; radius: 5
                                                         color: dskHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.20) : "transparent"
+                                                        border.color: dskHov.hovered ? Qt.hsva(Theme.danger.hsvHue, Theme.danger.hsvSaturation, Theme.danger.hsvValue, 0.35) : "transparent"
+                                                        border.width: 1
                                                         HoverHandler { id: dskHov }
-                                                        Text { anchors.centerIn: parent; text: "❌ Desactivar Máscara"; color: Theme.danger; font { family: Theme.fontFamily; pixelSize: 9 } }
+                                                        RowLayout {
+                                                            anchors.centerIn: parent
+                                                            spacing: 5
+                                                            Image {
+                                                                width: 10; height: 10
+                                                                source: Theme.iconsPath + "delete.svg"
+                                                                sourceSize: Qt.size(10, 10)
+                                                                layer.enabled: true
+                                                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.danger }
+                                                            }
+                                                            Text {
+                                                                text: "Desactivar Máscara"
+                                                                color: Theme.danger
+                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                            }
+                                                        }
                                                         MouseArea {
                                                             anchors.fill: parent
                                                             cursorShape: Qt.PointingHandCursor
@@ -2285,21 +2491,54 @@ Item {
                                                         ColumnLayout {
                                                             id: nonMaskCol
                                                             anchors.fill: parent
-                                                            spacing: 4
+                                                            spacing: 5
 
-                                                            Text {
-                                                                text: "Opciones de Máscara:"
-                                                                color: Theme.muted
-                                                                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                            RowLayout {
+                                                                Layout.fillWidth: true
+                                                                spacing: 6
+                                                                Image {
+                                                                    width: 12; height: 12
+                                                                    source: Theme.iconsPath + "adjust.svg"
+                                                                    sourceSize: Qt.size(12, 12)
+                                                                    layer.enabled: true
+                                                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                                                                }
+                                                                Text {
+                                                                    text: "Opciones de Máscara"
+                                                                    color: Theme.text
+                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                                }
+                                                            }
+
+                                                            Rectangle {
+                                                                Layout.fillWidth: true; height: 1
+                                                                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                                             }
 
                                                             // 1. Recortar Capa Inferior
                                                             Rectangle {
                                                                 Layout.fillWidth: true
-                                                                height: 22; radius: 4
-                                                                color: tmbHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20) : "transparent"
+                                                                height: 26; radius: 5
+                                                                color: tmbHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.22) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
+                                                                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, tmbHov.hovered ? 0.50 : 0.20)
+                                                                border.width: 1
                                                                 HoverHandler { id: tmbHov }
-                                                                Text { anchors.centerIn: parent; text: "⚡ Recortar Capa Inferior"; color: Theme.warning; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+                                                                RowLayout {
+                                                                    anchors.centerIn: parent
+                                                                    spacing: 6
+                                                                    Image {
+                                                                        width: 11; height: 11
+                                                                        source: Theme.iconsPath + "bolt.svg"
+                                                                        sourceSize: Qt.size(11, 11)
+                                                                        layer.enabled: true
+                                                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                                                                    }
+                                                                    Text {
+                                                                        text: "Recortar Capa Inferior"
+                                                                        color: Theme.warning
+                                                                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                                    }
+                                                                }
                                                                 MouseArea {
                                                                     anchors.fill: parent
                                                                     cursorShape: Qt.PointingHandCursor
@@ -2314,10 +2553,27 @@ Item {
                                                             // 2. Convertir en Máscara
                                                             Rectangle {
                                                                 Layout.fillWidth: true
-                                                                height: 22; radius: 4
-                                                                color: cnmHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20) : "transparent"
+                                                                height: 26; radius: 5
+                                                                color: cnmHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.22) : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08)
+                                                                border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, cnmHov.hovered ? 0.50 : 0.20)
+                                                                border.width: 1
                                                                 HoverHandler { id: cnmHov }
-                                                                Text { anchors.centerIn: parent; text: "➕ Convertir en Máscara"; color: Theme.warning; font { family: Theme.fontFamily; pixelSize: 10; bold: true } }
+                                                                RowLayout {
+                                                                    anchors.centerIn: parent
+                                                                    spacing: 6
+                                                                    Image {
+                                                                        width: 11; height: 11
+                                                                        source: Theme.iconsPath + "add.svg"
+                                                                        sourceSize: Qt.size(11, 11)
+                                                                        layer.enabled: true
+                                                                        layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                                                                    }
+                                                                    Text {
+                                                                        text: "Convertir en Máscara"
+                                                                        color: Theme.warning
+                                                                        font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                                                                    }
+                                                                }
                                                                 MouseArea {
                                                                     anchors.fill: parent
                                                                     cursorShape: Qt.PointingHandCursor
@@ -2338,9 +2594,9 @@ Item {
                                                                 ColumnLayout {
                                                                     id: existMaskCol
                                                                     anchors.fill: parent
-                                                                    spacing: 3
+                                                                    spacing: 4
 
-                                                                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
+                                                                    Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) }
 
                                                                     Text {
                                                                         text: "Recortar con Máscara Existente:"
@@ -2357,7 +2613,7 @@ Item {
                                                                                 return tIds.indexOf(itemObj.id) !== -1
                                                                             }
                                                                             Layout.fillWidth: true
-                                                                            height: 22; radius: 4
+                                                                            height: 24; radius: 5
                                                                             color: emHov.hovered
                                                                                 ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.20)
                                                                                 : (isTargetOfThisMask ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.08) : "transparent")
@@ -2368,20 +2624,48 @@ Item {
 
                                                                             RowLayout {
                                                                                 anchors.fill: parent
-                                                                                anchors.leftMargin: 6
-                                                                                anchors.rightMargin: 6
+                                                                                anchors.leftMargin: 8
+                                                                                anchors.rightMargin: 8
                                                                                 spacing: 6
 
-                                                                                Text {
-                                                                                    text: isTargetOfThisMask ? "✓" : "☐"
-                                                                                    color: isTargetOfThisMask ? Theme.warning : Theme.muted
-                                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTargetOfThisMask }
+                                                                                Rectangle {
+                                                                                    width: 12; height: 12; radius: 3
+                                                                                    color: isTargetOfThisMask ? Theme.warning : "transparent"
+                                                                                    border.color: isTargetOfThisMask ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.30)
+                                                                                    border.width: 1
+
+                                                                                    Shape {
+                                                                                        anchors.centerIn: parent
+                                                                                        width: 8; height: 6
+                                                                                        visible: isTargetOfThisMask
+                                                                                        ShapePath {
+                                                                                            strokeColor: "#121216"
+                                                                                            strokeWidth: 1.5
+                                                                                            fillColor: "transparent"
+                                                                                            capStyle: ShapePath.RoundCap
+                                                                                            joinStyle: ShapePath.RoundJoin
+                                                                                            startX: 1; startY: 3
+                                                                                            PathLine { x: 3; y: 5.5 }
+                                                                                            PathLine { x: 7.5; y: 1 }
+                                                                                        }
+                                                                                    }
+                                                                                }
+
+                                                                                Image {
+                                                                                    width: 11; height: 11
+                                                                                    source: Theme.iconsPath + (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "crop.svg")
+                                                                                    sourceSize: Qt.size(11, 11)
+                                                                                    layer.enabled: true
+                                                                                    layer.effect: MultiEffect {
+                                                                                        colorization: 1.0
+                                                                                        colorizationColor: isTargetOfThisMask ? Theme.warning : Theme.muted
+                                                                                    }
                                                                                 }
 
                                                                                 Text {
-                                                                                    text: "✂ " + (modelData.name || "Máscara")
+                                                                                    text: modelData.name || "Máscara"
                                                                                     color: isTargetOfThisMask ? Theme.warning : Theme.text
-                                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTargetOfThisMask }
+                                                                                    font { family: Theme.fontFamily; pixelSize: 9.5; bold: isTargetOfThisMask }
                                                                                     Layout.fillWidth: true
                                                                                     elide: Text.ElideRight
                                                                                 }
