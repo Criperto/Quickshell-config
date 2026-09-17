@@ -370,6 +370,35 @@ Item {
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)) || (root.screenName !== "" && Quickshell.screens && Quickshell.screens.length > 0 && root.screenName === Quickshell.screens[0].name)
     readonly property bool isActiveScreen: !isMultiScreen || (context && (context.activeScreen === screen || (context.activeScreen && context.activeScreen.name === root.screenName)))
+    readonly property bool isActiveEditorScreen: {
+        if (!editorState) return root.isPrimaryScreen
+        if (editorState.activeScreen) {
+            return (root.screen === editorState.activeScreen) || (root.screenName !== "" && root.screenName === editorState.activeScreen.name)
+        }
+        return root.isPrimaryScreen
+    }
+
+    function getScreenForObject(obj) {
+        if (!obj) return root.screen
+        var ts = obj.targetScreen ?? "all"
+        if (obj.groupId && root.editorState) {
+            var grp = root.editorState.getObjectById(obj.groupId)
+            if (grp) {
+                ts = grp.targetScreen ?? ts
+            }
+        }
+        if (ts === "all" || ts === "primary") {
+            return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : root.screen
+        }
+        if (ts === "secondary") {
+            return (Quickshell.screens && Quickshell.screens.length > 1) ? Quickshell.screens[1] : root.screen
+        }
+        var screens = Quickshell.screens ?? []
+        for (var i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === ts) return screens[i]
+        }
+        return root.screen
+    }
 
     // Motor de escalado responsivo respecto a altura base 1080p
     readonly property real monitorScaleFactor: (root.sHeight > 0 ? root.sHeight : 1080) / 1080.0
@@ -431,6 +460,11 @@ Item {
                     cur = cur.groupId ? root.editorState.getObjectById(cur.groupId) : null
                 }
             }
+        }
+
+        // Si estamos en modo edición en la pantalla activa, todos los objetos se muestran en el World Viewport
+        if (root.isEditMode && root.isActiveEditorScreen) {
+            return true
         }
 
         // Si pertenece a un grupo, la visibilidad, pantalla destino y regla de foco están subordinadas al grupo
@@ -610,9 +644,9 @@ Item {
         height: root.sHeight
         clip: false
         transformOrigin: Item.TopLeft
-        scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
-        x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
-        y: (root.isEditMode && editorState) ? editorState.canvasPanY : 0
+        scale: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasZoom : 1.0
+        x: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasPanX : 0
+        y: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasPanY : 0
 
         // ─────────────────────────────────────────────────────────────────────────
         // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL
@@ -691,6 +725,46 @@ Item {
         Behavior on y {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
             NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // FONDOS DE OTRAS PANTALLAS EN VISTA MUNDIAL (WORLD VIEWPORT)
+    // ─────────────────────────────────────────────────────────────────────────
+    Repeater {
+        id: secondaryScreensRepeater
+        model: (root.isEditMode && root.isActiveEditorScreen && Quickshell.screens && Quickshell.screens.length > 1)
+               ? Quickshell.screens
+               : []
+        delegate: Item {
+            id: secArtboard
+            required property var modelData
+            readonly property bool isCur: (modelData === root.screen) || (root.screenName !== "" && modelData && root.screenName === modelData.name)
+            visible: !isCur
+            x: modelData ? (modelData.x - (root.screen ? root.screen.x : 0)) : 0
+            y: modelData ? (modelData.y - (root.screen ? root.screen.y : 0)) : 0
+            width: (modelData && modelData.width > 0) ? modelData.width : 1920
+            height: (modelData && modelData.height > 0) ? modelData.height : 1080
+
+            // Fondo del wallpaper de esa pantalla secundaria
+            Image {
+                anchors.fill: parent
+                source: {
+                    if (!secArtboard.visible) return ""
+                    var sName = secArtboard.modelData ? secArtboard.modelData.name : ""
+                    var p = (sName && typeof WallpaperConfig !== "undefined") ? (WallpaperConfig.getWallpaperForMonitor(sName) || "") : ""
+                    if (!p || p === "") p = root.monitorWallpaperPath
+                    return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
+                }
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+            }
+
+            // Tinte de contraste sutil para el artboard
+            Rectangle {
+                anchors.fill: parent
+                color: Qt.rgba(0.04, 0.04, 0.08, 0.20)
+            }
         }
     }
 
@@ -930,9 +1004,12 @@ Item {
                 id: itemContainer
                 required property var modelData
                 required property int index
-                anchors.fill: parent
-                width: root.sWidth
-                height: root.sHeight
+                readonly property var objScreen: root.getScreenForObject(modelData)
+                readonly property bool isCustomScreen: root.isEditMode && root.isActiveEditorScreen && objScreen && root.screen && objScreen !== root.screen
+                x: isCustomScreen ? (objScreen.x - root.screen.x) : 0
+                y: isCustomScreen ? (objScreen.y - root.screen.y) : 0
+                width: (isCustomScreen && objScreen.width > 0) ? objScreen.width : root.sWidth
+                height: (isCustomScreen && objScreen.height > 0) ? objScreen.height : root.sHeight
 
                 readonly property var maskTargetObjs: {
                     if (!modelData.isMask) return []
@@ -1138,8 +1215,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -1157,8 +1234,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -1176,8 +1253,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -1195,8 +1272,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -1215,8 +1292,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
@@ -1240,8 +1317,8 @@ Item {
                         stateRef: editorState
                         wallpaperItem: wallpaper
                         wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: root.sWidth
-                        screenHeight: root.sHeight
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
                         monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
