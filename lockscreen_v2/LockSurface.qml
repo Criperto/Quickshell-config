@@ -418,14 +418,19 @@ Item {
 
     // Filtrado de objetos por pantalla destino y regla de foco
     function isObjectVisibleForScreen(obj) {
-        if (!obj || obj.visible === false || obj.type === "group") return false
+        if (!obj || obj.type === "group") return false
+        if (obj.visible === false) return false
 
-        // Si pertenece a un grupo, la visibilidad y pantalla destino están subordinadas al grupo
+        // Si pertenece a un grupo, la visibilidad, pantalla destino y regla de foco están subordinadas al grupo
+        var grp = null
         if (obj.groupId && root.editorState) {
-            var grp = root.editorState.getObjectById(obj.groupId)
+            grp = root.editorState.getObjectById(obj.groupId)
             if (grp) {
-                if (grp.visible === false) return false
-                var grpTs = grp.targetScreen ?? "all"
+                var isGrpSel = root.editorState.selectedObjectId === grp.id
+                var grpVis = isGrpSel ? (root.editorState.visible ?? true) : (grp.visible !== false)
+                if (!grpVis) return false
+
+                var grpTs = isGrpSel ? (root.editorState.targetScreen ?? "all") : (grp.targetScreen ?? "all")
                 if (!isScreenTargetMatch(grpTs)) return false
             }
         } else {
@@ -433,14 +438,21 @@ Item {
             if (!isScreenTargetMatch(obj.targetScreen)) return false
         }
 
-        // 2. Verificación de modo de enfoque / interacción
-        var fm = obj.focusMode ?? "always"
-        if (fm !== "always") {
+        // 2. Verificación de modo de enfoque / interacción (heredado del grupo si el grupo lo define, o propio)
+        var isSelfSel = root.editorState && root.editorState.selectedObjectId === obj.id
+        var selfFm = isSelfSel ? (root.editorState.focusMode ?? "always") : (obj.focusMode ?? "always")
+        var grpFm = (grp && root.editorState && root.editorState.selectedObjectId === grp.id)
+            ? (root.editorState.focusMode ?? "always")
+            : (grp ? (grp.focusMode ?? "always") : "always")
+
+        var effectiveFm = (grpFm !== "always") ? grpFm : selfFm
+
+        if (effectiveFm !== "always") {
             if (root.isEditMode && editorState && editorState.previewFocusFilter !== "realistic") {
                 return true
             }
-            if (fm === "focused_only" && !root.isActiveScreen) return false
-            if (fm === "ambient_only" && root.isActiveScreen) return false
+            if (effectiveFm === "focused_only" && !root.isActiveScreen) return false
+            if (effectiveFm === "ambient_only" && root.isActiveScreen) return false
         }
 
         return true
@@ -937,8 +949,35 @@ Item {
                     return baseZ
                 }
 
-                // Visibilidad filtrada por monitor destino y regla de foco
-                visible: root.isObjectVisibleForScreen(modelData)
+                // Si pertenece a un grupo, calcular la opacidad y propiedades heredadas del grupo
+                readonly property var parentGroup: {
+                    var _ = (root.editorState && root.editorState.objects) ? root.editorState.objects : null
+                    if (!modelData || !modelData.groupId || !root.editorState) return null
+                    return root.editorState.getObjectById(modelData.groupId)
+                }
+                readonly property bool isParentGroupSelected: root.editorState && modelData && root.editorState.selectedObjectId === modelData.groupId
+                readonly property real parentGroupOpacity: isParentGroupSelected
+                    ? (root.editorState.elementOpacity ?? 1.0)
+                    : (parentGroup ? (parentGroup.elementOpacity ?? 1.0) : 1.0)
+
+                // Visibilidad reactiva filtrada por monitor destino y regla de foco
+                readonly property bool isTargetVisible: {
+                    var _a = root.isActiveScreen
+                    var _b = (root.editorState && root.editorState.objects) ? root.editorState.objects : null
+                    var _c = isParentGroupSelected ? (root.editorState.visible && root.editorState.targetScreen && root.editorState.focusMode) : null
+                    return root.isObjectVisibleForScreen(modelData)
+                }
+
+                // Transición suave (fade de opacidad al aparecer/desaparecer por regla de foco o visibilidad)
+                property real visibleFade: isTargetVisible ? 1.0 : 0.0
+                Behavior on visibleFade {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+                }
+
+                opacity: visibleFade * parentGroupOpacity
+                visible: isTargetVisible || visibleFade > 0.005
+                enabled: isTargetVisible
 
                 // Máscaras activas que recortan a este objeto (por ID propio o por ID de grupo)
                 readonly property var activeMasks: {
@@ -1108,6 +1147,7 @@ Item {
                         wallpaperPath: root.monitorWallpaperPath
                         screenWidth: root.sWidth
                         screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
@@ -1126,6 +1166,7 @@ Item {
                         wallpaperPath: root.monitorWallpaperPath
                         screenWidth: root.sWidth
                         screenHeight: root.sHeight
+                        monitorScaleFactor: root.monitorScaleFactor
                         wallpaperParallaxX: wallpaper.x - wallpaper._centerX
                         wallpaperParallaxY: wallpaper.y - wallpaper._centerY
                         wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0

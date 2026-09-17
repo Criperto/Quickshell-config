@@ -66,9 +66,23 @@ Item {
     readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
     readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
 
-    // ── Posición con Parallax Desacoplable durante la Edición ──
-    readonly property bool parallaxFollow: effectiveData ? (effectiveData.parallaxFollow ?? false) : false
-    readonly property real parallaxFactor: effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0
+    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
+    readonly property var parentGroup: {
+        var _ = _objectsRef
+        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
+        return root.stateRef.getObjectById(effectiveData.groupId)
+    }
+    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
+
+    // ── Bloqueo de Posición (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupLocked: isParentGroupSelected ? (root.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
+    readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
+
+    // ── Posición con Parallax Desacoplable durante la Edición (heredado del grupo si aplica) ──
+    readonly property bool isParentGroupParallax: isParentGroupSelected ? (root.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
+    readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (root.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
+    readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
+    readonly property real parallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
     // Controlled by LockSurface.effectiveParallaxEnabled — gates both scale and
     // position simultaneously so zoom + displacement animate in parallel
     property bool parallaxEnabled: true
@@ -79,20 +93,11 @@ Item {
     Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
 
     readonly property bool responsiveScale: {
+        if (isParentGroupSelected) return root.stateRef.responsiveScale ?? false
         if (parentGroup) return parentGroup.responsiveScale ?? false
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
-    readonly property real effectiveMonitorScale: (parentGroup !== null)
-        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
-        : (responsiveScale ? root.monitorScaleFactor : 1.0)
-
-    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
-    readonly property var parentGroup: {
-        var _ = _objectsRef
-        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
-        return root.stateRef.getObjectById(effectiveData.groupId)
-    }
-    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
+    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
     readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
 
@@ -783,7 +788,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.shapeData !== null && root.stateRef && root.stateRef.hudVisible && !root.shapeData.locked && !(root.stateRef && root.stateRef.spacePressed)
+            enabled: root.shapeData !== null && root.stateRef && root.stateRef.hudVisible && !root.isEffectivelyLocked && !(root.stateRef && root.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
                 if (root.screen && root.stateRef) {
