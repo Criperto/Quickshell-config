@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Layouts
+import QtQuick.Effects
 import quickshell 1.0
 import "../controls"
 import "../.."
@@ -78,33 +79,49 @@ ColumnLayout {
 
         Flow {
             Layout.fillWidth: true
-            spacing: 4
+            spacing: 5
 
             Repeater {
                 model: root.stateRef.getAvailableMaskTargets(root.stateRef.selectedObjectId)
                 delegate: Rectangle {
                     id: targetBtn
                     required property var modelData
+                    readonly property bool isGroup: modelData.type === "group"
                     readonly property bool isCurrentTarget: {
                         if (!root.stateRef) return false
                         var list = root.stateRef.maskTargetIds || (root.stateRef.maskTargetId ? [root.stateRef.maskTargetId] : [])
                         return list.indexOf(modelData.id) !== -1
                     }
-                    implicitWidth: targetBtnTxt.implicitWidth + 16
+                    implicitWidth: chipRow.implicitWidth + 16
                     height: 26
                     radius: 6
                     color: isCurrentTarget
-                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.3)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                     border.color: isCurrentTarget ? Theme.warning : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
                     border.width: isCurrentTarget ? 1.5 : 1
 
-                    Text {
-                        id: targetBtnTxt
+                    RowLayout {
+                        id: chipRow
                         anchors.centerIn: parent
-                        text: (targetBtn.isCurrentTarget ? "✓ " : "") + (modelData.name || (modelData.type === "clock" ? "Reloj" : "Forma"))
-                        color: targetBtn.isCurrentTarget ? Theme.warning : Theme.text
-                        font { family: Theme.fontFamily; pixelSize: 10; bold: targetBtn.isCurrentTarget }
+                        spacing: 5
+
+                        Image {
+                            width: 11; height: 11
+                            source: Theme.iconsPath + (targetBtn.isGroup ? "folder.svg" : (targetBtn.modelData.type === "clock" ? "watch.svg" : (targetBtn.modelData.type === "date" ? "calendar.svg" : (targetBtn.modelData.type === "custom_text" ? "edit.svg" : (targetBtn.modelData.type === "password_input" ? "lock.svg" : (targetBtn.modelData.type === "password_submit" ? "send.svg" : (targetBtn.modelData.type === "shape" ? "crop.svg" : (targetBtn.modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))
+                            sourceSize: Qt.size(11, 11)
+                            layer.enabled: true
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: targetBtn.isCurrentTarget ? Theme.warning : (targetBtn.isGroup ? Theme.accent : Theme.muted)
+                            }
+                        }
+
+                        Text {
+                            text: (targetBtn.isCurrentTarget ? "✓ " : "") + (targetBtn.modelData.name || (targetBtn.isGroup ? "Grupo" : (targetBtn.modelData.type === "clock" ? "Reloj" : "Forma")))
+                            color: targetBtn.isCurrentTarget ? Theme.warning : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 10; bold: targetBtn.isCurrentTarget || targetBtn.isGroup }
+                        }
                     }
 
                     MouseArea {

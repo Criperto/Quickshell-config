@@ -1044,9 +1044,24 @@ Item {
                     if (!modelData.isMask) return []
                     var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
                     if (!targets || targets.length === 0 || !editorState || !editorState.objects) return []
+                    var allTargetIds = {}
+                    for (var t = 0; t < targets.length; t++) {
+                        allTargetIds[targets[t]] = true
+                    }
+                    var expanded = true
+                    while (expanded) {
+                        expanded = false
+                        for (var k = 0; k < editorState.objects.length; k++) {
+                            var cand = editorState.objects[k]
+                            if (cand.groupId && allTargetIds[cand.groupId] && !allTargetIds[cand.id]) {
+                                allTargetIds[cand.id] = true
+                                expanded = true
+                            }
+                        }
+                    }
                     var res = []
                     for (var i = 0; i < editorState.objects.length; i++) {
-                        if (targets.indexOf(editorState.objects[i].id) !== -1) {
+                        if (allTargetIds[editorState.objects[i].id]) {
                             res.push(editorState.objects[i])
                         }
                     }
