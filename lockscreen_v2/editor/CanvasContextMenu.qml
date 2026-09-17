@@ -207,6 +207,15 @@ Item {
             }
 
             ContextMenuItem {
+                visible: root.hasTarget
+                label: "Pegar"
+                iconSource: Theme.iconsPath + "content-paste.svg"
+                shortcutText: "Ctrl+V"
+                itemEnabled: root.stateRef && root.stateRef.clipboardObjects && root.stateRef.clipboardObjects.length > 0
+                onTriggered: root.stateRef.pasteObjects()
+            }
+
+            ContextMenuItem {
                 visible: root.hasTarget && (root.canGroup || (!root.isGroup && !root.isInGroup))
                 itemEnabled: root.canGroup
                 label: "Agrupar selección"
