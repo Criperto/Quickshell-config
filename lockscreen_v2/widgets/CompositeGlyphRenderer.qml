@@ -1,13 +1,30 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// CompositeGlyphRenderer — Renderizador recursivo para subgrupos compuestos
+// actuando como glifos únicos dentro del campo de contraseña.
+//
+// Calcula la caja delimitadora total (bounding box) de todos los hijos (incluyendo
+// rotaciones individuales) y los escala uniformemente en el slot del glifo,
+// preservando sus posiciones relativas (groupOffsetX, groupOffsetY).
+// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import ".."
 
 Item {
     id: root
 
+    /** Datos del subgrupo contenedor provenientes de EditorState.objects */
     property var groupData: null
+
+    /** Referencia al EditorState para resolver los objetos hijos del grupo */
     property var stateRef: null
+
+    /** Ancho disponible del slot del glifo */
     property real glyphWidth: 16
+
+    /** Alto disponible del slot del glifo */
     property real glyphHeight: 16
+
+    /** Color de reserva para formas sin color asignado */
     property color fallbackColor: "#ffffff"
 
     implicitWidth: glyphWidth
@@ -41,10 +58,15 @@ Item {
             var cy = c.groupOffsetY || 0
             var cw = (c.baseWidth || 32) * (c.scaleX || 1.0) * (c.uniformScale || 1.0)
             var ch = (c.baseHeight || 32) * (c.scaleY || 1.0) * (c.uniformScale || 1.0)
-            var left = cx - cw / 2
-            var right = cx + cw / 2
-            var top = cy - ch / 2
-            var bottom = cy + ch / 2
+            var cRot = (c.rotation || 0.0) * (Math.PI / 180.0)
+            var cosA = Math.abs(Math.cos(cRot))
+            var sinA = Math.abs(Math.sin(cRot))
+            var bboxW = cw * cosA + ch * sinA
+            var bboxH = cw * sinA + ch * cosA
+            var left = cx - bboxW / 2
+            var right = cx + bboxW / 2
+            var top = cy - bboxH / 2
+            var bottom = cy + bboxH / 2
             if (left < minX) minX = left
             if (right > maxX) maxX = right
             if (top < minY) minY = top
@@ -90,13 +112,18 @@ Item {
                 readonly property var childData: modelData
                 readonly property real cw: (childData.baseWidth || 32) * (childData.scaleX || 1.0) * (childData.uniformScale || 1.0)
                 readonly property real ch: (childData.baseHeight || 32) * (childData.scaleY || 1.0) * (childData.uniformScale || 1.0)
+                readonly property real cRot: (childData.rotation || 0.0) * (Math.PI / 180.0)
+                readonly property real cosA: Math.abs(Math.cos(cRot))
+                readonly property real sinA: Math.abs(Math.sin(cRot))
+                readonly property real rotBBoxW: cw * cosA + ch * sinA
+                readonly property real rotBBoxH: cw * sinA + ch * cosA
                 readonly property real cx: (childData.groupOffsetX || 0)
                 readonly property real cy: (childData.groupOffsetY || 0)
 
-                x: (cx - root.boundsCenterX + root.boundsWidth / 2 - cw / 2) * root.fitScale
-                y: (cy - root.boundsCenterY + root.boundsHeight / 2 - ch / 2) * root.fitScale
-                width: cw * root.fitScale
-                height: ch * root.fitScale
+                x: (cx - root.boundsCenterX + root.boundsWidth / 2 - rotBBoxW / 2) * root.fitScale
+                y: (cy - root.boundsCenterY + root.boundsHeight / 2 - rotBBoxH / 2) * root.fitScale
+                width: rotBBoxW * root.fitScale
+                height: rotBBoxH * root.fitScale
 
                 Loader {
                     id: childLoader

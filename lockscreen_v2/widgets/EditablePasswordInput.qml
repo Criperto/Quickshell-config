@@ -1,3 +1,10 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// EditablePasswordInput — Campo de entrada visual de contraseña para el Lockscreen.
+//
+// Muestra placeholder localizado cuando está vacío y glifos animados (círculos o
+// formas vectoriales personalizadas) al escribir la contraseña con soporte para
+// auto-scroll horizontal al desbordar el tamaño del widget.
+// ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
@@ -8,10 +15,16 @@ import ".."
 WidgetWrapper {
     id: root
 
+    /** Datos del widget provenientes de EditorState */
     property var passwordData: null
+
+    /** Contexto de autenticación PAM (LockContext) */
     property var context: null
+
+    /** Factor de escala de monitor asignado */
     property real monitorScaleFactor: 1.0
 
+    /** Señal emitida al hacer clic para enfocar la entrada en modo producción */
     signal inputClicked()
 
     objectData: passwordData
@@ -226,7 +239,7 @@ WidgetWrapper {
                                 : null
 
                             readonly property real glyphSize: root.isCustomShapesActive && effectiveData && effectiveData.glyphSize
-                                ? Math.round(effectiveData.glyphSize * effScaleY)
+                                ? Math.max(4, Math.round(effectiveData.glyphSize * effScaleY))
                                 : Math.max(6, Math.round(root.renderedFontSize * 0.45))
 
                             width: glyphSize
