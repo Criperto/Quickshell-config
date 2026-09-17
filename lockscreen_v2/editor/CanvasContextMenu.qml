@@ -192,6 +192,14 @@ Item {
             // ═════════════════════════════════════════════════════════════════
             ContextMenuItem {
                 visible: root.hasTarget
+                label: "Copiar"
+                iconSource: Theme.iconsPath + "content-copy.svg"
+                shortcutText: "Ctrl+C"
+                onTriggered: root.stateRef.copySelectedObjects()
+            }
+
+            ContextMenuItem {
+                visible: root.hasTarget
                 label: "Duplicar"
                 iconSource: Theme.iconsPath + "content-copy.svg"
                 shortcutText: "Ctrl+D"

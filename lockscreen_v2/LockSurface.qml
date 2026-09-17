@@ -28,7 +28,8 @@ Item {
     }
 
     function updateFocus() {
-        if (!root.isActiveScreen) return
+        var isThisActive = root.isEditMode ? root.isActiveEditorScreen : root.isActiveScreen
+        if (!isThisActive) return
         if (root.isEditMode) {
             if (editorState && editorState.passwordTestingActive) {
                 hiddenPasswordInput.forceActiveFocus()
@@ -57,6 +58,21 @@ Item {
         target: root.editorState
         function onPasswordTestingActiveChanged() {
             root.updateFocus()
+        }
+        function onRequestEditorFocus() {
+            if (root.isEditMode && root.isActiveEditorScreen && !root.isTextEditingActive()) {
+                root.forceActiveFocus()
+            }
+        }
+        function onSelectedObjectIdChanged() {
+            if (root.isEditMode && root.isActiveEditorScreen && !root.isTextEditingActive()) {
+                root.forceActiveFocus()
+            }
+        }
+        function onActiveScreenChanged() {
+            if (root.isEditMode) {
+                root.updateFocus()
+            }
         }
     }
 
@@ -124,19 +140,25 @@ Item {
         }
 
         if (isCtrl && (event.key === Qt.Key_C || event.key === Qt.Key_Insert)) {
-            editorState.copySelectedObjects()
-            event.accepted = true
-            return
+            if (!root.isTextEditingActive()) {
+                editorState.copySelectedObjects()
+                event.accepted = true
+                return
+            }
         }
         if (isCtrl && (event.key === Qt.Key_V || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
-            editorState.pasteObjects()
-            event.accepted = true
-            return
+            if (!root.isTextEditingActive()) {
+                editorState.pasteObjects()
+                event.accepted = true
+                return
+            }
         }
         if (isCtrl && event.key === Qt.Key_D) {
-            editorState.duplicateSelectedObjects()
-            event.accepted = true
-            return
+            if (!root.isTextEditingActive()) {
+                editorState.duplicateSelectedObjects()
+                event.accepted = true
+                return
+            }
         }
         if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
             if (!root.isTextEditingActive()) {
@@ -1067,16 +1089,20 @@ Item {
                     return res
                 }
 
-                // Si es máscara, se renderiza justo por encima del elemento objetivo con mayor zIndex
+                // Si es máscara, se renderiza justo por encima del elemento objetivo visual con mayor zIndex
                 z: {
                     var baseZ = modelData.zIndex ?? (index + 1)
                     if (modelData.isMask && maskTargetObjs.length > 0) {
                         var maxTargetZ = 0
                         for (var t = 0; t < maskTargetObjs.length; t++) {
+                            // Los grupos son contenedores lógicos invisibles; solo los objetos visuales definen la profundidad
+                            if (WidgetRegistry.isGroup(maskTargetObjs[t].type)) continue
                             var tz = maskTargetObjs[t].zIndex ?? 1
                             if (tz > maxTargetZ) maxTargetZ = tz
                         }
-                        return maxTargetZ + 0.05
+                        if (maxTargetZ > 0) {
+                            return maxTargetZ + 0.05
+                        }
                     }
                     return baseZ
                 }
@@ -1513,7 +1539,7 @@ Item {
         }
         var win = root.Window.window
         var af = win ? win.activeFocusItem : null
-        if (!af || af === hiddenPasswordInput) return false
+        if (!af || af === hiddenPasswordInput || af === root) return false
         return (af.cursorPosition !== undefined || af.echoMode !== undefined)
     }
 
@@ -1636,6 +1662,7 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Copy, "Ctrl+C", "Ctrl+Ins"]
+        context: Qt.WindowShortcut
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1645,6 +1672,7 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Paste, "Ctrl+V", "Shift+Ins"]
+        context: Qt.WindowShortcut
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
@@ -1654,6 +1682,7 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+D"
+        context: Qt.WindowShortcut
         enabled: root.isEditMode && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return

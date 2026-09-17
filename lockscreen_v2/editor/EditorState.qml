@@ -45,6 +45,7 @@ Item {
     property string previewFocusFilter: "all" // "all" | "realistic"
     property string layersFilterScreen: "all" // "all" | "<screenName>"
     property var clipboardObjects: []
+    signal requestEditorFocus()
 
     // ── Rutas del Sistema de Presets ─────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
@@ -169,6 +170,7 @@ Item {
             selectedObjectIds = [id]
         }
         syncFromSelectedObject()
+        requestEditorFocus()
     }
 
     function selectMultipleObjects(ids, isAdditive) {
@@ -198,6 +200,7 @@ Item {
             selectedObjectId = ids.length > 0 ? ids[0] : ""
         }
         syncFromSelectedObject()
+        requestEditorFocus()
     }
 
     // Objeto activo seleccionado actualmente
@@ -759,7 +762,23 @@ Item {
                 newArr[j].childrenIds = updatedChildren
             }
         }
-        newArr.push(grp)
+        // Insertar el grupo contiguo a sus elementos hijos y reasignar zIndex coherente
+        var maxTargetIndex = -1
+        for (var idx = 0; idx < newArr.length; idx++) {
+            if (targets.indexOf(newArr[idx].id) !== -1) {
+                if (idx > maxTargetIndex) maxTargetIndex = idx
+            }
+        }
+        if (maxTargetIndex >= 0) {
+            newArr.splice(maxTargetIndex + 1, 0, grp)
+        } else {
+            newArr.push(grp)
+        }
+
+        for (var k = 0; k < newArr.length; k++) {
+            newArr[k] = Object.assign({}, newArr[k])
+            newArr[k].zIndex = k + 1
+        }
         objects = newArr
         if (commonParentGroupId) {
             recalculateGroupBounds(commonParentGroupId)
@@ -768,6 +787,7 @@ Item {
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        requestEditorFocus()
     }
 
     function ungroupObject(groupId) {
@@ -873,7 +893,7 @@ Item {
                 toCopy.push(JSON.parse(JSON.stringify(o)))
                 if (o.type === "group") {
                     for (var j = 0; j < objects.length; j++) {
-                        if (objects[j].groupId === o.id && targets.indexOf(objects[j].id) === -1) {
+                        if (isAncestorGroup(o.id, objects[j].id) && targets.indexOf(objects[j].id) === -1) {
                             toCopy.push(JSON.parse(JSON.stringify(objects[j])))
                         }
                     }
@@ -881,6 +901,12 @@ Item {
             }
         }
         clipboardObjects = toCopy
+
+        if (toCopy.length > 0) {
+            saveFeedback = true
+            saveMsg = toCopy.length === 1 ? ("Copiado: " + (toCopy[0].name || toCopy[0].type)) : (toCopy.length + " elementos copiados")
+            feedbackTimer.restart()
+        }
     }
 
     function pasteObjects() {
@@ -898,10 +924,15 @@ Item {
         var newObjects = objects.slice()
         var newSelectedIds = []
         var primarySelectedId = ""
+        var addedCount = 0
+        var skippedSingleton = false
 
         for (var k = 0; k < clipboardObjects.length; k++) {
             var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
-            if (!canAddObjectType(item.type)) continue
+            if (!canAddObjectType(item.type)) {
+                skippedSingleton = true
+                continue
+            }
             var oldId = item.id
             item.id = idMap[oldId]
             item.name = (item.name || item.type) + " (Copia)"
@@ -944,11 +975,26 @@ Item {
             }
 
             newObjects.push(item)
+            addedCount++
 
             if (!item.groupId || !idMap[item.groupId]) {
                 newSelectedIds.push(item.id)
                 if (primarySelectedId === "") primarySelectedId = item.id
             }
+        }
+
+        if (addedCount === 0) {
+            if (skippedSingleton) {
+                saveFeedback = true
+                saveMsg = "No se puede pegar: elemento único ya presente"
+                feedbackTimer.restart()
+            }
+            return
+        }
+
+        for (var z = 0; z < newObjects.length; z++) {
+            newObjects[z] = Object.assign({}, newObjects[z])
+            newObjects[z].zIndex = z + 1
         }
 
         objects = newObjects
@@ -968,6 +1014,11 @@ Item {
             syncFromSelectedObject()
         }
         commitObjectsNow()
+        requestEditorFocus()
+
+        saveFeedback = true
+        saveMsg = addedCount === 1 ? "Elemento pegado" : (addedCount + " elementos pegados")
+        feedbackTimer.restart()
     }
 
     function moveObjectToGroup(childId, targetGroupId) {
@@ -1057,21 +1108,46 @@ Item {
         if (fromIdx === -1 || toIdx === -1) return
 
         pushHistorySnapshot()
-        var item = newArr.splice(fromIdx, 1)[0]
-        if (fromIdx < toIdx) toIdx--
 
-        var insertIdx = insertAbove ? toIdx + 1 : toIdx
-        if (insertIdx < 0) insertIdx = 0
-        if (insertIdx > newArr.length) insertIdx = newArr.length
-
-        newArr.splice(insertIdx, 0, item)
-
-        for (var j = 0; j < newArr.length; j++) {
-            newArr[j] = Object.assign({}, newArr[j])
-            newArr[j].zIndex = j + 1
+        // Si se mueve un grupo, mover el grupo y todos sus descendientes juntos como bloque
+        var movingIds = [draggedId]
+        for (var c = 0; c < newArr.length; c++) {
+            if (newArr[c].id !== draggedId && isAncestorGroup(draggedId, newArr[c].id)) {
+                movingIds.push(newArr[c].id)
+            }
         }
-        objects = newArr
+
+        var movingItems = []
+        var remainingArr = []
+        for (var a = 0; a < newArr.length; a++) {
+            if (movingIds.indexOf(newArr[a].id) !== -1) {
+                movingItems.push(newArr[a])
+            } else {
+                remainingArr.push(newArr[a])
+            }
+        }
+
+        var targetNewIdx = -1
+        for (var b = 0; b < remainingArr.length; b++) {
+            if (remainingArr[b].id === targetId) { targetNewIdx = b; break }
+        }
+        if (targetNewIdx === -1) return
+
+        var insertIdx = insertAbove ? targetNewIdx + 1 : targetNewIdx
+        if (insertIdx < 0) insertIdx = 0
+        if (insertIdx > remainingArr.length) insertIdx = remainingArr.length
+
+        for (var m = 0; m < movingItems.length; m++) {
+            remainingArr.splice(insertIdx + m, 0, movingItems[m])
+        }
+
+        for (var j = 0; j < remainingArr.length; j++) {
+            remainingArr[j] = Object.assign({}, remainingArr[j])
+            remainingArr[j].zIndex = j + 1
+        }
+        objects = remainingArr
         syncFromSelectedObject()
+        requestEditorFocus()
     }
 
     function setObjectMask(objId, enabled) {
@@ -1967,72 +2043,19 @@ Item {
     function duplicateSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
-        if (targets.length === 1) {
-            duplicateObject(targets[0])
-            return
-        }
-        var prevClipboard = clipboardObjects
+
+        var prevClipboard = clipboardObjects ? clipboardObjects.slice() : []
         copySelectedObjects()
         pasteObjects()
         clipboardObjects = prevClipboard
     }
 
     function duplicateObject(id) {
-        var src = null
-        for (var i = 0; i < objects.length; i++) {
-            if (objects[i].id === id) { src = objects[i]; break }
-        }
-        if (!src) return
-        if (!canAddObjectType(src.type)) {
-            saveFeedback = true
-            saveMsg = "No se puede duplicar: límite de 1 elemento alcanzado"
-            feedbackTimer.restart()
-            return
-        }
-        pushHistorySnapshot()
-
-        if (src.type === "group") {
-            var oldSel = selectedObjectId
-            var oldIds = selectedObjectIds.slice()
-            selectedObjectId = src.id
-            selectedObjectIds = [src.id]
-            copySelectedObjects()
-            pasteObjects()
-            return
-        }
-
-        var clone = JSON.parse(JSON.stringify(src))
-        clone.id = src.type + "_" + Date.now()
-        clone.name = (src.name || src.type) + " (Copia)"
-        clone.zIndex = objects.length + 1
-        if (src.groupId) {
-            clone.groupId = src.groupId
-            clone.groupOffsetX = (src.groupOffsetX ?? 0) + 30
-            clone.groupOffsetY = (src.groupOffsetY ?? 0) + 30
-        } else {
-            clone.posX_ratio = Math.min(0.9, src.posX_ratio + 0.03)
-            clone.posY_ratio = Math.min(0.9, src.posY_ratio + 0.04)
-        }
-        var newArr = objects.slice()
-        if (src.groupId) {
-            for (var j = 0; j < newArr.length; j++) {
-                if (newArr[j].id === src.groupId) {
-                    newArr[j] = Object.assign({}, newArr[j])
-                    if (!newArr[j].childrenIds) newArr[j].childrenIds = []
-                    newArr[j].childrenIds.push(clone.id)
-                    break
-                }
-            }
-        }
-        newArr.push(clone)
-        objects = newArr
-        selectedObjectId = clone.id
-        selectedObjectIds = [clone.id]
-        if (clone.groupId) {
-            recalculateGroupBounds(clone.groupId)
-        }
+        if (!id) return
+        selectedObjectId = id
+        selectedObjectIds = [id]
         syncFromSelectedObject()
-        commitObjectsNow()
+        duplicateSelectedObjects()
     }
 
     function moveLayerUp(id) {
