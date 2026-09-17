@@ -446,4 +446,10 @@ ColumnLayout {
             }
         }
     }
+
+    // ── Alineación en Campo de Contraseña (Glifo) ──
+    PasswordGlyphAlignmentSection {
+        stateRef: root.stateRef
+        visible: !root.stateRef.isMask
+    }
 }

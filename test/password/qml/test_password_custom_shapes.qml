@@ -522,6 +522,67 @@ Item {
         rStar.destroy()
         console.log("PASS: Test 11 Fidelidad Geométrica y Escalado Proporcional completado.")
 
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 12: Ajuste de Centrado Vertical y Horizontal en Glifos
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 12: Ajuste de Centrado Vertical y Horizontal en Glifos...")
+        es.objects = []
+        var testSpecialId = es.ensurePasswordShapesGroup("mock_pwd_id")
+        var triObj = es.createObjectByType("shape", "test_tri_glyph", "Triángulo Glifo", 10)
+        triObj.shapeType = "triangle"
+        triObj.groupId = testSpecialId
+        triObj.glyphOffsetY = 1.8
+        triObj.glyphOffsetX = -0.5
+        es.objects = es.objects.concat([triObj])
+
+        if (!es.isInsidePasswordGroup(triObj.id)) {
+            console.error("FAIL: isInsidePasswordGroup retornó false para un elemento dentro de Formas de Contraseña")
+            Qt.quit()
+            return
+        }
+
+        es.selectObject(triObj.id, false)
+        if (!es.isSelectedInPasswordGroup) {
+            console.error("FAIL: isSelectedInPasswordGroup debió ser true")
+            Qt.quit()
+            return
+        }
+        if (Math.abs(es.glyphOffsetY - 1.8) > 0.01 || Math.abs(es.glyphOffsetX - (-0.5)) > 0.01) {
+            console.error("FAIL: syncFromSelectedObject no sincronizó glyphOffsetY o glyphOffsetX correctamente")
+            Qt.quit()
+            return
+        }
+
+        // Modificar desde EditorState y verificar sincronización al objeto
+        es.glyphOffsetY = 2.5
+        es.glyphOffsetX = 1.0
+        es.syncToSelectedObject(true)
+        var updatedTri = es.getObjectById("test_tri_glyph")
+        if (Math.abs(updatedTri.glyphOffsetY - 2.5) > 0.01 || Math.abs(updatedTri.glyphOffsetX - 1.0) > 0.01) {
+            console.error("FAIL: syncToSelectedObject no persistió glyphOffsetY/X en el objeto: " + updatedTri.glyphOffsetY)
+            Qt.quit()
+            return
+        }
+
+        // Verificar cálculo en MicroShapeRenderer (a 16px base)
+        var rOffset16 = microRendererComp.createObject(testRoot, { shapeData: updatedTri, glyphWidth: 16, glyphHeight: 16 })
+        if (Math.abs(rOffset16.effOffsetY - 2.5) > 0.01 || Math.abs(rOffset16.effOffsetX - 1.0) > 0.01) {
+            console.error("FAIL: MicroShapeRenderer no calculó effOffsetY/X a 16px: " + rOffset16.effOffsetY)
+            Qt.quit()
+            return
+        }
+        rOffset16.destroy()
+
+        // Verificar escalado proporcional en MicroShapeRenderer (a 32px: 2.5 * 2 = 5.0)
+        var rOffset32 = microRendererComp.createObject(testRoot, { shapeData: updatedTri, glyphWidth: 32, glyphHeight: 32 })
+        if (Math.abs(rOffset32.effOffsetY - 5.0) > 0.01 || Math.abs(rOffset32.effOffsetX - 2.0) > 0.01) {
+            console.error("FAIL: MicroShapeRenderer no escaló proporcionalmente effOffsetY a 32px: " + rOffset32.effOffsetY)
+            Qt.quit()
+            return
+        }
+        rOffset32.destroy()
+        console.log("PASS: Test 12 Ajuste de Centrado Vertical y Horizontal completado.")
+
         console.log("ALL_PASSWORD_CUSTOM_SHAPES_TESTS_PASSED")
         Qt.quit()
     }

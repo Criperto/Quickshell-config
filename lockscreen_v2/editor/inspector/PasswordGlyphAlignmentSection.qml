@@ -1,0 +1,135 @@
+import QtQuick
+import QtQuick.Layouts
+import quickshell 1.0
+import "../controls"
+import "../.."
+
+ColumnLayout {
+    id: root
+    required property var stateRef
+
+    Layout.fillWidth: true
+    spacing: 10
+
+    readonly property bool isTriangle: root.stateRef && (
+        root.stateRef.shapeType === "triangle" ||
+        (root.stateRef.shapeType === "polygon" && root.stateRef.polygonSides === 3)
+    )
+
+    SectionDivider { label: "Alineación en Contraseña (Glifo)" }
+
+    Text {
+        text: "Ajuste fino del centrado vertical y horizontal de esta figura al renderizarse como glifo en el campo de contraseña."
+        color: Theme.muted
+        font { family: Theme.fontFamily; pixelSize: 10 }
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+    }
+
+    // ── Slider Centrado Vertical (Offset Y) ──
+    KitchenSinkSlider {
+        label: "Centrado Vertical (Offset Y)"
+        value: root.stateRef ? root.stateRef.glyphOffsetY : 0.0
+        from: -20.0
+        to: 20.0
+        stepSize: 0.5
+        decimals: 1
+        suffix: " px"
+        onValueModified: val => {
+            if (root.stateRef) {
+                root.stateRef.glyphOffsetY = val
+            }
+        }
+    }
+
+    // ── Slider Centrado Horizontal (Offset X) ──
+    KitchenSinkSlider {
+        label: "Centrado Horizontal (Offset X)"
+        value: root.stateRef ? root.stateRef.glyphOffsetX : 0.0
+        from: -20.0
+        to: 20.0
+        stepSize: 0.5
+        decimals: 1
+        suffix: " px"
+        onValueModified: val => {
+            if (root.stateRef) {
+                root.stateRef.glyphOffsetX = val
+            }
+        }
+    }
+
+    // ── Acciones Rápidas / Presets de Alineación ──
+    RowLayout {
+        Layout.fillWidth: true
+        spacing: 8
+
+        // Botón Restablecer
+        Rectangle {
+            Layout.fillWidth: true
+            height: 28
+            radius: 6
+            color: resetHov.hovered
+                ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+            border.width: 1
+
+            HoverHandler { id: resetHov }
+
+            Text {
+                anchors.centerIn: parent
+                text: "↺ Restablecer (0, 0)"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.stateRef) {
+                        root.stateRef.glyphOffsetY = 0.0
+                        root.stateRef.glyphOffsetX = 0.0
+                    }
+                }
+            }
+        }
+
+        // Botón Centrado Óptico para Triángulos (visible si es triángulo o polígono de 3 lados)
+        Rectangle {
+            Layout.fillWidth: true
+            height: 28
+            radius: 6
+            visible: root.isTriangle
+            color: optHov.hovered
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+            border.color: Theme.accent
+            border.width: 1
+
+            HoverHandler { id: optHov }
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 4
+                Text { text: "▲"; color: Theme.accent; font.pixelSize: 9 }
+                Text {
+                    text: "Centrado Óptico (+1.8 px)"
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.stateRef) {
+                        root.stateRef.glyphOffsetY = 1.8
+                        root.stateRef.glyphOffsetX = 0.0
+                    }
+                }
+            }
+        }
+    }
+}

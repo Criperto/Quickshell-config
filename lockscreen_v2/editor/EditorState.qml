@@ -288,6 +288,8 @@ Item {
             starPoints: 5,
             starRatio: 0.382,
             starRadius: 0.0,
+            glyphOffsetY: 0.0,
+            glyphOffsetX: 0.0,
             parallaxFollow: false,
             parallaxFactor: 1.0,
             fontChoice: 0,
@@ -400,6 +402,8 @@ Item {
         if (tpl.starPoints !== undefined) newObj.starPoints = tpl.starPoints
         if (tpl.starRatio !== undefined) newObj.starRatio = tpl.starRatio
         if (tpl.starRadius !== undefined) newObj.starRadius = tpl.starRadius
+        if (tpl.glyphOffsetY !== undefined) newObj.glyphOffsetY = tpl.glyphOffsetY
+        if (tpl.glyphOffsetX !== undefined) newObj.glyphOffsetX = tpl.glyphOffsetX
         if (tpl.parallaxFollow !== undefined) newObj.parallaxFollow = tpl.parallaxFollow
         if (tpl.parallaxFactor !== undefined) newObj.parallaxFactor = tpl.parallaxFactor
         if (tpl.targetScreen !== undefined) newObj.targetScreen = tpl.targetScreen
@@ -2337,6 +2341,8 @@ Item {
     property int starPoints: 5
     property real starRatio: 0.382
     property real starRadius: 0.0
+    property real glyphOffsetY: 0.0
+    property real glyphOffsetX: 0.0
 
     // ── Propiedades de Parallax y Grupos/Máscaras ──
     property bool parallaxFollow: false
@@ -2410,6 +2416,25 @@ Item {
     property bool isPasswordShapesGroup: false
     property string passwordInputId: ""
 
+    function isInsidePasswordGroup(id) {
+        if (!id) return false
+        var obj = getObjectById(id)
+        if (!obj) return false
+        var cur = obj
+        var depth = 0
+        while (cur && cur.groupId && depth < 20) {
+            depth++
+            var parentObj = getObjectById(cur.groupId)
+            if (parentObj && (parentObj.isPasswordShapesGroup || parentObj.name === "Formas de Contraseña" || (glyphGroupId !== "" && parentObj.id === glyphGroupId))) {
+                return true
+            }
+            cur = parentObj
+        }
+        return false
+    }
+
+    readonly property bool isSelectedInPasswordGroup: isInsidePasswordGroup(selectedObjectId)
+
     function syncFromSelectedObject() {
         var obj = selectedObject
         if (!obj) {
@@ -2430,6 +2455,8 @@ Item {
             glyphDistribution = "cycle"
             glyphSize = 14
             glyphSpacing = 10
+            glyphOffsetY = 0.0
+            glyphOffsetX = 0.0
             isPasswordShapesGroup = false
             passwordInputId = ""
             isSyncing = false
@@ -2499,6 +2526,8 @@ Item {
         starPoints = obj.starPoints ?? 5
         starRatio = obj.starRatio ?? 0.382
         starRadius = obj.starRadius ?? 0.0
+        glyphOffsetY = obj.glyphOffsetY ?? 0.0
+        glyphOffsetX = obj.glyphOffsetX ?? 0.0
 
         parallaxFollow = obj.parallaxFollow ?? false
         parallaxFactor = obj.parallaxFactor ?? 1.0
@@ -2646,6 +2675,8 @@ Item {
         obj.starPoints = starPoints
         obj.starRatio = Number(starRatio.toFixed(3))
         obj.starRadius = Number(starRadius.toFixed(1))
+        obj.glyphOffsetY = Number(glyphOffsetY.toFixed(1))
+        obj.glyphOffsetX = Number(glyphOffsetX.toFixed(1))
 
         obj.parallaxFollow = parallaxFollow
         obj.parallaxFactor = Number(parallaxFactor.toFixed(2))
@@ -2803,6 +2834,8 @@ Item {
     onStarPointsChanged: syncToSelectedObject()
     onStarRatioChanged: syncToSelectedObject()
     onStarRadiusChanged: syncToSelectedObject()
+    onGlyphOffsetYChanged: syncToSelectedObject()
+    onGlyphOffsetXChanged: syncToSelectedObject()
     onParallaxFollowChanged: syncToSelectedObject()
     onParallaxFactorChanged: syncToSelectedObject()
     onIsMaskGroupChanged: syncToSelectedObject()
