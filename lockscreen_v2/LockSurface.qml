@@ -659,84 +659,92 @@ Item {
         y: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasPanY : 0
 
         // ─────────────────────────────────────────────────────────────────────────
-        // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL
+        // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL (RECORTADO AL ESPACIO DE PANTALLA)
         // ─────────────────────────────────────────────────────────────────────────
-        Image {
-            id: wallpaper
-        source: root.monitorWallpaperPath
-        fillMode: Image.PreserveAspectCrop
-        smooth: true
-        asynchronous: false
-        cache: true
+        Item {
+            id: wallpaperClipContainer
+            width: root.sWidth
+            height: root.sHeight
+            clip: true
+            z: 0
 
-        readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
-        readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
+            Image {
+                id: wallpaper
+                source: root.monitorWallpaperPath
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                asynchronous: false
+                cache: true
 
-        readonly property real _minScale: {
-            if (_imgW <= 0 || _imgH <= 0) return 1
-            return Math.max(root.sWidth / _imgW, root.sHeight / _imgH)
-        }
-        readonly property real _zoomMul: root.effectiveParallaxEnabled ? (root.zoomPercent / 100.0) : 1.0
-        readonly property real _parallaxFactor: root.effectiveParallaxEnabled ? 1.1 : 1.0
-        readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
+                readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
+                readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
 
-        width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : Math.ceil(root.sWidth  * 1.1)
-        height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
+                readonly property real _minScale: {
+                    if (_imgW <= 0 || _imgH <= 0) return 1
+                    return Math.max(root.sWidth / _imgW, root.sHeight / _imgH)
+                }
+                readonly property real _zoomMul: root.effectiveParallaxEnabled ? (root.zoomPercent / 100.0) : 1.0
+                readonly property real _parallaxFactor: root.effectiveParallaxEnabled ? 1.1 : 1.0
+                readonly property real _finalScale: _minScale * _zoomMul * _parallaxFactor
 
-        Behavior on width {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-        }
-        Behavior on height {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-        }
+                width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : Math.ceil(root.sWidth  * 1.1)
+                height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
 
-        property bool useVertical: {
-            if (!root.effectiveParallaxEnabled) return false
-            if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
-                return true
+                Behavior on width {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
+                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+                }
+                Behavior on height {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
+                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+                }
+
+                property bool useVertical: {
+                    if (!root.effectiveParallaxEnabled) return false
+                    if (WallpaperConfig.autoVertical && _imgW > 0 && _imgH > _imgW) {
+                        return true
+                    }
+                    return WallpaperConfig.direction === "vertical"
+                }
+
+                readonly property real _totalPxX: Math.max(0, width  - root.sWidth)
+                readonly property real _totalPxY: Math.max(0, height - root.sHeight)
+                readonly property real _centerX: Math.round(-(width - root.sWidth) / 2)
+                readonly property real _centerY: Math.round(-(height - root.sHeight) / 2)
+
+                property real _parX: {
+                    if (!root.effectiveParallaxEnabled || useVertical) return 0
+                    var sign = WallpaperConfig.reverseDirection ? 1 : -1
+                    return sign * root.workspaceFrac
+                }
+                property real _parY: {
+                    if (!root.effectiveParallaxEnabled || !useVertical) return 0
+                    var sign = WallpaperConfig.reverseDirection ? 1 : -1
+                    return sign * root.workspaceFrac
+                }
+
+                x: _centerX + _parX * _totalPxX
+                y: _centerY + _parY * _totalPxY
+
+                property bool skipAnim: true
+                Timer {
+                    id: animEnableTimer
+                    interval: 350
+                    running: true
+                    repeat: false
+                    onTriggered: wallpaper.skipAnim = false
+                }
+
+                Behavior on x {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
+                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+                }
+                Behavior on y {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
+                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
+                }
             }
-            return WallpaperConfig.direction === "vertical"
         }
-
-        readonly property real _totalPxX: Math.max(0, width  - root.sWidth)
-        readonly property real _totalPxY: Math.max(0, height - root.sHeight)
-        readonly property real _centerX: Math.round(-(width - root.sWidth) / 2)
-        readonly property real _centerY: Math.round(-(height - root.sHeight) / 2)
-
-        property real _parX: {
-            if (!root.effectiveParallaxEnabled || useVertical) return 0
-            var sign = WallpaperConfig.reverseDirection ? 1 : -1
-            return sign * root.workspaceFrac
-        }
-        property real _parY: {
-            if (!root.effectiveParallaxEnabled || !useVertical) return 0
-            var sign = WallpaperConfig.reverseDirection ? 1 : -1
-            return sign * root.workspaceFrac
-        }
-
-        x: _centerX + _parX * _totalPxX
-        y: _centerY + _parY * _totalPxY
-
-        property bool skipAnim: true
-        Timer {
-            id: animEnableTimer
-            interval: 350
-            running: true
-            repeat: false
-            onTriggered: wallpaper.skipAnim = false
-        }
-
-        Behavior on x {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-        }
-        Behavior on y {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-            NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-        }
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // FONDOS DE OTRAS PANTALLAS EN VISTA MUNDIAL (WORLD VIEWPORT)
@@ -755,6 +763,7 @@ Item {
             y: modelData ? (modelData.y - (root.screen ? root.screen.y : 0)) : 0
             width: (modelData && modelData.width > 0) ? modelData.width : 1920
             height: (modelData && modelData.height > 0) ? modelData.height : 1080
+            clip: true
 
             // Fondo del wallpaper de esa pantalla secundaria
             Image {
@@ -1174,6 +1183,7 @@ Item {
                     Item {
                         id: wpMaskItem
                         anchors.fill: parent
+                        clip: true
 
                         // Capa de recorte en color (se renderiza cuando NO está en modo edición)
                         Image {
