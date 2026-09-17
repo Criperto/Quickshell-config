@@ -23,6 +23,40 @@ ColumnLayout {
 
         SectionDivider { label: "Ajustes de Grupo de Capas" }
 
+        Rectangle {
+            Layout.fillWidth: true
+            implicitHeight: bannerCol.implicitHeight + 16
+            radius: 8
+            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+            border.color: Theme.accent
+            border.width: 1
+            visible: root.stateRef.isPasswordShapesGroup
+
+            ColumnLayout {
+                id: bannerCol
+                anchors.fill: parent
+                anchors.margins: 8
+                spacing: 4
+
+                RowLayout {
+                    spacing: 6
+                    Text { text: "🔒"; font.pixelSize: 13 }
+                    Text {
+                        text: "Paleta de Formas de Contraseña"
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                    }
+                }
+                Text {
+                    text: "Las formas y subgrupos dentro de este grupo se renderizan como glifos al teclear la contraseña. Agrupa formas para crear glifos compuestos únicos."
+                    color: Theme.text
+                    font { family: Theme.fontFamily; pixelSize: 10 }
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+            }
+        }
+
         Text {
             text: "Los grupos actúan como contenedores organizativos. Los elementos dentro del grupo conservan sus propios estilos individuales."
             color: Theme.muted
@@ -179,6 +213,12 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 12
         visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "group"
+
+        // ── 0. Formas de Contraseña (para password_input) ─────────
+        PasswordShapesSection {
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "password_input"
+            stateRef: root.stateRef
+        }
 
         // ── 1. Controles exclusivos de Formas Geométricas ─────────
         ShapeGeometrySection {

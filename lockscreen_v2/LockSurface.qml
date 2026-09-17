@@ -421,6 +421,18 @@ Item {
         if (!obj || obj.type === "group") return false
         if (obj.visible === false) return false
 
+        // Si no está en modo edición, ocultar objetos pertenecientes a la paleta de Formas de Contraseña
+        if (!root.isEditMode) {
+            if (obj.isPasswordShapesGroup) return false
+            if (obj.groupId && root.editorState) {
+                var cur = root.editorState.getObjectById(obj.groupId)
+                while (cur) {
+                    if (cur.isPasswordShapesGroup) return false
+                    cur = cur.groupId ? root.editorState.getObjectById(cur.groupId) : null
+                }
+            }
+        }
+
         // Si pertenece a un grupo, la visibilidad, pantalla destino y regla de foco están subordinadas al grupo
         var grp = null
         if (obj.groupId && root.editorState) {

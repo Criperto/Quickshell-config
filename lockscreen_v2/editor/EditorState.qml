@@ -329,7 +329,14 @@ Item {
             blurEnabled: false,
             blurAmount: 0.85,
             blurMax: 48.0,
-            glassTintOpacity: 0.35
+            glassTintOpacity: 0.35,
+            isPasswordShapesGroup: false,
+            passwordInputId: "",
+            useCustomShapes: false,
+            glyphGroupId: "",
+            glyphDistribution: "cycle",
+            glyphSize: 14,
+            glyphSpacing: 10
         }
     }
 
@@ -1267,6 +1274,26 @@ Item {
         var sH = (screenHeight > 0) ? screenHeight : 1080
         var grp = getObjectById(groupId)
         if (!grp) return
+
+        var isPwdGroup = grp.isPasswordShapesGroup
+        if (!isPwdGroup && grp.groupId) {
+            var p = getObjectById(grp.groupId)
+            while (p) {
+                if (p.isPasswordShapesGroup) {
+                    isPwdGroup = true
+                    break
+                }
+                p = p.groupId ? getObjectById(p.groupId) : null
+            }
+        }
+        var child = getObjectById(childId)
+        if (isPwdGroup && child && !canAddToPasswordShapesGroup(child.type)) {
+            saveFeedback = true
+            saveMsg = "Solo se permiten formas o subgrupos dentro de las Formas de Contraseña"
+            feedbackTimer.restart()
+            return
+        }
+
         var grpX = (grp.posX_ratio ?? 0.5) * sW
         var grpY = (grp.posY_ratio ?? 0.5) * sH
 
@@ -1292,6 +1319,185 @@ Item {
         objects = newArr
         recalculateGroupBounds(groupId)
         commitObjectsNow()
+    }
+
+    function canAddToPasswordShapesGroup(type) {
+        return type === "shape" || type === "group"
+    }
+
+    function ensurePasswordShapesGroup(passwordInputId) {
+        var pwdObj = getObjectById(passwordInputId)
+        if (pwdObj && pwdObj.glyphGroupId) {
+            var existing = getObjectById(pwdObj.glyphGroupId)
+            if (existing && existing.type === "group" && existing.isPasswordShapesGroup) {
+                if (!pwdObj.useCustomShapes) {
+                    var nArr = objects.slice()
+                    for (var k = 0; k < nArr.length; k++) {
+                        if (nArr[k].id === pwdObj.id) {
+                            nArr[k] = Object.assign({}, nArr[k])
+                            nArr[k].useCustomShapes = true
+                            break
+                        }
+                    }
+                    objects = nArr
+                    commitObjectsNow()
+                }
+                return existing.id
+            }
+        }
+
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].type === "group" && objects[i].isPasswordShapesGroup) {
+                if (pwdObj) {
+                    var nArr2 = objects.slice()
+                    for (var k2 = 0; k2 < nArr2.length; k2++) {
+                        if (nArr2[k2].id === pwdObj.id) {
+                            nArr2[k2] = Object.assign({}, nArr2[k2])
+                            nArr2[k2].useCustomShapes = true
+                            nArr2[k2].glyphGroupId = objects[i].id
+                            break
+                        }
+                    }
+                    objects = nArr2
+                    commitObjectsNow()
+                }
+                return objects[i].id
+            }
+        }
+
+        pushHistorySnapshot()
+        var sW = (screenWidth > 0) ? screenWidth : 1920
+        var sH = (screenHeight > 0) ? screenHeight : 1080
+
+        var shapesGroupId = "group_pwd_shapes_" + Date.now()
+        var specialGroup = createObjectByType("group", shapesGroupId, "Formas de Contraseña")
+        specialGroup.isPasswordShapesGroup = true
+        specialGroup.passwordInputId = passwordInputId || ""
+
+        if (pwdObj) {
+            specialGroup.posX_ratio = pwdObj.posX_ratio
+            specialGroup.posY_ratio = Math.max(0.12, pwdObj.posY_ratio - 0.15)
+        }
+
+        var shape1Id = "pwd_shape_rect_" + Date.now()
+        var shape1 = createObjectByType("shape", shape1Id, "Cuadrado", specialGroup.zIndex + 1)
+        shape1.shapeType = "rectangle"
+        shape1.radiusUniform = 4.0
+        shape1.groupId = shapesGroupId
+        shape1.groupOffsetX = -80
+        shape1.groupOffsetY = 0
+        shape1.baseWidth = 32
+        shape1.baseHeight = 32
+
+        var shape2Id = "pwd_shape_circle_" + (Date.now() + 1)
+        var shape2 = createObjectByType("shape", shape2Id, "Círculo", specialGroup.zIndex + 2)
+        shape2.shapeType = "circle"
+        shape2.groupId = shapesGroupId
+        shape2.groupOffsetX = -20
+        shape2.groupOffsetY = 0
+        shape2.baseWidth = 32
+        shape2.baseHeight = 32
+
+        var subGroupId = "pwd_subgroup_cross_" + (Date.now() + 2)
+        var subGroup = createObjectByType("group", subGroupId, "Cruz Compuesta", specialGroup.zIndex + 3)
+        subGroup.groupId = shapesGroupId
+        subGroup.groupOffsetX = 50
+        subGroup.groupOffsetY = 0
+        subGroup.baseWidth = 32
+        subGroup.baseHeight = 32
+
+        var subChild1Id = "pwd_sub_cross_h_" + (Date.now() + 3)
+        var subChild1 = createObjectByType("shape", subChild1Id, "Barra Horizontal", subGroup.zIndex + 1)
+        subChild1.shapeType = "rectangle"
+        subChild1.radiusUniform = 2.0
+        subChild1.groupId = subGroupId
+        subChild1.groupOffsetX = 0
+        subChild1.groupOffsetY = 0
+        subChild1.baseWidth = 28
+        subChild1.baseHeight = 8
+
+        var subChild2Id = "pwd_sub_cross_v_" + (Date.now() + 4)
+        var subChild2 = createObjectByType("shape", subChild2Id, "Barra Vertical", subGroup.zIndex + 2)
+        subChild2.shapeType = "rectangle"
+        subChild2.radiusUniform = 2.0
+        subChild2.groupId = subGroupId
+        subChild2.groupOffsetX = 0
+        subChild2.groupOffsetY = 0
+        subChild2.baseWidth = 8
+        subChild2.baseHeight = 28
+
+        subGroup.childrenIds = [subChild1Id, subChild2Id]
+        specialGroup.childrenIds = [shape1Id, shape2Id, subGroupId]
+
+        var newArr = objects.slice()
+        newArr.push(specialGroup)
+        newArr.push(shape1)
+        newArr.push(shape2)
+        newArr.push(subGroup)
+        newArr.push(subChild1)
+        newArr.push(subChild2)
+
+        if (pwdObj) {
+            for (var p = 0; p < newArr.length; p++) {
+                if (newArr[p].id === pwdObj.id) {
+                    newArr[p] = Object.assign({}, newArr[p])
+                    newArr[p].useCustomShapes = true
+                    newArr[p].glyphGroupId = shapesGroupId
+                    break
+                }
+            }
+        }
+
+        objects = newArr
+        recalculateGroupBounds(shapesGroupId)
+        commitObjectsNow()
+        if (selectedObjectId === (pwdObj ? pwdObj.id : "")) {
+            syncFromSelectedObject()
+        }
+        return shapesGroupId
+    }
+
+    function resolvePasswordGlyphs(glyphGroupId) {
+        if (!glyphGroupId) return []
+        var res = []
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].groupId === glyphGroupId) {
+                res.push(objects[i])
+            }
+        }
+        return res
+    }
+
+    function getGlyphForIndex(glyphGroupId, index, distribution) {
+        var glyphs = resolvePasswordGlyphs(glyphGroupId)
+        if (!glyphs || glyphs.length === 0) return null
+        if (distribution === "random") {
+            var idx = Math.floor(Math.abs(Math.sin(index + 1) * 10000)) % glyphs.length
+            return glyphs[idx]
+        }
+        return glyphs[index % glyphs.length]
+    }
+
+    function togglePasswordCustomShapes(passwordInputId, enable) {
+        var pwd = getObjectById(passwordInputId)
+        if (!pwd) return
+        if (enable) {
+            ensurePasswordShapesGroup(passwordInputId)
+        } else {
+            var newArr = objects.slice()
+            for (var i = 0; i < newArr.length; i++) {
+                if (newArr[i].id === passwordInputId) {
+                    newArr[i] = Object.assign({}, newArr[i])
+                    newArr[i].useCustomShapes = false
+                    break
+                }
+            }
+            objects = newArr
+            commitObjectsNow()
+            if (selectedObjectId === passwordInputId) {
+                syncFromSelectedObject()
+            }
+        }
     }
 
     function removeFromGroup(childId) {
@@ -2009,6 +2215,15 @@ Item {
     property real blurMax: 48.0
     property real glassTintOpacity: 0.35
 
+    // ── Propiedades de Formas de Contraseña ──
+    property bool useCustomShapes: false
+    property string glyphGroupId: ""
+    property string glyphDistribution: "cycle"
+    property real glyphSize: 14
+    property real glyphSpacing: 10
+    property bool isPasswordShapesGroup: false
+    property string passwordInputId: ""
+
     function syncFromSelectedObject() {
         var obj = selectedObject
         if (!obj) {
@@ -2024,6 +2239,13 @@ Item {
             baseHeight = 130
             activeContentWidth = 320
             activeContentHeight = 130
+            useCustomShapes = false
+            glyphGroupId = ""
+            glyphDistribution = "cycle"
+            glyphSize = 14
+            glyphSpacing = 10
+            isPasswordShapesGroup = false
+            passwordInputId = ""
             isSyncing = false
             return
         }
@@ -2157,6 +2379,14 @@ Item {
         type = obj.type ?? "clock"
         dateFormat = obj.dateFormat ?? 0
         customContent = obj.customContent ?? "Quickshell Lockscreen"
+
+        useCustomShapes = obj.useCustomShapes ?? false
+        glyphGroupId = obj.glyphGroupId ?? ""
+        glyphDistribution = obj.glyphDistribution ?? "cycle"
+        glyphSize = obj.glyphSize ?? 14
+        glyphSpacing = obj.glyphSpacing ?? 10
+        isPasswordShapesGroup = obj.isPasswordShapesGroup ?? false
+        passwordInputId = obj.passwordInputId ?? ""
         isSyncing = false
     }
 
@@ -2303,12 +2533,26 @@ Item {
         obj.focusMode = focusMode
         obj.responsiveScale = responsiveScale
 
+        obj.useCustomShapes = useCustomShapes
+        obj.glyphGroupId = glyphGroupId
+        obj.glyphDistribution = glyphDistribution
+        obj.glyphSize = Math.round(glyphSize)
+        obj.glyphSpacing = Math.round(glyphSpacing)
+        obj.isPasswordShapesGroup = isPasswordShapesGroup
+        obj.passwordInputId = passwordInputId
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
             commitObjectsTimer.restart()
         }
     }
+
+    onUseCustomShapesChanged: syncToSelectedObject()
+    onGlyphGroupIdChanged: syncToSelectedObject()
+    onGlyphDistributionChanged: syncToSelectedObject()
+    onGlyphSizeChanged: syncToSelectedObject()
+    onGlyphSpacingChanged: syncToSelectedObject()
 
     onScaleXChanged: syncToSelectedObject()
     onScaleYChanged: syncToSelectedObject()

@@ -1,0 +1,155 @@
+import QtQuick
+import QtQuick.Layouts
+import quickshell 1.0
+import "../controls"
+import "../.."
+
+ColumnLayout {
+    id: root
+    required property var stateRef
+
+    Layout.fillWidth: true
+    spacing: 10
+
+    SectionDivider { label: "Formas de Contraseña" }
+
+    SquishySwitch {
+        label: "Usar Formas Personalizadas"
+        checked: root.stateRef.useCustomShapes
+        onToggled: val => {
+            if (root.stateRef.selectedObjectId) {
+                root.stateRef.togglePasswordCustomShapes(root.stateRef.selectedObjectId, val)
+            }
+        }
+    }
+
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 10
+        visible: root.stateRef.useCustomShapes
+
+        Text {
+            text: "El campo renderizará las formas definidas en el grupo especial 'Formas de Contraseña'. Los subgrupos dentro actúan como una sola forma compuesta."
+            color: Theme.muted
+            font { family: Theme.fontFamily; pixelSize: 10 }
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
+
+        // Botón para saltar y seleccionar el grupo de formas en el canvas
+        Rectangle {
+            Layout.fillWidth: true
+            height: 32
+            radius: 8
+            color: jumpArea.containsMouse
+                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12)
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
+            border.width: 1
+
+            Behavior on color { NumberAnimation { duration: 120 } }
+
+            RowLayout {
+                anchors.centerIn: parent
+                spacing: 8
+
+                Text {
+                    text: "🎨"
+                    font.pixelSize: 12
+                }
+
+                Text {
+                    text: "Editar Formas en el Canvas"
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                }
+            }
+
+            MouseArea {
+                id: jumpArea
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (root.stateRef.glyphGroupId) {
+                        root.stateRef.selectObject(root.stateRef.glyphGroupId, false)
+                    }
+                }
+            }
+        }
+
+        // Modo de distribución
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+
+            Text {
+                text: "Modo de Distribución:"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10; bold: true }
+            }
+
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                component DistChip: Rectangle {
+                    id: dc
+                    property string distId: "cycle"
+                    property string label: ""
+                    readonly property bool isCur: (root.stateRef.glyphDistribution || "cycle") === distId
+
+                    Layout.fillWidth: true
+                    height: 28
+                    radius: 6
+                    color: isCur
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.25)
+                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                    border.color: isCur ? Theme.accent : "transparent"
+                    border.width: 1
+
+                    Behavior on color { NumberAnimation { duration: 120 } }
+
+                    Text {
+                        anchors.centerIn: parent
+                        text: dc.label
+                        color: dc.isCur ? Theme.accent : Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 11; bold: dc.isCur }
+                    }
+
+                    MouseArea {
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: root.stateRef.glyphDistribution = dc.distId
+                    }
+                }
+
+                DistChip { distId: "cycle"; label: "Cíclico" }
+                DistChip { distId: "random"; label: "Aleatorio" }
+            }
+        }
+
+        // Slider para Tamaño de Glifo
+        KitchenSinkSlider {
+            label: "Tamaño de Glifo"
+            from: 8
+            to: 48
+            stepSize: 1
+            suffix: " px"
+            value: root.stateRef.glyphSize || 14
+            onValueModified: val => root.stateRef.glyphSize = val
+        }
+
+        // Slider para Espaciado
+        KitchenSinkSlider {
+            label: "Espaciado entre Glifos"
+            from: 2
+            to: 32
+            stepSize: 1
+            suffix: " px"
+            value: root.stateRef.glyphSpacing || 10
+            onValueModified: val => root.stateRef.glyphSpacing = val
+        }
+    }
+}

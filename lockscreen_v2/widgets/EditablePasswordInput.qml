@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Layouts
 import QtQuick.Effects
 import quickshell 1.0
+import "."
 import ".."
 
 WidgetWrapper {
@@ -31,6 +32,11 @@ WidgetWrapper {
     property int prevLength: 0
     readonly property bool placeholderVisible: passwordText.length === 0
     readonly property int dotsCount: passwordText.length
+
+    readonly property bool isCustomShapesActive: {
+        if (!effectiveData) return false
+        return (effectiveData.useCustomShapes === true) && !!effectiveData.glyphGroupId
+    }
 
     onPasswordTextChanged: {
         Qt.callLater(function() {
@@ -184,7 +190,9 @@ WidgetWrapper {
 
                 Row {
                     id: dotsRow
-                    spacing: Math.max(4, Math.round(root.renderedFontSize * 0.35))
+                    spacing: root.isCustomShapesActive && effectiveData && effectiveData.glyphSpacing !== undefined
+                        ? Math.round(effectiveData.glyphSpacing * effScaleX)
+                        : Math.max(4, Math.round(root.renderedFontSize * 0.35))
                     anchors.verticalCenter: parent.verticalCenter
 
                     // Posicionamiento horizontal según textAlign y auto-scroll cuando desborda:
@@ -209,32 +217,72 @@ WidgetWrapper {
                     Repeater {
                         model: root.dotsCount
 
-                        delegate: Rectangle {
-                            id: dot
+                        delegate: Item {
+                            id: glyphDelegate
                             readonly property bool isNew: index === root.dotsCount - 1 && root.dotsCount > root.prevLength
+                            readonly property var glyphObj: root.isCustomShapesActive && root.stateRef && effectiveData && effectiveData.glyphGroupId
+                                ? root.stateRef.getGlyphForIndex(effectiveData.glyphGroupId, index, effectiveData.glyphDistribution || "cycle")
+                                : null
 
-                            width: Math.max(6, Math.round(root.renderedFontSize * 0.45))
-                            height: width
-                            radius: width / 2
-                            color: root.effectiveTextColor
+                            readonly property real glyphSize: root.isCustomShapesActive && effectiveData && effectiveData.glyphSize
+                                ? Math.round(effectiveData.glyphSize * effScaleY)
+                                : Math.max(6, Math.round(root.renderedFontSize * 0.45))
+
+                            width: glyphSize
+                            height: glyphSize
                             scale: isNew ? 0.0 : 1.0
 
                             Component.onCompleted: {
                                 if (isNew && Theme.animationsEnabled) {
-                                    dotAnim.start()
+                                    glyphAnim.start()
                                 }
                             }
 
                             // Regla Global: NumberAnimation en property "scale", NUNCA ScaleAnimator
                             NumberAnimation {
-                                id: dotAnim
-                                target: dot
+                                id: glyphAnim
+                                target: glyphDelegate
                                 property: "scale"
                                 from: 0.0
                                 to: 1.0
                                 duration: 220
                                 easing.type: Easing.OutBack
                                 easing.overshoot: 2.5
+                            }
+
+                            // 1. Forma por defecto: círculo simple
+                            Rectangle {
+                                anchors.fill: parent
+                                visible: !root.isCustomShapesActive || !glyphObj
+                                radius: width / 2
+                                color: root.effectiveTextColor
+                            }
+
+                            // 2. Glifo de forma simple (rectángulo, círculo, estrella, polígono)
+                            Loader {
+                                anchors.fill: parent
+                                visible: root.isCustomShapesActive && glyphObj !== null && glyphObj.type === "shape"
+                                active: visible
+                                sourceComponent: MicroShapeRenderer {
+                                    shapeData: glyphObj
+                                    glyphWidth: glyphDelegate.width
+                                    glyphHeight: glyphDelegate.height
+                                    fallbackColor: root.effectiveTextColor
+                                }
+                            }
+
+                            // 3. Glifo de subgrupo compuesto actuando como una forma única
+                            Loader {
+                                anchors.fill: parent
+                                visible: root.isCustomShapesActive && glyphObj !== null && glyphObj.type === "group"
+                                active: visible
+                                sourceComponent: CompositeGlyphRenderer {
+                                    groupData: glyphObj
+                                    stateRef: root.stateRef
+                                    glyphWidth: glyphDelegate.width
+                                    glyphHeight: glyphDelegate.height
+                                    fallbackColor: root.effectiveTextColor
+                                }
                             }
                         }
                     }
