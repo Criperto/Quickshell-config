@@ -256,6 +256,8 @@ WidgetWrapper {
                                 visible: !root.isCustomShapesActive || !glyphObj
                                 radius: width / 2
                                 color: root.effectiveTextColor
+                                antialiasing: true
+                                smooth: true
                             }
 
                             // 2. Glifo de forma simple (rectángulo, círculo, estrella, polígono)

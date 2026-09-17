@@ -43,6 +43,14 @@ Item {
         }
     }
 
+    Component {
+        id: microRendererComp
+        MicroShapeRenderer {
+            glyphWidth: 14
+            glyphHeight: 14
+        }
+    }
+
     Component.onCompleted: {
         console.log("=== INICIANDO TESTS UNITARIOS: Formas Custom de Contraseña y Subgrupos ===")
         runTests()
@@ -437,6 +445,82 @@ Item {
             }
         }
         console.log("PASS: Test 10 Glifos por Defecto Visibles completado.")
+
+        // ═════════════════════════════════════════════════════════════════════
+        // TEST 11: Fidelidad Geométrica y Escalado Proporcional en MicroShapeRenderer
+        // ═════════════════════════════════════════════════════════════════════
+        console.log("Test 11: Fidelidad Geométrica y Escalado Proporcional en MicroShapeRenderer...")
+        var capsuleShape = {
+            id: "test_capsule",
+            type: "shape",
+            shapeType: "rectangle",
+            baseWidth: 260,
+            baseHeight: 140,
+            rotation: 45,
+            radiusUniform: 68.1,
+            scaleX: 1.0,
+            scaleY: 1.0,
+            uniformScale: 1.0
+        }
+
+        var rCapsule = microRendererComp.createObject(testRoot, { shapeData: capsuleShape, glyphWidth: 14, glyphHeight: 14 })
+        if (!rCapsule) {
+            console.error("FAIL: No se pudo instanciar MicroShapeRenderer para la cápsula")
+            Qt.quit()
+            return
+        }
+
+        // rotBBoxW y rotBBoxH deben ser mayores a baseWidth y baseHeight por los 45°
+        if (rCapsule.rotBBoxW <= 260 || rCapsule.rotBBoxH <= 140) {
+            console.error("FAIL: rotBBox no calculó el bounding box rotado. rotBBoxW: " + rCapsule.rotBBoxW)
+            Qt.quit()
+            return
+        }
+
+        // La relación de aspecto debe preservarse: renderW != renderH (260/140 ≈ 1.857)
+        var aspect = rCapsule.renderW / rCapsule.renderH
+        var expectedAspect = 260 / 140
+        if (Math.abs(aspect - expectedAspect) > 0.05) {
+            console.error("FAIL: MicroShapeRenderer no preservó la relación de aspecto del rectángulo. Esperado: " + expectedAspect + ", obtenido: " + aspect)
+            Qt.quit()
+            return
+        }
+
+        // El fitScale debe asegurar que el bounding box rotado quepa en 14x14
+        var maxDim = Math.max(rCapsule.rotBBoxW * rCapsule.fitScale, rCapsule.rotBBoxH * rCapsule.fitScale)
+        if (maxDim > 14.01) {
+            console.error("FAIL: La forma rotada excede el slot de 14x14: " + maxDim)
+            Qt.quit()
+            return
+        }
+
+        rCapsule.destroy()
+
+        // Prueba con estrella (proporción de radio de esquinas)
+        var starShape = {
+            id: "test_star",
+            type: "shape",
+            shapeType: "star",
+            baseWidth: 160,
+            baseHeight: 160,
+            starRadius: 28,
+            starPoints: 5,
+            starRatio: 0.382
+        }
+        var rStar = microRendererComp.createObject(testRoot, { shapeData: starShape, glyphWidth: 14, glyphHeight: 14 })
+        if (!rStar) {
+            console.error("FAIL: No se pudo instanciar MicroShapeRenderer para la estrella")
+            Qt.quit()
+            return
+        }
+        var expectedStarFit = 14.0 / 160.0
+        if (Math.abs(rStar.fitScale - expectedStarFit) > 0.01) {
+            console.error("FAIL: fitScale de estrella incorrecto: " + rStar.fitScale + " esperado: " + expectedStarFit)
+            Qt.quit()
+            return
+        }
+        rStar.destroy()
+        console.log("PASS: Test 11 Fidelidad Geométrica y Escalado Proporcional completado.")
 
         console.log("ALL_PASSWORD_CUSTOM_SHAPES_TESTS_PASSED")
         Qt.quit()
