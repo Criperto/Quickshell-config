@@ -8,7 +8,6 @@ import Quickshell.Io
 import Quickshell.Hyprland
 import quickshell 1.0
 import "widgets"
-import "editor"
 
 Item {
     id: root
@@ -1413,22 +1412,97 @@ Item {
         anchors.fill: parent
         active: root.isEditMode
         z: 1000
-        sourceComponent: EditorOverlay {
-            screen: root.screen
-            stateRef: editorState
-            underLayer: wallpaper
-            wallpaperItem: wallpaper
-            wallpaperPath: root.monitorWallpaperPath
-            screenWidth: root.sWidth
-            screenHeight: root.sHeight
-            screenName: root.screenName
-            isPrimaryScreen: root.isPrimaryScreen
-            monitorScaleFactor: root.monitorScaleFactor
-            isParallaxPreviewEnabled: root.parallaxPreviewEnabled
-            isGlobalParallaxEnabled: root.isParallaxEnabled
-            wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-            wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-            wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+        source: root.isEditMode ? Qt.resolvedUrl("editor/EditorOverlay.qml") : ""
+
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "screen"
+            value: root.screen
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "stateRef"
+            value: root.editorState
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "underLayer"
+            value: wallpaper
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "wallpaperItem"
+            value: wallpaper
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "wallpaperPath"
+            value: root.monitorWallpaperPath
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "screenWidth"
+            value: root.sWidth
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "screenHeight"
+            value: root.sHeight
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "screenName"
+            value: root.screenName
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "isPrimaryScreen"
+            value: root.isPrimaryScreen
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "monitorScaleFactor"
+            value: root.monitorScaleFactor
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "isParallaxPreviewEnabled"
+            value: root.parallaxPreviewEnabled
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "isGlobalParallaxEnabled"
+            value: root.isParallaxEnabled
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "wallpaperParallaxX"
+            value: wallpaper.x - wallpaper._centerX
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "wallpaperParallaxY"
+            value: wallpaper.y - wallpaper._centerY
+            when: editorLoader.status === Loader.Ready
+        }
+        Binding {
+            target: (editorLoader.status === Loader.Ready) ? editorLoader.item : null
+            property: "wallpaperZoomFactor"
+            value: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+            when: editorLoader.status === Loader.Ready
         }
     }
 

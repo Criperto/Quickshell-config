@@ -161,12 +161,12 @@ ColumnLayout {
 
             Rectangle {
                 width: 36; height: 20; radius: 10
-                color: root.stateRef.responsiveScale ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                color: (root.stateRef && root.stateRef.responsiveScale) ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
                 Rectangle {
                     width: 16; height: 16; radius: 8
-                    color: root.stateRef.responsiveScale ? Theme.surface : Theme.text
+                    color: (root.stateRef && root.stateRef.responsiveScale) ? Theme.surface : Theme.text
                     anchors.verticalCenter: parent.verticalCenter
-                    x: root.stateRef.responsiveScale ? (parent.width - width - 2) : 2
+                    x: (root.stateRef && root.stateRef.responsiveScale) ? (parent.width - width - 2) : 2
                     Behavior on x { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
                 }
                 MouseArea {
