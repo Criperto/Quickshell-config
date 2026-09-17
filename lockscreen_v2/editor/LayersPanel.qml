@@ -2665,7 +2665,7 @@ Item {
                                                                                 Text {
                                                                                     text: modelData.name || "Máscara"
                                                                                     color: isTargetOfThisMask ? Theme.warning : Theme.text
-                                                                                    font { family: Theme.fontFamily; pixelSize: 9.5; bold: isTargetOfThisMask }
+                                                                                    font { family: Theme.fontFamily; pixelSize: 10; bold: isTargetOfThisMask }
                                                                                     Layout.fillWidth: true
                                                                                     elide: Text.ElideRight
                                                                                 }
