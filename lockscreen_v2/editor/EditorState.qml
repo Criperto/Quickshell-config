@@ -1442,10 +1442,21 @@ Item {
         commitObjectsNow()
     }
 
+    /**
+     * Determina si un tipo de elemento puede agregarse al grupo de formas de contraseña.
+     * @param {string} type - Tipo de objeto ('shape', 'group', etc.).
+     * @returns {bool} True si es una figura simple o un subgrupo compuesto.
+     */
     function canAddToPasswordShapesGroup(type) {
         return type === "shape" || type === "group"
     }
 
+    /**
+     * Asegura la existencia y vinculación del grupo especial 'Formas de Contraseña'.
+     * Si ya existe un grupo especial, lo vincula al passwordInput; si no existe, lo crea.
+     * @param {string} passwordInputId - ID del widget EditablePasswordInput.
+     * @returns {string} ID del grupo especial de formas de contraseña.
+     */
     function ensurePasswordShapesGroup(passwordInputId) {
         var pwdObj = getObjectById(passwordInputId)
         if (pwdObj && pwdObj.glyphGroupId) {
@@ -1462,6 +1473,9 @@ Item {
                     }
                     objects = nArr
                     commitObjectsNow()
+                    if (selectedObjectId === pwdObj.id) {
+                        syncFromSelectedObject()
+                    }
                 }
                 return existing.id
             }
@@ -1481,11 +1495,24 @@ Item {
                     }
                     objects = nArr2
                     commitObjectsNow()
+                    if (selectedObjectId === pwdObj.id) {
+                        syncFromSelectedObject()
+                    }
                 }
                 return objects[i].id
             }
         }
 
+        return createSpecialPasswordShapesGroup(pwdObj)
+    }
+
+    /**
+     * Crea desde cero el grupo especial 'Formas de Contraseña' con elementos predefinidos
+     * (Cuadrado, Círculo y Cruz Compuesta) posicionados por fuera del espacio de pantalla.
+     * @param {object|null} pwdObj - Objeto password_input al que vincular el grupo.
+     * @returns {string} ID del grupo especial creado.
+     */
+    function createSpecialPasswordShapesGroup(pwdObj) {
         pushHistorySnapshot()
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
@@ -1493,7 +1520,7 @@ Item {
         var shapesGroupId = "group_pwd_shapes_" + Date.now()
         var specialGroup = createObjectByType("group", shapesGroupId, "Formas de Contraseña")
         specialGroup.isPasswordShapesGroup = true
-        specialGroup.passwordInputId = passwordInputId || ""
+        specialGroup.passwordInputId = pwdObj ? pwdObj.id : ""
 
         // Posicionar fuera del espacio de pantalla por defecto (abajo del marco visible)
         specialGroup.posX_ratio = pwdObj ? pwdObj.posX_ratio : 0.5
@@ -1597,6 +1624,12 @@ Item {
         return shapesGroupId
     }
 
+    /**
+     * Resuelve y ordena determinísticamente las formas y subgrupos hijos directos
+     * que pertenecen al grupo de glifos de contraseña.
+     * @param {string} glyphGroupId - ID del grupo contenedor de formas de contraseña.
+     * @returns {Array} Lista de objetos hijos ordenados por zIndex ascendente.
+     */
     function resolvePasswordGlyphs(glyphGroupId) {
         if (!glyphGroupId) return []
         var res = []
@@ -1605,9 +1638,18 @@ Item {
                 res.push(objects[i])
             }
         }
+        res.sort(function(a, b) { return (a.zIndex || 0) - (b.zIndex || 0) })
         return res
     }
 
+    /**
+     * Obtiene el glifo que corresponde a una posición específica de contraseña
+     * según el modo de distribución ('cycle' o 'random').
+     * @param {string} glyphGroupId - ID del grupo de formas de contraseña.
+     * @param {int} index - Posición del carácter tecleado (0-indexed).
+     * @param {string} distribution - Modo de distribución ('cycle' o 'random').
+     * @returns {object|null} Objeto forma o subgrupo que representa el glifo.
+     */
     function getGlyphForIndex(glyphGroupId, index, distribution) {
         var glyphs = resolvePasswordGlyphs(glyphGroupId)
         if (!glyphs || glyphs.length === 0) return null
@@ -1618,6 +1660,11 @@ Item {
         return glyphs[index % glyphs.length]
     }
 
+    /**
+     * Activa o desactiva el uso de formas personalizadas en el widget de contraseña.
+     * @param {string} passwordInputId - ID del widget password_input.
+     * @param {bool} enable - True para activar y vincular el grupo; False para desactivar.
+     */
     function togglePasswordCustomShapes(passwordInputId, enable) {
         if (!passwordInputId) return
         pushHistorySnapshot()
@@ -2416,6 +2463,12 @@ Item {
     property bool isPasswordShapesGroup: false
     property string passwordInputId: ""
 
+    /**
+     * Comprueba recursivamente si un objeto o cualquiera de sus ancestros pertenece
+     * al grupo especial 'Formas de Contraseña'.
+     * @param {string} id - ID del objeto a evaluar.
+     * @returns {bool} True si desciende directa o indirectamente del grupo especial.
+     */
     function isInsidePasswordGroup(id) {
         if (!id) return false
         var obj = getObjectById(id)
@@ -2433,8 +2486,12 @@ Item {
         return false
     }
 
+    /** Propiedad reactiva: true si el objeto actualmente seleccionado está dentro del grupo de formas de contraseña */
     readonly property bool isSelectedInPasswordGroup: isInsidePasswordGroup(selectedObjectId)
 
+    /**
+     * Sincroniza las propiedades reactivas del EditorState desde el objeto actualmente seleccionado.
+     */
     function syncFromSelectedObject() {
         var obj = selectedObject
         if (!obj) {

@@ -10,7 +10,12 @@ import quickshell 1.0
 // ─────────────────────────────────────────────────────────────────────────────
 QtObject {
 
-    // ── Resolución base (sin alpha) ──────────────────────────────────────────
+    /**
+     * Resuelve un identificador de color semántico (e.g. 'accent', 'color15')
+     * a su correspondiente valor de color QML desde Theme.
+     * @param {string} choice - Clave semántica del color.
+     * @returns {color} Color QML resuelto.
+     */
     function resolveColor(choice) {
         if (choice === "accent")     return Theme.accent
         if (choice === "text")       return Theme.text
@@ -36,16 +41,47 @@ QtObject {
         return Theme.text
     }
 
-    // ── Resolución con alpha (fills de shapes y sombras) ─────────────────────
+    /**
+     * Resuelve un color semántico aplicando un nivel de opacidad (alpha) específico.
+     * @param {string} choice - Clave semántica del color.
+     * @param {real} alpha - Nivel de opacidad entre 0.0 y 1.0.
+     * @returns {color} Color QML resultante con el canal alpha aplicado.
+     */
     function resolveColorWithAlpha(choice, alpha) {
-        if (choice === "white")  return Qt.rgba(1, 1, 1, alpha)
-        if (choice === "black")  return Qt.rgba(0, 0, 0, alpha)
+        var safeAlpha = Math.max(0.0, Math.min(1.0, alpha !== undefined ? alpha : 1.0))
+        if (choice === "white")  return Qt.rgba(1, 1, 1, safeAlpha)
+        if (choice === "black")  return Qt.rgba(0, 0, 0, safeAlpha)
         var base = resolveColor(choice)
-        return Qt.hsva(base.hsvHue, base.hsvSaturation, base.hsvValue, alpha)
+        return Qt.hsva(base.hsvHue, base.hsvSaturation, base.hsvValue, safeAlpha)
     }
 
-    // ── Utilidad: hex RGB → {h, s, v} ────────────────────────────────────────
+    /**
+     * Resuelve un color personalizado definido por valores HSV o cadena Hexadecimal.
+     * @param {string} [customHex] - Cadena hexadecimal (e.g. '#ff5500').
+     * @param {real} [customHue] - Tono HSV normalizado [0.0, 1.0].
+     * @param {real} [customSat] - Saturación HSV [0.0, 1.0].
+     * @param {real} [customVal] - Brillo HSV [0.0, 1.0].
+     * @returns {color} Color QML resuelto.
+     */
+    function resolveCustomColor(customHex, customHue, customSat, customVal) {
+        if (customHue !== undefined && customSat !== undefined && customVal !== undefined &&
+            !isNaN(customHue) && !isNaN(customSat) && !isNaN(customVal)) {
+            return Qt.hsva(customHue, customSat, customVal, 1.0)
+        }
+        if (customHex && typeof customHex === "string" && customHex.trim() !== "") {
+            var hex = customHex.trim()
+            return hex.charAt(0) === "#" ? hex : "#" + hex
+        }
+        return Theme.text
+    }
+
+    /**
+     * Convierte una cadena RGB hexadecimal en sus componentes HSV normalizados [0.0, 1.0].
+     * @param {string} hexStr - Cadena hexadecimal (e.g. '#ffffff' o 'ffffff').
+     * @returns {object|null} Objeto {h, s, v} con valores flotantes o null si la cadena es inválida.
+     */
     function hexToHsv(hexStr) {
+        if (!hexStr || typeof hexStr !== "string") return null
         var clean = hexStr.trim()
         if (clean.charAt(0) !== "#") clean = "#" + clean
         if (!/^#[0-9A-Fa-f]{6}$/.test(clean)) return null
@@ -63,9 +99,15 @@ QtObject {
         return { h: h, s: s, v: v }
     }
 
-    // ── Utilidad: {h, s, v} → hex string ─────────────────────────────────────
+    /**
+     * Convierte componentes HSV normalizados [0.0, 1.0] a una cadena RGB hexadecimal '#rrggbb'.
+     * @param {real} h - Tono HSV [0.0, 1.0].
+     * @param {real} s - Saturación HSV [0.0, 1.0].
+     * @param {real} v - Brillo HSV [0.0, 1.0].
+     * @returns {string} Cadena hexadecimal en formato '#rrggbb'.
+     */
     function hsvToHex(h, s, v) {
-        var c = Qt.hsva(h, s, v, 1.0)
+        var c = Qt.hsva(h || 0, s || 0, v !== undefined ? v : 1, 1.0)
         var r = Math.round(c.r * 255).toString(16).padStart(2, "0")
         var g = Math.round(c.g * 255).toString(16).padStart(2, "0")
         var b = Math.round(c.b * 255).toString(16).padStart(2, "0")
