@@ -1067,16 +1067,16 @@ Item {
                     return res
                 }
 
-                // Si es máscara, se renderiza justo por encima de todos los elementos objetivo para recibir clics en edición
+                // Si es máscara, se renderiza justo por encima del elemento objetivo con mayor zIndex
                 z: {
                     var baseZ = modelData.zIndex ?? (index + 1)
                     if (modelData.isMask && maskTargetObjs.length > 0) {
-                        var maxTargetZ = 1
+                        var maxTargetZ = 0
                         for (var t = 0; t < maskTargetObjs.length; t++) {
                             var tz = maskTargetObjs[t].zIndex ?? 1
                             if (tz > maxTargetZ) maxTargetZ = tz
                         }
-                        return Math.max(baseZ, maxTargetZ + 0.05)
+                        return maxTargetZ + 0.05
                     }
                     return baseZ
                 }
@@ -1170,7 +1170,7 @@ Item {
                 Loader {
                     id: itemLoader
                     anchors.fill: parent
-                    active: itemContainer.visible
+                    active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
                     layer.enabled: itemContainer.hasActiveMask
                     layer.smooth: true
                     layer.effect: MultiEffect {
@@ -1182,6 +1182,7 @@ Item {
                     }
                     sourceComponent: {
                         var t = itemContainer.modelData.type
+                        if (WidgetRegistry.isGroup(t)) return null
                         if (WidgetRegistry.isWallpaperMask(t)) return wallpaperMaskComp
                         if (WidgetRegistry.isShape(t)) return shapeComp
                         if (WidgetRegistry.isBattery(t)) return batteryComp
@@ -1199,10 +1200,10 @@ Item {
                         anchors.fill: parent
                         clip: true
 
-                        // Capa de recorte en color (se renderiza cuando NO está en modo edición)
+                        // Capa de recorte en color (se renderiza cuando NO está en modo edición y tiene objetivos)
                         Image {
                             id: cutoutLayer
-                            visible: !root.isEditMode
+                            visible: !root.isEditMode && itemContainer.maskTargetObjs.length > 0
                             x: Math.round(wallpaper.x)
                             y: Math.round(wallpaper.y)
                             width: Math.round(wallpaper.width)
