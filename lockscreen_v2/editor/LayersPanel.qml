@@ -140,21 +140,33 @@ Item {
                     bestTargetId = item.itemObj.id
                     var ratio = item.height > 0 ? (pos.y / item.height) : 0.5
 
-                    if (draggedObj.type === "group") {
-                        // Un grupo completo solo puede reordenarse (no anidarse en otro grupo o máscara)
-                        bestIntent = (ratio < 0.5) ? "before" : "after"
-                    } else if (item.isGroupHeader) {
-                        if (ratio >= 0.25 && ratio <= 0.75) {
+                    if (item.isGroupHeader) {
+                        var canDropIntoGroup = true
+                        if (draggedObj.type === "group") {
+                            if (item.itemObj.id === draggedObj.id) {
+                                canDropIntoGroup = false
+                            } else {
+                                var checkG = item.itemObj
+                                while (checkG) {
+                                    if (checkG.id === draggedObj.id) {
+                                        canDropIntoGroup = false
+                                        break
+                                    }
+                                    checkG = checkG.groupId ? root.stateRef.getObjectById(checkG.groupId) : null
+                                }
+                            }
+                        }
+                        if (canDropIntoGroup && ratio >= 0.25 && ratio <= 0.75) {
                             bestIntent = "into_group"
-                        } else if (ratio < 0.25) {
+                        } else if (ratio < 0.5) {
                             bestIntent = "before"
                         } else {
                             bestIntent = "after"
                         }
                     } else if (item.isMaskHeader) {
-                        if (ratio >= 0.25 && ratio <= 0.75) {
+                        if (draggedObj.type !== "group" && ratio >= 0.25 && ratio <= 0.75) {
                             bestIntent = "into_mask"
-                        } else if (ratio < 0.25) {
+                        } else if (ratio < 0.5) {
                             bestIntent = "before"
                         } else {
                             bestIntent = "after"
@@ -260,7 +272,7 @@ Item {
 
         var treeList = []
 
-        function addMaskHeaderAndChildren(maskItem, indent, parentGroupId, isInsideGroupLast, hasGroupContinuation) {
+        function addMaskHeaderAndChildren(maskItem, indent, parentGroupId, isInsideGroupLast, hasGroupContinuation, ancestorContinuations) {
             if (filter !== "all") {
                 var mts = maskItem.targetScreen ?? "all"
                 if (mts !== "all" && mts !== filter) return
@@ -288,13 +300,15 @@ Item {
                 parentGroupId: parentGroupId,
                 isInsideGroup: !!parentGroupId,
                 isInsideGroupLast: isInsideGroupLast && !hasChildrenBelow,
-                hasGroupContinuation: hasGroupContinuation || hasChildrenBelow
+                hasGroupContinuation: hasGroupContinuation || hasChildrenBelow,
+                ancestorContinuations: ancestorContinuations || []
             })
 
             if (!isCollapsed) {
                 for (var m = 0; m < targets.length; m++) {
                     var targetObj = targets[m]
                     var isLastChildOfMask = (m === targets.length - 1)
+                    var maskContinuations = (ancestorContinuations || []).concat([!isLastChildOfMask])
                     treeList.push({
                         data: targetObj,
                         treeType: "mask_child",
@@ -306,8 +320,98 @@ Item {
                         parentGroupId: parentGroupId,
                         isInsideGroup: !!parentGroupId,
                         isInsideGroupLast: isInsideGroupLast && isLastChildOfMask,
-                        hasGroupContinuation: hasGroupContinuation || !isLastChildOfMask
+                        hasGroupContinuation: hasGroupContinuation || !isLastChildOfMask,
+                        ancestorContinuations: maskContinuations
                     })
+                }
+            }
+        }
+
+        function addGroupAndChildren(groupItem, indent, parentGroupId, isInsideGroupLast, hasGroupContinuation, ancestorContinuations) {
+            if (filter !== "all") {
+                var gts = groupItem.targetScreen ?? "all"
+                if (gts !== "all" && gts !== filter) return
+            }
+            var isGrpCollapsed = !!groupItem.collapsed
+            var grpChildren = groupChildrenMap[groupItem.id] || []
+            grpChildren.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
+
+            var hasChildrenBelow = (!isGrpCollapsed && grpChildren.length > 0)
+            treeList.push({
+                data: groupItem,
+                treeType: "group_header",
+                treeIndent: indent,
+                isCollapsed: isGrpCollapsed,
+                childrenCount: grpChildren.length,
+                childrenIds: grpChildren.map(function(c) { return c.id }),
+                parentGroupId: parentGroupId,
+                isInsideGroup: !!parentGroupId,
+                isInsideGroupLast: isInsideGroupLast && !hasChildrenBelow,
+                hasGroupContinuation: hasGroupContinuation || hasChildrenBelow,
+                ancestorContinuations: ancestorContinuations || []
+            })
+
+            if (!isGrpCollapsed) {
+                var grpEntries = []
+                for (var c = 0; c < grpChildren.length; c++) {
+                    var child = grpChildren[c]
+                    if (!child || !child.id) continue
+                    if (filter !== "all") {
+                        var cts = child.targetScreen ?? "all"
+                        if (cts !== "all" && cts !== filter) continue
+                    }
+                    if (child.type === "group") {
+                        grpEntries.push({
+                            type: "group",
+                            item: child
+                        })
+                    } else if (child.isMask) {
+                        var maskTargets = []
+                        var tIds = maskChildrenMap[child.id] || []
+                        for (var ti = 0; ti < tIds.length; ti++) {
+                            var tObj = idToObj[tIds[ti]]
+                            if (tObj) {
+                                if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
+                                    maskTargets.push(tObj)
+                                }
+                            }
+                        }
+                        grpEntries.push({
+                            type: "mask",
+                            maskItem: child,
+                            targets: maskTargets,
+                            isCollapsed: !!child.maskCollapsed
+                        })
+                    } else if (!isTargetOfMask[child.id]) {
+                        grpEntries.push({
+                            type: "normal",
+                            item: child
+                        })
+                    }
+                }
+
+                for (var e = 0; e < grpEntries.length; e++) {
+                    var entry = grpEntries[e]
+                    var hasMoreEntriesAfter = (e < grpEntries.length - 1)
+                    var isChildLast = !hasMoreEntriesAfter
+                    var nextAncestorContinuations = (ancestorContinuations || []).concat([hasMoreEntriesAfter])
+
+                    if (entry.type === "group") {
+                        addGroupAndChildren(entry.item, indent + 1, groupItem.id, isChildLast, hasMoreEntriesAfter, nextAncestorContinuations)
+                    } else if (entry.type === "mask") {
+                        addMaskHeaderAndChildren(entry.maskItem, indent + 1, groupItem.id, isChildLast, hasMoreEntriesAfter, nextAncestorContinuations)
+                    } else {
+                        treeList.push({
+                            data: entry.item,
+                            treeType: "group_child",
+                            treeIndent: indent + 1,
+                            parentGroupId: groupItem.id,
+                            isInsideGroup: true,
+                            isInsideGroupLast: isChildLast,
+                            hasGroupContinuation: hasMoreEntriesAfter,
+                            ancestorContinuations: nextAncestorContinuations
+                        })
+                    }
                 }
             }
         }
@@ -323,84 +427,9 @@ Item {
             if (isTargetOfMask[item.id]) continue
 
             if (item.type === "group") {
-                if (filter !== "all") {
-                    var gts = item.targetScreen ?? "all"
-                    if (gts !== "all" && gts !== filter) continue
-                }
-                var isGrpCollapsed = !!item.collapsed
-                var grpChildren = groupChildrenMap[item.id] || []
-                grpChildren.sort(function(a, b) { return (b.zIndex ?? 0) - (a.zIndex ?? 0) })
-
-                treeList.push({
-                    data: item,
-                    treeType: "group_header",
-                    treeIndent: 0,
-                    isCollapsed: isGrpCollapsed,
-                    childrenCount: grpChildren.length,
-                    childrenIds: grpChildren.map(function(c) { return c.id }),
-                    parentGroupId: null,
-                    isInsideGroup: false,
-                    isInsideGroupLast: false,
-                    hasGroupContinuation: false
-                })
-
-                if (!isGrpCollapsed) {
-                    var grpEntries = []
-                    for (var c = 0; c < grpChildren.length; c++) {
-                        var child = grpChildren[c]
-                        if (!child || !child.id) continue
-                        if (filter !== "all") {
-                            var cts = child.targetScreen ?? "all"
-                            if (cts !== "all" && cts !== filter) continue
-                        }
-                        if (child.isMask) {
-                            var maskTargets = []
-                            var tIds = maskChildrenMap[child.id] || []
-                            for (var ti = 0; ti < tIds.length; ti++) {
-                                var tObj = idToObj[tIds[ti]]
-                                if (tObj) {
-                                    if (filter === "all" || (tObj.targetScreen ?? "all") === "all" || tObj.targetScreen === filter) {
-                                        maskTargets.push(tObj)
-                                    }
-                                }
-                            }
-                            grpEntries.push({
-                                type: "mask",
-                                maskItem: child,
-                                targets: maskTargets,
-                                isCollapsed: !!child.maskCollapsed
-                            })
-                        } else if (!isTargetOfMask[child.id]) {
-                            grpEntries.push({
-                                type: "normal",
-                                item: child
-                            })
-                        }
-                    }
-
-                    for (var e = 0; e < grpEntries.length; e++) {
-                        var entry = grpEntries[e]
-                        var hasMoreEntriesAfter = (e < grpEntries.length - 1)
-
-                        if (entry.type === "mask") {
-                            var isMaskLast = !hasMoreEntriesAfter
-                            addMaskHeaderAndChildren(entry.maskItem, 1, item.id, isMaskLast, hasMoreEntriesAfter)
-                        } else {
-                            var isChildLast = !hasMoreEntriesAfter
-                            treeList.push({
-                                data: entry.item,
-                                treeType: "group_child",
-                                treeIndent: 1,
-                                parentGroupId: item.id,
-                                isInsideGroup: true,
-                                isInsideGroupLast: isChildLast,
-                                hasGroupContinuation: hasMoreEntriesAfter
-                            })
-                        }
-                    }
-                }
+                addGroupAndChildren(item, 0, null, false, false, [])
             } else if (item.isMask) {
-                addMaskHeaderAndChildren(item, 0, null, false, false)
+                addMaskHeaderAndChildren(item, 0, null, false, false, [])
             } else {
                 if (filter !== "all") {
                     var its = item.targetScreen ?? "all"
@@ -413,7 +442,8 @@ Item {
                     parentGroupId: null,
                     isInsideGroup: false,
                     isInsideGroupLast: false,
-                    hasGroupContinuation: false
+                    hasGroupContinuation: false,
+                    ancestorContinuations: []
                 })
             }
         }
@@ -1193,70 +1223,57 @@ Item {
                                         Layout.fillHeight: true
                                         spacing: 0
 
-                                        // Columna 0 (x: 0..20): Tronco de Grupo o Rama de Máscara en raíz
-                                        Item {
-                                            width: 20
-                                            height: parent.height
-                                            visible: treeIndent >= 1
+                                        Repeater {
+                                            model: treeIndent
+                                            delegate: Item {
+                                                id: colItem
+                                                required property int index
+                                                width: 20
+                                                height: layerDelegate.height
+                                                readonly property bool isConnectingLevel: (colItem.index === treeIndent - 1)
+                                                readonly property var continuations: (modelData && modelData.ancestorContinuations) ? modelData.ancestorContinuations : []
+                                                readonly property bool hasContinuation: colItem.index < continuations.length ? continuations[colItem.index] : false
 
-                                            // Línea vertical
-                                            Rectangle {
-                                                width: 2
-                                                x: 8
-                                                anchors.top: parent.top
-                                                anchors.bottom: ((treeIndent === 1 && isGroupMember && isInsideGroupLast) || (treeIndent === 1 && !isGroupMember && isLastMaskChild) || (treeIndent > 1 && isInsideGroupLast))
-                                                    ? parent.verticalCenter
-                                                    : parent.bottom
-                                                color: (isSelected && treeIndent === 1)
-                                                    ? Theme.accent
-                                                    : (isGroupMember
-                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                                                        : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50))
-                                            }
+                                                // 1. Tronco vertical continuo para niveles ancestros
+                                                Rectangle {
+                                                    visible: !colItem.isConnectingLevel && colItem.hasContinuation
+                                                    width: 2
+                                                    x: 8
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: parent.bottom
+                                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                                }
 
-                                            // Codo horizontal hacia la tarjeta si indent === 1
-                                            Rectangle {
-                                                visible: treeIndent === 1
-                                                height: 2
-                                                x: 8
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 2
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: isSelected
-                                                    ? Theme.accent
-                                                    : (isGroupMember
-                                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-                                                        : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.50))
-                                            }
-                                        }
+                                                // 2. Línea vertical del nivel inmediato conectando a la tarjeta
+                                                Rectangle {
+                                                    visible: colItem.isConnectingLevel
+                                                    width: 2
+                                                    x: 8
+                                                    anchors.top: parent.top
+                                                    anchors.bottom: ((isGroupMember && isInsideGroupLast) || (isMaskChild && isLastMaskChild) || (!isGroupMember && !isMaskChild && isInsideGroupLast))
+                                                        ? parent.verticalCenter
+                                                        : parent.bottom
+                                                    color: (isSelected && colItem.isConnectingLevel)
+                                                        ? Theme.accent
+                                                        : (isMaskChild
+                                                            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
+                                                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45))
+                                                }
 
-                                        // Columna 1 (x: 20..40): Rama de Máscara anidada en Grupo (indent === 2)
-                                        Item {
-                                            width: 20
-                                            height: parent.height
-                                            visible: treeIndent >= 2
-
-                                            // Línea vertical dorada de la máscara
-                                            Rectangle {
-                                                width: 2
-                                                x: 8
-                                                anchors.top: parent.top
-                                                anchors.bottom: isLastMaskChild ? parent.verticalCenter : parent.bottom
-                                                color: isSelected
-                                                    ? Theme.accent
-                                                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
-                                            }
-
-                                            // Codo horizontal dorado hacia la tarjeta
-                                            Rectangle {
-                                                height: 2
-                                                x: 8
-                                                anchors.right: parent.right
-                                                anchors.rightMargin: 2
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                color: isSelected
-                                                    ? Theme.accent
-                                                    : Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
+                                                // 3. Codo horizontal hacia la tarjeta en el nivel inmediato
+                                                Rectangle {
+                                                    visible: colItem.isConnectingLevel
+                                                    height: 2
+                                                    x: 8
+                                                    anchors.right: parent.right
+                                                    anchors.rightMargin: 2
+                                                    anchors.verticalCenter: parent.verticalCenter
+                                                    color: isSelected
+                                                        ? Theme.accent
+                                                        : (isMaskChild
+                                                            ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.65)
+                                                            : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45))
+                                                }
                                             }
                                         }
                                     }
@@ -1265,7 +1282,7 @@ Item {
                                     Rectangle {
                                         id: cardRect
                                         Layout.fillWidth: true
-                                        height: (isGroupChild || isMask) ? 68 : 76
+                                        height: (isGroupChild || isMask || treeIndent > 0) ? 68 : 76
                                         radius: 12
                                         color: isSelected
                                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
