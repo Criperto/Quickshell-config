@@ -26,33 +26,42 @@ Item {
     function isObjectVisibleOnThisScreen(obj) {
         if (!obj) return false
         var ts = obj.targetScreen ?? "all"
+        var grp = null
         if (obj.groupId && root.stateRef) {
-            var grp = root.stateRef.getObjectById(obj.groupId)
+            grp = root.stateRef.getObjectById(obj.groupId)
             if (grp) {
-                if (grp.visible === false) return false
-                ts = grp.targetScreen ?? "all"
+                var isGrpSel = root.stateRef.selectedObjectId === grp.id
+                var grpVis = isGrpSel ? (root.stateRef.visible ?? true) : (grp.visible !== false)
+                if (!grpVis) return false
+                ts = isGrpSel ? (root.stateRef.targetScreen ?? "all") : (grp.targetScreen ?? "all")
             }
         }
-        if (ts === "all") return true
-        if (ts === "primary") return root.isPrimaryScreen
-        if (ts === "secondary") {
-            var screens = Quickshell.screens ?? []
-            if (screens.length > 1) {
-                return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
-            }
-            return root.isPrimaryScreen
-        }
-        if (root.screenName !== "" && ts === root.screenName) return true
-        var allScreens = Quickshell.screens ?? []
-        var exists = false
-        for (var i = 0; i < allScreens.length; i++) {
-            if (allScreens[i] && allScreens[i].name === ts) {
-                exists = true
-                break
+        if (ts !== "all") {
+            if (ts === "primary" && !root.isPrimaryScreen) return false
+            if (ts === "secondary") {
+                var screens = Quickshell.screens ?? []
+                var isSec = screens.length > 1 && ((root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name))
+                if (!isSec) return false
+            } else if (ts !== "primary") {
+                if (root.screenName !== "" && ts !== root.screenName) return false
             }
         }
-        if (!exists) return root.isPrimaryScreen
-        return false
+
+        // Regla de enfoque / foco
+        var isSelfSel = root.stateRef && root.stateRef.selectedObjectId === obj.id
+        var selfFm = isSelfSel ? (root.stateRef.focusMode ?? "always") : (obj.focusMode ?? "always")
+        var grpFm = (grp && root.stateRef && root.stateRef.selectedObjectId === grp.id)
+            ? (root.stateRef.focusMode ?? "always")
+            : (grp ? (grp.focusMode ?? "always") : "always")
+        var effectiveFm = (grpFm !== "always") ? grpFm : selfFm
+
+        if (effectiveFm !== "always" && root.stateRef && root.stateRef.previewFocusFilter === "realistic") {
+            var isCurActive = root.stateRef.activeScreen ? (root.screen === root.stateRef.activeScreen) : root.isPrimaryScreen
+            if (effectiveFm === "focused_only" && !isCurActive) return false
+            if (effectiveFm === "ambient_only" && isCurActive) return false
+        }
+
+        return true
     }
 
     property alias marquee: marqueeSel

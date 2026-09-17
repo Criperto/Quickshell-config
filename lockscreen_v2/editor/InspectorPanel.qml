@@ -17,8 +17,15 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property string screenName: ""
-    property bool isGlobalParallaxEnabled: true
-    readonly property bool isCurrentLocked: root.stateRef.selectedObject ? !!root.stateRef.selectedObject.locked : false
+    readonly property bool isCurrentLocked: {
+        if (!root.stateRef || !root.stateRef.selectedObject) return false
+        if (root.stateRef.selectedObject.locked) return true
+        if (root.stateRef.selectedObject.groupId) {
+            var grp = root.stateRef.getObjectById(root.stateRef.selectedObject.groupId)
+            if (grp && grp.locked) return true
+        }
+        return false
+    }
 
     // Tooltip flotante global del panel inspector (fuera de layouts para evitar recortes)
     property string activeTooltipText: ""

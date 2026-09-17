@@ -18,8 +18,8 @@ WidgetWrapper {
     // Dimensiones base y escala
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 280) : 280
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 44) : 44
-    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
 
     contentWidth: Math.max(20, Math.round(baseW * effScaleX))
     contentHeight: Math.max(20, Math.round(baseH * effScaleY))
@@ -53,13 +53,7 @@ WidgetWrapper {
     }
 
     readonly property real baseFontSize: effectiveData ? (effectiveData.baseFontSize ?? 20) : 20
-    readonly property real renderedFontSize: {
-        var base = baseFontSize
-        if (effectiveData && effectiveData.responsiveScale) {
-            base *= root.monitorScaleFactor
-        }
-        return Math.max(8, Math.round(base * effScaleY))
-    }
+    readonly property real renderedFontSize: Math.max(8, Math.round(baseFontSize * effScaleY))
 
     readonly property int effectiveFontWeight: effectiveData ? (effectiveData.fontWeight ?? Font.Normal) : Font.Normal
     readonly property bool effectiveFontItalic: effectiveData ? (effectiveData.fontItalic ?? false) : false
