@@ -131,13 +131,14 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        // Shake animado al fallar contraseña
+        // Shake animado al fallar contraseña (deshabilitado a petición del usuario; pendiente hacerlo personalizable)
         Connections {
             target: root.context
             function onShowFailureChanged() {
-                if (root.context && root.context.showFailure && Theme.animationsEnabled) {
-                    shakeAnim.start()
-                }
+                // Deshabilitado: no ejecutar animación de temblor al fallar contraseña
+                // if (root.context && root.context.showFailure && Theme.animationsEnabled) {
+                //     shakeAnim.start()
+                // }
             }
         }
 
