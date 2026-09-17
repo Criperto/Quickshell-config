@@ -14,16 +14,48 @@ PanelWindow {
     property var target: null
     property real menuX: 0
     property real menuY: 0
+    property bool isExpanded: false
+    property bool isClosing: false
+    readonly property real targetMenuWidth: 272
+    readonly property real targetMenuHeight: menuLayout.implicitHeight + 12
+    readonly property int windowRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
 
     function open(targetInput) {
+        closeTimer.stop()
+        isClosing = false
         target = targetInput
         cursorposProc.running = false
         cursorposProc.running = true
     }
 
     function close() {
+        if (!visible || isClosing) return
+        if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+            forceClose()
+            return
+        }
+        isClosing = true
+        isExpanded = false
+        closeTimer.restart()
+    }
+
+    function forceClose() {
+        closeTimer.stop()
+        isClosing = false
+        isExpanded = false
         visible = false
         target = null
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 280
+        repeat: false
+        onTriggered: {
+            menuWindow.visible = false
+            menuWindow.target = null
+            menuWindow.isClosing = false
+        }
     }
 
     screen: (target && target.Window && target.Window.window && target.Window.window.screen) ? target.Window.window.screen : null
@@ -35,19 +67,19 @@ PanelWindow {
 
         function onActiveChanged() {
             if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.active) {
-                menuWindow.close()
+                menuWindow.forceClose()
             }
         }
         function onVisibleChanged() {
             if (menuWindow.target && menuWindow.target.Window.window && !menuWindow.target.Window.window.visible) {
-                menuWindow.close()
+                menuWindow.forceClose()
             }
         }
         function onXChanged() {
-            menuWindow.close()
+            menuWindow.forceClose()
         }
         function onYChanged() {
-            menuWindow.close()
+            menuWindow.forceClose()
         }
     }
 
@@ -58,7 +90,7 @@ PanelWindow {
 
         function onVisibleChanged() {
             if (menuWindow.target && !menuWindow.target.visible) {
-                menuWindow.close()
+                menuWindow.forceClose()
             }
         }
     }
@@ -102,8 +134,8 @@ PanelWindow {
 
                     var px = cx
                     var py = cy
-                    var menuWidth = 230
-                    var menuHeight = menuLayout.implicitHeight + 12
+                    var menuWidth = menuWindow.targetMenuWidth
+                    var menuHeight = menuWindow.targetMenuHeight
 
                     if (px + menuWidth > screenWidth) {
                         px = cx - menuWidth
@@ -117,7 +149,17 @@ PanelWindow {
 
                     menuWindow.menuX = px
                     menuWindow.menuY = py
-                    menuWindow.visible = true
+
+                    if (!Theme.animationsEnabled || GamemodeService.gamemodeActive) {
+                        menuWindow.isExpanded = true
+                        menuWindow.visible = true
+                    } else {
+                        menuWindow.isExpanded = false
+                        menuWindow.visible = true
+                        Qt.callLater(function() {
+                            menuWindow.isExpanded = true
+                        })
+                    }
                 }
             }
         }
@@ -130,11 +172,67 @@ PanelWindow {
     }
 
     Rectangle {
+        id: menuBox
         x: menuWindow.menuX
         y: menuWindow.menuY
-        width: 230
-        height: menuLayout.implicitHeight + 12
-        radius: 12
+        width: menuWindow.isExpanded ? menuWindow.targetMenuWidth : 1
+        height: menuWindow.isExpanded ? menuWindow.targetMenuHeight : 1
+        radius: menuWindow.windowRadius
+        opacity: menuWindow.isExpanded ? 1.0 : 0.0
+
+        Behavior on x {
+            enabled: menuWindow.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on y {
+            enabled: menuWindow.visible && Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on width {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on radius {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation {
+                duration: menuWindow.isExpanded ? 160 : 120
+                easing.type: Easing.OutCubic
+            }
+        }
+
         color: {
             var opacityVal = 0.90
             if (target && target.Window.window && typeof target.Window.window.exclusionMode !== 'undefined') {
@@ -166,13 +264,28 @@ PanelWindow {
             shadowHorizontalOffset: 0
         }
 
-        ColumnLayout {
-            id: menuLayout
-            anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.margins: 6
-            spacing: 0
+        Item {
+            id: menuContentClipper
+            anchors.fill: parent
+            clip: true
+
+            Item {
+                id: menuContentWrapper
+                width: menuWindow.targetMenuWidth
+                height: menuWindow.targetMenuHeight
+                opacity: menuWindow.isExpanded ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+
+                ColumnLayout {
+                    id: menuLayout
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.margins: 6
+                    spacing: 0
 
             // Deshacer
             Item {
@@ -994,5 +1107,7 @@ PanelWindow {
                 }
             }
         }
+    }
+}
     }
 }
