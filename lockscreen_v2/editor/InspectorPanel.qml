@@ -17,6 +17,7 @@ Item {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property string screenName: ""
+    property bool isGlobalParallaxEnabled: true
     readonly property bool isCurrentLocked: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
         if (root.stateRef.selectedObject.locked) return true
