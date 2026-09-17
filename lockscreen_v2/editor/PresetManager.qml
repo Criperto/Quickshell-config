@@ -80,7 +80,7 @@ Item {
                           "shadowEnabled","shadowOffsetX","shadowOffsetY","shadowBlur",
                           "shadowColorChoice","customShadowHex","customShadowAlpha",
                           "blurEnabled","blurAmount","blurMax","glassTintOpacity",
-                          "targetScreen","focusMode","responsiveScale"]
+                          "targetScreen","focusMode","responsiveScale","glyphOffsetY","glyphOffsetX"]
             for (var i = 0; i < fields.length; i++) {
                 var f = fields[i]
                 if (obj[f] !== undefined) single[f] = obj[f]

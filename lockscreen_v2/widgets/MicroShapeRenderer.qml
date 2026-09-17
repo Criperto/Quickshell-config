@@ -66,12 +66,20 @@ Item {
     // Grosor de trazo escalado proporcionalmente
     readonly property real scaledStrokeWidth: strokeEnabled ? Math.max(0.8, origStrokeWidth * fitScale) : 0
 
+    // ── Desplazamiento fino de Centrado en el Glifo (escalado a altura/ancho de glifo) ──
+    readonly property real rawOffsetY: shapeData ? (shapeData.glyphOffsetY ?? 0.0) : 0.0
+    readonly property real rawOffsetX: shapeData ? (shapeData.glyphOffsetX ?? 0.0) : 0.0
+    readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
+    readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
+
     // ── Contenedor de Forma Centrado y Rotado ──
     Item {
         id: shapeContainer
         width: Math.round(root.renderW)
         height: Math.round(root.renderH)
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.effOffsetX
+        anchors.verticalCenterOffset: root.effOffsetY
         rotation: root.effRotation
         opacity: root.effOpacity
         transformOrigin: Item.Center

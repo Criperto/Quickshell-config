@@ -69,11 +69,19 @@ Item {
         glyphHeight / Math.max(1, boundsHeight)
     )
 
+    // ── Desplazamiento fino de Centrado en el Glifo para grupos compuestos ──
+    readonly property real rawOffsetY: groupData ? (groupData.glyphOffsetY ?? 0.0) : 0.0
+    readonly property real rawOffsetX: groupData ? (groupData.glyphOffsetX ?? 0.0) : 0.0
+    readonly property real effOffsetY: Number((rawOffsetY * (glyphHeight / 16.0)).toFixed(2))
+    readonly property real effOffsetX: Number((rawOffsetX * (glyphWidth / 16.0)).toFixed(2))
+
     Item {
         id: compositeContainer
         width: Math.round(root.boundsWidth * root.fitScale)
         height: Math.round(root.boundsHeight * root.fitScale)
         anchors.centerIn: parent
+        anchors.horizontalCenterOffset: root.effOffsetX
+        anchors.verticalCenterOffset: root.effOffsetY
 
         Repeater {
             model: root.childObjects
