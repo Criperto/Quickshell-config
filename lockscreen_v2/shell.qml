@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Wayland
 import quickshell 1.0
 import "editor"
+// Remember use this command: hyprctl --instance 0 eval 'hl.clear_crashed_lockscreen()' , when you are testing this shell.qml without test or edit mode
 
 ShellRoot {
 	id: root
@@ -103,4 +104,3 @@ ShellRoot {
 	}
 
 }
-
