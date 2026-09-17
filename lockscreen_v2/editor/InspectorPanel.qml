@@ -39,7 +39,7 @@ Item {
     width: Math.min(380, Math.max(290, Math.round(root.screenWidth * 0.28)))
     height: Math.min(840, Math.max(280, root.screenHeight - 116))
 
-    visible: root.stateRef.panelVisible && root.stateRef.hudVisible
+    visible: root.stateRef ? (root.stateRef.panelVisible && root.stateRef.hudVisible) : false
 
     // ─────────────────────────────────────────────────────────────────────────
     // COMPONENTES DE DISEÑO BASADOS EN CONFIGAPP & KITCHEN-SINK-V2
@@ -399,7 +399,7 @@ Item {
                     height: 30
                     radius: 6
                     width: tabNavContainer.width > 6 ? (tabNavContainer.width - 6) / 4 : 80
-                    x: 3 + root.stateRef.activeTab * width
+                    x: 3 + (root.stateRef ? root.stateRef.activeTab : 0) * width
                     color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
                     border.color: Theme.accent
                     border.width: 1
@@ -424,7 +424,7 @@ Item {
                             Layout.fillHeight: true
                             color: "transparent"
 
-                            readonly property bool isActive: root.stateRef.activeTab === index
+                            readonly property bool isActive: root.stateRef ? (root.stateRef.activeTab === index) : false
 
                             RowLayout {
                                 anchors.centerIn: parent
@@ -482,7 +482,7 @@ Item {
                     // TAB 0: PRESETS
                     // ═════════════════════════════════════════════════════════
                     PresetsTab {
-                        visible: root.stateRef.activeTab === 0
+                        visible: root.stateRef ? (root.stateRef.activeTab === 0) : false
                         stateRef: root.stateRef
                     }
 
@@ -490,7 +490,7 @@ Item {
                     // TAB 1: TRANSFORM
                     // ═════════════════════════════════════════════════════════
                     TransformTab {
-                        visible: root.stateRef.activeTab === 1
+                        visible: root.stateRef ? (root.stateRef.activeTab === 1) : false
                         stateRef: root.stateRef
                         screenWidth: root.screenWidth
                         screenHeight: root.screenHeight
@@ -501,7 +501,7 @@ Item {
                     // TAB 2: ESTILO / GRUPO
                     // ═════════════════════════════════════════════════════════
                     StyleTab {
-                        visible: root.stateRef.activeTab === 2
+                        visible: root.stateRef ? (root.stateRef.activeTab === 2) : false
                         stateRef: root.stateRef
                         isCurrentLocked: root.isCurrentLocked
                         isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
@@ -511,7 +511,7 @@ Item {
                     // TAB 3: GUÍAS DE CÁMARA & COMPOSICIÓN
                     // ═════════════════════════════════════════════════════════
                     GuidesTab {
-                        visible: root.stateRef.activeTab === 3
+                        visible: root.stateRef ? (root.stateRef.activeTab === 3) : false
                         stateRef: root.stateRef
                     }
                 }

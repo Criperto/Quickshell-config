@@ -5,7 +5,7 @@ import quickshell 1.0
 Item {
     id: root
 
-    required property var stateRef
+    property var stateRef: null
     property Item underLayer: null
     property var wallpaperItem: null
     property string wallpaperPath: ""
