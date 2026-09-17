@@ -635,6 +635,7 @@ Item {
                     } else {
                         root.stateRef.selectObject(root.clockData.id, isMulti)
                     }
+                    root.stateRef.requestEditorFocus()
                 }
                 mouse.accepted = true
             }
