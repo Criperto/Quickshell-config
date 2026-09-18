@@ -147,9 +147,23 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     final_img = orig_rgb.copy()
     final_img.putalpha(alpha)
 
-    # Escritura atómica vía archivo temporal
-    tmp_out = out_path.with_suffix(".tmp.png")
-    final_img.save(tmp_out, format="PNG", optimize=False)
+    # Limitar dimensiones máximas a 3840px (4K) para no generar archivos innecesariamente masivos
+    # ya que los modelos de IA (BiRefNet/ISNet) operan nativamente a 1024x1024
+    max_dim = 3840
+    if final_img.width > max_dim or final_img.height > max_dim:
+        ratio = min(max_dim / final_img.width, max_dim / final_img.height)
+        new_w = max(10, int(final_img.width * ratio))
+        new_h = max(10, int(final_img.height * ratio))
+        final_img = final_img.resize((new_w, new_h), Image.Resampling.LANCZOS)
+        alpha = final_img.split()[-1]
+
+    # Escritura atómica vía archivo temporal en formato WebP (o PNG si se solicitó explícitamente)
+    is_png = out_path.suffix.lower() == ".png"
+    tmp_out = out_path.with_suffix(".tmp.png" if is_png else ".tmp.webp")
+    if is_png:
+        final_img.save(tmp_out, format="PNG", optimize=False)
+    else:
+        final_img.save(tmp_out, format="WEBP", quality=92, method=4)
     tmp_out.replace(out_path)
 
     # Generar y guardar cuadrícula de ocupación para consultas de oclusión en tiempo real
@@ -274,7 +288,22 @@ def main():
     if args.out:
         out_file = Path(clean_image_path(args.out))
     else:
-        out_file = CACHE_DIR / f"mask_{mask_hash}.png"
+        out_file = CACHE_DIR / f"mask_{mask_hash}.webp"
+        legacy_png = CACHE_DIR / f"mask_{mask_hash}.png"
+
+        # Si no existe .webp pero existe el .png antiguo, convertirlo automáticamente a .webp de alta velocidad
+        if not out_file.exists() and legacy_png.exists():
+            try:
+                from PIL import Image
+                with Image.open(legacy_png) as lim:
+                    if lim.width > 3840 or lim.height > 3840:
+                        ratio = min(3840 / lim.width, 3840 / lim.height)
+                        lim = lim.resize((int(lim.width * ratio), int(lim.height * ratio)), Image.Resampling.LANCZOS)
+                    tmp_w = out_file.with_suffix(".tmp.webp")
+                    lim.save(tmp_w, format="WEBP", quality=92, method=4)
+                    tmp_w.replace(out_file)
+            except Exception:
+                out_file = legacy_png
 
     # ── Ruta rápida: solo hash + existencia en disco (< 15ms, sin imports pesados) ──
     if args.hash_only:

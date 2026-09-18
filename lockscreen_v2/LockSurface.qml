@@ -402,6 +402,22 @@ Item {
 
     property bool _monitorCacheReady: false
 
+    // Lectura sincrónica en T=0ms para evitar la carga doble de wallpaper (global primero, monitor después)
+    property string _monitorCacheSyncPath: {
+        if (root.screenName === "") return ""
+        try {
+            var txt = Quickshell.readFile(root.monitorCachePath)
+            if (txt && txt.trim() !== "") return txt.trim()
+        } catch(e) {}
+        return ""
+    }
+
+    Component.onCompleted: {
+        if (root._monitorCacheSyncPath !== "") {
+            root._monitorCacheReady = true
+        }
+    }
+
     FileView {
         id: monitorCacheFile
         path: root.monitorCachePath
@@ -423,8 +439,12 @@ Item {
     }
 
     readonly property string monitorWallpaperPath: {
-        var p = ""
-        try { p = monitorCacheFile.text().trim() } catch(e) {}
+        // Prioridad 1: Lectura sincrónica instantánea del wallpaper del monitor (T=0ms)
+        var p = root._monitorCacheSyncPath
+        // Prioridad 2: FileView asíncrona (para actualizaciones en caliente)
+        if (!p || p === "") {
+            try { p = monitorCacheFile.text().trim() } catch(e) {}
+        }
         if (!p || p === "") {
             if (screenName !== "") {
                 p = WallpaperConfig.getWallpaperForMonitor(screenName) || ""
@@ -663,7 +683,6 @@ Item {
         smooth: true
         asynchronous: true
         cache: true
-        sourceSize.width: wallpaper.sourceSize.width
         visible: false
         onStatusChanged: {
             if (status === Image.Ready) {
@@ -1152,7 +1171,6 @@ Item {
                     smooth: true
                     asynchronous: true
                     cache: true
-                    sourceSize.width: wallpaper.sourceSize.width
                     source: {
                         if (!stencilItem.isWpMask) return ""
                         if (root.activeMaskPath !== "" && stencilItem.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
@@ -1604,7 +1622,6 @@ Item {
                             smooth: true
                             asynchronous: true
                             cache: true
-                            sourceSize.width: wallpaper.sourceSize.width
                             source: {
                                 if (root.isEditMode) return ""
                                 if (root.activeMaskPath !== "" && itemContainer.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
