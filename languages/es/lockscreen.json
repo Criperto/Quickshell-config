@@ -70,7 +70,20 @@
       "duplicate": "Duplicar Elemento",
       "reorder_layer": "Reordenar Capa",
       "align": "Alinear Elementos",
-      "modify_property": "Modificar Propiedad"
+      "modify_property": "Modificar Propiedad",
+      "depth_cutout_mode": "Modo de Recorte de Profundidad",
+      "depth_cutout_threshold": "Ajustar Umbral de Profundidad"
+    },
+    "depth_cutout": {
+      "title": "Recorte de Profundidad (Depth Effect)",
+      "subtitle": "Comportamiento del recorte cuando este elemento está dentro de la máscara del fondo.",
+      "mode_normal": "Normal",
+      "mode_normal_desc": "Recorta siempre detrás del sujeto en primer plano.",
+      "mode_limit_50": "Límite 50% (iOS)",
+      "mode_limit_50_desc": "Deja de recortar y pasa al frente si el sujeto tapa más de la mitad.",
+      "status_active": "Oclusión: %1%",
+      "status_disabled": "Oclusión: %1% (Recorte desactivado por superar %2%)",
+      "threshold_label": "Umbral de Oclusión Máxima"
     }
   }
 }

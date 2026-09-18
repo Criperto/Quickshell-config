@@ -207,6 +207,12 @@ ColumnLayout {
             Layout.fillWidth: true
         }
 
+        // ── Comportamiento de Recorte de Profundidad (si el grupo es objetivo de una máscara de fondo) ──
+        DepthCutoutModeSection {
+            visible: root.stateRef && root.stateRef.isSelectedObjectWallpaperMaskTarget
+            stateRef: root.stateRef
+        }
+
         // ── Alineación de Subgrupo en Campo de Contraseña (Glifo Compuesto) ──
         PasswordGlyphAlignmentSection {
             stateRef: root.stateRef
@@ -235,6 +241,12 @@ ColumnLayout {
         // ── 2. Controles exclusivos de Recorte de Fondo (rembg) ───
         WallpaperMaskSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask"
+            stateRef: root.stateRef
+        }
+
+        // ── 2b. Comportamiento de Recorte de Profundidad (si es objetivo de un wallpaper_mask) ──
+        DepthCutoutModeSection {
+            visible: root.stateRef && root.stateRef.isSelectedObjectWallpaperMaskTarget
             stateRef: root.stateRef
         }
 

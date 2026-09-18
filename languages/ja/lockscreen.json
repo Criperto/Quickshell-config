@@ -70,7 +70,20 @@
       "duplicate": "要素を複製",
       "reorder_layer": "レイヤーの順序変更",
       "align": "要素を整列",
-      "modify_property": "プロパティ変更"
+      "modify_property": "プロパティ変更",
+      "depth_cutout_mode": "深度切り抜きモード",
+      "depth_cutout_threshold": "深度しきい値を調整"
+    },
+    "depth_cutout": {
+      "title": "深度エフェクト切り抜き",
+      "subtitle": "この要素が壁紙マスク内にあるときの切り抜き動作。",
+      "mode_normal": "通常",
+      "mode_normal_desc": "前景の被写体の背後で常に切り抜きます。",
+      "mode_limit_50": "50%制限 (iOS風)",
+      "mode_limit_50_desc": "被写体が半分以上隠す場合は切り抜きを解除して前面に表示します。",
+      "status_active": "遮蔽率: %1%",
+      "status_disabled": "遮蔽率: %1% (%2%超過のため切り抜き解除)",
+      "threshold_label": "最大遮蔽しきい値"
     }
   }
 }

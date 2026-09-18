@@ -1246,16 +1246,136 @@ Item {
                 }
                 readonly property bool hasActiveMask: activeMasks.length > 0
 
+                // Modo de recorte de profundidad ("normal" vs "limit_50"), heredable de grupos ancestros
+                readonly property string depthCutoutMode: {
+                    if (editorState && editorState.selectedObjectId === itemContainer.modelData.id) {
+                        return editorState.depthCutoutMode || "normal"
+                    }
+                    if (itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
+                        return itemContainer.modelData.depthCutoutMode
+                    }
+                    var curGid = itemContainer.modelData.groupId
+                    while (curGid && root.editorState) {
+                        var isSel = root.editorState.selectedObjectId === curGid
+                        var g = root.editorState.getObjectById(curGid)
+                        var gMode = isSel ? root.editorState.depthCutoutMode : (g ? g.depthCutoutMode : "normal")
+                        if (gMode && gMode !== "normal") return gMode
+                        curGid = g ? g.groupId : null
+                    }
+                    return itemContainer.modelData.depthCutoutMode || "normal"
+                }
+
+                // Umbral porcentual de oclusión (normalizado 0.05 a 0.95), heredable de grupos ancestros
+                readonly property real depthCutoutThreshold: {
+                    if (editorState && editorState.selectedObjectId === itemContainer.modelData.id) {
+                        return (editorState.depthCutoutThreshold !== undefined ? editorState.depthCutoutThreshold : 50) / 100.0
+                    }
+                    if (itemContainer.modelData.depthCutoutThreshold !== undefined && itemContainer.modelData.depthCutoutMode !== "normal") {
+                        return itemContainer.modelData.depthCutoutThreshold / 100.0
+                    }
+                    var curGid = itemContainer.modelData.groupId
+                    while (curGid && root.editorState) {
+                        var isSel = root.editorState.selectedObjectId === curGid
+                        var g = root.editorState.getObjectById(curGid)
+                        var gThresh = isSel ? root.editorState.depthCutoutThreshold : (g ? g.depthCutoutThreshold : undefined)
+                        if (gThresh !== undefined) return gThresh / 100.0
+                        curGid = g ? g.groupId : null
+                    }
+                    return (itemContainer.modelData.depthCutoutThreshold !== undefined ? itemContainer.modelData.depthCutoutThreshold : 50) / 100.0
+                }
+
+                readonly property var activeWallpaperMask: {
+                    for (var m = 0; m < activeMasks.length; m++) {
+                        if (activeMasks[m].type === "wallpaper_mask") {
+                            return activeMasks[m]
+                        }
+                    }
+                    return null
+                }
+
+                readonly property real elemCenterX: {
+                    if (itemLoader.item && itemLoader.item.objPosX !== undefined) return itemLoader.item.objPosX
+                    var sW = root.sWidth
+                    return (itemContainer.modelData.posX_ratio ?? 0.5) * sW
+                }
+                readonly property real elemCenterY: {
+                    if (itemLoader.item && itemLoader.item.objPosY !== undefined) return itemLoader.item.objPosY
+                    var sH = root.sHeight
+                    return (itemContainer.modelData.posY_ratio ?? 0.5) * sH
+                }
+                readonly property real elemWidth: {
+                    if (itemLoader.item && itemLoader.item.contentW !== undefined) return itemLoader.item.contentW
+                    var bw = itemContainer.modelData.activeContentWidth || itemContainer.modelData.baseWidth || 200
+                    var sx = (itemContainer.modelData.scaleX || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
+                    return Math.max(10, bw * sx)
+                }
+                readonly property real elemHeight: {
+                    if (itemLoader.item && itemLoader.item.contentH !== undefined) return itemLoader.item.contentH
+                    var bh = itemContainer.modelData.activeContentHeight || itemContainer.modelData.baseHeight || 100
+                    var sy = (itemContainer.modelData.scaleY || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
+                    return Math.max(10, bh * sy)
+                }
+
+                readonly property real occlusionRatio: {
+                    if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || wallpaper.width <= 0 || wallpaper.height <= 0) return 0.0
+                    var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
+                    var inv = activeWallpaperMask.invertMask ?? false
+                    var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
+                    var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
+                    if (!p || p === "") return 0.0
+
+                    var left = elemCenterX - elemWidth / 2
+                    var right = elemCenterX + elemWidth / 2
+                    var top = elemCenterY - elemHeight / 2
+                    var bottom = elemCenterY + elemHeight / 2
+
+                    var u0 = (left - wallpaper.x) / wallpaper.width
+                    var u1 = (right - wallpaper.x) / wallpaper.width
+                    var v0 = (top - wallpaper.y) / wallpaper.height
+                    var v1 = (bottom - wallpaper.y) / wallpaper.height
+
+                    return WallpaperMaskService.getOcclusionRatio(p, u0, v0, u1, v1)
+                }
+
+                // Histéresis de 1% alrededor del umbral configurado para evitar parpadeos
+                property bool isOccludedOverLimit: false
+                onOcclusionRatioChanged: {
+                    var th = depthCutoutThreshold
+                    if (occlusionRatio > th + 0.005) {
+                        isOccludedOverLimit = true
+                    } else if (occlusionRatio < th - 0.005) {
+                        isOccludedOverLimit = false
+                    }
+                }
+                onDepthCutoutThresholdChanged: {
+                    var th = depthCutoutThreshold
+                    isOccludedOverLimit = occlusionRatio > th
+                }
+
+                readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isOccludedOverLimit && activeWallpaperMask !== null)
+
+                readonly property var effectiveMasks: {
+                    if (!shouldDisableMaskForLimit) return activeMasks
+                    var list = []
+                    for (var i = 0; i < activeMasks.length; i++) {
+                        if (activeMasks[i].type !== "wallpaper_mask") {
+                            list.push(activeMasks[i])
+                        }
+                    }
+                    return list
+                }
+                readonly property bool isMaskEffectivelyActive: effectiveMasks.length > 0
+
                 // Contenedor del stencil de recorte (solo se activa cuando hay máscaras que afectan a este objeto)
                 Item {
                     id: maskStencilContainer
                     anchors.fill: parent
                     visible: false
-                    layer.enabled: itemContainer.hasActiveMask
+                    layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
 
                     Repeater {
-                        model: itemContainer.activeMasks
+                        model: itemContainer.effectiveMasks
                         delegate: maskStencilComp
                     }
                 }
@@ -1264,7 +1384,7 @@ Item {
                     id: itemLoader
                     anchors.fill: parent
                     active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
-                    layer.enabled: itemContainer.hasActiveMask
+                    layer.enabled: itemContainer.isMaskEffectivelyActive
                     layer.smooth: true
                     layer.effect: MultiEffect {
                         maskSource: maskStencilContainer

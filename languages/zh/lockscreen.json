@@ -70,7 +70,20 @@
       "duplicate": "复制副本",
       "reorder_layer": "调整图层顺序",
       "align": "对齐元素",
-      "modify_property": "修改属性"
+      "modify_property": "修改属性",
+      "depth_cutout_mode": "深度裁剪模式",
+      "depth_cutout_threshold": "调整深度阈值"
+    },
+    "depth_cutout": {
+      "title": "深度效果裁剪 (Depth Effect)",
+      "subtitle": "当此元素位于壁纸遮罩内时的裁剪行为。",
+      "mode_normal": "正常",
+      "mode_normal_desc": "始终在前景主体后方裁剪。",
+      "mode_limit_50": "50% 限制 (iOS 风格)",
+      "mode_limit_50_desc": "如果主体遮挡超过一半，则停止裁剪并置于顶层显示。",
+      "status_active": "遮挡率：%1%",
+      "status_disabled": "遮挡率：%1%（超过 %2% 已停用裁剪）",
+      "threshold_label": "最大遮挡阈值"
     }
   }
 }

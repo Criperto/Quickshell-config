@@ -70,7 +70,20 @@
       "duplicate": "Dupliquer l'élément",
       "reorder_layer": "Réorganiser le calque",
       "align": "Aligner les éléments",
-      "modify_property": "Modifier la propriété"
+      "modify_property": "Modifier la propriété",
+      "depth_cutout_mode": "Mode de découpe de profondeur",
+      "depth_cutout_threshold": "Ajuster le seuil de profondeur"
+    },
+    "depth_cutout": {
+      "title": "Découpe d'effet de profondeur",
+      "subtitle": "Comportement de découpe lorsque cet élément est dans le masque de fond.",
+      "mode_normal": "Normal",
+      "mode_normal_desc": "Toujours découper derrière le sujet au premier plan.",
+      "mode_limit_50": "Limite 50% (iOS)",
+      "mode_limit_50_desc": "Désactiver la découpe et passer au premier plan si masqué à plus de 50%.",
+      "status_active": "Occlusion : %1%",
+      "status_disabled": "Occlusion : %1% (Découpe désactivée à plus de %2%)",
+      "threshold_label": "Seuil d'occlusion maximale"
     }
   }
 }

@@ -20,10 +20,56 @@ Singleton {
     // Mapeo en memoria de clave (path:model:invert:choke) -> ruta absoluta de la máscara PNG
     property var maskCache: ({})
 
+    // Mapeo en memoria de maskPath -> array de 288 uint32s (cuadrícula de ocupación de 128x72)
+    property var maskGrids: ({})
+    property int gridVersion: 0
+
     // Contador reactivo: se incrementa cada vez que maskCache se actualiza.
     // Los bindings de QML que referencian cacheVersion se re-evalúan automáticamente,
     // forzando que getMaskPath() devuelva la ruta actualizada en LockSurface y otros consumidores.
     property int cacheVersion: 0
+
+    function registerMaskGrid(maskPath, gridInts) {
+        if (!maskPath || !gridInts || !Array.isArray(gridInts)) return
+        var ng = Object.assign({}, maskGrids)
+        ng[maskPath] = gridInts
+        maskGrids = ng
+        gridVersion++
+    }
+
+    // Calcula el porcentaje de oclusión [0.0 - 1.0] que el sujeto ejerce sobre un rectángulo UV dado
+    function getOcclusionRatio(maskPath, u0, v0, u1, v1) {
+        var _gv = gridVersion
+        if (!maskPath) return 0.0
+        var grid = maskGrids[maskPath]
+        if (!grid || !Array.isArray(grid) || grid.length < 288) return 0.0
+
+        var minU = Math.min(u0, u1)
+        var maxU = Math.max(u0, u1)
+        var minV = Math.min(v0, v1)
+        var maxV = Math.max(v0, v1)
+
+        var col0 = Math.max(0, Math.min(127, Math.floor(minU * 128)))
+        var col1 = Math.max(0, Math.min(127, Math.ceil(maxU * 128)))
+        var row0 = Math.max(0, Math.min(71, Math.floor(minV * 72)))
+        var row1 = Math.max(0, Math.min(71, Math.ceil(maxV * 72)))
+
+        var total = (col1 - col0 + 1) * (row1 - row0 + 1)
+        if (total <= 0) return 0.0
+
+        var occluded = 0
+        var chunksPerRow = 4
+        for (var r = row0; r <= row1; r++) {
+            var rOffset = r * chunksPerRow
+            for (var c = col0; c <= col1; c++) {
+                var chunk = grid[rOffset + (c >> 5)]
+                if ((chunk & (1 << (c & 31))) !== 0) {
+                    occluded++
+                }
+            }
+        }
+        return occluded / total
+    }
 
     // Estado del proceso de inferencia
     property bool isGenerating: genProc.running || hashProc.running
@@ -205,6 +251,9 @@ Singleton {
                         newCache[k] = data.mask_path
                         root.maskCache = newCache
                         root.cacheVersion++
+                        if (data.grid_ints && data.grid_ints.length > 0) {
+                            root.registerMaskGrid(data.mask_path, data.grid_ints)
+                        }
                         root.maskReady(root._currentTask.imagePath, root._currentTask.model, root._currentTask.invert, data.mask_path)
                         root._processNextQueue()
                         return
@@ -255,6 +304,9 @@ Singleton {
                             root.maskCache = newCache
                             root.cacheVersion++
                             root.lastError = ""
+                            if (data.grid_ints && data.grid_ints.length > 0) {
+                                root.registerMaskGrid(data.mask_path, data.grid_ints)
+                            }
                             root.maskReady(task.imagePath, task.model, task.invert, data.mask_path)
                         } else {
                             root.lastError = data.message || "Error desconocido en recorte"
