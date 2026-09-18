@@ -27,6 +27,7 @@
 pragma Singleton
 import QtQuick
 import Quickshell
+import Quickshell.Io
 import Quickshell.Hyprland
 
 Singleton {
@@ -45,14 +46,79 @@ Singleton {
     property int monitorsVersion: 0
     property int workspacesVersion: 0
 
+    // ── Persistencia ultra-rápida de estado en tmpfs (0ms startup sync) ─────
+    readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
+    property var _cachedState: null
+    readonly property bool hasCachedState: _cachedState !== null
+
+    FileView {
+        id: stateWriter
+        preload: false
+        watchChanges: false
+    }
+
+    function _readCachedState() {
+        if (_cachedState) return _cachedState
+        try {
+            var txt = Quickshell.readFile(root._cachePath)
+            if (txt && txt.trim() !== "") {
+                _cachedState = JSON.parse(txt)
+                return _cachedState
+            }
+        } catch (e) {}
+        return null
+    }
+
+    function saveState() {
+        var mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+        var fw = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id) ? Hyprland.focusedWorkspace.id : null
+        if (mons.length === 0 && (!fw || fw <= 0)) return
+
+        var data = {
+            "focused": (fw && fw > 0) ? fw : 1,
+            "total": root.getTotalWorkspaces(10),
+            "monitors": {}
+        }
+        for (var i = 0; i < mons.length; i++) {
+            if (mons[i] && mons[i].name) {
+                var mWs = (mons[i].activeWorkspace && mons[i].activeWorkspace.id) ? mons[i].activeWorkspace.id : data.focused
+                data.monitors[mons[i].name] = mWs
+            }
+        }
+        _cachedState = data
+        stateWriter.path = root._cachePath
+        stateWriter.setText(JSON.stringify(data))
+    }
+
+    readonly property var _activeFocusedWs: Hyprland.focusedWorkspace
+    on_ActiveFocusedWsChanged: {
+        if (_activeFocusedWs && _activeFocusedWs.id > 0) {
+            root.saveState()
+        }
+    }
+
+    readonly property var _hyprMonitors: Hyprland.monitors
+    on_HyprMonitorsChanged: {
+        if (_hyprMonitors && _hyprMonitors.values && _hyprMonitors.values.length > 0) {
+            root.saveState()
+        }
+    }
+
+    Component.onCompleted: {
+        _readCachedState()
+        if (((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) > 0 || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id > 0)) {
+            saveState()
+        }
+    }
+
     // ── Helpers unificados de Monitores y Workspaces ─────────────────────────
 
     // Resuelve el objeto HyprlandMonitor a partir de un ShellScreen o string con su nombre
     function getMonitor(screenOrName) {
         var _mv = root.monitorsVersion
-        var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
+        var sName = typeof screenOrName === "string" ? screenOrName : ((screenOrName && screenOrName.name) ? screenOrName.name : "")
         if (!sName) return null
-        var mons = Hyprland.monitors?.values ?? []
+        var mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
         for (var i = 0; i < mons.length; i++) {
             if (mons[i] && mons[i].name === sName) return mons[i]
         }
@@ -63,21 +129,41 @@ Singleton {
     function getActiveWorkspaceId(screenOrName, fallbackId) {
         var _wv = root.workspacesVersion
         var mon = getMonitor(screenOrName)
-        var actWs = mon?.activeWorkspace?.id
+        var actWs = (mon && mon.activeWorkspace) ? mon.activeWorkspace.id : undefined
         if (actWs !== undefined && actWs > 0) return actWs
+
+        // Si mon aún no resolvió (ej. socket de Hyprland conectando al iniciar proceso nuevo),
+        // consultar la caché de RAM/tmpfs para no caer al fallback workspace 1 erróneo
+        var sName = typeof screenOrName === "string" ? screenOrName : ((screenOrName && screenOrName.name) ? screenOrName.name : "")
+        var cached = _cachedState || _readCachedState()
+        if (cached) {
+            if (sName && cached.monitors && cached.monitors[sName] !== undefined && cached.monitors[sName] > 0) {
+                return cached.monitors[sName]
+            }
+            if (cached.focused !== undefined && cached.focused > 0) {
+                return cached.focused
+            }
+        }
+
         if (fallbackId !== undefined) return fallbackId
-        return Hyprland.focusedWorkspace?.id ?? 1
+        return (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id) ? Hyprland.focusedWorkspace.id : 1
     }
 
     // Devuelve el ID máximo de workspace encontrado en Hyprland (con un piso mínimo como 10)
     function getTotalWorkspaces(minCount) {
         var _wv = root.workspacesVersion
         var floor = minCount !== undefined ? minCount : 10
-        var ws = Hyprland.workspaces?.values ?? []
+        var ws = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
         var m = 0
         for (var i = 0; i < ws.length; i++) {
-            var id = ws[i]?.id ?? 0
+            var id = (ws[i] && ws[i].id !== undefined) ? ws[i].id : 0
             if (id > m) m = id
+        }
+        if (m === 0) {
+            var cached = _cachedState || _readCachedState()
+            if (cached && cached.total !== undefined && cached.total > 0) {
+                m = cached.total
+            }
         }
         return Math.max(m, floor)
     }
@@ -86,7 +172,7 @@ Singleton {
     function getOccupiedWorkspacesMap() {
         var _wv = root.workspacesVersion
         var map = {}
-        var list = Hyprland.workspaces?.values ?? []
+        var list = (Hyprland.workspaces && Hyprland.workspaces.values) ? Hyprland.workspaces.values : []
         for (var i = 0; i < list.length; i++) {
             if (list[i] && list[i].id !== undefined) map[list[i].id] = true
         }
@@ -97,7 +183,7 @@ Singleton {
     function getWorkspaceFraction(screenOrName, minCount) {
         var _wv = root.workspacesVersion
         var _mv = root.monitorsVersion
-        var sName = typeof screenOrName === "string" ? screenOrName : (screenOrName?.name ?? "")
+        var sName = typeof screenOrName === "string" ? screenOrName : ((screenOrName && screenOrName.name) ? screenOrName.name : "")
         var wsList = (sName && typeof OverviewState !== "undefined") ? (OverviewState.getWorkspacesForMonitor(sName) || []) : []
 
         // Caso 1: El monitor tiene reglas explícitas de workspaces asignados
@@ -136,18 +222,22 @@ Singleton {
             else if (name === "workspace" || name === "workspacev2") {
                 root.workspacesVersion++
                 root.workspaceChanged()
+                root.saveState()
             }
             else if (name === "focusedmon") {
                 root.workspacesVersion++
                 root.focusedMonChanged()
+                root.saveState()
             }
             else if (name === "monitor" || name === "monitoradded" || name === "monitoraddedv2" || name === "monitorremoved") {
                 root.monitorsVersion++
                 root.monitorChanged()
+                root.saveState()
             }
             else if (name === "configreloaded") {
                 root.monitorsVersion++
                 root.configReloaded()
+                root.saveState()
             }
             else if (name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
