@@ -11,8 +11,68 @@ Item {
     property real screenHeight: 1080
 
     anchors.fill: parent
-    visible: root.stateRef ? root.stateRef.contextMenuVisible : false
+    visible: (root.stateRef && root.stateRef.contextMenuVisible) || root.isClosing || root.isExpanded
     z: 9999
+
+    property bool isExpanded: false
+    property bool isClosing: false
+    readonly property int windowRadius: (typeof HyprlandConfig !== "undefined" && HyprlandConfig.rounding >= 0) ? HyprlandConfig.rounding : 12
+
+    function closeMenu() {
+        if (!visible || isClosing) return
+        if (!Theme.animationsEnabled || (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)) {
+            forceClose()
+            return
+        }
+        isClosing = true
+        isExpanded = false
+        closeTimer.restart()
+    }
+
+    function forceClose() {
+        closeTimer.stop()
+        isClosing = false
+        isExpanded = false
+        if (root.stateRef && root.stateRef.contextMenuVisible) {
+            root.stateRef.hideContextMenu()
+        }
+    }
+
+    Timer {
+        id: closeTimer
+        interval: 280
+        repeat: false
+        onTriggered: {
+            root.isClosing = false
+            root.isExpanded = false
+            if (root.stateRef && root.stateRef.contextMenuVisible) {
+                root.stateRef.hideContextMenu()
+            }
+        }
+    }
+
+    Connections {
+        target: root.stateRef
+        enabled: root.stateRef !== null
+        function onContextMenuVisibleChanged() {
+            if (root.stateRef.contextMenuVisible) {
+                closeTimer.stop()
+                root.isClosing = false
+                if (!Theme.animationsEnabled || (typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)) {
+                    root.isExpanded = true
+                } else {
+                    root.isExpanded = false
+                    Qt.callLater(function() {
+                        root.isExpanded = true
+                    })
+                }
+            } else {
+                if (!root.isClosing && root.isExpanded) {
+                    root.closeMenu()
+                }
+            }
+        }
+    }
 
     readonly property string targetId: root.stateRef ? (root.stateRef.contextMenuTargetId || root.stateRef.selectedObjectId || "") : ""
     readonly property var targetObj: root.stateRef ? root.stateRef.getObjectById(root.targetId) : null
@@ -27,9 +87,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
-        onClicked: {
-            if (root.stateRef) root.stateRef.hideContextMenu()
-        }
+        onClicked: root.closeMenu()
     }
 
     readonly property real menuWidth: 230
@@ -56,14 +114,52 @@ Item {
         id: menuRect
         x: root.clampedX
         y: root.clampedY
-        width: root.menuWidth
-        height: root.menuHeight
-        radius: 12
+        transformOrigin: Item.TopLeft
+        width: root.isExpanded ? root.menuWidth : 1
+        height: root.isExpanded ? root.menuHeight : 1
+        radius: root.windowRadius
+        opacity: root.isExpanded ? 1.0 : 0.0
+
+        Behavior on width {
+            enabled: Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on height {
+            enabled: Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on radius {
+            enabled: Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 1.00
+            }
+        }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+            NumberAnimation {
+                duration: root.isExpanded ? 160 : 120
+                easing.type: Easing.OutCubic
+            }
+        }
+
         color: {
             var hue = Theme.surface ? Theme.surface.hsvHue : 0
             var sat = Theme.surface ? Theme.surface.hsvSaturation : 0
             var val = Theme.surface ? Math.min(1, Theme.surface.hsvValue + 0.05) : 0.2
-            return Qt.hsva(hue, sat, val, Theme.panelOpacity ?? 0.90)
+            return Qt.hsva(hue, sat, val, 1.0)
         }
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
         border.width: 1
@@ -76,6 +172,21 @@ Item {
             shadowVerticalOffset: 10
             shadowHorizontalOffset: 0
         }
+
+        Item {
+            id: menuContentClipper
+            anchors.fill: parent
+            clip: true
+
+            Item {
+                id: menuContentWrapper
+                width: root.menuWidth
+                height: root.menuHeight
+                opacity: root.isExpanded ? 1.0 : 0.0
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !(typeof GamemodeService !== "undefined" && GamemodeService.gamemodeActive)
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
 
         // ── Componente Reutilizable: Ítem de Menú ──
         component ContextMenuItem: Item {
@@ -163,7 +274,7 @@ Item {
                 acceptedButtons: Qt.LeftButton
                 onClicked: {
                     itemRoot.triggered()
-                    if (root.stateRef) root.stateRef.hideContextMenu()
+                    root.closeMenu()
                 }
             }
         }
@@ -346,6 +457,8 @@ Item {
                 label: "Nuevo Texto"
                 iconSource: Theme.iconsPath + "edit.svg"
                 onTriggered: root.stateRef.addNewObject("custom_text")
+            }
+        }
             }
         }
     }

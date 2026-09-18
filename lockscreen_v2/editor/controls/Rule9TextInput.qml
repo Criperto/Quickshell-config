@@ -40,6 +40,15 @@ Rectangle {
             selectByMouse: true
             clip: true
             onTextEdited: r9Root.textModified(text)
+            onAccepted: {
+                tInput.focus = false
+            }
+            Keys.onPressed: (event) => {
+                if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Escape) {
+                    tInput.focus = false
+                    event.accepted = true
+                }
+            }
 
             cursorDelegate: Component {
                 Rectangle {

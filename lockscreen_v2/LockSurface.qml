@@ -88,9 +88,9 @@ Item {
         if (!root.isEditMode) return
         if (editorState && editorState.passwordTestingActive) return
 
-        editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier) || event.key === Qt.Key_Shift
-        editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier) || event.key === Qt.Key_Control
-        editorState.altPressed = !!(event.modifiers & Qt.AltModifier) || event.key === Qt.Key_Alt
+        if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier)) editorState.shiftPressed = true
+        if (event.key === Qt.Key_Control || (event.modifiers & Qt.ControlModifier)) editorState.ctrlPressed = true
+        if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) editorState.altPressed = true
 
         if (event.key === Qt.Key_Escape) {
             if (editorState.contextMenuVisible) {
@@ -287,17 +287,17 @@ Item {
 
     Keys.onReleased: (event) => {
         if (editorState) {
-            editorState.shiftPressed = !!(event.modifiers & Qt.ShiftModifier) && event.key !== Qt.Key_Shift
-            editorState.ctrlPressed = !!(event.modifiers & Qt.ControlModifier) && event.key !== Qt.Key_Control
-            editorState.altPressed = !!(event.modifiers & Qt.AltModifier) && event.key !== Qt.Key_Alt
+            if (event.key === Qt.Key_Shift) editorState.shiftPressed = false
+            if (event.key === Qt.Key_Control) editorState.ctrlPressed = false
+            if (event.key === Qt.Key_Alt) {
+                editorState.altPressed = false
+                editorState.clearAltMeasure()
+            }
             if (event.key === Qt.Key_Space) {
                 editorState.spacePressed = false
                 if (!bgCanvasMouseArea.pressed) {
                     bgCanvasMouseArea.isPanning = false
                 }
-            }
-            if (!editorState.altPressed) {
-                editorState.clearAltMeasure()
             }
         }
     }
@@ -1560,7 +1560,8 @@ Item {
     // Conmutar visibilidad de la barra inferior de hints (F1 / Ctrl+H)
     Shortcut {
         sequences: ["F1", "Ctrl+H"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.hintBarVisible = !editorState.hintBarVisible
@@ -1570,7 +1571,8 @@ Item {
     // Zoom In (Ctrl++ / Ctrl+= / StandardKey.ZoomIn / Numpad+)
     Shortcut {
         sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Plus", "Ctrl+Shift++", "Ctrl+Shift+=", StandardKey.ZoomIn]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.zoomIn(root.sWidth, root.sHeight)
@@ -1580,7 +1582,8 @@ Item {
     // Zoom Out (Ctrl+- / StandardKey.ZoomOut / Numpad-)
     Shortcut {
         sequences: ["Ctrl+-", "Ctrl+Minus", "Ctrl+Shift+-", "Ctrl+_", StandardKey.ZoomOut]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.zoomOut(root.sWidth, root.sHeight)
@@ -1590,7 +1593,8 @@ Item {
     // Reset Zoom (Ctrl+0 / Ctrl+1)
     Shortcut {
         sequences: ["Ctrl+0", "Ctrl+1"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.resetZoom()
@@ -1654,7 +1658,8 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Undo, "Ctrl+Z"]
-        enabled: root.isEditMode && editorState !== null && editorState.canUndo
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.canUndo
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.undo()
@@ -1663,7 +1668,8 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Redo, "Ctrl+Shift+Z", "Ctrl+Y"]
-        enabled: root.isEditMode && editorState !== null && editorState.canRedo
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.canRedo
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.redo()
@@ -1672,8 +1678,8 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Copy, "Ctrl+C", "Ctrl+Ins"]
-        context: Qt.WindowShortcut
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.copySelectedObjects()
@@ -1682,8 +1688,8 @@ Item {
 
     Shortcut {
         sequences: [StandardKey.Paste, "Ctrl+V", "Shift+Ins"]
-        context: Qt.WindowShortcut
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.pasteObjects()
@@ -1692,8 +1698,8 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+D"
-        context: Qt.WindowShortcut
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.duplicateSelectedObjects()
@@ -1702,7 +1708,8 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+G"
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.groupSelectedObjects()
@@ -1711,7 +1718,8 @@ Item {
 
     Shortcut {
         sequences: ["Ctrl+Shift+G", "Ctrl+Alt+G"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.ungroupSelectedObjects()
@@ -1720,7 +1728,8 @@ Item {
 
     Shortcut {
         sequences: ["Delete", "ForwardDelete", StandardKey.Delete]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.removeSelectedObjects()
@@ -1730,7 +1739,8 @@ Item {
     // ── Orden de Capas (Z-Order Figma Style) ──────────────────────────────────
     Shortcut {
         sequence: "Ctrl+]"
-        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.bringToFront(editorState.selectedObjectId)
@@ -1739,7 +1749,8 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+["
-        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.sendToBack(editorState.selectedObjectId)
@@ -1748,7 +1759,8 @@ Item {
 
     Shortcut {
         sequence: "]"
-        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.moveLayerUp(editorState.selectedObjectId)
@@ -1757,7 +1769,8 @@ Item {
 
     Shortcut {
         sequence: "["
-        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.moveLayerDown(editorState.selectedObjectId)
@@ -1766,7 +1779,8 @@ Item {
 
     Shortcut {
         sequences: ["Ctrl+L", "Ctrl+Shift+L"]
-        enabled: root.isEditMode && editorState !== null && editorState.selectedObjectId !== ""
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.toggleObjectLock(editorState.selectedObjectId)
@@ -1776,7 +1790,8 @@ Item {
     // Conmutar visibilidad de interfaz / HUD (F2 / H)
     Shortcut {
         sequences: ["F2", "H"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.hudVisible = !editorState.hudVisible
@@ -1794,7 +1809,8 @@ Item {
     // Atajo para conmutar prueba de entrada de contraseña en modo editor (F8 / T)
     Shortcut {
         sequences: ["F8", "T"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.passwordTestingActive = !editorState.passwordTestingActive
@@ -1810,7 +1826,8 @@ Item {
     // Conmutar panel de capas (F3 / L)
     Shortcut {
         sequences: ["F3", "L"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.layersPanelVisible = !editorState.layersPanelVisible
@@ -1820,7 +1837,8 @@ Item {
     // Conmutar panel inspector (F4 / P)
     Shortcut {
         sequences: ["F4", "P"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.panelVisible = !editorState.panelVisible
@@ -1830,7 +1848,8 @@ Item {
     // Conmutar guías de composición (F5 / G)
     Shortcut {
         sequences: ["F5", "G"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.guidelinesVisible = !editorState.guidelinesVisible
@@ -1840,7 +1859,8 @@ Item {
     // Restablecer transformación de objeto seleccionado (F6 / R)
     Shortcut {
         sequences: ["F6", "R"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             editorState.resetTransform()
@@ -1850,7 +1870,8 @@ Item {
     // Previsualización de parallax (F7 / X)
     Shortcut {
         sequences: ["F7", "X"]
-        enabled: root.isEditMode && editorState !== null
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
         onActivated: {
             if (root.isTextEditingActive()) return
             root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
@@ -1860,51 +1881,60 @@ Item {
     // ── Ajuste Fino con Flechas (Pixel Nudge Estilo Figma) ───────────────────
     Shortcut {
         sequence: "Left"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(-1, 0, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Right"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(1, 0, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Up"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(0, -1, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Down"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(0, 1, root.sWidth, root.sHeight)
     }
 
     // ── Nudge Rápido (10px con Shift) ─────────────────────────────────────────
     Shortcut {
         sequence: "Shift+Left"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(-10, 0, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Shift+Right"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(10, 0, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Shift+Up"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(0, -10, root.sWidth, root.sHeight)
     }
     Shortcut {
         sequence: "Shift+Down"
-        enabled: root.isEditMode && editorState !== null && !root.isTextEditingActive()
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
         onActivated: editorState.nudgeSelectedObjects(0, 10, root.sWidth, root.sHeight)
     }
 
     // ── Navegación Jerárquica con Escape (Figma Style) y Cierre de Editor ─────
     Shortcut {
         sequence: "Escape"
-        enabled: root.isEditMode && (!editorState || !editorState.maskLightboxVisible)
+        context: Qt.ApplicationShortcut
+        enabled: root.isEditMode && root.isActiveEditorScreen && (!editorState || !editorState.maskLightboxVisible)
         onActivated: {
             if (!editorState) {
                 if (root.isTestMode) Qt.quit()
@@ -1960,7 +1990,8 @@ Item {
     // ── Atajo Escape en Modo Bloqueado / Test Normal (Limpiar Contraseña o Cerrar) ──
     Shortcut {
         sequence: "Escape"
-        enabled: !root.isEditMode
+        context: Qt.ApplicationShortcut
+        enabled: !root.isEditMode && root.isActiveScreen
         onActivated: {
             if (root.isTestMode) {
                 Qt.quit()
