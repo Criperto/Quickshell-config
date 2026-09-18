@@ -24,18 +24,30 @@ Item {
     property bool isTestMode: false
     property bool _elementsReady: false
 
+    function _tryTriggerElements() {
+        if (!root._elementsReady && root.hyprlandReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
+            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in triggered (fade duration: 250ms)")
+            root._elementsReady = true
+            elementsFadeTimer.stop()
+        }
+    }
+
     Timer {
         id: elementsFadeTimer
-        interval: 60
-        running: true
+        interval: 30
+        running: !root._elementsReady
         repeat: true
-        onTriggered: {
-            if (root.hyprlandReady) {
-                LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in triggered (fade duration: 250ms)")
-                root._elementsReady = true
-                stop()
-            }
-        }
+        onTriggered: root._tryTriggerElements()
+    }
+
+    Connections {
+        target: root
+        function onHyprlandReadyChanged() { root._tryTriggerElements() }
+    }
+
+    Connections {
+        target: root.editorState
+        function onObjectsChanged() { root._tryTriggerElements() }
     }
 
     function grabFocus() {
@@ -381,6 +393,8 @@ Item {
     readonly property string monitorCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : cachePath
     readonly property string cachePath: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
 
+    property bool _monitorCacheReady: false
+
     FileView {
         id: monitorCacheFile
         path: root.monitorCachePath
@@ -388,6 +402,8 @@ Item {
         watchChanges: true
         printErrors: false
         onFileChanged: reload()
+        onLoaded: root._monitorCacheReady = true
+        onLoadFailed: root._monitorCacheReady = true
     }
 
     FileView {
@@ -408,7 +424,10 @@ Item {
             }
         }
         if (!p || p === "") {
-            try { p = defaultCacheFile.text().trim() } catch(e) {}
+            // Solo recurrir al wallpaper global si no hay screenName o si el monitorCache ya finalizó y vino vacío
+            if (root.screenName === "" || root._monitorCacheReady) {
+                try { p = defaultCacheFile.text().trim() } catch(e) {}
+            }
         }
         if (!p || p === "") {
             if (context && typeof context.getWallpaperPath === "function") {
@@ -819,8 +838,9 @@ Item {
                 source: root.monitorWallpaperPath
                 fillMode: Image.PreserveAspectCrop
                 smooth: true
-                asynchronous: false
+                asynchronous: true
                 cache: true
+                sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
 
                 readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
                 readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
@@ -1060,7 +1080,9 @@ Item {
                     visible: stencilItem.isWpMask
                     fillMode: Image.PreserveAspectCrop
                     smooth: true
-                    asynchronous: false
+                    asynchronous: true
+                    cache: true
+                    sourceSize.width: wallpaper.sourceSize.width
                     source: {
                         if (!stencilItem.isWpMask) return ""
                         var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
@@ -1507,7 +1529,9 @@ Item {
                             height: Math.round(wallpaper.height)
                             fillMode: Image.PreserveAspectCrop
                             smooth: true
-                            asynchronous: false
+                            asynchronous: true
+                            cache: true
+                            sourceSize.width: wallpaper.sourceSize.width
                             source: {
                                 if (root.isEditMode) return ""
                                 var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")

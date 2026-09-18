@@ -38,8 +38,9 @@ Item {
     // ── Presets y Configuración ─────────────────────────────────────────────
     readonly property string presetsDir: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/presets/lockscreens"
     readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
+    readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
-    property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
+    property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "TESTING"
 
     // ── Objetos y Capas ─────────────────────────────────────────────────────
     property var objects: []
@@ -268,9 +269,7 @@ Item {
 
     FileView {
         id: presetFileView
-        path: (root.presetsDir && root.activePresetName)
-            ? (root.presetsDir + "/" + root.activePresetName + ".json")
-            : (root.presetsDir + "/default.json")
+        path: root.activePresetSymlink
         preload: true
         watchChanges: true
         printErrors: false
@@ -282,6 +281,9 @@ Item {
                     var parsed = JSON.parse(txt)
                     if (parsed && Array.isArray(parsed.objects)) {
                         root.objects = parsed.objects
+                        if (parsed.name) {
+                            root.activePresetName = parsed.name
+                        }
                         LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
                     }
                 } catch (e) {
@@ -289,9 +291,23 @@ Item {
                 }
             }
         }
+        onLoadFailed: {
+            // Si active.json aún no existe, fallback directo al archivo nominal
+            var fallback = root.presetsDir + "/" + (root.activePresetName || "TESTING") + ".json"
+            if (presetFileView.path !== fallback) {
+                presetFileView.path = fallback
+            }
+        }
+    }
+
+    Process {
+        id: ensureSymlinkProc
+        command: ["bash", "-c", "if [ ! -f \"$1/active.json\" ]; then act=$(grep -oP '^activePreset\\s*=\\s*\\K\\S+' \"$2\" 2>/dev/null || echo 'TESTING'); ln -sf \"$1/${act}.json\" \"$1/active.json\"; fi", "_", root.presetsDir, root.lockscreenConfPath]
+        running: false
     }
 
     Component.onCompleted: {
+        ensureSymlinkProc.running = true
         LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
     }
 }
