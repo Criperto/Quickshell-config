@@ -19,6 +19,10 @@ Item {
         return srcItem.mapToItem(canvasContainer ? canvasContainer : null, mx, my)
     }
 
+    readonly property real zoomLevel: (root.stateRef && root.stateRef.canvasZoom > 0.001) ? root.stateRef.canvasZoom : 1.0
+    // Factor de escala inverso para que los controles visuales del gizmo mantengan su tamaño constante e intuitivo en pantalla
+    readonly property real gizmoScale: Math.max(0.15, Math.min(1.25, 1.0 / zoomLevel))
+
     property alias topEdgeMa: topEdgeMa
     property alias bottomEdgeMa: bottomEdgeMa
     property alias leftEdgeMa: leftEdgeMa
@@ -573,8 +577,8 @@ Item {
         border.color: stateRef.isInteracting
             ? Theme.accent
             : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-        border.width: stateRef.isInteracting ? 2 : 1
-        radius: 4
+        border.width: Math.max(0.2, (stateRef.isInteracting ? 1.8 : 1.0) * root.gizmoScale)
+        radius: Math.max(1, Math.round(4 * root.gizmoScale))
     }
 
     // Marcos de miembros individuales durante selección múltiple o selección de grupo
@@ -619,8 +623,8 @@ Item {
                 anchors.fill: parent
                 color: "transparent"
                 border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, root.isGroupSelected ? 0.28 : 0.40)
-                border.width: 1
-                radius: 3
+                border.width: Math.max(0.2, 1.0 * root.gizmoScale)
+                radius: Math.max(1, Math.round(3 * root.gizmoScale))
             }
         }
     }
@@ -918,11 +922,14 @@ Item {
 
     // Top Edge Handle (Estirar Alto / Scale Y)
     Rectangle {
+        visible: (parent.width * root.zoomLevel) >= 42
         x: Math.round(parent.width / 2 - 14)
         y: -5
         width: 28
         height: 10
         radius: 3
+        scale: root.gizmoScale
+        transformOrigin: Item.Center
         color: topEdgeMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1
@@ -1028,11 +1035,14 @@ Item {
 
     // Bottom Edge Handle (Estirar Alto / Scale Y)
     Rectangle {
+        visible: (parent.width * root.zoomLevel) >= 42
         x: Math.round(parent.width / 2 - 14)
         y: parent.height - 5
         width: 28
         height: 10
         radius: 3
+        scale: root.gizmoScale
+        transformOrigin: Item.Center
         color: bottomEdgeMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1
@@ -1138,11 +1148,14 @@ Item {
 
     // Left Edge Handle (Estirar Ancho / Scale X)
     Rectangle {
+        visible: (parent.height * root.zoomLevel) >= 42
         x: -5
         y: Math.round(parent.height / 2 - 14)
         width: 10
         height: 28
         radius: 3
+        scale: root.gizmoScale
+        transformOrigin: Item.Center
         color: leftEdgeMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1
@@ -1248,11 +1261,14 @@ Item {
 
     // Right Edge Handle (Estirar Ancho / Scale X)
     Rectangle {
+        visible: (parent.height * root.zoomLevel) >= 42
         x: parent.width - 5
         y: Math.round(parent.height / 2 - 14)
         width: 10
         height: 28
         radius: 3
+        scale: root.gizmoScale
+        transformOrigin: Item.Center
         color: rightEdgeMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1
@@ -1364,9 +1380,16 @@ Item {
         width: 12
         height: 12
         radius: 3
+        scale: (handleMa.pressed ? 1.25 : 1.0) * root.gizmoScale
+        transformOrigin: Item.Center
         color: handleMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1.5
+
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 100; easing.type: Easing.OutCubic }
+        }
 
         property int cornerIdx: 0 // 0=TL, 1=TR, 2=BR, 3=BL
         property alias handleMa: handleMa
@@ -1493,13 +1516,13 @@ Item {
     readonly property real gizmoRadiusX: root.width / 2.0
     readonly property real gizmoRadiusY: root.height / 2.0
 
-    readonly property real radiusHandleInset: Math.max(12, Math.min(32, Math.min(parent.width, parent.height) * 0.14))
+    readonly property real radiusHandleInset: Math.max(12 * root.gizmoScale, Math.min(32 * root.gizmoScale, Math.min(parent.width, parent.height) * 0.14))
 
     // ── RECTÁNGULO: Tiradores de Radio de Esquina ──
     component RadiusHandle: Rectangle {
         id: rHandle
         property string corner: "tl" // "tl", "tr", "br", "bl"
-        visible: root.isRectShape && Math.min(parent.width, parent.height) >= 54
+        visible: root.isRectShape && Math.min(parent.width, parent.height) >= 54 * root.gizmoScale
         width: 8
         height: 8
         radius: 4
@@ -1507,7 +1530,8 @@ Item {
         border.color: "#ffffff"
         border.width: 1
         z: 10
-        scale: rHandleMa.pressed ? 1.5 : (rHandleHov.hovered ? 1.3 : 1.0)
+        scale: (rHandleMa.pressed ? 1.5 : (rHandleHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1527,7 +1551,7 @@ Item {
             property real origRadius: 0
 
             onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+                var gp = root.mapToCanvas(rHandleMa, mouse.x, mouse.y)
                 startX = gp.x
                 startY = gp.y
                 origRadius = root.stateRef.radiusIndependent
@@ -1540,7 +1564,7 @@ Item {
 
             onPositionChanged: mouse => {
                 if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var gp = root.mapToCanvas(rHandleMa, mouse.x, mouse.y)
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var ldx = (gp.x - startX) * Math.cos(rotRad) + (gp.y - startY) * Math.sin(rotRad)
                     var ldy = -(gp.x - startX) * Math.sin(rotRad) + (gp.y - startY) * Math.cos(rotRad)
@@ -1576,10 +1600,10 @@ Item {
     }
 
     // Puntos de radio interiores en las 4 esquinas del rectángulo
-    RadiusHandle { x: root.radiusHandleInset; y: root.radiusHandleInset; corner: "tl" }
-    RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: root.radiusHandleInset; corner: "tr" }
-    RadiusHandle { x: parent.width - root.radiusHandleInset - 8; y: parent.height - root.radiusHandleInset - 8; corner: "br" }
-    RadiusHandle { x: root.radiusHandleInset; y: parent.height - root.radiusHandleInset - 8; corner: "bl" }
+    RadiusHandle { x: root.radiusHandleInset - 4; y: root.radiusHandleInset - 4; corner: "tl" }
+    RadiusHandle { x: parent.width - root.radiusHandleInset - 4; y: root.radiusHandleInset - 4; corner: "tr" }
+    RadiusHandle { x: parent.width - root.radiusHandleInset - 4; y: parent.height - root.radiusHandleInset - 4; corner: "br" }
+    RadiusHandle { x: root.radiusHandleInset - 4; y: parent.height - root.radiusHandleInset - 4; corner: "bl" }
 
     // ── CÍRCULO: Tirador de Barrido / Apertura de Arco (Sweep) ──
     Rectangle {
@@ -1593,7 +1617,8 @@ Item {
         color: cshMa.pressed ? Theme.warning : Theme.color1
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: cshMa.pressed ? 1.5 : (cshHov.hovered ? 1.3 : 1.0)
+        scale: (cshMa.pressed ? 1.5 : (cshHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1661,7 +1686,8 @@ Item {
         color: csthMa.pressed ? Theme.warning : Theme.accent
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: csthMa.pressed ? 1.5 : (csthHov.hovered ? 1.3 : 1.0)
+        scale: (csthMa.pressed ? 1.5 : (csthHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1723,7 +1749,8 @@ Item {
         color: crhMa.pressed ? Theme.warning : Theme.color2
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: crhMa.pressed ? 1.5 : (crhHov.hovered ? 1.3 : 1.0)
+        scale: (crhMa.pressed ? 1.5 : (crhHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1791,7 +1818,8 @@ Item {
         color: prhMa.pressed ? Theme.warning : Theme.accent
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: prhMa.pressed ? 1.5 : (prhHov.hovered ? 1.3 : 1.0)
+        scale: (prhMa.pressed ? 1.5 : (prhHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1805,7 +1833,7 @@ Item {
             property real startY: 0
             property real origRadius: 0
             onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+                var gp = root.mapToCanvas(prhMa, mouse.x, mouse.y)
                 startX = gp.x
                 startY = gp.y
                 origRadius = root.stateRef.polygonRadius ?? 0.0
@@ -1815,7 +1843,7 @@ Item {
             }
             onPositionChanged: mouse => {
                 if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var gp = root.mapToCanvas(prhMa, mouse.x, mouse.y)
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var gdx = gp.x - startX
                     var gdy = gp.y - startY
@@ -1852,7 +1880,8 @@ Item {
         color: pshMa.pressed ? Theme.warning : Theme.color3
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: pshMa.pressed ? 1.5 : (pshHov.hovered ? 1.3 : 1.0)
+        scale: (pshMa.pressed ? 1.5 : (pshHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1912,7 +1941,8 @@ Item {
         color: srhMa.pressed ? Theme.warning : Theme.color2
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: srhMa.pressed ? 1.5 : (srhHov.hovered ? 1.3 : 1.0)
+        scale: (srhMa.pressed ? 1.5 : (srhHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1975,7 +2005,8 @@ Item {
         color: sradhMa.pressed ? Theme.warning : Theme.accent
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: sradhMa.pressed ? 1.5 : (sradhHov.hovered ? 1.3 : 1.0)
+        scale: (sradhMa.pressed ? 1.5 : (sradhHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -1989,7 +2020,7 @@ Item {
             property real startY: 0
             property real origRadius: 0
             onPressed: mouse => {
-                var gp = mapToItem(null, mouse.x, mouse.y)
+                var gp = root.mapToCanvas(sradhMa, mouse.x, mouse.y)
                 startX = gp.x
                 startY = gp.y
                 origRadius = root.stateRef.starRadius ?? 0.0
@@ -1999,7 +2030,7 @@ Item {
             }
             onPositionChanged: mouse => {
                 if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
+                    var gp = root.mapToCanvas(sradhMa, mouse.x, mouse.y)
                     var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
                     var gdx = gp.x - startX
                     var gdy = gp.y - startY
@@ -2036,7 +2067,8 @@ Item {
         color: stphMa.pressed ? Theme.warning : Theme.color3
         border.color: "#ffffff"; border.width: 1
         z: 10
-        scale: stphMa.pressed ? 1.5 : (stphHov.hovered ? 1.3 : 1.0)
+        scale: (stphMa.pressed ? 1.5 : (stphHov.hovered ? 1.3 : 1.0)) * root.gizmoScale
+        transformOrigin: Item.Center
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
             NumberAnimation { duration: 100; easing.type: Easing.OutBack }
@@ -2086,80 +2118,89 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // 4. MANGO DE ROTACIÓN ("LOLLIPOP HANDLE")
     // ─────────────────────────────────────────────────────────────────────────
-    // Tallo vertical
-    Rectangle {
-        x: Math.round(parent.width / 2 - 0.5)
-        y: -30
-        width: 1
-        height: 25
-        color: Theme.accent
-    }
+    Item {
+        id: rotAssembly
+        x: Math.round(parent.width / 2)
+        y: 0
+        scale: root.gizmoScale
+        transformOrigin: Item.Top
+        z: 20
 
-    // Círculo de rotación
-    Rectangle {
-        id: rotHandle
-        x: Math.round(parent.width / 2 - 7)
-        y: -44
-        width: 14
-        height: 14
-        radius: 7
-        color: rotMa.pressed ? Theme.accent : Theme.surface
-        border.color: Theme.accent
-        border.width: 2
+        // Tallo vertical
+        Rectangle {
+            x: -0.5
+            y: -30
+            width: 1
+            height: 25
+            color: Theme.accent
+        }
 
-        MouseArea {
-            id: rotMa
-            anchors.fill: parent
-            anchors.margins: -8
-            cursorShape: Qt.PointingHandCursor
-            preventStealing: true
+        // Círculo de rotación
+        Rectangle {
+            id: rotHandle
+            x: -7
+            y: -44
+            width: 14
+            height: 14
+            radius: 7
+            color: rotMa.pressed ? Theme.accent : Theme.surface
+            border.color: Theme.accent
+            border.width: 2
 
-            onPressed: {
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate") || "Rotar elemento")
-                root.stateRef.isInteracting = true
-                root.stateRef.activeInteractionType = "rotate"
-            }
+            MouseArea {
+                id: rotMa
+                anchors.fill: parent
+                anchors.margins: -8
+                cursorShape: Qt.PointingHandCursor
+                preventStealing: true
 
-            onPositionChanged: mouse => {
-                if (pressed) {
-                    var gp = mapToItem(null, mouse.x, mouse.y)
-                    var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
-                    var dx = gp.x - centerGlobal.x
-                    var dy = gp.y - centerGlobal.y
-                    // Ángulo en radianes y luego a grados
-                    var rad = Math.atan2(dy, dx)
-                    var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
+                onPressed: {
+                    root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate") || "Rotar elemento")
+                    root.stateRef.isInteracting = true
+                    root.stateRef.activeInteractionType = "rotate"
+                }
 
+                onPositionChanged: mouse => {
+                    if (pressed) {
+                        var gp = mapToItem(null, mouse.x, mouse.y)
+                        var centerGlobal = root.mapToItem(null, root.width / 2, root.height / 2)
+                        var dx = gp.x - centerGlobal.x
+                        var dy = gp.y - centerGlobal.y
+                        // Ángulo en radianes y luego a grados
+                        var rad = Math.atan2(dy, dx)
+                        var deg = rad * (180.0 / Math.PI) + 90.0 // +90 porque el handle está arriba
+
+                        if (root.isGroupChild && root.parentGroup) {
+                            deg -= root.parentGroupRotation
+                        }
+
+                        // Normalizar a [-180, 180]
+                        while (deg > 180) deg -= 360
+                        while (deg < -180) deg += 360
+
+                        // Snapping angular a múltiplos de 15° al presionar Shift
+                        if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
+                            deg = Math.round(deg / 15.0) * 15.0
+                        }
+
+                        root.stateRef.rotation = Number(deg.toFixed(1))
+                    }
+                }
+
+                onReleased: {
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
                     if (root.isGroupChild && root.parentGroup) {
-                        deg -= root.parentGroupRotation
+                        root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                     }
-
-                    // Normalizar a [-180, 180]
-                    while (deg > 180) deg -= 360
-                    while (deg < -180) deg += 360
-
-                    // Snapping angular a múltiplos de 15° al presionar Shift
-                    if ((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)) {
-                        deg = Math.round(deg / 15.0) * 15.0
-                    }
-
-                    root.stateRef.rotation = Number(deg.toFixed(1))
+                    root.stateRef.commitObjectsNow()
+                    root.stateRef.endTransaction()
                 }
-            }
-
-            onReleased: {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                if (root.isGroupChild && root.parentGroup) {
-                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
+                onCanceled: {
+                    root.stateRef.isInteracting = false
+                    root.stateRef.activeInteractionType = ""
+                    root.stateRef.cancelTransaction()
                 }
-                root.stateRef.commitObjectsNow()
-                root.stateRef.endTransaction()
-            }
-            onCanceled: {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -2167,128 +2208,137 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     // 5. TOOLTIP / HUD FLOTANTE DE INFORMACIÓN EN VIVO
     // ─────────────────────────────────────────────────────────────────────────
-    Rectangle {
-        visible: root.stateRef.isInteracting
-        y: -65
+    Item {
+        id: hudAssembly
+        visible: root.stateRef && root.stateRef.isInteracting
         anchors.horizontalCenter: parent.horizontalCenter
-        width: hudRow.implicitWidth + 16
-        height: 24
-        radius: 12
-        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 0.90)
-        border.color: Theme.accent
-        border.width: 1
+        y: 0
+        scale: root.gizmoScale
+        transformOrigin: Item.Top
+        z: 100
 
-        Row {
-            id: hudRow
-            anchors.centerIn: parent
-            spacing: 8
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: -75
+            width: hudRow.implicitWidth + 16
+            height: 24
+            radius: 12
+            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.1, 0.90)
+            border.color: Theme.accent
+            border.width: 1
 
-            readonly property bool isShapeParamInteraction: [
-                "radius", "circle_sweep", "circle_start", "circle_ratio",
-                "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points"
-            ].indexOf(root.stateRef.activeInteractionType) !== -1
+            Row {
+                id: hudRow
+                anchors.centerIn: parent
+                spacing: 8
 
-            // Modo Información de Radio Rectángulo
-            Text {
-                visible: root.stateRef.activeInteractionType === "radius"
-                text: "Radio: " + (root.stateRef.radiusIndependent
-                    ? ("TL: " + Math.round(root.stateRef.radiusTopLeft) + " TR: " + Math.round(root.stateRef.radiusTopRight) + " BR: " + Math.round(root.stateRef.radiusBottomRight) + " BL: " + Math.round(root.stateRef.radiusBottomLeft))
-                    : (Math.round(root.stateRef.radiusUniform) + " px"))
-                color: Theme.warning
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                readonly property bool isShapeParamInteraction: [
+                    "radius", "circle_sweep", "circle_start", "circle_ratio",
+                    "poly_radius", "poly_sides", "star_ratio", "star_radius", "star_points"
+                ].indexOf(root.stateRef.activeInteractionType) !== -1
 
-            // Modo Círculo: Barrido
-            Text {
-                visible: root.stateRef.activeInteractionType === "circle_sweep"
-                text: "Barrido: " + Math.round(root.stateRef.circleSweep) + "°"
-                color: Theme.color1 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Información de Radio Rectángulo
+                Text {
+                    visible: root.stateRef.activeInteractionType === "radius"
+                    text: "Radio: " + (root.stateRef.radiusIndependent
+                        ? ("TL: " + Math.round(root.stateRef.radiusTopLeft) + " TR: " + Math.round(root.stateRef.radiusTopRight) + " BR: " + Math.round(root.stateRef.radiusBottomRight) + " BL: " + Math.round(root.stateRef.radiusBottomLeft))
+                        : (Math.round(root.stateRef.radiusUniform) + " px"))
+                    color: Theme.warning
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Círculo: Ángulo Inicial
-            Text {
-                visible: root.stateRef.activeInteractionType === "circle_start"
-                text: "Ángulo Inicial: " + Math.round(root.stateRef.circleStart) + "°"
-                color: Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Círculo: Barrido
+                Text {
+                    visible: root.stateRef.activeInteractionType === "circle_sweep"
+                    text: "Barrido: " + Math.round(root.stateRef.circleSweep) + "°"
+                    color: Theme.color1 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Círculo: Radio Interior
-            Text {
-                visible: root.stateRef.activeInteractionType === "circle_ratio"
-                text: "Radio Interior: " + Math.round(root.stateRef.circleRatio * 100) + "%"
-                color: Theme.color2 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Círculo: Ángulo Inicial
+                Text {
+                    visible: root.stateRef.activeInteractionType === "circle_start"
+                    text: "Ángulo Inicial: " + Math.round(root.stateRef.circleStart) + "°"
+                    color: Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Polígono: Radio de Esquinas
-            Text {
-                visible: root.stateRef.activeInteractionType === "poly_radius"
-                text: "Radio de Esquinas: " + Math.round(root.stateRef.polygonRadius) + " px"
-                color: Theme.warning
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Círculo: Radio Interior
+                Text {
+                    visible: root.stateRef.activeInteractionType === "circle_ratio"
+                    text: "Radio Interior: " + Math.round(root.stateRef.circleRatio * 100) + "%"
+                    color: Theme.color2 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Polígono: Cantidad de Lados
-            Text {
-                visible: root.stateRef.activeInteractionType === "poly_sides"
-                text: "Cantidad de Lados: " + root.stateRef.polygonSides
-                color: Theme.color3 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Polígono: Radio de Esquinas
+                Text {
+                    visible: root.stateRef.activeInteractionType === "poly_radius"
+                    text: "Radio de Esquinas: " + Math.round(root.stateRef.polygonRadius) + " px"
+                    color: Theme.warning
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Estrella: Ratio Interior
-            Text {
-                visible: root.stateRef.activeInteractionType === "star_ratio"
-                text: "Proporción Interior: " + Math.round(root.stateRef.starRatio * 100) + "%"
-                color: Theme.color2 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Polígono: Cantidad de Lados
+                Text {
+                    visible: root.stateRef.activeInteractionType === "poly_sides"
+                    text: "Cantidad de Lados: " + root.stateRef.polygonSides
+                    color: Theme.color3 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Estrella: Radio de Curvatura
-            Text {
-                visible: root.stateRef.activeInteractionType === "star_radius"
-                text: "Radio de Curvatura: " + Math.round(root.stateRef.starRadius) + " px"
-                color: Theme.warning
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Estrella: Ratio Interior
+                Text {
+                    visible: root.stateRef.activeInteractionType === "star_ratio"
+                    text: "Proporción Interior: " + Math.round(root.stateRef.starRatio * 100) + "%"
+                    color: Theme.color2 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Estrella: Cantidad de Puntas
-            Text {
-                visible: root.stateRef.activeInteractionType === "star_points"
-                text: "Cantidad de Puntas: " + root.stateRef.starPoints
-                color: Theme.color3 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
+                // Modo Estrella: Radio de Curvatura
+                Text {
+                    visible: root.stateRef.activeInteractionType === "star_radius"
+                    text: "Radio de Curvatura: " + Math.round(root.stateRef.starRadius) + " px"
+                    color: Theme.warning
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
 
-            // Modo Información Estándar de Transformación
-            Text {
-                visible: !hudRow.isShapeParamInteraction
-                text: "X: " + Math.round(root.stateRef.posX) + "  Y: " + Math.round(root.stateRef.posY)
-                color: Theme.text
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
-            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
-            Text {
-                visible: !hudRow.isShapeParamInteraction
-                text: "W: " + Math.round(root.curW) + " (" + (root.stateRef.scaleX * root.stateRef.uniformScale).toFixed(2) + "x)"
-                color: Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
-            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
-            Text {
-                visible: !hudRow.isShapeParamInteraction
-                text: "H: " + Math.round(root.curH) + " (" + (root.stateRef.scaleY * root.stateRef.uniformScale).toFixed(2) + "x)"
-                color: Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
-            }
-            Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
-            Text {
-                visible: !hudRow.isShapeParamInteraction
-                text: "Rot: " + Math.round(root.stateRef.rotation) + "°"
-                color: Theme.color2 || Theme.accent
-                font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                // Modo Estrella: Cantidad de Puntas
+                Text {
+                    visible: root.stateRef.activeInteractionType === "star_points"
+                    text: "Cantidad de Puntas: " + root.stateRef.starPoints
+                    color: Theme.color3 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
+
+                // Modo Información Estándar de Transformación
+                Text {
+                    visible: !hudRow.isShapeParamInteraction
+                    text: "X: " + Math.round(root.stateRef.posX) + "  Y: " + Math.round(root.stateRef.posY)
+                    color: Theme.text
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
+                Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+                Text {
+                    visible: !hudRow.isShapeParamInteraction
+                    text: "W: " + Math.round(root.curW) + " (" + (root.stateRef.scaleX * root.stateRef.uniformScale).toFixed(2) + "x)"
+                    color: Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
+                Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+                Text {
+                    visible: !hudRow.isShapeParamInteraction
+                    text: "H: " + Math.round(root.curH) + " (" + (root.stateRef.scaleY * root.stateRef.uniformScale).toFixed(2) + "x)"
+                    color: Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
+                Text { visible: !hudRow.isShapeParamInteraction; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: 10 } }
+                Text {
+                    visible: !hudRow.isShapeParamInteraction
+                    text: "Rot: " + Math.round(root.stateRef.rotation) + "°"
+                    color: Theme.color2 || Theme.accent
+                    font { pixelSize: 10; bold: true; family: Theme.fontFamily }
+                }
             }
         }
     }

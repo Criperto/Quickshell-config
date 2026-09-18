@@ -123,6 +123,9 @@ Item {
         return matched
     }
 
+    readonly property real zoomLevel: (root.stateRef && root.stateRef.canvasZoom > 0.001) ? root.stateRef.canvasZoom : 1.0
+    readonly property real marqueeScale: Math.max(0.15, Math.min(1.25, 1.0 / zoomLevel))
+
     // Rectángulo visual del marco elástico (Estilo Figma)
     Rectangle {
         visible: root.isSelecting && root.dragDistance > 6
@@ -132,8 +135,8 @@ Item {
         height: root.boxH
         color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
         border.color: Theme.accent
-        border.width: 1.5
-        radius: 2
+        border.width: Math.max(0.2, 1.5 * root.marqueeScale)
+        radius: Math.max(1, Math.round(2 * root.marqueeScale))
     }
 
     // Badge con contador de capas seleccionadas
@@ -144,6 +147,8 @@ Item {
         height: 22
         implicitWidth: badgeTxt.implicitWidth + 16
         radius: 6
+        scale: root.marqueeScale
+        transformOrigin: Item.TopLeft
         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
         border.color: Theme.accent
         border.width: 1
