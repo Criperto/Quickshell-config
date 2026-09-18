@@ -31,6 +31,7 @@ Item {
         repeat: true
         onTriggered: {
             if (root.hyprlandReady) {
+                LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in triggered (fade duration: 250ms)")
                 root._elementsReady = true
                 stop()
             }
@@ -494,6 +495,14 @@ Item {
         || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id > 0)
         || HyprlandEvents.hasCachedState
 
+    onHyprlandReadyChanged: {
+        LockBenchmark.log("Hyprland", "Ready: " + root.hyprlandReady + " - Monitors count: " + ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) + " - FocusedWs: " + (Hyprland.focusedWorkspace ? Hyprland.focusedWorkspace.id : "null") + " - CachedState: " + HyprlandEvents.hasCachedState)
+    }
+
+    onWorkspaceFracChanged: {
+        LockBenchmark.log("Parallax:" + (root.screenName || "default"), "Fraction: " + root.workspaceFrac.toFixed(4) + " (ParallaxEnabled: " + root.effectiveParallaxEnabled + ")")
+    }
+
     readonly property real sWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
     readonly property real sHeight: root.height > 0 ? root.height : ((effectiveScreen && effectiveScreen.height > 0) ? effectiveScreen.height : 1080)
 
@@ -649,6 +658,7 @@ Item {
         if (root.editorState && root.monitorWallpaperPath !== "") {
             root.editorState.activeWallpaperPath = root.monitorWallpaperPath
         }
+        LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
     }
 
     onIsActiveScreenChanged: {
@@ -859,7 +869,11 @@ Item {
                         animEnableTimer.restart()
                     }
                 }
-                onStatusChanged: _checkReadyForAnim()
+                onStatusChanged: {
+                    var stName = status === Image.Ready ? "Ready" : (status === Image.Loading ? "Loading" : (status === Image.Error ? "Error" : "Null"))
+                    LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Status changed: " + stName + (status === Image.Ready ? (" (" + implicitWidth + "x" + implicitHeight + ") - Pos: (x=" + Math.round(x) + ", y=" + Math.round(y) + ")") : ""))
+                    _checkReadyForAnim()
+                }
                 Component.onCompleted: _checkReadyForAnim()
                 Connections {
                     target: root
@@ -872,7 +886,10 @@ Item {
                     interval: 200
                     running: false
                     repeat: false
-                    onTriggered: wallpaper.skipAnim = false
+                    onTriggered: {
+                        wallpaper.skipAnim = false
+                        LockBenchmark.log("Wallpaper:" + (root.screenName || "default"), "Parallax animation cooldown finished - Smooth transitions enabled")
+                    }
                 }
 
                 Behavior on x {
@@ -941,6 +958,11 @@ Item {
             NumberAnimation {
                 duration: 250
                 easing.type: Easing.OutCubic
+                onRunningChanged: {
+                    if (!running && objectsLayer.opacity >= 0.99) {
+                        LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in completed (opacity: 1.0) - Lockscreen fully ready")
+                    }
+                }
             }
         }
 
@@ -1188,6 +1210,10 @@ Item {
                 y: isCustomScreen ? (objScreen.y - root.screen.y) : 0
                 width: (isCustomScreen && objScreen.width > 0) ? objScreen.width : root.sWidth
                 height: (isCustomScreen && objScreen.height > 0) ? objScreen.height : root.sHeight
+
+                Component.onCompleted: {
+                    LockBenchmark.log("Widget:" + (root.screenName || "default"), "Loaded #" + (index + 1) + " [" + modelData.type + "] id: '" + modelData.id + "'" + (modelData.name ? (" ('" + modelData.name + "')") : "") + " (z: " + (modelData.zIndex ?? (index + 1)) + ")")
+                }
 
                 readonly property var maskTargetObjs: {
                     if (!modelData.isMask) return []

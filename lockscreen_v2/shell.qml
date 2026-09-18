@@ -20,20 +20,24 @@ ShellRoot {
 		|| Quickshell.env("TEST") === "1"
 
 
+	Component.onCompleted: {
+		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? "Editor" : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
+	}
+
 	LockContext {
 		id: lockContext
 
 		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
+			LockBenchmark.log("LockContext", "onReady signal received - isTest: " + root.isTest + " - lock.locked: " + lock.locked)
 			if (!root.isTest && !lock.locked) {
 				lock.locked = true
 			}
 		}
 
 		onUnlocked: {
-			if (root.isTest) {
-				console.log("[Lockscreen V2 " + (root.isEdit ? "Editor" : "Test") + "] Unlocked successfully!")
-			} else {
+			LockBenchmark.log("Unlock", "Session unlocked successfully (" + (root.isEdit ? "Editor" : (root.isTest ? "Test" : "Production")) + ") - Exiting process")
+			if (!root.isTest) {
 				lock.locked = false
 			}
 			Qt.quit()
