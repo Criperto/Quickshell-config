@@ -143,18 +143,21 @@ Scope {
 			root._checkReady()
 			return
 		}
-		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
 		var screens = Quickshell.screens || []
-		if (screens.length > 0) {
+		if (screens.length === 1 && screens[0] && screens[0].name) {
+			var scName = screens[0].name
+			screenshotProc.command = ["grim", "-l", "0", "-o", scName, root._xdgDir + "/qs_lock_snap_" + scName + ".png"]
+		} else if (screens.length > 1) {
+			var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
 			for (var i = 0; i < screens.length; i++) {
 				var name = screens[i].name
 				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
 			}
 			script += "wait"
+			screenshotProc.command = ["/bin/sh", "-c", script]
 		} else {
-			script += "grim -l 0 \"$RUNTIME_DIR/qs_lock_snap.png\""
+			screenshotProc.command = ["grim", "-l", "0", root._xdgDir + "/qs_lock_snap.png"]
 		}
-		screenshotProc.command = ["/bin/sh", "-c", script]
 		screenshotProc.running = true
 	}
 

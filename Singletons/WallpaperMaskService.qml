@@ -29,12 +29,83 @@ Singleton {
     // forzando que getMaskPath() devuelva la ruta actualizada en LockSurface y otros consumidores.
     property int cacheVersion: 0
 
+    readonly property string indexPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks/index.json"
+
+    function _saveIndexDebounced() {
+        saveIndexTimer.restart()
+    }
+
+    Timer {
+        id: saveIndexTimer
+        interval: 200
+        repeat: false
+        onTriggered: {
+            try {
+                var obj = {
+                    cache: root.maskCache,
+                    grids: root.maskGrids
+                }
+                maskIndexFile.setText(JSON.stringify(obj, null, 2))
+            } catch(e) {
+                console.warn("[WallpaperMaskService] Error guardando index.json:", e)
+            }
+        }
+    }
+
+    FileView {
+        id: maskIndexFile
+        path: root.indexPath
+        preload: true
+        watchChanges: true
+        printErrors: false
+        onFileChanged: reload()
+        onLoaded: {
+            var txt = text()
+            if (txt && txt.trim() !== "") {
+                try {
+                    var data = JSON.parse(txt)
+                    if (data && data.cache) {
+                        var updated = false
+                        var nc = Object.assign({}, root.maskCache)
+                        for (var k in data.cache) {
+                            if (!nc[k]) {
+                                nc[k] = data.cache[k]
+                                updated = true
+                            }
+                        }
+                        if (updated) {
+                            root.maskCache = nc
+                            root.cacheVersion++
+                        }
+                    }
+                    if (data && data.grids) {
+                        var ng = Object.assign({}, root.maskGrids)
+                        var gUpdated = false
+                        for (var gp in data.grids) {
+                            if (!ng[gp]) {
+                                ng[gp] = data.grids[gp]
+                                gUpdated = true
+                            }
+                        }
+                        if (gUpdated) {
+                            root.maskGrids = ng
+                            root.gridVersion++
+                        }
+                    }
+                } catch(e) {
+                    console.warn("[WallpaperMaskService] Error parseando index.json:", e)
+                }
+            }
+        }
+    }
+
     function registerMaskGrid(maskPath, gridInts) {
         if (!maskPath || !gridInts || !Array.isArray(gridInts)) return
         var ng = Object.assign({}, maskGrids)
         ng[maskPath] = gridInts
         maskGrids = ng
         gridVersion++
+        root._saveIndexDebounced()
     }
 
     // Calcula el porcentaje de oclusión [0.0 - 1.0] que el sujeto ejerce sobre un rectángulo UV dado
@@ -251,6 +322,7 @@ Singleton {
                         newCache[k] = data.mask_path
                         root.maskCache = newCache
                         root.cacheVersion++
+                        root._saveIndexDebounced()
                         if (data.grid_ints && data.grid_ints.length > 0) {
                             root.registerMaskGrid(data.mask_path, data.grid_ints)
                         }
@@ -303,6 +375,7 @@ Singleton {
                             newCache[task.key] = data.mask_path
                             root.maskCache = newCache
                             root.cacheVersion++
+                            root._saveIndexDebounced()
                             root.lastError = ""
                             if (data.grid_ints && data.grid_ints.length > 0) {
                                 root.registerMaskGrid(data.mask_path, data.grid_ints)

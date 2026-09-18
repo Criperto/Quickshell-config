@@ -1,5 +1,6 @@
 LockContext 1.0 LockContext.qml
 LockSurface 1.0 LockSurface.qml
+LockscreenState 1.0 LockscreenState.qml
 EditorState 1.0 editor/EditorState.qml
 CameraGuidelines 1.0 editor/CameraGuidelines.qml
 TransformGizmo 1.0 editor/TransformGizmo.qml
