@@ -6,7 +6,7 @@ clima_iconos_guia.txt
 anime/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
-scripts/__pycache__/
+**/__pycache__/
 emoji_picker/recent.txt
 
 # Presets de lockscreen personalizados (se preservan default.json y custom.json)

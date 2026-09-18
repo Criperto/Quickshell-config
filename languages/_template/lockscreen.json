@@ -25,6 +25,17 @@
     "hide_bar": "",
     "duplicate": "",
     "test_password": "",
-    "testing_password": ""
+    "testing_password": "",
+    "depth_cutout": {
+      "title": "Depth Effect Cutout",
+      "subtitle": "Clipping behavior when this element is inside the wallpaper mask.",
+      "mode_normal": "Normal",
+      "mode_normal_desc": "Always clip behind foreground subject.",
+      "mode_limit_50": "50% Limit (iOS)",
+      "mode_limit_50_desc": "Stop clipping and pop to front if subject covers over half.",
+      "status_active": "Occlusion: %1%",
+      "status_disabled": "Occlusion: %1% (Clipping disabled over %2%)",
+      "threshold_label": "Maximum Occlusion Threshold"
+    }
   }
 }
