@@ -28,8 +28,13 @@ Item {
         id: elementsFadeTimer
         interval: 60
         running: true
-        repeat: false
-        onTriggered: root._elementsReady = true
+        repeat: true
+        onTriggered: {
+            if (root.hyprlandReady) {
+                root._elementsReady = true
+                stop()
+            }
+        }
     }
 
     function grabFocus() {
@@ -485,6 +490,10 @@ Item {
         return HyprlandEvents.getWorkspaceFraction(root.screenName !== "" ? root.screenName : root.effectiveScreen, 10)
     }
 
+    readonly property bool hyprlandReady: ((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length > 0 : false)
+        || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id > 0)
+        || HyprlandEvents.hasCachedState
+
     readonly property real sWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
     readonly property real sHeight: root.height > 0 ? root.height : ((effectiveScreen && effectiveScreen.height > 0) ? effectiveScreen.height : 1080)
 
@@ -802,6 +811,12 @@ Item {
                 smooth: true
                 asynchronous: false
                 cache: true
+                opacity: (root.isEditMode || !Theme.animationsEnabled) ? 1.0 : (root.hyprlandReady && wallpaper.status === Image.Ready ? 1.0 : 0.0)
+
+                Behavior on opacity {
+                    enabled: Theme.animationsEnabled && !root.isEditMode
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
 
                 readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
                 readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
@@ -846,12 +861,18 @@ Item {
 
                 property bool skipAnim: true
                 function _checkReadyForAnim() {
-                    if (status === Image.Ready) {
+                    if (status === Image.Ready && root.hyprlandReady) {
                         animEnableTimer.restart()
                     }
                 }
                 onStatusChanged: _checkReadyForAnim()
                 Component.onCompleted: _checkReadyForAnim()
+                Connections {
+                    target: root
+                    function onHyprlandReadyChanged() {
+                        wallpaper._checkReadyForAnim()
+                    }
+                }
                 Timer {
                     id: animEnableTimer
                     interval: 200
