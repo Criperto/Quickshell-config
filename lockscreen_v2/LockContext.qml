@@ -53,10 +53,12 @@ Scope {
 
 	// Detectamos la variable de entorno para saber si es por suspensión
 	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
+	// Por defecto deshabilitado para inicio instantáneo (<350ms) idéntico a modo test
+	readonly property bool enableSnapshotTransition: Quickshell.env("QS_LOCK_TRANSITION") === "1"
 
 	// ── Sincronización ultra-rápida ──
-	property bool _wallpaperDone: false
-	property bool _shotDone: false
+	property bool _wallpaperDone: true
+	property bool _shotDone: !enableSnapshotTransition
 	function _checkReady() {
 		if (_wallpaperDone && _shotDone) root.ready()
 	}
@@ -103,10 +105,11 @@ Scope {
 		return root.wallpaperPath
 	}
 
-	// Lectura nativa directa sin subshells (0ms)
+	// Lectura nativa directa sin subshells (0ms con preload: true)
 	FileView {
 		id: cacheFile
 		path: root._homeDir + "/.cache/qs-wallpaper/current"
+		preload: true
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
@@ -119,6 +122,7 @@ Scope {
 	FileView {
 		id: typeFile
 		path: root._homeDir + "/.cache/qs-wallpaper/type"
+		preload: true
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
@@ -126,7 +130,7 @@ Scope {
 		}
 	}
 
-	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
+	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo (solo si QS_LOCK_TRANSITION=1)
 	Process {
 		id: screenshotProc
 		running: false
@@ -138,7 +142,7 @@ Scope {
 	}
 
 	function startScreenshot() {
-		if (isSuspendLock) {
+		if (isSuspendLock || !enableSnapshotTransition) {
 			root._shotDone = true
 			root._checkReady()
 			return
@@ -171,9 +175,7 @@ Scope {
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
-		if (root.wallpaperPath !== "") {
-			root._wallpaperDone = true
-		}
+		root._wallpaperDone = true
 		startScreenshot()
 	}
 

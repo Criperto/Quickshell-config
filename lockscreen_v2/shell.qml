@@ -23,9 +23,9 @@ ShellRoot {
 	LockContext {
 		id: lockContext
 
-		// Bloquea la sesión recién cuando el wallpaper ya fue resuelto (solo en modo producción)
+		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
-			if (!root.isTest) {
+			if (!root.isTest && !lock.locked) {
 				lock.locked = true
 			}
 		}
@@ -66,7 +66,7 @@ ShellRoot {
 	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
 	WlSessionLock {
 		id: lock
-		locked: false
+		locked: !root.isTest
 
 		// WlSessionLock instancia automáticamente una WlSessionLockSurface
 		// por cada monitor conectado y asigna `screen` como propiedad read-only.

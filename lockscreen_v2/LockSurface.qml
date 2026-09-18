@@ -1867,18 +1867,18 @@ Item {
     Image {
         id: screenshotOverlay
         anchors.fill: parent
-        source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
+        source: (root.context && root.context._shotDone && root.context.enableSnapshotTransition) ? root.context.getScreenshotPath(root.screenName) : ""
         fillMode: Image.PreserveAspectCrop
         smooth: true
         z: 2000
-        opacity: (!root.isEditMode && source !== "" && status === Image.Ready && root.context && !root.context.isSuspendLock) ? 1 : 0
+        opacity: (root.context && root.context.enableSnapshotTransition && !root.isEditMode && source !== "" && status === Image.Ready && !root.context.isSuspendLock) ? 1 : 0
         visible: (opacity > 0 || snapFadeIn.running) && !root.isEditMode
 
         Timer {
             id: snapFadeTimer
             interval: 0
             repeat: false
-            running: !root.isEditMode && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && root.context && !root.context.isSuspendLock
+            running: root.context && root.context.enableSnapshotTransition && !root.isEditMode && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && !root.context.isSuspendLock
             onTriggered: snapFadeOut.start()
         }
 
@@ -1895,14 +1895,14 @@ Item {
         Connections {
             target: root.context
             function onUnlockReady() {
-                if (root.isEditMode || (root.context && root.context.isSuspendLock)) {
+                if (root.isEditMode || (root.context && (root.context.isSuspendLock || !root.context.enableSnapshotTransition))) {
                     if (root.context) root.context.completeUnlock()
                     return
                 }
                 if (screenshotOverlay.source === "") {
                     screenshotOverlay.source = root.context.getScreenshotPath(root.screenName)
                 }
-                if (Theme.animationsEnabled) {
+                if (Theme.animationsEnabled && screenshotOverlay.source !== "") {
                     snapFadeIn.start()
                 } else {
                     if (root.context) root.context.completeUnlock()
