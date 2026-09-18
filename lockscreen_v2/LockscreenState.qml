@@ -235,6 +235,7 @@ Item {
             root.activePresetName = pName
         }
         var newPath = root.presetsDir + "/" + pName + ".json"
+        LockBenchmark.log("LockscreenState", "Loading preset '" + pName + "' from " + newPath)
         if (presetFileView.path === newPath) {
             presetFileView.reload()
         } else {
@@ -256,6 +257,7 @@ Item {
                 if (m && m[1]) {
                     var act = m[1].trim().replace(/^['"]|['"]$/g, "")
                     if (act !== "" && act !== root.activePresetName) {
+                        LockBenchmark.log("LockscreenState", "lockscreen.conf parsed: activePreset is '" + act + "'")
                         root.activePresetName = act
                         root.loadPreset(act)
                     }
@@ -280,11 +282,16 @@ Item {
                     var parsed = JSON.parse(txt)
                     if (parsed && Array.isArray(parsed.objects)) {
                         root.objects = parsed.objects
+                        LockBenchmark.log("LockscreenState", "Preset '" + root.activePresetName + "' loaded (" + root.objects.length + " objects):\n    • " + LockBenchmark.formatObjectsSummary(root.objects))
                     }
                 } catch (e) {
                     console.warn("[LockscreenState] Error parseando preset " + path + ":", e)
                 }
             }
         }
+    }
+
+    Component.onCompleted: {
+        LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
     }
 }

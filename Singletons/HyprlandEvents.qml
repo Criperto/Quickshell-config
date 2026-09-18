@@ -48,16 +48,27 @@ Singleton {
 
     // ── Persistencia ultra-rápida de estado en tmpfs (0ms startup sync) ─────
     readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
-    property var _cachedState: {
-        try {
-            var txt = Quickshell.readFile(root._cachePath)
-            if (txt && txt.trim() !== "") {
-                return JSON.parse(txt)
-            }
-        } catch (e) {}
-        return null
-    }
+    property var _cachedState: null
     readonly property bool hasCachedState: _cachedState !== null
+
+    FileView {
+        id: cacheFileReader
+        path: root._cachePath
+        preload: true
+        watchChanges: false
+        onLoaded: {
+            var txt = text()
+            if (txt && txt.trim() !== "") {
+                try {
+                    var parsed = JSON.parse(txt)
+                    if (parsed && parsed.monitors && Object.keys(parsed.monitors).length > 0) {
+                        root._cachedState = parsed
+                        root.workspacesVersion++
+                    }
+                } catch(e) {}
+            }
+        }
+    }
 
     FileView {
         id: stateWriter
@@ -65,23 +76,11 @@ Singleton {
         watchChanges: false
     }
 
-    function _readCachedState() {
-        if (_cachedState) return _cachedState
-        try {
-            var txt = Quickshell.readFile(root._cachePath)
-            if (txt && txt.trim() !== "") {
-                _cachedState = JSON.parse(txt)
-                return _cachedState
-            }
-        } catch (e) {}
-        return null
-    }
-
     function saveState() {
         var mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
-        var fw = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id) ? Hyprland.focusedWorkspace.id : null
-        if (mons.length === 0 && (!fw || fw <= 0)) return
+        if (mons.length === 0) return // Nunca sobrescribir si no hay monitores detectados
 
+        var fw = (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id) ? Hyprland.focusedWorkspace.id : null
         var data = {
             "focused": (fw && fw > 0) ? fw : 1,
             "total": root.getTotalWorkspaces(10),
@@ -93,7 +92,7 @@ Singleton {
                 data.monitors[mons[i].name] = mWs
             }
         }
-        _cachedState = data
+        root._cachedState = data
         stateWriter.path = root._cachePath
         stateWriter.setText(JSON.stringify(data))
     }
@@ -113,8 +112,7 @@ Singleton {
     }
 
     Component.onCompleted: {
-        _readCachedState()
-        if (((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) > 0 || (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.id > 0)) {
+        if (((Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values.length : 0) > 0) {
             saveState()
         }
     }
@@ -143,7 +141,7 @@ Singleton {
         // Si mon aún no resolvió (ej. socket de Hyprland conectando al iniciar proceso nuevo),
         // consultar la caché de RAM/tmpfs para no caer al fallback workspace 1 erróneo
         var sName = typeof screenOrName === "string" ? screenOrName : ((screenOrName && screenOrName.name) ? screenOrName.name : "")
-        var cached = _cachedState || _readCachedState()
+        var cached = root._cachedState
         if (cached) {
             if (sName && cached.monitors && cached.monitors[sName] !== undefined && cached.monitors[sName] > 0) {
                 return cached.monitors[sName]
@@ -168,7 +166,7 @@ Singleton {
             if (id > m) m = id
         }
         if (m === 0) {
-            var cached = _cachedState || _readCachedState()
+            var cached = root._cachedState
             if (cached && cached.total !== undefined && cached.total > 0) {
                 m = cached.total
             }
