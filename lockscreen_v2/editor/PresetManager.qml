@@ -137,7 +137,7 @@ Item {
     Process {
         id: applyPresetProc
         property string presetToApply: ""
-        command: ["bash", "-c", "grep -q '^activePreset\\s*=' \"$2\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\"", "_", presetToApply, root.lockscreenConfPath]
+        command: ["bash", "-c", "grep -q '^activePreset\\s*=' \"$2\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$1\"'/' \"$2\" || echo 'activePreset = '\"$1\" >> \"$2\"; ln -sf \"$3/$1.json\" \"$3/active.json\"", "_", presetToApply, root.lockscreenConfPath, root.presetsDir]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
     }
@@ -164,7 +164,7 @@ Item {
         property string pendingJson: ""
         property string targetFile: ""
         property string presetName: ""
-        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && (grep -q '^activePreset\\s*=' \"$4\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$3\"'/' \"$4\" || echo 'activePreset = '\"$3\" >> \"$4\")", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath]
+        command: ["bash", "-c", "printf '%s' \"$1\" > \"$2.tmp\" && mv -f \"$2.tmp\" \"$2\" && (grep -q '^activePreset\\s*=' \"$4\" && sed -i 's/^activePreset\\s*=.*/activePreset = '\"$3\"'/' \"$4\" || echo 'activePreset = '\"$3\" >> \"$4\"); ln -sf \"$2\" \"$5/active.json\"", "_", pendingJson, targetFile, presetName, root.lockscreenConfPath, root.presetsDir]
         running: false
         onRunningChanged: { if (!running) root.refreshPresetsList() }
     }
