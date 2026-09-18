@@ -20,6 +20,9 @@ Scope {
 	property bool _completedUnlock: false
 
 	property string wallpaperPath: ""
+	property string screenshotPath: ""
+	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
+	property bool _shotDone: false
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
@@ -38,6 +41,16 @@ Scope {
 		if (s) {
 			root.activeScreen = s
 		}
+	}
+
+	// Retorna la ruta a la captura de pantalla independiente para cada monitor
+	function getScreenshotPath(screenName) {
+		if (root.isSuspendLock || !root._shotDone) return ""
+		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
+		if (sName !== "") {
+			return "file://" + root._xdgDir + "/qs_lock_snap_" + sName + ".png"
+		}
+		return root.screenshotPath
 	}
 
 	// ── Llamada por LockSurface al terminar su animación de salida ──
@@ -105,11 +118,56 @@ Scope {
 		}
 	}
 
+	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo
+	Process {
+		id: screenshotProc
+		running: false
+		onExited: (exitCode, exitStatus) => {
+			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
+			root._shotDone = true
+			LockBenchmark.log("LockContext", "Pre-lock screenshot completed by grim in RAM (exitCode: " + exitCode + ")")
+			root.ready()
+		}
+	}
+
+	function startScreenshot() {
+		if (isSuspendLock) {
+			root._shotDone = true
+			root.ready()
+			return
+		}
+		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
+		var screens = Quickshell.screens || []
+		if (screens.length > 0) {
+			for (var i = 0; i < screens.length; i++) {
+				var name = screens[i].name
+				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
+			}
+			script += "wait"
+		} else {
+			script += "grim -l 0 \"$RUNTIME_DIR/qs_lock_snap.png\""
+		}
+		screenshotProc.command = ["/bin/sh", "-c", script]
+		screenshotProc.running = true
+	}
+
+	// Proceso de limpieza al salir del lockscreen
+	Process {
+		id: cleanupProc
+		command: ["/bin/sh", "-c", "rm -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_lock_snap\"*.png"]
+		running: false
+	}
+
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
 		LockBenchmark.log("LockContext", "Completed - ActiveScreen: " + (root.activeScreen ? root.activeScreen.name : "null") + " - Wallpaper: " + root.wallpaperPath)
-		root.ready()
+		startScreenshot()
+	}
+
+	Component.onDestruction: {
+		screenshotProc.running = false
+		cleanupProc.running = true
 	}
 
 	// Clear failure/success states once the user starts typing.
