@@ -643,6 +643,7 @@ Item {
         property var startPositions: ({})
 
         onPressed: mouse => {
+            if (root.stateRef) root.stateRef.requestEditorFocus()
             if (mouse.button === Qt.MiddleButton || (root.stateRef && root.stateRef.spacePressed)) {
                 mouse.accepted = false
                 return
@@ -835,6 +836,7 @@ Item {
                 root.stateRef.recalculateGroupBounds(gid)
             }
             root.stateRef.commitObjectsNow()
+            root.stateRef.requestEditorFocus()
         }
         onCanceled: {
             root.stateRef.isInteracting = false
