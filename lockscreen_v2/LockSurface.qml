@@ -1171,7 +1171,7 @@ Item {
                             return maxTargetZ + 0.05
                         }
                     }
-                    return baseZ
+                    return baseZ + (shouldDisableMaskForLimit ? 100.0 : 0.0)
                 }
 
                 // Si pertenece a un grupo, calcular la opacidad y propiedades heredadas de todos los grupos ancestros
@@ -1270,7 +1270,7 @@ Item {
                     if (editorState && editorState.selectedObjectId === itemContainer.modelData.id) {
                         return (editorState.depthCutoutThreshold !== undefined ? editorState.depthCutoutThreshold : 50) / 100.0
                     }
-                    if (itemContainer.modelData.depthCutoutThreshold !== undefined && itemContainer.modelData.depthCutoutMode !== "normal") {
+                    if (itemContainer.modelData.depthCutoutThreshold !== undefined && itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
                         return itemContainer.modelData.depthCutoutThreshold / 100.0
                     }
                     var curGid = itemContainer.modelData.groupId
@@ -1338,18 +1338,15 @@ Item {
                 }
 
                 // Histéresis de 1% alrededor del umbral configurado para evitar parpadeos
-                property bool isOccludedOverLimit: false
-                onOcclusionRatioChanged: {
+                property bool _overLimitState: false
+                readonly property bool isOccludedOverLimit: {
                     var th = depthCutoutThreshold
-                    if (occlusionRatio > th + 0.005) {
-                        isOccludedOverLimit = true
-                    } else if (occlusionRatio < th - 0.005) {
-                        isOccludedOverLimit = false
-                    }
+                    if (occlusionRatio > th + 0.005) return true
+                    if (occlusionRatio < th - 0.005) return false
+                    return _overLimitState
                 }
-                onDepthCutoutThresholdChanged: {
-                    var th = depthCutoutThreshold
-                    isOccludedOverLimit = occlusionRatio > th
+                onIsOccludedOverLimitChanged: {
+                    _overLimitState = isOccludedOverLimit
                 }
 
                 readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isOccludedOverLimit && activeWallpaperMask !== null)
