@@ -48,7 +48,15 @@ Singleton {
 
     // ── Persistencia ultra-rápida de estado en tmpfs (0ms startup sync) ─────
     readonly property string _cachePath: (Quickshell.env("XDG_RUNTIME_DIR") || "/run/user/1000") + "/qs-hyprland-workspaces.json"
-    property var _cachedState: null
+    property var _cachedState: {
+        try {
+            var txt = Quickshell.readFile(root._cachePath)
+            if (txt && txt.trim() !== "") {
+                return JSON.parse(txt)
+            }
+        } catch (e) {}
+        return null
+    }
     readonly property bool hasCachedState: _cachedState !== null
 
     FileView {
