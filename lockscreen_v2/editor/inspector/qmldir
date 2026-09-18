@@ -1,0 +1,13 @@
+AppearanceSection 1.0 AppearanceSection.qml
+DepthCutoutModeSection 1.0 DepthCutoutModeSection.qml
+EffectsSection 1.0 EffectsSection.qml
+GuidesTab 1.0 GuidesTab.qml
+MaskingSection 1.0 MaskingSection.qml
+PasswordGlyphAlignmentSection 1.0 PasswordGlyphAlignmentSection.qml
+PasswordShapesSection 1.0 PasswordShapesSection.qml
+PresetsTab 1.0 PresetsTab.qml
+ShapeGeometrySection 1.0 ShapeGeometrySection.qml
+StyleTab 1.0 StyleTab.qml
+TransformTab 1.0 TransformTab.qml
+TypographySection 1.0 TypographySection.qml
+WallpaperMaskSection 1.0 WallpaperMaskSection.qml

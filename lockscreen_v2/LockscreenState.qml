@@ -168,6 +168,29 @@ Item {
         }
     }
 
+    // ── Resolución de Formas Personalizadas de Contraseña (Glifos) ───────────
+    function resolvePasswordGlyphs(glyphGroupId) {
+        if (!glyphGroupId || !objects) return []
+        var res = []
+        for (var i = 0; i < objects.length; i++) {
+            if (objects[i].groupId === glyphGroupId) {
+                res.push(objects[i])
+            }
+        }
+        res.sort(function(a, b) { return (a.zIndex || 0) - (b.zIndex || 0) })
+        return res
+    }
+
+    function getGlyphForIndex(glyphGroupId, index, distribution) {
+        var glyphs = resolvePasswordGlyphs(glyphGroupId)
+        if (!glyphs || glyphs.length === 0) return null
+        if (distribution === "random") {
+            var idx = Math.floor(Math.abs(Math.sin(index + 1) * 10000)) % glyphs.length
+            return glyphs[idx]
+        }
+        return glyphs[index % glyphs.length]
+    }
+
     function isObjectSelected(id) {
         return false
     }
