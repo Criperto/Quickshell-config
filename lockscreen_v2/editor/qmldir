@@ -1,0 +1,14 @@
+BottomHintBar 1.0 BottomHintBar.qml
+CameraGuidelines 1.0 CameraGuidelines.qml
+CanvasContextMenu 1.0 CanvasContextMenu.qml
+DepthMaskVisualizer 1.0 DepthMaskVisualizer.qml
+EditorOverlay 1.0 EditorOverlay.qml
+EditorState 1.0 EditorState.qml
+HistoryManager 1.0 HistoryManager.qml
+InspectorPanel 1.0 InspectorPanel.qml
+LayersPanel 1.0 LayersPanel.qml
+MarqueeSelection 1.0 MarqueeSelection.qml
+MaskLightboxModal 1.0 MaskLightboxModal.qml
+PresetManager 1.0 PresetManager.qml
+SmartGuidesOverlay 1.0 SmartGuidesOverlay.qml
+TransformGizmo 1.0 TransformGizmo.qml

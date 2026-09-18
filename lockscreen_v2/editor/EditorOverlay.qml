@@ -2,6 +2,8 @@ import QtQuick
 import QtQuick.Effects
 import Quickshell
 import quickshell 1.0
+import ".."
+import "."
 
 Item {
     id: root

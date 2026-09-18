@@ -277,7 +277,7 @@ WidgetWrapper {
                             // 2. Glifo de forma simple (rectángulo, círculo, estrella, polígono)
                             Loader {
                                 anchors.fill: parent
-                                visible: root.isCustomShapesActive && glyphObj !== null && glyphObj.type === "shape"
+                                visible: root.isCustomShapesActive && Boolean(glyphObj) && glyphObj.type === "shape"
                                 active: visible
                                 sourceComponent: MicroShapeRenderer {
                                     shapeData: glyphObj
@@ -290,7 +290,7 @@ WidgetWrapper {
                             // 3. Glifo de subgrupo compuesto actuando como una forma única
                             Loader {
                                 anchors.fill: parent
-                                visible: root.isCustomShapesActive && glyphObj !== null && glyphObj.type === "group"
+                                visible: root.isCustomShapesActive && Boolean(glyphObj) && glyphObj.type === "group"
                                 active: visible
                                 sourceComponent: CompositeGlyphRenderer {
                                     groupData: glyphObj

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import quickshell 1.0
 import "../controls"
 import "../.."
+import "."
 
 ColumnLayout {
     id: root
