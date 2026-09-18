@@ -60,7 +60,7 @@ Item {
     }
 
     function isObjectVisibleHere(obj) {
-        if (!obj) return false
+        if (!obj || obj.type === "wallpaper_mask") return false
         var ts = obj.targetScreen ?? "all"
         if (ts === "all") return true
         if (ts === "primary") return root.isPrimaryScreen
@@ -97,6 +97,7 @@ Item {
         for (var i = 0; i < objs.length; i++) {
             var o = objs[i]
             if (o.locked) continue
+            if (o.type === "wallpaper_mask") continue
             // Si es hijo de grupo, seleccionamos a nivel de grupo contenedor
             if (o.groupId) continue
             if (!isObjectVisibleHere(o)) continue

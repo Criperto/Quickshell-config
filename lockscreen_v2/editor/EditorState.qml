@@ -3209,7 +3209,7 @@ Item {
         }
         var sel = selectedObject
         var hov = getObjectById(hoveredObjId)
-        if (!sel || !hov) {
+        if (!sel || !hov || sel.type === "wallpaper_mask" || hov.type === "wallpaper_mask") {
             altMeasureInfo = null
             return
         }
@@ -3439,7 +3439,7 @@ Item {
         var groupMap = {}
         for (var i = 0; i < objects.length; i++) {
             var o = objects[i]
-            if (targets.indexOf(o.id) !== -1) {
+            if (targets.indexOf(o.id) !== -1 && o.type !== "wallpaper_mask") {
                 targetObjs.push(o)
             }
             if (o.type === "group") {
@@ -3633,7 +3633,7 @@ Item {
         for (var k = 0; k < newArr.length; k++) {
             var item = newArr[k]
             if (targetIds.indexOf(item.id) !== -1) {
-                if (item.locked) continue
+                if (item.locked || item.type === "wallpaper_mask") continue
                 item = Object.assign({}, item)
                 if (item.groupId) {
                     affectedGroups[item.groupId] = true
