@@ -70,13 +70,13 @@ ShellRoot {
 	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
 	WlSessionLock {
 		id: lock
-		locked: !root.isTest
+		locked: false
 
 		// WlSessionLock instancia automáticamente una WlSessionLockSurface
 		// por cada monitor conectado y asigna `screen` como propiedad read-only.
 		WlSessionLockSurface {
 			id: lockSurfaceWindow
-			color: "black"
+			color: "transparent"
 
 			LockSurface {
 				anchors.fill: parent
@@ -108,7 +108,7 @@ ShellRoot {
 			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
 			WlrLayershell.namespace: "qs-lock-v2-" + (root.isEdit ? "edit" : "test")
 			anchors { top: true; bottom: true; left: true; right: true }
-			color: "black"
+			color: "transparent"
 
 			contentItem {
 				focus: true
