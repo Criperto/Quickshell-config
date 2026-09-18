@@ -1876,7 +1876,7 @@ Item {
 
         Timer {
             id: snapFadeTimer
-            interval: 15
+            interval: 0
             repeat: false
             running: !root.isEditMode && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && root.context && !root.context.isSuspendLock
             onTriggered: snapFadeOut.start()
@@ -1888,7 +1888,7 @@ Item {
             property: "opacity"
             from: 1
             to: 0
-            duration: 180
+            duration: 120
             easing.type: Easing.OutCubic
         }
 
