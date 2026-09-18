@@ -84,14 +84,28 @@ Item {
         }
     }
 
-    Keys.onPressed: (event) => {
+    function handleKeyEvent(event) {
+        if (!event || event.accepted) return
         if (!root.isEditMode) return
-        if (editorState && editorState.passwordTestingActive) return
 
+        // Si está en modo probar contraseña en el editor, TextInput maneja la escritura
+        if (editorState && editorState.passwordTestingActive) {
+            if (event.key === Qt.Key_Escape || event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+                editorState.passwordTestingActive = false
+                hiddenPasswordInput.text = ""
+                if (root.context) root.context.currentText = ""
+                root.updateFocus()
+                event.accepted = true
+            }
+            return
+        }
+
+        // Actualizar modificadores globales en EditorState
         if (event.key === Qt.Key_Shift || (event.modifiers & Qt.ShiftModifier)) editorState.shiftPressed = true
         if (event.key === Qt.Key_Control || (event.modifiers & Qt.ControlModifier)) editorState.ctrlPressed = true
         if (event.key === Qt.Key_Alt || (event.modifiers & Qt.AltModifier)) editorState.altPressed = true
 
+        // Escape: deseleccionar, cerrar menú contextual o salir
         if (event.key === Qt.Key_Escape) {
             if (editorState.contextMenuVisible) {
                 editorState.hideContextMenu()
@@ -117,18 +131,21 @@ Item {
             return
         }
 
-        var isCtrl = !!(event.modifiers & Qt.ControlModifier) || editorState.ctrlPressed
+        // Si hay un campo de texto enfocado (renombrando capa o editando slider), permitir que escriba y no interceptar
+        if (root.isTextEditingActive()) return
 
-        // Paneo con Espacio (Estándar Figma / Photoshop)
+        var isCtrl = !!(event.modifiers & Qt.ControlModifier) || editorState.ctrlPressed
+        var isShift = !!(event.modifiers & Qt.ShiftModifier) || editorState.shiftPressed
+        var isAlt = !!(event.modifiers & Qt.AltModifier) || editorState.altPressed
+
+        // Paneo con Espacio (Figma / Photoshop style)
         if (event.key === Qt.Key_Space && !event.isAutoRepeat) {
-            if (!root.isTextEditingActive()) {
-                editorState.spacePressed = true
-                event.accepted = true
-                return
-            }
+            editorState.spacePressed = true
+            event.accepted = true
+            return
         }
 
-        // Atajos directos de Zoom con teclado (Inmunes a NumLock y layouts)
+        // Atajos de Zoom con teclado (Ctrl++, Ctrl+-, Ctrl+0, Ctrl+1)
         if (isCtrl) {
             if (event.key === Qt.Key_Plus || event.key === Qt.Key_Equal) {
                 editorState.zoomIn(root.sWidth, root.sHeight)
@@ -147,67 +164,103 @@ Item {
             }
         }
 
-        var keyLower = event.text ? event.text.toLowerCase() : ""
+        // Copiar (Ctrl+C, Ctrl+Ins)
+        if (isCtrl && (event.key === Qt.Key_C || event.key === 0x43 || event.key === Qt.Key_Insert)) {
+            editorState.copySelectedObjects()
+            event.accepted = true
+            return
+        }
 
-        if (isCtrl && (event.key === Qt.Key_C || event.key === 0x43 || keyLower === "c" || event.key === Qt.Key_Insert)) {
-            if (!root.isTextEditingActive()) {
-                editorState.copySelectedObjects()
-                event.accepted = true
-                return
-            }
+        // Pegar (Ctrl+V, Shift+Ins)
+        if ((isCtrl && (event.key === Qt.Key_V || event.key === 0x56)) || (isShift && event.key === Qt.Key_Insert)) {
+            editorState.pasteObjects()
+            event.accepted = true
+            return
         }
-        if (isCtrl && (event.key === Qt.Key_V || event.key === 0x56 || keyLower === "v" || (event.modifiers & Qt.ShiftModifier && event.key === Qt.Key_Insert))) {
-            if (!root.isTextEditingActive()) {
-                editorState.pasteObjects()
-                event.accepted = true
-                return
-            }
+
+        // Duplicar (Ctrl+D)
+        if (isCtrl && (event.key === Qt.Key_D || event.key === 0x44)) {
+            editorState.duplicateSelectedObjects()
+            event.accepted = true
+            return
         }
-        if (isCtrl && (event.key === Qt.Key_D || event.key === 0x44 || keyLower === "d")) {
-            if (!root.isTextEditingActive()) {
-                editorState.duplicateSelectedObjects()
-                event.accepted = true
-                return
-            }
-        }
+
+        // Eliminar (Supr, Delete, Backspace)
         if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
-            if (!root.isTextEditingActive()) {
-                editorState.removeSelectedObjects()
-                event.accepted = true
-                return
-            }
-        }
-        if (isCtrl && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_G) {
-            editorState.ungroupSelectedObjects()
+            editorState.removeSelectedObjects()
             event.accepted = true
             return
         }
-        if (isCtrl && event.key === Qt.Key_G) {
-            editorState.groupSelectedObjects()
-            event.accepted = true
-            return
-        }
-        if (isCtrl && (event.modifiers & Qt.ShiftModifier) && event.key === Qt.Key_Z) {
+
+        // Deshacer y Rehacer (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y)
+        if (isCtrl && isShift && (event.key === Qt.Key_Z || event.key === 0x5a)) {
             editorState.redo()
             event.accepted = true
             return
         }
-        if (isCtrl && event.key === Qt.Key_Y) {
+        if (isCtrl && (event.key === Qt.Key_Y || event.key === 0x59)) {
             editorState.redo()
             event.accepted = true
             return
         }
-        if (isCtrl && event.key === Qt.Key_Z) {
+        if (isCtrl && (event.key === Qt.Key_Z || event.key === 0x5a)) {
             editorState.undo()
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F1 || (isCtrl && event.key === Qt.Key_H)) {
+
+        // Agrupar y Desagrupar (Ctrl+G, Ctrl+Shift+G)
+        if (isCtrl && isShift && (event.key === Qt.Key_G || event.key === 0x47)) {
+            editorState.ungroupSelectedObjects()
+            event.accepted = true
+            return
+        }
+        if (isCtrl && (event.key === Qt.Key_G || event.key === 0x47)) {
+            editorState.groupSelectedObjects()
+            event.accepted = true
+            return
+        }
+
+        // Bloquear / Desbloquear objeto seleccionado (Ctrl+L)
+        if (isCtrl && (event.key === Qt.Key_L || event.key === 0x4c)) {
+            if (editorState.selectedObjectId !== "") {
+                editorState.toggleObjectLock(editorState.selectedObjectId)
+                event.accepted = true
+                return
+            }
+        }
+
+        // Z-Order (Ctrl+], Ctrl+[, ], [)
+        if (editorState.selectedObjectId !== "") {
+            if (isCtrl && (event.key === Qt.Key_BracketRight || event.text === "]")) {
+                editorState.bringToFront(editorState.selectedObjectId)
+                event.accepted = true
+                return
+            }
+            if (isCtrl && (event.key === Qt.Key_BracketLeft || event.text === "[")) {
+                editorState.sendToBack(editorState.selectedObjectId)
+                event.accepted = true
+                return
+            }
+            if (!isCtrl && (event.key === Qt.Key_BracketRight || event.text === "]")) {
+                editorState.moveLayerUp(editorState.selectedObjectId)
+                event.accepted = true
+                return
+            }
+            if (!isCtrl && (event.key === Qt.Key_BracketLeft || event.text === "[")) {
+                editorState.moveLayerDown(editorState.selectedObjectId)
+                event.accepted = true
+                return
+            }
+        }
+
+        // Teclas de Función y Toggles de Interfaz
+        if (event.key === Qt.Key_F1 || (isCtrl && (event.key === Qt.Key_H || event.key === 0x48))) {
             editorState.hintBarVisible = !editorState.hintBarVisible
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F2 || event.key === Qt.Key_H) {
+        if (event.key === Qt.Key_F2 || (!isCtrl && (event.key === Qt.Key_H || event.key === 0x48))) {
             editorState.hudVisible = !editorState.hudVisible
             if (!editorState.hudVisible) {
                 editorState.passwordTestingActive = true
@@ -221,71 +274,64 @@ Item {
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F3 || event.key === Qt.Key_L) {
+        if (event.key === Qt.Key_F3 || (!isCtrl && (event.key === Qt.Key_L || event.key === 0x4c))) {
             editorState.layersPanelVisible = !editorState.layersPanelVisible
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F4 || event.key === Qt.Key_P) {
+        if (event.key === Qt.Key_F4 || (!isCtrl && (event.key === Qt.Key_P || event.key === 0x50))) {
             editorState.panelVisible = !editorState.panelVisible
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F5 || event.key === Qt.Key_G) {
+        if (event.key === Qt.Key_F5 || (!isCtrl && (event.key === Qt.Key_G || event.key === 0x47))) {
             editorState.guidelinesVisible = !editorState.guidelinesVisible
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F6 || event.key === Qt.Key_R) {
+        if (event.key === Qt.Key_F6 || (!isCtrl && (event.key === Qt.Key_R || event.key === 0x52))) {
             editorState.resetTransform()
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F7 || event.key === Qt.Key_X) {
+        if (event.key === Qt.Key_F7 || (!isCtrl && (event.key === Qt.Key_X || event.key === 0x58))) {
             root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
             event.accepted = true
             return
         }
-        if (event.key === Qt.Key_F8 || event.key === Qt.Key_T) {
+        if (event.key === Qt.Key_F8 || (!isCtrl && (event.key === Qt.Key_T || event.key === 0x54))) {
             editorState.passwordTestingActive = !editorState.passwordTestingActive
             root.updateFocus()
             event.accepted = true
             return
         }
 
-        // Nudge con flechas de dirección
-        var step = (event.modifiers & Qt.ShiftModifier) ? 10 : 1
+        // Nudge con flechas de dirección (1px / 10px con Shift)
+        var step = isShift ? 10 : 1
         if (event.key === Qt.Key_Left) {
-            if (!root.isTextEditingActive()) {
-                editorState.nudgeSelectedObjects(-step, 0, root.sWidth, root.sHeight)
-                event.accepted = true
-                return
-            }
+            editorState.nudgeSelectedObjects(-step, 0, root.sWidth, root.sHeight)
+            event.accepted = true
+            return
         }
         if (event.key === Qt.Key_Right) {
-            if (!root.isTextEditingActive()) {
-                editorState.nudgeSelectedObjects(step, 0, root.sWidth, root.sHeight)
-                event.accepted = true
-                return
-            }
+            editorState.nudgeSelectedObjects(step, 0, root.sWidth, root.sHeight)
+            event.accepted = true
+            return
         }
         if (event.key === Qt.Key_Up) {
-            if (!root.isTextEditingActive()) {
-                editorState.nudgeSelectedObjects(0, -step, root.sWidth, root.sHeight)
-                event.accepted = true
-                return
-            }
+            editorState.nudgeSelectedObjects(0, -step, root.sWidth, root.sHeight)
+            event.accepted = true
+            return
         }
         if (event.key === Qt.Key_Down) {
-            if (!root.isTextEditingActive()) {
-                editorState.nudgeSelectedObjects(0, step, root.sWidth, root.sHeight)
-                event.accepted = true
-                return
-            }
+            editorState.nudgeSelectedObjects(0, step, root.sWidth, root.sHeight)
+            event.accepted = true
+            return
         }
     }
 
-    Keys.onReleased: (event) => {
+    function handleKeyReleaseEvent(event) {
+        if (!event) return
         if (editorState) {
             if (event.key === Qt.Key_Shift) editorState.shiftPressed = false
             if (event.key === Qt.Key_Control) editorState.ctrlPressed = false
@@ -300,6 +346,14 @@ Item {
                 }
             }
         }
+    }
+
+    Keys.onPressed: (event) => {
+        handleKeyEvent(event)
+    }
+
+    Keys.onReleased: (event) => {
+        handleKeyReleaseEvent(event)
     }
 
     readonly property string screenName: targetScreenName !== "" ? targetScreenName : (root.screen ? root.screen.name : "")
@@ -1549,56 +1603,8 @@ Item {
         }
         var win = root.windowRef || root.Window.window
         var af = win ? win.activeFocusItem : null
-        if (!af || af === hiddenPasswordInput || af === root) return false
+        if (!af || af === hiddenPasswordInput || af === root || (win && af === win.contentItem)) return false
         return (af.cursorPosition !== undefined || af.echoMode !== undefined)
-    }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    // ATAJOS GLOBALES DEL EDITOR
-    // ─────────────────────────────────────────────────────────────────────────
-
-    // Conmutar visibilidad de la barra inferior de hints (F1 / Ctrl+H)
-    Shortcut {
-        sequences: ["F1", "Ctrl+H"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.hintBarVisible = !editorState.hintBarVisible
-        }
-    }
-
-    // Zoom In (Ctrl++ / Ctrl+= / StandardKey.ZoomIn / Numpad+)
-    Shortcut {
-        sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Plus", "Ctrl+Shift++", "Ctrl+Shift+=", StandardKey.ZoomIn]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.zoomIn(root.sWidth, root.sHeight)
-        }
-    }
-
-    // Zoom Out (Ctrl+- / StandardKey.ZoomOut / Numpad-)
-    Shortcut {
-        sequences: ["Ctrl+-", "Ctrl+Minus", "Ctrl+Shift+-", "Ctrl+_", StandardKey.ZoomOut]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.zoomOut(root.sWidth, root.sHeight)
-        }
-    }
-
-    // Reset Zoom (Ctrl+0 / Ctrl+1)
-    Shortcut {
-        sequences: ["Ctrl+0", "Ctrl+1"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.resetZoom()
-        }
     }
 
     // Zoom dinámico con rueda del ratón (Ctrl+Wheel) y Desplazamiento (Pan de lienzo)
@@ -1656,366 +1662,18 @@ Item {
         }
     }
 
-    Shortcut {
-        sequences: [StandardKey.Undo, "Ctrl+Z"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.canUndo
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.undo()
-        }
-    }
-
-    Shortcut {
-        sequences: [StandardKey.Redo, "Ctrl+Shift+Z", "Ctrl+Y"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.canRedo
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.redo()
-        }
-    }
-
-    Shortcut {
-        sequences: [StandardKey.Copy, "Ctrl+C", "Ctrl+Ins"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.copySelectedObjects()
-        }
-    }
-
-    Shortcut {
-        sequences: [StandardKey.Paste, "Ctrl+V", "Shift+Ins"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.pasteObjects()
-        }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+D"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.duplicateSelectedObjects()
-        }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+G"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.groupSelectedObjects()
-        }
-    }
-
-    Shortcut {
-        sequences: ["Ctrl+Shift+G", "Ctrl+Alt+G"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.ungroupSelectedObjects()
-        }
-    }
-
-    Shortcut {
-        sequences: ["Delete", "ForwardDelete", StandardKey.Delete]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.removeSelectedObjects()
-        }
-    }
-
-    // ── Orden de Capas (Z-Order Figma Style) ──────────────────────────────────
-    Shortcut {
-        sequence: "Ctrl+]"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.bringToFront(editorState.selectedObjectId)
-        }
-    }
-
-    Shortcut {
-        sequence: "Ctrl+["
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.sendToBack(editorState.selectedObjectId)
-        }
-    }
-
-    Shortcut {
-        sequence: "]"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.moveLayerUp(editorState.selectedObjectId)
-        }
-    }
-
-    Shortcut {
-        sequence: "["
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.moveLayerDown(editorState.selectedObjectId)
-        }
-    }
-
-    Shortcut {
-        sequences: ["Ctrl+L", "Ctrl+Shift+L"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && editorState.selectedObjectId !== ""
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.toggleObjectLock(editorState.selectedObjectId)
-        }
-    }
-
-    // Conmutar visibilidad de interfaz / HUD (F2 / H)
-    Shortcut {
-        sequences: ["F2", "H"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.hudVisible = !editorState.hudVisible
-            if (!editorState.hudVisible) {
-                editorState.passwordTestingActive = true
-                hiddenPasswordInput.forceActiveFocus()
-            } else {
-                editorState.passwordTestingActive = false
-                hiddenPasswordInput.text = ""
-                if (root.context) root.context.currentText = ""
-            }
-        }
-    }
-
-    // Atajo para conmutar prueba de entrada de contraseña en modo editor (F8 / T)
-    Shortcut {
-        sequences: ["F8", "T"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.passwordTestingActive = !editorState.passwordTestingActive
-            if (editorState.passwordTestingActive) {
-                hiddenPasswordInput.forceActiveFocus()
-            } else {
-                hiddenPasswordInput.text = ""
-                if (root.context) root.context.currentText = ""
-            }
-        }
-    }
-
-    // Conmutar panel de capas (F3 / L)
-    Shortcut {
-        sequences: ["F3", "L"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.layersPanelVisible = !editorState.layersPanelVisible
-        }
-    }
-
-    // Conmutar panel inspector (F4 / P)
-    Shortcut {
-        sequences: ["F4", "P"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.panelVisible = !editorState.panelVisible
-        }
-    }
-
-    // Conmutar guías de composición (F5 / G)
-    Shortcut {
-        sequences: ["F5", "G"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.guidelinesVisible = !editorState.guidelinesVisible
-        }
-    }
-
-    // Restablecer transformación de objeto seleccionado (F6 / R)
-    Shortcut {
-        sequences: ["F6", "R"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            editorState.resetTransform()
-        }
-    }
-
-    // Previsualización de parallax (F7 / X)
-    Shortcut {
-        sequences: ["F7", "X"]
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null
-        onActivated: {
-            if (root.isTextEditingActive()) return
-            root.parallaxPreviewEnabled = !root.parallaxPreviewEnabled
-        }
-    }
-
-    // ── Ajuste Fino con Flechas (Pixel Nudge Estilo Figma) ───────────────────
-    Shortcut {
-        sequence: "Left"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(-1, 0, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Right"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(1, 0, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Up"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(0, -1, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Down"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(0, 1, root.sWidth, root.sHeight)
-    }
-
-    // ── Nudge Rápido (10px con Shift) ─────────────────────────────────────────
-    Shortcut {
-        sequence: "Shift+Left"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(-10, 0, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Shift+Right"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(10, 0, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Shift+Up"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(0, -10, root.sWidth, root.sHeight)
-    }
-    Shortcut {
-        sequence: "Shift+Down"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && editorState !== null && !root.isTextEditingActive()
-        onActivated: editorState.nudgeSelectedObjects(0, 10, root.sWidth, root.sHeight)
-    }
-
-    // ── Navegación Jerárquica con Escape (Figma Style) y Cierre de Editor ─────
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.ApplicationShortcut
-        enabled: root.isEditMode && root.isActiveEditorScreen && (!editorState || !editorState.maskLightboxVisible)
-        onActivated: {
-            if (!editorState) {
-                if (root.isTestMode) Qt.quit()
-                else root.isEditMode = false
-                return
-            }
-
-            // 1. Si hay un campo de texto enfocado (inspector, renombramiento), quitar foco
-            var win = root.Window.window
-            var af = win ? win.activeFocusItem : null
-            if (af && af !== hiddenPasswordInput && (af.cursorPosition !== undefined || af.echoMode !== undefined)) {
-                root.forceActiveFocus()
-                return
-            }
-
-            // 2. Si está en modo probar contraseña en el editor, salir de dicho modo
-            if (editorState.passwordTestingActive) {
-                editorState.passwordTestingActive = false
-                hiddenPasswordInput.text = ""
-                if (root.context) root.context.currentText = ""
-                root.forceActiveFocus()
-                return
-            }
-
-            // 3. Si hay menú contextual abierto, cerrarlo
-            if (editorState.contextMenuVisible) {
-                editorState.hideContextMenu()
-                return
-            }
-
-            // 4. Si hay elementos seleccionados, deseleccionar o subir al grupo padre (Figma Style)
-            if (editorState.selectedObjectId !== "" || (editorState.selectedObjectIds && editorState.selectedObjectIds.length > 0)) {
-                if (editorState.selectedObject && editorState.selectedObject.groupId) {
-                    // Sube de nivel: del elemento hijo al grupo padre
-                    editorState.selectObject(editorState.selectedObject.groupId, false)
-                } else {
-                    // Deselecciona todo
-                    editorState.selectObject("", false)
-                }
-                return
-            }
-
-            // 5. Si nada está seleccionado, cerrar el editor
-            if (root.isTestMode) {
-                Qt.quit()
-            } else {
-                root.isEditMode = false
-                root.updateFocus()
-            }
-        }
-    }
-
-    // ── Atajo Escape en Modo Bloqueado / Test Normal (Limpiar Contraseña o Cerrar) ──
-    Shortcut {
-        sequence: "Escape"
-        context: Qt.ApplicationShortcut
-        enabled: !root.isEditMode && root.isActiveScreen
-        onActivated: {
-            if (root.isTestMode) {
-                Qt.quit()
-            } else {
-                hiddenPasswordInput.text = ""
-                if (root.context) {
-                    root.context.currentText = ""
-                }
-            }
-        }
-    }
-
     // ─────────────────────────────────────────────────────────────────────────
-    // CAPTURA DE TECLADO / CONTRASEÑA Y ATAJOS
+    // CAPTURA DE TECLADO / CONTRASEÑA
     // ─────────────────────────────────────────────────────────────────────────
     TextInput {
         id: hiddenPasswordInput
-        visible: true
+        visible: !root.isEditMode || (editorState && editorState.passwordTestingActive)
         opacity: 0
         width: 1
         height: 1
         anchors.centerIn: parent
         echoMode: TextInput.Password
-        focus: root.isActiveScreen && (!root.isEditMode || (editorState && editorState.passwordTestingActive))
+        focus: visible && enabled && root.isActiveScreen
         enabled: root.context ? (!root.context.unlockInProgress && (!root.isEditMode || (editorState && editorState.passwordTestingActive))) : false
 
         onTextChanged: {

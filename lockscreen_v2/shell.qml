@@ -81,6 +81,7 @@ ShellRoot {
 			required property ShellScreen modelData
 			screen: modelData
 
+			focusable: true
 			exclusionMode: ExclusionMode.Ignore
 			WlrLayershell.layer: WlrLayer.Overlay
 			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
@@ -91,6 +92,16 @@ ShellRoot {
 			contentItem {
 				focus: true
 				Keys.forwardTo: [surface]
+				Keys.onPressed: event => {
+					if (surface && typeof surface.handleKeyEvent === "function") {
+						surface.handleKeyEvent(event)
+					}
+				}
+				Keys.onReleased: event => {
+					if (surface && typeof surface.handleKeyReleaseEvent === "function") {
+						surface.handleKeyReleaseEvent(event)
+					}
+				}
 				Component.onCompleted: {
 					surface.forceActiveFocus()
 				}
