@@ -72,13 +72,13 @@ ShellRoot {
 		// por cada monitor conectado y asigna `screen` como propiedad read-only.
 		WlSessionLockSurface {
 			id: lockSurfaceWindow
-			color: "transparent"
+			color: "black"
 
 			LockSurface {
 				anchors.fill: parent
 				context: lockContext
-				screen: lockSurfaceWindow.screen
-				targetScreenName: lockSurfaceWindow.screen ? lockSurfaceWindow.screen.name : ""
+				screen: lockSurfaceWindow.screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+				targetScreenName: (lockSurfaceWindow.screen && lockSurfaceWindow.screen.name) ? lockSurfaceWindow.screen.name : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "")
 				editorState: sharedEditorState
 				isEditMode: false
 				isTestMode: false
