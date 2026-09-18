@@ -412,12 +412,6 @@ Item {
         return ""
     }
 
-    Component.onCompleted: {
-        if (root._monitorCacheSyncPath !== "") {
-            root._monitorCacheReady = true
-        }
-    }
-
     FileView {
         id: monitorCacheFile
         path: root.monitorCachePath
@@ -762,6 +756,9 @@ Item {
     }
 
     Component.onCompleted: {
+        if (root._monitorCacheSyncPath !== "") {
+            root._monitorCacheReady = true
+        }
         root.updateFocus()
         if (root.editorState && root.monitorWallpaperPath !== "") {
             root.editorState.activeWallpaperPath = root.monitorWallpaperPath
