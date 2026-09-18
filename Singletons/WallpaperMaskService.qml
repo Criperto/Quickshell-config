@@ -31,6 +31,29 @@ Singleton {
 
     readonly property string indexPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks/index.json"
 
+    Component.onCompleted: {
+        _loadIndexSync()
+    }
+
+    function _loadIndexSync() {
+        try {
+            var txt = Quickshell.readFile(root.indexPath)
+            if (txt && txt.trim() !== "") {
+                var data = JSON.parse(txt)
+                if (data && data.cache) {
+                    root.maskCache = Object.assign({}, root.maskCache, data.cache)
+                    root.cacheVersion++
+                }
+                if (data && data.grids) {
+                    root.maskGrids = Object.assign({}, root.maskGrids, data.grids)
+                    root.gridVersion++
+                }
+            }
+        } catch(e) {
+            // Archivo index.json no existe aún o inaccesible
+        }
+    }
+
     function _saveIndexDebounced() {
         saveIndexTimer.restart()
     }
