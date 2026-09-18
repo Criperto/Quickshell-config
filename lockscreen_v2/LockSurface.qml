@@ -26,8 +26,8 @@ Item {
     readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready)
 
     function _tryTriggerElements() {
-        if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
-            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Hyprland + Objects)")
+        if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && root.maskReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
+            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Hyprland + Mask + Objects)")
             root._elementsReady = true
             elementsFadeTimer.stop()
         }
@@ -44,6 +44,7 @@ Item {
     Connections {
         target: root
         function onHyprlandReadyChanged() { root._tryTriggerElements() }
+        function onMaskReadyChanged() { root._tryTriggerElements() }
     }
 
     Connections {
@@ -609,6 +610,69 @@ Item {
         return false
     }
 
+    // ── Pre-carga y Sincronización de Máscaras de Fondo (Depth Cutout) ────────
+    readonly property var _activeWpMaskObj: {
+        if (!root.editorState || !root.editorState.objects) return null
+        for (var i = 0; i < root.editorState.objects.length; i++) {
+            var o = root.editorState.objects[i]
+            if (o && o.type === "wallpaper_mask" && (o.visible ?? true) && root.isScreenTargetMatch(o.targetScreen)) {
+                return o
+            }
+        }
+        return null
+    }
+
+    readonly property string activeMaskPath: {
+        if (!_activeWpMaskObj || root.monitorWallpaperPath === "" || typeof WallpaperMaskService === "undefined") return ""
+        var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
+        var inv = _activeWpMaskObj.invertMask ?? false
+        var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
+        var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
+        return p || ""
+    }
+
+    readonly property bool hasActiveMask: (_activeWpMaskObj !== null)
+    property bool _maskTimeoutReached: false
+
+    onActiveMaskPathChanged: {
+        if (root.activeMaskPath === "" && root.hasActiveMask && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
+            var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
+            var inv = _activeWpMaskObj.invertMask ?? false
+            var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
+            WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
+        }
+    }
+
+    Timer {
+        id: maskTimeoutTimer
+        interval: 1200
+        running: !root._elementsReady && root.hasActiveMask && !root.maskReady
+        repeat: false
+        onTriggered: {
+            root._maskTimeoutReached = true
+            root._tryTriggerElements()
+        }
+    }
+
+    readonly property bool maskReady: (!hasActiveMask || _maskTimeoutReached || (activeMaskPath !== "" && maskPreload.status === Image.Ready))
+
+    Image {
+        id: maskPreload
+        source: root.activeMaskPath !== "" ? ("file://" + root.activeMaskPath) : ""
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+        asynchronous: true
+        cache: true
+        sourceSize.width: wallpaper.sourceSize.width
+        visible: false
+        onStatusChanged: {
+            if (status === Image.Ready) {
+                LockBenchmark.log("MaskPreload:" + (root.screenName || "default"), "Cutout mask loaded & cached (" + implicitWidth + "x" + implicitHeight + ")")
+            }
+            root._tryTriggerElements()
+        }
+    }
+
     // Filtrado de objetos por pantalla destino y regla de foco
     function isObjectVisibleForScreen(obj) {
         if (!obj || obj.type === "group") return false
@@ -1091,6 +1155,9 @@ Item {
                     sourceSize.width: wallpaper.sourceSize.width
                     source: {
                         if (!stencilItem.isWpMask) return ""
+                        if (root.activeMaskPath !== "" && stencilItem.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
+                            return "file://" + root.activeMaskPath
+                        }
                         var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                         var inv = stencilItem.modelData.invertMask ?? false
                         var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
@@ -1540,6 +1607,9 @@ Item {
                             sourceSize.width: wallpaper.sourceSize.width
                             source: {
                                 if (root.isEditMode) return ""
+                                if (root.activeMaskPath !== "" && itemContainer.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
+                                    return "file://" + root.activeMaskPath
+                                }
                                 var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                                 var inv = itemContainer.modelData.invertMask ?? false
                                 var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
