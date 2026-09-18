@@ -20,7 +20,6 @@ Scope {
 	property bool _completedUnlock: false
 
 	property string wallpaperPath: ""
-	property string screenshotPath: ""   // ruta a la captura pre-lock de respaldo
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
 	readonly property string _homeDir: Quickshell.env("HOME") || ""
 
@@ -39,28 +38,6 @@ Scope {
 		if (s) {
 			root.activeScreen = s
 		}
-	}
-
-	// Retorna la ruta a la captura de pantalla independiente para cada monitor
-	function getScreenshotPath(screenName) {
-		if (root.isSuspendLock || !root._shotDone) return ""
-		var sName = screenName || (root.activeScreen ? root.activeScreen.name : "")
-		if (sName !== "") {
-			return "file://" + root._xdgDir + "/qs_lock_snap_" + sName + ".png"
-		}
-		return root.screenshotPath
-	}
-
-	// Detectamos la variable de entorno para saber si es por suspensión
-	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
-	// Por defecto deshabilitado para inicio instantáneo (<350ms) idéntico a modo test
-	readonly property bool enableSnapshotTransition: Quickshell.env("QS_LOCK_TRANSITION") === "1"
-
-	// ── Sincronización ultra-rápida ──
-	property bool _wallpaperDone: true
-	property bool _shotDone: !enableSnapshotTransition
-	function _checkReady() {
-		if (_wallpaperDone && _shotDone) root.ready()
 	}
 
 	// ── Llamada por LockSurface al terminar su animación de salida ──
@@ -114,8 +91,6 @@ Scope {
 		printErrors: false
 		onLoaded: {
 			root.wallpaperPath = root._resolveWallpaper()
-			root._wallpaperDone = true
-			root._checkReady()
 		}
 	}
 
@@ -130,58 +105,10 @@ Scope {
 		}
 	}
 
-	// Captura de pantalla pre-lock ultra-rápida en RAM (grim -l 0) por monitor en paralelo (solo si QS_LOCK_TRANSITION=1)
-	Process {
-		id: screenshotProc
-		running: false
-		onExited: (exitCode, exitStatus) => {
-			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
-			root._shotDone = true
-			root._checkReady()
-		}
-	}
-
-	function startScreenshot() {
-		if (isSuspendLock || !enableSnapshotTransition) {
-			root._shotDone = true
-			root._checkReady()
-			return
-		}
-		var screens = Quickshell.screens || []
-		if (screens.length === 1 && screens[0] && screens[0].name) {
-			var scName = screens[0].name
-			screenshotProc.command = ["grim", "-l", "0", "-o", scName, root._xdgDir + "/qs_lock_snap_" + scName + ".png"]
-		} else if (screens.length > 1) {
-			var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
-			for (var i = 0; i < screens.length; i++) {
-				var name = screens[i].name
-				script += "grim -l 0 -o \"" + name + "\" \"$RUNTIME_DIR/qs_lock_snap_" + name + ".png\" & "
-			}
-			script += "wait"
-			screenshotProc.command = ["/bin/sh", "-c", script]
-		} else {
-			screenshotProc.command = ["grim", "-l", "0", root._xdgDir + "/qs_lock_snap.png"]
-		}
-		screenshotProc.running = true
-	}
-
-	// Proceso de limpieza al salir del lockscreen
-	Process {
-		id: cleanupProc
-		command: ["/bin/sh", "-c", "rm -f \"${XDG_RUNTIME_DIR:-/dev/shm}/qs_lock_snap\"*.png"]
-		running: false
-	}
-
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
-		root._wallpaperDone = true
-		startScreenshot()
-	}
-
-	Component.onDestruction: {
-		screenshotProc.running = false
-		cleanupProc.running = true
+		root.ready()
 	}
 
 	// Clear failure/success states once the user starts typing.
