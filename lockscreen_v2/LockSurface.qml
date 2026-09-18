@@ -359,7 +359,8 @@ Item {
         handleKeyReleaseEvent(event)
     }
 
-    readonly property string screenName: targetScreenName !== "" ? targetScreenName : (root.screen ? root.screen.name : "")
+    readonly property var effectiveScreen: root.screen || (context ? context.activeScreen : null) || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+    readonly property string screenName: targetScreenName !== "" ? targetScreenName : (effectiveScreen ? (effectiveScreen.name || "") : "")
 
     // ── Resolucción Reactiva del Wallpaper ──────────────────────────────────
     readonly property string monitorCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : cachePath
@@ -393,6 +394,21 @@ Item {
         }
         if (!p || p === "") {
             try { p = defaultCacheFile.text().trim() } catch(e) {}
+        }
+        if (!p || p === "") {
+            if (context && typeof context.getWallpaperPath === "function") {
+                p = context.getWallpaperPath(screenName) || ""
+            }
+        }
+        if (!p || p === "") {
+            if (context && context.wallpaperPath) {
+                p = context.wallpaperPath
+            }
+        }
+        if (!p || p === "") {
+            if (typeof WallpaperConfig !== "undefined" && WallpaperConfig.wallpaperPath) {
+                p = WallpaperConfig.wallpaperPath
+            }
         }
         if (!p || p === "") return ""
         return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
@@ -428,12 +444,18 @@ Item {
         function onMonitorChanged() { root._wsEventTrigger++ }
     }
 
-    readonly property var _monitor: HyprlandEvents.getMonitor(screen)
+    readonly property var _monitor: {
+        var _e = root._wsEventTrigger
+        var _mv = HyprlandEvents.monitorsVersion
+        var _mons = (Hyprland.monitors && Hyprland.monitors.values) ? Hyprland.monitors.values : []
+        return HyprlandEvents.getMonitor(root.screenName !== "" ? root.screenName : root.effectiveScreen)
+    }
     readonly property var _focusedWs: Hyprland.focusedWorkspace
     readonly property var _activeWs: _monitor ? _monitor.activeWorkspace : null
     readonly property int _wsTrigger: {
         var _e = root._wsEventTrigger
         var _wv = HyprlandEvents.workspacesVersion
+        var _mv = HyprlandEvents.monitorsVersion
         var _fw = (_focusedWs && _focusedWs.id !== undefined) ? _focusedWs.id : 0
         var _aw = (_activeWs && _activeWs.id !== undefined) ? _activeWs.id : 0
         return _fw | (_aw << 16) | ((_e & 0xFF) << 24)
@@ -448,12 +470,14 @@ Item {
 
     readonly property real workspaceFrac: {
         var _t = _wsTrigger
+        var _wv = HyprlandEvents.workspacesVersion
+        var _mv = HyprlandEvents.monitorsVersion
         if (!effectiveParallaxEnabled) return 0
-        return HyprlandEvents.getWorkspaceFraction(screen, 10)
+        return HyprlandEvents.getWorkspaceFraction(root.screenName !== "" ? root.screenName : root.effectiveScreen, 10)
     }
 
-    readonly property real sWidth: root.width > 0 ? root.width : ((screen && screen.width > 0) ? screen.width : 1920)
-    readonly property real sHeight: root.height > 0 ? root.height : ((screen && screen.height > 0) ? screen.height : 1080)
+    readonly property real sWidth: root.width > 0 ? root.width : ((effectiveScreen && effectiveScreen.width > 0) ? effectiveScreen.width : 1920)
+    readonly property real sHeight: root.height > 0 ? root.height : ((effectiveScreen && effectiveScreen.height > 0) ? effectiveScreen.height : 1080)
 
     readonly property bool isMultiScreen: (Quickshell.screens ? Quickshell.screens.length : 1) > 1
     readonly property bool isPrimaryScreen: (screen === (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)) || (root.screenName !== "" && Quickshell.screens && Quickshell.screens.length > 0 && root.screenName === Quickshell.screens[0].name)
@@ -756,6 +780,12 @@ Item {
             clip: true
             z: 0
 
+            Rectangle {
+                anchors.fill: parent
+                color: (typeof Theme !== "undefined" && Theme.surfaceBackground) ? Theme.surfaceBackground : "#11111b"
+                z: -1
+            }
+
             Image {
                 id: wallpaper
                 source: root.monitorWallpaperPath
@@ -777,15 +807,6 @@ Item {
 
                 width:  _imgW > 0 ? Math.ceil(_imgW * _finalScale) : Math.ceil(root.sWidth  * 1.1)
                 height: _imgH > 0 ? Math.ceil(_imgH * _finalScale) : Math.ceil(root.sHeight * 1.1)
-
-                Behavior on width {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-                }
-                Behavior on height {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive && !wallpaper.skipAnim
-                    NumberAnimation { duration: 350; easing.type: Easing.OutCubic }
-                }
 
                 property bool useVertical: {
                     if (!root.effectiveParallaxEnabled) return false
@@ -815,10 +836,15 @@ Item {
                 y: _centerY + _parY * _totalPxY
 
                 property bool skipAnim: true
+                onStatusChanged: {
+                    if (status === Image.Ready) {
+                        animEnableTimer.restart()
+                    }
+                }
                 Timer {
                     id: animEnableTimer
-                    interval: 350
-                    running: true
+                    interval: 150
+                    running: false
                     repeat: false
                     onTriggered: wallpaper.skipAnim = false
                 }
@@ -875,6 +901,16 @@ Item {
         }
     }
 
+    property bool _elementsReady: false
+
+    Timer {
+        id: elementsFadeTimer
+        interval: 50
+        running: true
+        repeat: false
+        onTriggered: root._elementsReady = true
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     // CAPAS DE ELEMENTOS (MULTI-OBJETOS DINÁMICOS - CAPA Z: 1)
     // ─────────────────────────────────────────────────────────────────────────
@@ -882,6 +918,15 @@ Item {
         id: objectsLayer
         anchors.fill: parent
         z: 1
+        opacity: (root.isEditMode || !Theme.animationsEnabled) ? 1.0 : (root._elementsReady ? 1.0 : 0.0)
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !root.isEditMode
+            NumberAnimation {
+                duration: 250
+                easing.type: Easing.OutCubic
+            }
+        }
 
         Component {
             id: maskStencilComp
