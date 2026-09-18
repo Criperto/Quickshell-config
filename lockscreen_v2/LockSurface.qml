@@ -811,12 +811,6 @@ Item {
                 smooth: true
                 asynchronous: false
                 cache: true
-                opacity: (root.isEditMode || !Theme.animationsEnabled) ? 1.0 : (root.hyprlandReady && wallpaper.status === Image.Ready ? 1.0 : 0.0)
-
-                Behavior on opacity {
-                    enabled: Theme.animationsEnabled && !root.isEditMode
-                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-                }
 
                 readonly property real _imgW: implicitWidth  > 0 ? implicitWidth  : root.sWidth
                 readonly property real _imgH: implicitHeight > 0 ? implicitHeight : root.sHeight
