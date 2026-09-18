@@ -12,6 +12,7 @@ ColumnLayout {
     property real screenWidth: 1920
     property real screenHeight: 1080
     property bool isCurrentLocked: false
+    readonly property bool isWallpaperMask: !!(root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask")
 
     Layout.fillWidth: true
     spacing: 12
@@ -233,7 +234,54 @@ ColumnLayout {
         }
     }
 
-    SectionDivider { label: "Posición en Pantalla" }
+    // ── Aviso Informativo para Máscara de Fondo ──
+    Rectangle {
+        Layout.fillWidth: true
+        visible: root.isWallpaperMask
+        radius: 8
+        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.12)
+        border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+        border.width: 1
+        implicitHeight: wpNoticeCol.implicitHeight + 20
+
+        ColumnLayout {
+            id: wpNoticeCol
+            anchors.fill: parent
+            anchors.margins: 10
+            spacing: 4
+
+            RowLayout {
+                spacing: 6
+                Image {
+                    width: 14; height: 14
+                    source: Theme.iconsPath + "wallpaper.svg"
+                    sourceSize: Qt.size(14, 14)
+                    layer.enabled: true
+                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                }
+                Text {
+                    text: "Posición Sincronizada con el Fondo"
+                    color: Theme.warning
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                }
+            }
+            Text {
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: "La posición, tamaño y rotación de esta máscara se ajustan automáticamente al fondo de pantalla y no admiten transformación manual."
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 9 }
+            }
+        }
+    }
+
+    // ── Controles de Transformación Manual (ocultos si es wallpaper_mask) ──
+    ColumnLayout {
+        Layout.fillWidth: true
+        spacing: 12
+        visible: !root.isWallpaperMask
+
+        SectionDivider { label: "Posición en Pantalla" }
 
     KitchenSinkSlider {
         label: "Posición X (Horizontal)"
@@ -428,6 +476,7 @@ ColumnLayout {
         AlignBtn { label: "↙ Abajo Izq"; onTriggered: root.stateRef.alignBottomLeft() }
         AlignBtn { label: "↓ Abajo Centro"; onTriggered: root.stateRef.alignBottomCenter() }
         AlignBtn { label: "↘ Abajo Der"; onTriggered: root.stateRef.alignBottomRight() }
+    }
     }
 
     // ── Alineación en Campo de Contraseña (visible si pertenece a Formas de Contraseña) ──

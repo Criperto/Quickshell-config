@@ -27,7 +27,7 @@ Item {
     readonly property bool isCurrentActiveScreen: root.stateRef ? (root.screen === root.stateRef.activeScreen || (root.screenName !== "" && root.stateRef.activeScreen && root.screenName === root.stateRef.activeScreen.name)) : root.isPrimaryScreen
 
     function isObjectVisibleOnThisScreen(obj) {
-        if (!obj) return false
+        if (!obj || obj.type === "wallpaper_mask") return false
         if (root.isCurrentActiveScreen) return true
         var ts = obj.targetScreen ?? "all"
         var grp = null
@@ -208,7 +208,7 @@ Item {
             id: gizmo
             canvasContainer: canvasZoomItem
             stateRef: root.stateRef
-            visible: root.stateRef.hudVisible && (root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject) || gizmo.isDragging)
+            visible: root.stateRef.hudVisible && (root.stateRef.selectedObject ? root.stateRef.selectedObject.type !== "wallpaper_mask" : true) && (root.isObjectVisibleOnThisScreen(root.stateRef.selectedObject) || gizmo.isDragging)
             screen: root.screen
             screenName: root.screenName
             isPrimaryScreen: root.isPrimaryScreen

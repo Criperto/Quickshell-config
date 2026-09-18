@@ -32,8 +32,11 @@ Item {
     property alias brCornerHandle: brCornerHandle
     property alias blCornerHandle: blCornerHandle
 
+    readonly property bool isWallpaperMaskSelected: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "wallpaper_mask")
+
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
+        if (root.stateRef.selectedObject.type === "wallpaper_mask") return false
         var obj = root.stateRef.selectedObject
         var ts = obj.targetScreen ?? "all"
         var grp = null
@@ -48,8 +51,12 @@ Item {
             if (ts === "primary" && !root.isPrimaryScreen) return false
             if (ts === "secondary") {
                 var screens = Quickshell.screens ?? []
-                var isSec = screens.length > 1 && ((root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name))
-                if (!isSec) return false
+                if (screens.length > 1) {
+                    var isSec = (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
+                    if (!isSec) return false
+                } else if (!root.isPrimaryScreen) {
+                    return false
+                }
             } else if (ts !== "primary") {
                 if (root.screenName !== "" && ts !== root.screenName) return false
             }
@@ -72,9 +79,9 @@ Item {
         return true
     }
 
-    enabled: (root.isObjectVisibleHere || root.isDragging) && !(root.stateRef && root.stateRef.spacePressed)
-    visible: root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
-    opacity: (visible && root.isObjectVisibleHere) ? 1.0 : 0.0
+    enabled: !root.isWallpaperMaskSelected && (root.isObjectVisibleHere || root.isDragging) && !(root.stateRef && root.stateRef.spacePressed)
+    visible: !root.isWallpaperMaskSelected && root.stateRef && root.stateRef.hudVisible && root.stateRef.selectedObject !== null && (root.stateRef.objects ? root.stateRef.objects.length > 0 : false) && (root.isObjectVisibleHere || root.isDragging)
+    opacity: (visible && root.isObjectVisibleHere && !root.isWallpaperMaskSelected) ? 1.0 : 0.0
 
     Behavior on opacity {
         enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
@@ -327,6 +334,7 @@ Item {
         for (var i = 0; i < stateRef.objects.length; i++) {
             var o = stateRef.objects[i]
             if (stateRef.selectedObjectIds.indexOf(o.id) === -1) continue
+            if (o.type === "wallpaper_mask") continue
 
             var ox = Math.round((o.posX_ratio ?? 0.5) * sW)
             var oy = Math.round((o.posY_ratio ?? 0.5) * sH)
@@ -489,6 +497,7 @@ Item {
                 var other = stateRef.objects[oi]
                 if (selIds.indexOf(other.id) !== -1) continue
                 if (other.groupId && selIds.indexOf(other.groupId) !== -1) continue
+                if (other.type === "wallpaper_mask") continue
 
                 var oX = (other.posX_ratio ?? 0.5) * sW
                 var oY = (other.posY_ratio ?? 0.5) * sH
@@ -681,7 +690,7 @@ Item {
             if (root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1) {
                 for (var i = 0; i < root.stateRef.objects.length; i++) {
                     var o = root.stateRef.objects[i]
-                    if (root.stateRef.selectedObjectIds.indexOf(o.id) !== -1) {
+                    if (root.stateRef.selectedObjectIds.indexOf(o.id) !== -1 && o.type !== "wallpaper_mask") {
                         sp[o.id] = {
                             x: o.posX_ratio ?? 0.5,
                             y: o.posY_ratio ?? 0.5,
@@ -802,7 +811,7 @@ Item {
                     var newObjs = root.stateRef.objects.slice()
                     for (var i = 0; i < newObjs.length; i++) {
                         var oId = newObjs[i].id
-                        if (oId !== root.stateRef.selectedObjectId && startPositions[oId]) {
+                        if (oId !== root.stateRef.selectedObjectId && newObjs[i].type !== "wallpaper_mask" && startPositions[oId]) {
                             newObjs[i] = Object.assign({}, newObjs[i])
                             var curTsMulti = newObjs[i].targetScreen ?? "all"
                             if (curTsMulti !== "all" && curTsMulti !== targetScreenId) {

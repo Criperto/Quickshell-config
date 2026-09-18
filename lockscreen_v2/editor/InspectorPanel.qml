@@ -55,6 +55,7 @@ Item {
     readonly property real wallpaperY: root.wallpaperItem ? root.wallpaperItem.y : 0
     readonly property real wallpaperW: root.wallpaperItem ? root.wallpaperItem.width : root.screenWidth
     readonly property real wallpaperH: root.wallpaperItem ? root.wallpaperItem.height : root.screenHeight
+    readonly property bool isSelectedWallpaperMask: !!(root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask")
 
     Item {
         id: panelMask
@@ -274,7 +275,7 @@ Item {
                     ToolBtn {
                         iconName: "align-horizontal-left.svg"
                         tooltipText: "Alinear a la izquierda"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("left")
                     }
 
@@ -282,7 +283,7 @@ Item {
                     ToolBtn {
                         iconName: "align-horizontal-center.svg"
                         tooltipText: "Centrar horizontalmente"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("center_h")
                     }
 
@@ -290,7 +291,7 @@ Item {
                     ToolBtn {
                         iconName: "align-horizontal-right.svg"
                         tooltipText: "Alinear a la derecha"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("right")
                     }
 
@@ -298,7 +299,7 @@ Item {
                     ToolBtn {
                         iconName: "align-vertical-top.svg"
                         tooltipText: "Alinear arriba"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("top")
                     }
 
@@ -306,7 +307,7 @@ Item {
                     ToolBtn {
                         iconName: "align-vertical-center.svg"
                         tooltipText: "Centrar verticalmente"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("center_v")
                     }
 
@@ -314,7 +315,7 @@ Item {
                     ToolBtn {
                         iconName: "align-vertical-bottom.svg"
                         tooltipText: "Alinear abajo"
-                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked
+                        toolEnabled: root.stateRef.selectedObject !== null && !root.isCurrentLocked && !root.isSelectedWallpaperMask
                         onTriggered: root.stateRef.alignSelectedObjects("bottom")
                     }
 
