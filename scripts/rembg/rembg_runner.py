@@ -152,8 +152,73 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     final_img.save(tmp_out, format="PNG", optimize=False)
     tmp_out.replace(out_path)
 
+    # Generar y guardar cuadrícula de ocupación para consultas de oclusión en tiempo real
+    try:
+        grid_ints = generate_occupancy_grid(alpha)
+        save_meta_grid(out_path.with_suffix(".meta.json"), grid_ints)
+    except Exception as e:
+        print(f"[rembg_runner] Error generando occupancy grid: {e}", file=sys.stderr)
+
     elapsed = round(time.time() - t0, 3)
     return elapsed
+
+
+def generate_occupancy_grid(alpha_img, grid_w=128, grid_h=72):
+    """Genera 288 enteros de 32 bits a partir del canal alpha para consultas ultra-rápidas en QML."""
+    from PIL import Image
+    import numpy as np
+    thumb = alpha_img.resize((grid_w, grid_h), Image.Resampling.BILINEAR)
+    arr = np.array(thumb) > 100
+    grid_ints = []
+    chunks_per_row = grid_w // 32
+    for r in range(grid_h):
+        for chunk_i in range(chunks_per_row):
+            chunk = 0
+            for b in range(32):
+                c = chunk_i * 32 + b
+                if arr[r, c]:
+                    chunk |= (1 << b)
+            grid_ints.append(int(chunk))
+    return grid_ints
+
+
+def save_meta_grid(meta_path: Path, grid_ints):
+    """Guarda la cuadrícula de ocupación como archivo JSON atómico."""
+    data = {
+        "grid_w": 128,
+        "grid_h": 72,
+        "grid_ints": grid_ints
+    }
+    tmp_meta = meta_path.with_suffix(".tmp.json")
+    with open(tmp_meta, "w", encoding="utf-8") as f:
+        json.dump(data, f)
+    tmp_meta.replace(meta_path)
+
+
+def get_or_create_grid(out_file: Path):
+    """Obtiene la cuadrícula de ocupación desde el archivo .meta.json o la genera desde el PNG."""
+    meta_path = out_file.with_suffix(".meta.json")
+    if meta_path.exists():
+        try:
+            with open(meta_path, "r", encoding="utf-8") as f:
+                data = json.load(f)
+                return data.get("grid_ints", [])
+        except Exception:
+            pass
+
+    if out_file.exists():
+        try:
+            from PIL import Image
+            with Image.open(out_file) as img:
+                alpha = img.split()[-1]
+                grid_ints = generate_occupancy_grid(alpha)
+                save_meta_grid(meta_path, grid_ints)
+                return grid_ints
+        except Exception as e:
+            print(f"[rembg_runner] Error extrayendo grid de {out_file}: {e}", file=sys.stderr)
+            return []
+
+    return []
 
 
 def main():
@@ -186,6 +251,9 @@ def main():
 
     # ── Ruta rápida: solo hash + existencia en disco (< 15ms, sin imports pesados) ──
     if args.hash_only:
+        grid_ints = []
+        if out_file.exists():
+            grid_ints = get_or_create_grid(out_file)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -193,12 +261,14 @@ def main():
             "exists": out_file.exists(),
             "model": args.model,
             "inverted": args.invert,
-            "choke": args.choke
+            "choke": args.choke,
+            "grid_ints": grid_ints
         }))
         return
 
     # Verificar si ya existe en caché (tampoco necesita imports pesados)
     if out_file.exists() and not args.force:
+        grid_ints = get_or_create_grid(out_file)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -207,7 +277,8 @@ def main():
             "elapsed": 0.0,
             "model": args.model,
             "inverted": args.invert,
-            "choke": args.choke
+            "choke": args.choke,
+            "grid_ints": grid_ints
         }))
         return
 
@@ -216,6 +287,7 @@ def main():
 
     try:
         elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
+        grid_ints = get_or_create_grid(out_file)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -224,7 +296,8 @@ def main():
             "elapsed": elapsed,
             "model": args.model,
             "inverted": args.invert,
-            "choke": args.choke
+            "choke": args.choke,
+            "grid_ints": grid_ints
         }))
     except Exception as e:
         print(json.dumps({

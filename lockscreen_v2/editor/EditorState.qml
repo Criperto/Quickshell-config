@@ -304,6 +304,8 @@ Item {
             childrenIds: [],
             isMaskGroup: false,
             isMask: t === "wallpaper_mask" ? true : false,
+            depthCutoutMode: "normal",
+            depthCutoutThreshold: 50,
             maskModelName: "birefnet-general",
             invertMask: false,
             maskChoke: 1.5,
@@ -779,6 +781,8 @@ Item {
             maskTargetIds: [],
             maskCollapsed: false,
             maskMode: "cutout",
+            depthCutoutMode: "normal",
+            depthCutoutThreshold: 50,
             posX_ratio: Number((groupCenterX / sW).toFixed(4)),
             posY_ratio: Number((groupCenterY / sH).toFixed(4)),
             baseWidth: groupW,
@@ -1456,6 +1460,116 @@ Item {
         }
         commitObjectsNow()
         pushHistorySnapshotDebounced("Ceñido de Máscara")
+    }
+
+    function setDepthCutoutMode(objId, mode) {
+        var newArr = objects.slice()
+        var isGrp = false
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                o.depthCutoutMode = mode
+                newArr[i] = o
+                isGrp = (o.type === "group")
+                break
+            }
+        }
+        if (isGrp) {
+            for (var j = 0; j < newArr.length; j++) {
+                if (newArr[j].groupId === objId) {
+                    var child = Object.assign({}, newArr[j])
+                    child.depthCutoutMode = mode
+                    newArr[j] = child
+                }
+            }
+        }
+        objects = newArr
+        if (selectedObjectId === objId) {
+            depthCutoutMode = mode
+        }
+        commitObjectsNow()
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_mode") || "Modo de Recorte de Profundidad")
+    }
+
+    function setDepthCutoutThreshold(objId, threshold) {
+        var val = Math.max(1, Math.min(100, Math.round(threshold)))
+        var newArr = objects.slice()
+        var isGrp = false
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                o.depthCutoutThreshold = val
+                newArr[i] = o
+                isGrp = (o.type === "group")
+                break
+            }
+        }
+        if (isGrp) {
+            for (var j = 0; j < newArr.length; j++) {
+                if (newArr[j].groupId === objId) {
+                    var child = Object.assign({}, newArr[j])
+                    child.depthCutoutThreshold = val
+                    newArr[j] = child
+                }
+            }
+        }
+        objects = newArr
+        if (selectedObjectId === objId) {
+            depthCutoutThreshold = val
+        }
+        commitObjectsNow()
+        pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.depth_cutout_threshold") || "Umbral de Recorte de Profundidad")
+    }
+
+    readonly property bool isSelectedObjectWallpaperMaskTarget: {
+        if (!selectedObjectId || !objects) return false
+        var myId = selectedObjectId
+        var cur = getObjectById(myId)
+        if (!cur || cur.type === "wallpaper_mask") return false
+
+        var ancestorIds = {}
+        var curGid = cur.groupId
+        while (curGid) {
+            ancestorIds[curGid] = true
+            var g = getObjectById(curGid)
+            curGid = g ? g.groupId : null
+        }
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (o.type === "wallpaper_mask" && o.visible !== false) {
+                var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                if (targets.indexOf(myId) !== -1) return true
+                for (var t = 0; t < targets.length; t++) {
+                    if (ancestorIds[targets[t]]) return true
+                }
+            }
+        }
+        return false
+    }
+
+    function getWallpaperMaskForObject(objId) {
+        if (!objId || !objects) return null
+        var cur = getObjectById(objId)
+        if (!cur) return null
+
+        var ancestorIds = {}
+        var curGid = cur.groupId
+        while (curGid) {
+            ancestorIds[curGid] = true
+            var g = getObjectById(curGid)
+            curGid = g ? g.groupId : null
+        }
+        for (var i = 0; i < objects.length; i++) {
+            var o = objects[i]
+            if (o.type === "wallpaper_mask" && o.visible !== false) {
+                var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                if (targets.indexOf(objId) !== -1) return o
+                for (var t = 0; t < targets.length; t++) {
+                    if (ancestorIds[targets[t]]) return o
+                }
+            }
+        }
+        return null
     }
 
     property string activeWallpaperPath: ""
@@ -2505,6 +2619,8 @@ Item {
     property string maskModelName: "birefnet-general"
     property bool invertMask: false
     property real maskChoke: 1.5
+    property string depthCutoutMode: "normal"
+    property int depthCutoutThreshold: 50
     property string groupId: ""
     property real groupOffsetX: 0
     property real groupOffsetY: 0
@@ -2699,6 +2815,8 @@ Item {
         maskModelName = (obj.maskModelName && obj.maskModelName !== "silueta") ? obj.maskModelName : "birefnet-general"
         invertMask = obj.invertMask ?? false
         maskChoke = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
+        depthCutoutMode = obj.depthCutoutMode || "normal"
+        depthCutoutThreshold = obj.depthCutoutThreshold !== undefined ? obj.depthCutoutThreshold : 50
         groupLayoutMode = obj.layoutMode ?? "none"
         groupLayoutGap = obj.layoutGap !== undefined ? obj.layoutGap : 16
         groupLayoutAlign = obj.layoutAlign ?? "center"
@@ -2848,6 +2966,8 @@ Item {
         obj.maskModelName = maskModelName
         obj.invertMask = invertMask
         obj.maskChoke = maskChoke
+        obj.depthCutoutMode = depthCutoutMode
+        obj.depthCutoutThreshold = depthCutoutThreshold
         obj.type = type
 
         obj.fontChoice = fontChoice
@@ -3003,6 +3123,8 @@ Item {
     onMaskTargetIdsChanged: syncToSelectedObject()
     onMaskCollapsedChanged: syncToSelectedObject()
     onMaskModeChanged: syncToSelectedObject()
+    onDepthCutoutModeChanged: syncToSelectedObject()
+    onDepthCutoutThresholdChanged: syncToSelectedObject()
 
     // ── Resolucción de Familias y Colores Semánticos ─────────────────────────
     readonly property string resolvedFontFamily: {
