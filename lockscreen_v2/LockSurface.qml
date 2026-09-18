@@ -22,6 +22,15 @@ Item {
     property var editorState: null
     property bool isEditMode: false
     property bool isTestMode: false
+    property bool _elementsReady: false
+
+    Timer {
+        id: elementsFadeTimer
+        interval: 60
+        running: true
+        repeat: false
+        onTriggered: root._elementsReady = true
+    }
 
     function grabFocus() {
         root.updateFocus()
@@ -836,14 +845,16 @@ Item {
                 y: _centerY + _parY * _totalPxY
 
                 property bool skipAnim: true
-                onStatusChanged: {
+                function _checkReadyForAnim() {
                     if (status === Image.Ready) {
                         animEnableTimer.restart()
                     }
                 }
+                onStatusChanged: _checkReadyForAnim()
+                Component.onCompleted: _checkReadyForAnim()
                 Timer {
                     id: animEnableTimer
-                    interval: 150
+                    interval: 200
                     running: false
                     repeat: false
                     onTriggered: wallpaper.skipAnim = false
@@ -899,16 +910,6 @@ Item {
                 color: Qt.rgba(0.04, 0.04, 0.08, 0.20)
             }
         }
-    }
-
-    property bool _elementsReady: false
-
-    Timer {
-        id: elementsFadeTimer
-        interval: 50
-        running: true
-        repeat: false
-        onTriggered: root._elementsReady = true
     }
 
     // ─────────────────────────────────────────────────────────────────────────
