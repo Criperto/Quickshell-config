@@ -2,7 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Wayland
 import quickshell 1.0
-import "editor"
+import "."
 // Remember use this command: hyprctl --instance 0 eval 'hl.clear_crashed_lockscreen()' , when you are testing this shell.qml without test or edit mode
 
 ShellRoot {
@@ -40,11 +40,28 @@ ShellRoot {
 		}
 	}
 
-	// ── ESTADO ÚNICO DEL EDITOR (SSOT para todas las pantallas) ──
-	EditorState {
-		id: sharedEditorState
+	// ── ESTADO DEL LOCKSCREEN (SSOT para todas las pantallas) ──
+	// En modo normal (bloqueo real): LockscreenState ultraligero cargado en 0ms.
+	// En modo editor (QS_LOCK_EDIT=1): Loader carga EditorState perezosamente.
+	LockscreenState {
+		id: normalState
 		activeScreen: lockContext.activeScreen
 	}
+
+	Loader {
+		id: editorStateLoader
+		active: root.isEdit
+		source: root.isEdit ? Qt.resolvedUrl("editor/EditorState.qml") : ""
+	}
+
+	Binding {
+		target: editorStateLoader.item
+		property: "activeScreen"
+		value: lockContext.activeScreen
+		when: root.isEdit && editorStateLoader.status === Loader.Ready
+	}
+
+	readonly property var sharedEditorState: (root.isEdit && editorStateLoader.item) ? editorStateLoader.item : normalState
 
 	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
 	WlSessionLock {

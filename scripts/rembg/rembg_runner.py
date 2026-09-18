@@ -221,6 +221,32 @@ def get_or_create_grid(out_file: Path):
     return []
 
 
+def update_index_file(key: str, mask_path: str, grid_ints: list):
+    """Persiste el mapeo y la cuadrícula en index.json para carga instantánea en 0ms en Quickshell."""
+    index_file = CACHE_DIR / "index.json"
+    data = {"cache": {}, "grids": {}}
+    if index_file.exists():
+        try:
+            with open(index_file, "r", encoding="utf-8") as f:
+                data = json.load(f)
+        except Exception:
+            pass
+    if "cache" not in data:
+        data["cache"] = {}
+    if "grids" not in data:
+        data["grids"] = {}
+    data["cache"][key] = mask_path
+    if grid_ints:
+        data["grids"][mask_path] = grid_ints
+    tmp = index_file.with_suffix(".tmp.json")
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2)
+        tmp.replace(index_file)
+    except Exception:
+        pass
+
+
 def main():
     parser = argparse.ArgumentParser(description="Quickshell Rembg Mask Runner")
     parser.add_argument("--image", required=True, help="Ruta de la imagen de wallpaper")
@@ -243,6 +269,7 @@ def main():
         sys.exit(1)
 
     mask_hash = compute_mask_hash(img_path, args.model, args.invert, args.choke)
+    cache_key = f"{img_path}:{args.model}:{int(args.invert)}:{round(args.choke, 1)}"
     
     if args.out:
         out_file = Path(clean_image_path(args.out))
@@ -254,6 +281,7 @@ def main():
         grid_ints = []
         if out_file.exists():
             grid_ints = get_or_create_grid(out_file)
+            update_index_file(cache_key, str(out_file), grid_ints)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -269,6 +297,7 @@ def main():
     # Verificar si ya existe en caché (tampoco necesita imports pesados)
     if out_file.exists() and not args.force:
         grid_ints = get_or_create_grid(out_file)
+        update_index_file(cache_key, str(out_file), grid_ints)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -288,6 +317,7 @@ def main():
     try:
         elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
         grid_ints = get_or_create_grid(out_file)
+        update_index_file(cache_key, str(out_file), grid_ints)
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
