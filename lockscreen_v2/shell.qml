@@ -88,6 +88,14 @@ ShellRoot {
 			anchors { top: true; bottom: true; left: true; right: true }
 			color: "black"
 
+			contentItem {
+				focus: true
+				Keys.forwardTo: [surface]
+				Component.onCompleted: {
+					surface.forceActiveFocus()
+				}
+			}
+
 			LockSurface {
 				id: surface
 				anchors.fill: parent
