@@ -303,7 +303,7 @@ Item {
             // ═════════════════════════════════════════════════════════════════
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Copiar"
+                label: I18n.t("common.actions.copy") || "Copiar"
                 iconSource: Theme.iconsPath + "content-copy.svg"
                 shortcutText: "Ctrl+C"
                 onTriggered: root.stateRef.copySelectedObjects()
@@ -311,7 +311,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Duplicar"
+                label: I18n.t("lockscreen.editor.duplicate") || "Duplicar"
                 iconSource: Theme.iconsPath + "content-copy.svg"
                 shortcutText: "Ctrl+D"
                 onTriggered: root.stateRef.duplicateObject(root.targetId)
@@ -319,7 +319,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Pegar"
+                label: I18n.t("common.actions.paste") || "Pegar"
                 iconSource: Theme.iconsPath + "content-paste.svg"
                 shortcutText: "Ctrl+V"
                 itemEnabled: root.stateRef && root.stateRef.clipboardObjects && root.stateRef.clipboardObjects.length > 0
@@ -329,7 +329,7 @@ Item {
             ContextMenuItem {
                 visible: root.hasTarget && (root.canGroup || (!root.isGroup && !root.isInGroup))
                 itemEnabled: root.canGroup
-                label: "Agrupar selección"
+                label: I18n.t("lockscreen.editor.group") || "Agrupar selección"
                 iconSource: Theme.iconsPath + "folder.svg"
                 shortcutText: "Ctrl+G"
                 onTriggered: root.stateRef.groupSelectedObjects()
@@ -337,7 +337,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget && (root.isGroup || root.isInGroup)
-                label: "Desagrupar"
+                label: I18n.t("lockscreen.editor.ungroup") || "Desagrupar"
                 iconSource: Theme.iconsPath + "folder-zip.svg"
                 shortcutText: "Ctrl+Shift+G"
                 onTriggered: root.stateRef.ungroupSelectedObjects()
@@ -347,7 +347,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Traer al frente"
+                label: I18n.t("lockscreen.editor.bring_to_front") || "Traer al frente"
                 iconSource: Theme.iconsPath + "align-vertical-top.svg"
                 shortcutText: "Ctrl+]"
                 onTriggered: root.stateRef.bringToFront(root.targetId)
@@ -355,7 +355,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Subir un nivel"
+                label: I18n.t("lockscreen.editor.layer_up") || "Subir un nivel"
                 iconSource: Theme.iconsPath + "chevron-right.svg"
                 shortcutText: "]"
                 onTriggered: root.stateRef.moveLayerUp(root.targetId)
@@ -363,7 +363,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Bajar un nivel"
+                label: I18n.t("lockscreen.editor.layer_down") || "Bajar un nivel"
                 iconSource: Theme.iconsPath + "chevron-left.svg"
                 shortcutText: "["
                 onTriggered: root.stateRef.moveLayerDown(root.targetId)
@@ -371,7 +371,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Enviar al fondo"
+                label: I18n.t("lockscreen.editor.send_to_back") || "Enviar al fondo"
                 iconSource: Theme.iconsPath + "align-vertical-bottom.svg"
                 shortcutText: "Ctrl+["
                 onTriggered: root.stateRef.sendToBack(root.targetId)
@@ -381,7 +381,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: root.isLocked ? "Desbloquear capa" : "Bloquear capa"
+                label: root.isLocked ? (I18n.t("lockscreen.editor.unlock_layer") || "Desbloquear capa") : (I18n.t("lockscreen.editor.lock_layer") || "Bloquear capa")
                 iconSource: Theme.iconsPath + "lock.svg"
                 shortcutText: "Ctrl+L"
                 onTriggered: root.stateRef.toggleObjectLock(root.targetId)
@@ -389,7 +389,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: root.isVisible ? "Ocultar capa" : "Mostrar capa"
+                label: root.isVisible ? (I18n.t("lockscreen.editor.hide_layer") || "Ocultar capa") : (I18n.t("lockscreen.editor.show_layer") || "Mostrar capa")
                 iconSource: Theme.iconsPath + "adjust.svg"
                 shortcutText: "H"
                 onTriggered: root.stateRef.toggleObjectVisibility(root.targetId)
@@ -399,7 +399,7 @@ Item {
 
             ContextMenuItem {
                 visible: root.hasTarget
-                label: "Eliminar"
+                label: I18n.t("common.actions.delete") || "Eliminar"
                 iconSource: Theme.iconsPath + "delete-red.svg"
                 shortcutText: "Supr"
                 isDestructive: true
@@ -407,20 +407,23 @@ Item {
             }
 
             // ═════════════════════════════════════════════════════════════════
-            // ACCIONES DE LIENZO GENERAL (CUANDO NO HAY ELEMENTO SELECCIONADO)
+            // ACCIONES DE HISTORIAL Y LIENZO GENERAL
             // ═════════════════════════════════════════════════════════════════
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: "Pegar objeto"
+                label: I18n.t("lockscreen.editor.paste_object") || "Pegar objeto"
                 iconSource: Theme.iconsPath + "content-paste.svg"
                 shortcutText: "Ctrl+V"
                 itemEnabled: root.stateRef && root.stateRef.clipboardObjects && root.stateRef.clipboardObjects.length > 0
                 onTriggered: root.stateRef.pasteObjects()
             }
 
+            MenuSeparator { visible: root.hasTarget }
+
             ContextMenuItem {
-                visible: !root.hasTarget
-                label: "Deshacer"
+                label: (root.stateRef && root.stateRef.canUndo && root.stateRef.lastUndoActionName)
+                    ? ((I18n.t("common.actions.undo") || "Deshacer") + " (" + root.stateRef.lastUndoActionName + ")")
+                    : (I18n.t("common.actions.undo") || "Deshacer")
                 iconSource: Theme.iconsPath + "undo.svg"
                 shortcutText: "Ctrl+Z"
                 itemEnabled: root.stateRef && root.stateRef.canUndo
@@ -428,10 +431,11 @@ Item {
             }
 
             ContextMenuItem {
-                visible: !root.hasTarget
-                label: "Rehacer"
+                label: (root.stateRef && root.stateRef.canRedo && root.stateRef.lastRedoActionName)
+                    ? ((I18n.t("common.actions.redo") || "Rehacer") + " (" + root.stateRef.lastRedoActionName + ")")
+                    : (I18n.t("common.actions.redo") || "Rehacer")
                 iconSource: Theme.iconsPath + "redo.svg"
-                shortcutText: "Ctrl+Shift+Z"
+                shortcutText: "Ctrl+Y"
                 itemEnabled: root.stateRef && root.stateRef.canRedo
                 onTriggered: root.stateRef.redo()
             }
@@ -440,21 +444,21 @@ Item {
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: "Nuevo Reloj"
+                label: I18n.t("lockscreen.editor.new_clock") || "Nuevo Reloj"
                 iconSource: Theme.iconsPath + "activity.svg"
                 onTriggered: root.stateRef.addNewObject("clock")
             }
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: "Nueva Forma"
+                label: I18n.t("lockscreen.editor.new_shape") || "Nueva Forma"
                 iconSource: Theme.iconsPath + "crop.svg"
                 onTriggered: root.stateRef.addNewObject("shape")
             }
 
             ContextMenuItem {
                 visible: !root.hasTarget
-                label: "Nuevo Texto"
+                label: I18n.t("lockscreen.editor.new_text") || "Nuevo Texto"
                 iconSource: Theme.iconsPath + "edit.svg"
                 onTriggered: root.stateRef.addNewObject("custom_text")
             }

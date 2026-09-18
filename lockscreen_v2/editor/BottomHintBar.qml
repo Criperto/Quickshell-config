@@ -437,6 +437,16 @@ Item {
 
                 Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
 
+                // [Ctrl+Z/Y] Deshacer / Rehacer
+                Text {
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: "[Ctrl+Z/Y]: " + (I18n.t("lockscreen.editor.undo_redo") || "Deshacer/Rehacer")
+                    color: root.stateRef.canUndo ? Theme.accent : Theme.text
+                    font { family: Theme.fontFamily; pixelSize: root.hintFontSize }
+                }
+
+                Text { anchors.verticalCenter: parent.verticalCenter; text: "·"; color: Theme.muted; font { family: Theme.fontFamily; pixelSize: root.hintFontSize } }
+
                 // [Supr] Borrar
                 Text {
                     anchors.verticalCenter: parent.verticalCenter

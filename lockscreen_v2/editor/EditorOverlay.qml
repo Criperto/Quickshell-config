@@ -1,4 +1,5 @@
 import QtQuick
+import QtQuick.Effects
 import Quickshell
 import quickshell 1.0
 
@@ -289,5 +290,77 @@ Item {
     MaskLightboxModal {
         id: maskLightboxModal
         stateRef: root.stateRef
+    }
+
+    // 8. Toast HUD Flotante de Notificaciones (Deshacer, Rehacer, Guardar, Avisos)
+    Rectangle {
+        id: toastHud
+        readonly property bool showToast: !!(root.stateRef && root.stateRef.saveFeedback && root.stateRef.saveMsg && root.isCurrentActiveScreen)
+        readonly property string msg: (root.stateRef && root.stateRef.saveMsg) ? root.stateRef.saveMsg : ""
+        readonly property string feedbackType: (root.stateRef && root.stateRef.saveFeedbackType) ? root.stateRef.saveFeedbackType : "info"
+        readonly property bool isUndo: feedbackType === "undo"
+        readonly property bool isRedo: feedbackType === "redo"
+        readonly property bool isWarn: feedbackType === "warn" || msg.indexOf("Error") !== -1
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: showToast ? 24 : 10
+        visible: opacity > 0.001
+        opacity: showToast ? 1.0 : 0.0
+        implicitWidth: toastRow.implicitWidth + 28
+        height: 32
+        radius: 16
+        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.94)
+        border.color: isWarn ? Theme.warning : (isUndo || isRedo ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18))
+        border.width: 1
+        z: 9000
+
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            shadowEnabled: true
+            shadowColor: "#80000000"
+            shadowBlur: 0.6
+            shadowVerticalOffset: 6
+        }
+
+        Behavior on y {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+        }
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 160; easing.type: Easing.OutCubic }
+        }
+
+        Row {
+            id: toastRow
+            anchors.centerIn: parent
+            spacing: 8
+
+            Image {
+                id: toastIcon
+                anchors.verticalCenter: parent.verticalCenter
+                width: 14
+                height: 14
+                sourceSize: Qt.size(14, 14)
+                fillMode: Image.PreserveAspectFit
+                source: toastHud.isUndo
+                    ? (Theme.iconsPath + "undo.svg")
+                    : (toastHud.isRedo
+                        ? (Theme.iconsPath + "redo.svg")
+                        : (toastHud.isWarn ? (Theme.iconsPath + "alert.svg") : (Theme.iconsPath + "info.svg")))
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: toastHud.isWarn ? Theme.warning : Theme.accent
+                }
+            }
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text: toastHud.msg
+                color: toastHud.isWarn ? Theme.warning : Theme.text
+                font { family: Theme.fontFamily; pixelSize: 12; bold: true }
+            }
+        }
     }
 }
