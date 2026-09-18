@@ -23,10 +23,11 @@ Item {
     property bool isEditMode: false
     property bool isTestMode: false
     property bool _elementsReady: false
+    readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready)
 
     function _tryTriggerElements() {
-        if (!root._elementsReady && root.hyprlandReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
-            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in triggered (fade duration: 250ms)")
+        if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
+            LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Hyprland + Objects)")
             root._elementsReady = true
             elementsFadeTimer.stop()
         }
@@ -48,6 +49,11 @@ Item {
     Connections {
         target: root.editorState
         function onObjectsChanged() { root._tryTriggerElements() }
+    }
+
+    Connections {
+        target: wallpaper
+        function onStatusChanged() { root._tryTriggerElements() }
     }
 
     function grabFocus() {
@@ -829,7 +835,7 @@ Item {
 
             Rectangle {
                 anchors.fill: parent
-                color: (typeof Theme !== "undefined" && Theme.surfaceBackground) ? Theme.surfaceBackground : "#11111b"
+                color: root.isEditMode ? ((typeof Theme !== "undefined" && Theme.surfaceBackground) ? Theme.surfaceBackground : Theme.color0) : "black"
                 z: -1
             }
 
@@ -1973,12 +1979,72 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // DESBLOQUEO INSTANTÁNEO AL VERIFICAR AUTENTICACIÓN
+    // CAPA DE CAPTURA PRE-LOCK (Transición suave de entrada y salida con grim)
     // ─────────────────────────────────────────────────────────────────────────
-    Connections {
-        target: root.context
-        function onUnlockReady() {
-            if (root.context) root.context.completeUnlock()
+    Image {
+        id: screenshotOverlay
+        anchors.fill: parent
+        source: (root.context && root.context._shotDone) ? root.context.getScreenshotPath(root.screenName) : ""
+        fillMode: Image.PreserveAspectCrop
+        smooth: true
+        z: 2000
+        opacity: (!root.isEditMode && source !== "" && status === Image.Ready && !root.context.isSuspendLock) ? 1.0 : 0.0
+        visible: (opacity > 0 || snapFadeIn.running) && !root.isEditMode
+
+        Timer {
+            id: snapFadeTimer
+            interval: 15
+            repeat: false
+            running: !root.isEditMode && root._elementsReady && screenshotOverlay.source !== "" && screenshotOverlay.status === Image.Ready && !root.context.isSuspendLock
+            onTriggered: {
+                snapFadeOut.start()
+            }
+        }
+
+        NumberAnimation {
+            id: snapFadeOut
+            target: screenshotOverlay
+            property: "opacity"
+            from: 1.0
+            to: 0.0
+            duration: 200
+            easing.type: Easing.OutCubic
+            onStopped: {
+                LockBenchmark.log("Screenshot:" + (root.screenName || "default"), "Pre-lock snapshot fade-out completed")
+            }
+        }
+
+        Connections {
+            target: root.context
+            function onUnlockReady() {
+                if (root.isEditMode || (root.context && root.context.isSuspendLock)) {
+                    if (root.context) root.context.completeUnlock()
+                    return
+                }
+                if (screenshotOverlay.source === "") {
+                    screenshotOverlay.source = root.context.getScreenshotPath(root.screenName)
+                }
+                if (Theme.animationsEnabled && screenshotOverlay.source !== "") {
+                    snapFadeIn.start()
+                } else {
+                    if (root.context) root.context.completeUnlock()
+                }
+            }
+        }
+
+        NumberAnimation {
+            id: snapFadeIn
+            target: screenshotOverlay
+            property: "opacity"
+            from: 0.0
+            to: 1.0
+            duration: 200
+            easing.type: Easing.OutCubic
+            onStopped: {
+                if (root.context) {
+                    root.context.completeUnlock()
+                }
+            }
         }
     }
 
