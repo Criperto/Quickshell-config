@@ -192,18 +192,21 @@ Item {
             return
         }
 
-        // Deshacer y Rehacer (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y)
-        if (isCtrl && isShift && (event.key === Qt.Key_Z || event.key === 0x5a)) {
+        // Deshacer y Rehacer (Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y, Ctrl+Shift+Y)
+        var isZKey = event.key === Qt.Key_Z || event.key === 0x5a || event.key === 0x7a || event.text === "\u001a" || event.text === "z" || event.text === "Z"
+        var isYKey = event.key === Qt.Key_Y || event.key === 0x59 || event.key === 0x79 || event.text === "\u0019" || event.text === "y" || event.text === "Y"
+
+        if (isCtrl && isShift && (isZKey || isYKey)) {
             editorState.redo()
             event.accepted = true
             return
         }
-        if (isCtrl && (event.key === Qt.Key_Y || event.key === 0x59)) {
+        if (isCtrl && !isShift && isYKey) {
             editorState.redo()
             event.accepted = true
             return
         }
-        if (isCtrl && (event.key === Qt.Key_Z || event.key === 0x5a)) {
+        if (isCtrl && !isShift && isZKey) {
             editorState.undo()
             event.accepted = true
             return
