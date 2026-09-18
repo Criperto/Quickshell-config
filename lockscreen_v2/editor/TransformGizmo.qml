@@ -668,7 +668,7 @@ Item {
             startMouseY = gp.y
             startPosX = root.localBasePosX
             startPosY = root.localBasePosY
-            root.stateRef.pushHistorySnapshot()
+            root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.move") || "Mover elemento")
             root.stateRef.isInteracting = true
             root.stateRef.activeInteractionType = "drag"
 
@@ -836,6 +836,7 @@ Item {
                 root.stateRef.recalculateGroupBounds(gid)
             }
             root.stateRef.commitObjectsNow()
+            root.stateRef.endTransaction()
             root.stateRef.requestEditorFocus()
         }
         onCanceled: {
@@ -843,6 +844,7 @@ Item {
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
             startPositions = {}
+            root.stateRef.cancelTransaction()
         }
     }
 
@@ -950,7 +952,7 @@ Item {
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
                 origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -1004,6 +1006,7 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
             }
 
             onPressed: mouse => handlePress(mouse.x, mouse.y,
@@ -1018,6 +1021,7 @@ Item {
             onCanceled: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1058,7 +1062,7 @@ Item {
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
                 origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -1112,6 +1116,7 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
             }
 
             onPressed: mouse => handlePress(mouse.x, mouse.y,
@@ -1126,6 +1131,7 @@ Item {
             onCanceled: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1166,7 +1172,7 @@ Item {
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
                 origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -1220,6 +1226,7 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
             }
 
             onPressed: mouse => handlePress(mouse.x, mouse.y,
@@ -1234,6 +1241,7 @@ Item {
             onCanceled: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1274,7 +1282,7 @@ Item {
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
                 origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "stretch"
             }
@@ -1328,6 +1336,7 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
             }
 
             onPressed: mouse => handlePress(mouse.x, mouse.y,
@@ -1342,6 +1351,7 @@ Item {
             onCanceled: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1395,7 +1405,7 @@ Item {
                 origUniformScale = root.stateRef.uniformScale
                 startCurW = Math.max(2.0, root.curW)
                 startCurH = Math.max(2.0, root.curH)
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.scale") || "Escalar elemento")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "scale"
             }
@@ -1447,6 +1457,7 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
             }
 
             onPressed: mouse => handlePress(mouse.x, mouse.y, !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)))
@@ -1455,6 +1466,7 @@ Item {
             onCanceled: {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1521,7 +1533,7 @@ Item {
                 origRadius = root.stateRef.radiusIndependent
                     ? (corner === "tl" ? root.stateRef.radiusTopLeft : (corner === "tr" ? root.stateRef.radiusTopRight : (corner === "br" ? root.stateRef.radiusBottomRight : root.stateRef.radiusBottomLeft)))
                     : root.stateRef.radiusUniform
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.corner_radius") || "Radio de esquinas")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "radius"
             }
@@ -1553,6 +1565,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1586,7 +1604,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.circle_sweep") || "Apertura de arco")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "circle_sweep"
             }
@@ -1621,6 +1639,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1648,7 +1672,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.circle_start") || "Ángulo inicial de círculo")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "circle_start"
             }
@@ -1676,6 +1700,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1704,7 +1734,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.circle_ratio") || "Radio interior de círculo")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "circle_ratio"
             }
@@ -1738,6 +1768,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1773,7 +1809,7 @@ Item {
                 startX = gp.x
                 startY = gp.y
                 origRadius = root.stateRef.polygonRadius ?? 0.0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.poly_radius") || "Radio de esquinas polígono")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "poly_radius"
             }
@@ -1794,6 +1830,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1821,7 +1863,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.poly_sides") || "Cantidad de lados")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "poly_sides"
             }
@@ -1847,6 +1889,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1875,7 +1923,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.star_ratio") || "Proporción interior estrella")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "star_ratio"
             }
@@ -1904,6 +1952,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1939,7 +1993,7 @@ Item {
                 startX = gp.x
                 startY = gp.y
                 origRadius = root.stateRef.starRadius ?? 0.0
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.star_radius") || "Radio curvatura estrella")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "star_radius"
             }
@@ -1960,6 +2014,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -1987,7 +2047,7 @@ Item {
             anchors.fill: parent; anchors.margins: -6
             cursorShape: Qt.PointingHandCursor; preventStealing: true
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.star_points") || "Cantidad de puntas estrella")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "star_points"
             }
@@ -2013,6 +2073,12 @@ Item {
                 root.stateRef.isInteracting = false
                 root.stateRef.activeInteractionType = ""
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }
@@ -2049,7 +2115,7 @@ Item {
             preventStealing: true
 
             onPressed: {
-                root.stateRef.pushHistorySnapshot()
+                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.rotate") || "Rotar elemento")
                 root.stateRef.isInteracting = true
                 root.stateRef.activeInteractionType = "rotate"
             }
@@ -2088,6 +2154,12 @@ Item {
                     root.stateRef.recalculateGroupBounds(root.parentGroup.id)
                 }
                 root.stateRef.commitObjectsNow()
+                root.stateRef.endTransaction()
+            }
+            onCanceled: {
+                root.stateRef.isInteracting = false
+                root.stateRef.activeInteractionType = ""
+                root.stateRef.cancelTransaction()
             }
         }
     }

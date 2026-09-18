@@ -61,12 +61,42 @@ Item {
 
     readonly property alias canUndo: historyManager.canUndo
     readonly property alias canRedo: historyManager.canRedo
+    readonly property alias undoCount: historyManager.undoCount
+    readonly property alias redoCount: historyManager.redoCount
+    readonly property alias lastUndoActionName: historyManager.lastUndoActionName
+    readonly property alias lastRedoActionName: historyManager.lastRedoActionName
     readonly property alias isRestoringHistory: historyManager.isRestoring
 
-    function undo() { historyManager.undo() }
-    function redo() { historyManager.redo() }
-    function pushHistorySnapshot() { historyManager.pushSnapshot() }
-    function pushHistorySnapshotDebounced() { historyManager.pushSnapshotDebounced() }
+    function undo() {
+        if (canUndo) {
+            historyManager.undo()
+        } else {
+            notify(I18n.t("lockscreen.editor.no_more_undo") || "No hay más acciones para deshacer", "warn")
+        }
+    }
+    function redo() {
+        if (canRedo) {
+            historyManager.redo()
+        } else {
+            notify(I18n.t("lockscreen.editor.no_more_redo") || "No hay más acciones para rehacer", "warn")
+        }
+    }
+    function resetHistory() { historyManager.resetHistory() }
+    function beginTransaction(actionName) { historyManager.beginTransaction(actionName) }
+    function endTransaction() { historyManager.endTransaction() }
+    function cancelTransaction() { historyManager.cancelTransaction() }
+    function commitAction(actionName) { historyManager.commitAction(actionName) }
+    function pushHistorySnapshot(actionName) { historyManager.commitAction(actionName || "Modificar") }
+    function pushHistorySnapshotDebounced(actionName) { historyManager.pushSnapshotDebounced(actionName) }
+
+    property string saveFeedbackType: "info"
+    function notify(message, type) {
+        if (!message) return
+        saveMsg = message
+        saveFeedbackType = type || "info"
+        saveFeedback = true
+        feedbackTimer.restart()
+    }
 
     FileView {
         id: lockscreenConfFile
@@ -368,12 +398,9 @@ Item {
 
     function addNewObject(type) {
         if (!canAddObjectType(type)) {
-            saveFeedback = true
-            saveMsg = "Límite alcanzado: solo puede haber 1 " + (type === "password_input" ? "campo de contraseña" : "botón de enviar")
-            feedbackTimer.restart()
+            notify("Límite alcanzado: solo puede haber 1 " + (type === "password_input" ? "campo de contraseña" : "botón de enviar"))
             return null
         }
-        pushHistorySnapshot()
         var newObj = createObjectByType(type || "clock")
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -385,6 +412,7 @@ Item {
         selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Añadir " + getDefaultNameForType(type || "clock"))
         requestEditorFocus()
         return newObj
     }
@@ -392,12 +420,9 @@ Item {
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return null
         if (!canAddObjectType(tpl.type)) {
-            saveFeedback = true
-            saveMsg = "Límite alcanzado: solo puede haber 1 " + (tpl.type === "password_input" ? "campo de contraseña" : "botón de enviar")
-            feedbackTimer.restart()
+            notify("Límite alcanzado: solo puede haber 1 " + (tpl.type === "password_input" ? "campo de contraseña" : "botón de enviar"))
             return null
         }
-        pushHistorySnapshot()
         var newObj = createObjectByType(tpl.type || "clock")
         if (tpl.iconName !== undefined) newObj.iconName = tpl.iconName
         if (tpl.timeFormat !== undefined) newObj.timeFormat = tpl.timeFormat
@@ -449,6 +474,7 @@ Item {
         selectedObjectIds = [newObj.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Añadir " + (newObj.name || "Elemento"))
         requestEditorFocus()
         return newObj
     }
@@ -490,6 +516,7 @@ Item {
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Crear Grupo")
         requestEditorFocus()
         return grp
     }
@@ -672,13 +699,12 @@ Item {
         objects = newArr
         recalculateGroupBounds(groupId)
         syncFromSelectedObject()
-        pushHistorySnapshot()
+        commitAction("Disposición de Grupo")
     }
 
     function groupSelectedObjects() {
         var targets = (selectedObjectIds && selectedObjectIds.length > 0) ? selectedObjectIds.slice() : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
-        pushHistorySnapshot()
 
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
@@ -818,6 +844,7 @@ Item {
         selectedObjectIds = [grp.id]
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Agrupar")
         requestEditorFocus()
     }
 
@@ -825,7 +852,6 @@ Item {
         if (!groupId) return
         var grp = getObjectById(groupId)
         if (!grp) return
-        pushHistorySnapshot()
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
         var grpX = (grp.posX_ratio ?? 0.5) * sW
@@ -896,6 +922,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Desagrupar")
     }
 
     function ungroupSelectedObjects() {
@@ -943,7 +970,6 @@ Item {
 
     function pasteObjects() {
         if (!clipboardObjects || clipboardObjects.length === 0) return
-        pushHistorySnapshot()
 
         var idMap = {}
         var now = Date.now()
@@ -1047,6 +1073,7 @@ Item {
             syncFromSelectedObject()
         }
         commitObjectsNow()
+        commitAction(addedCount === 1 ? "Pegar Elemento" : "Pegar " + addedCount + " Elementos")
         requestEditorFocus()
 
         saveFeedback = true
@@ -1123,11 +1150,11 @@ Item {
         for (var j = 1; j < selObjs.length; j++) {
             targetIds.push(selObjs[j].id)
         }
-        pushHistorySnapshot()
         setObjectMask(maskObj.id, true)
         for (var k = 0; k < targetIds.length; k++) {
             addMaskTarget(maskObj.id, targetIds[k])
         }
+        commitAction("Crear Máscara")
     }
 
     function reorderLayer(draggedId, targetId, insertAbove) {
@@ -1140,8 +1167,6 @@ Item {
             if (newArr[i].id === targetId) toIdx = i
         }
         if (fromIdx === -1 || toIdx === -1) return
-
-        pushHistorySnapshot()
 
         // Si se mueve un grupo, mover el grupo y todos sus descendientes juntos como bloque
         var movingIds = [draggedId]
@@ -1181,6 +1206,8 @@ Item {
         }
         objects = remainingArr
         syncFromSelectedObject()
+        commitObjectsNow()
+        commitAction("Reordenar Capa")
         requestEditorFocus()
     }
 
@@ -1387,12 +1414,12 @@ Item {
                 break
             }
         }
-        pushHistorySnapshotDebounced()
         objects = newArr
         if (selectedObjectId === objId) {
             maskModelName = modelName
         }
         commitObjectsNow()
+        pushHistorySnapshotDebounced("Modelo de Máscara")
     }
 
     function setWallpaperMaskInverted(objId, inverted) {
@@ -1405,12 +1432,12 @@ Item {
                 break
             }
         }
-        pushHistorySnapshotDebounced()
         objects = newArr
         if (selectedObjectId === objId) {
             invertMask = inverted
         }
         commitObjectsNow()
+        pushHistorySnapshotDebounced("Invertir Máscara")
     }
 
     function setWallpaperMaskChoke(objId, chokeVal) {
@@ -1423,12 +1450,12 @@ Item {
                 break
             }
         }
-        pushHistorySnapshotDebounced()
         objects = newArr
         if (selectedObjectId === objId) {
             maskChoke = chokeVal
         }
         commitObjectsNow()
+        pushHistorySnapshotDebounced("Ceñido de Máscara")
     }
 
     property string activeWallpaperPath: ""
@@ -1639,7 +1666,6 @@ Item {
      * @returns {string} ID del grupo especial creado.
      */
     function createSpecialPasswordShapesGroup(pwdObj) {
-        pushHistorySnapshot()
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
 
@@ -1747,6 +1773,7 @@ Item {
         if (selectedObjectId === (pwdObj ? pwdObj.id : "")) {
             syncFromSelectedObject()
         }
+        commitAction("Crear Formas de Contraseña")
         return shapesGroupId
     }
 
@@ -1793,7 +1820,6 @@ Item {
      */
     function togglePasswordCustomShapes(passwordInputId, enable) {
         if (!passwordInputId) return
-        pushHistorySnapshot()
         if (enable) {
             ensurePasswordShapesGroup(passwordInputId)
         } else {
@@ -1811,6 +1837,7 @@ Item {
                 syncFromSelectedObject()
             }
         }
+        commitAction("Formas de Contraseña")
     }
 
     function removeFromGroup(childId) {
@@ -1866,13 +1893,14 @@ Item {
 
     function extractLayer(objId, fromGroupId, fromMaskId) {
         if (!objId) return
-        pushHistorySnapshot()
         if (fromGroupId) {
             removeFromGroup(objId)
         }
         if (fromMaskId) {
             removeMaskTarget(fromMaskId, objId)
         }
+        commitObjectsNow()
+        commitAction("Extraer Capa")
     }
 
     function toggleGroupCollapse(groupId) {
@@ -1932,7 +1960,6 @@ Item {
     function resetActiveObjectTransform() {
         var obj = selectedObject
         if (!obj) return
-        pushHistorySnapshot()
         scaleX = 1.0
         scaleY = 1.0
         uniformScale = 1.0
@@ -1941,17 +1968,18 @@ Item {
         perspectiveY = 0.0
         perspectiveDistance = 800.0
         elementOpacity = 1.0
-        syncToSelectedObject()
+        syncToSelectedObject(true)
+        commitAction("Restablecer Transformación")
     }
 
     function resetActiveObjectPerspective() {
         var obj = selectedObject
         if (!obj) return
-        pushHistorySnapshot()
         perspectiveX = 0.0
         perspectiveY = 0.0
         perspectiveDistance = 800.0
-        syncToSelectedObject()
+        syncToSelectedObject(true)
+        commitAction("Restablecer Perspectiva")
     }
 
     function addNewClock() {
@@ -1975,7 +2003,6 @@ Item {
 
     function deleteGroupAndChildren(groupId) {
         if (!groupId) return
-        pushHistorySnapshot()
         var toDelete = {}
         toDelete[groupId] = true
         for (var i = 0; i < objects.length; i++) {
@@ -2002,6 +2029,7 @@ Item {
         selectedObjectIds = selectedObjectId ? [selectedObjectId] : []
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Eliminar Grupo")
     }
 
     function removeObject(id) {
@@ -2010,7 +2038,6 @@ Item {
             ungroupObject(id)
             return
         }
-        pushHistorySnapshot()
         removeFromGroup(id)
         var newArr = []
         for (var i = 0; i < objects.length; i++) {
@@ -2035,6 +2062,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Eliminar Elemento")
     }
 
     function removeSelectedObjects() {
@@ -2042,7 +2070,6 @@ Item {
             ? selectedObjectIds.slice()
             : (selectedObjectId ? [selectedObjectId] : [])
         if (toRemove.length === 0) return
-        pushHistorySnapshot()
 
         for (var t = 0; t < toRemove.length; t++) {
             var o = getObjectById(toRemove[t])
@@ -2072,6 +2099,7 @@ Item {
         selectedObjectId = objects.length > 0 ? objects[0].id : ""
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Eliminar Elementos")
     }
 
     function duplicateSelectedObjects() {
@@ -2099,7 +2127,6 @@ Item {
             if (objects[i].id === id) { idx = i; break }
         }
         if (idx < 0) return
-        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -2165,6 +2192,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Subir Capa")
     }
 
     function moveLayerDown(id) {
@@ -2173,7 +2201,6 @@ Item {
             if (objects[i].id === id) { idx = i; break }
         }
         if (idx < 0) return
-        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -2230,6 +2257,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Bajar Capa")
     }
 
     function bringToFront(id) {
@@ -2240,7 +2268,6 @@ Item {
             if (objects[i].id === targetId) { idx = i; break }
         }
         if (idx < 0) return
-        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -2281,6 +2308,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Traer al Frente")
     }
 
     function sendToBack(id) {
@@ -2291,7 +2319,6 @@ Item {
             if (objects[i].id === targetId) { idx = i; break }
         }
         if (idx < 0) return
-        pushHistorySnapshot()
         var obj = objects[idx]
         var newArr = objects.slice()
 
@@ -2332,12 +2359,12 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Enviar al Fondo")
     }
 
     function toggleObjectVisibility(id) {
         var targetId = id || selectedObjectId
         if (!targetId) return
-        pushHistorySnapshot()
         var newArr = objects.map(function(o) {
             if (o.id === targetId) {
                 var copy = Object.assign({}, o)
@@ -2349,12 +2376,12 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Alternar Visibilidad")
     }
 
     function toggleObjectLock(id) {
         var targetId = id || selectedObjectId
         if (!targetId) return
-        pushHistorySnapshot()
         var newArr = objects.map(function(o) {
             if (o.id === targetId) {
                 var copy = Object.assign({}, o)
@@ -2366,6 +2393,7 @@ Item {
         objects = newArr
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Alternar Bloqueo")
     }
 
     property real activeContentWidth: 320
@@ -2743,7 +2771,7 @@ Item {
         onTriggered: {
             var newArr = root.objects.map(function(o) { return Object.assign({}, o) })
             root.objects = newArr
-            root.pushHistorySnapshotDebounced()
+            root.pushHistorySnapshotDebounced(I18n.t("lockscreen.editor.actions.modify_property") || "Modificar Propiedad")
         }
     }
 
@@ -3262,7 +3290,6 @@ Item {
     }
 
     function resetTransform() {
-        pushHistorySnapshot()
         posX = Math.round(screenWidth / 2)
         posY = Math.round(screenHeight * 0.38)
         scaleX = 1.0
@@ -3273,6 +3300,8 @@ Item {
         perspectiveY = 0.0
         perspectiveDistance = 800.0
         elementOpacity = 1.0
+        syncToSelectedObject(true)
+        commitAction("Restablecer Transformación")
     }
 
     function alignSelectedObjects(mode) {
@@ -3280,8 +3309,6 @@ Item {
             ? selectedObjectIds.slice()
             : (selectedObjectId ? [selectedObjectId] : [])
         if (targets.length === 0) return
-
-        pushHistorySnapshot()
 
         var sW = (screenWidth > 0) ? screenWidth : 1920
         var sH = (screenHeight > 0) ? screenHeight : 1080
@@ -3469,6 +3496,7 @@ Item {
         }
         syncFromSelectedObject()
         commitObjectsNow()
+        commitAction("Alinear Objetos")
     }
 
     function nudgeSelectedObjects(deltaPxX, deltaPxY, sW, sH) {
@@ -3505,7 +3533,8 @@ Item {
             recalculateGroupBounds(gid)
         }
         syncFromSelectedObject()
-        pushHistorySnapshot()
+        commitObjectsNow()
+        commitAction("Desplazar Objetos")
     }
 
     // ── Manipulación de Pantallas y Foco ───────────────────────────────────────
@@ -3585,6 +3614,8 @@ Item {
         objects = newArr
         selectedObjectId = clone.id
         syncFromSelectedObject()
+        commitObjectsNow()
+        commitAction("Duplicar a Pantalla")
     }
 
     // ── Carga Inicial al Completar el Componente ──

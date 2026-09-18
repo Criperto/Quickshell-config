@@ -4,16 +4,21 @@ Item {
     id: root
 
     required property var stateRef
-    property int maxStackDepth: 30
+    property int maxStackDepth: 50
     property var undoStack: []
     property var redoStack: []
+    property var currentSnapshot: null
+    property var activeTransaction: null
     property bool isRestoring: false
-    property string lastSavedSnapshotStr: ""
+    property string pendingDebounceActionName: "Modificar"
 
     readonly property bool canUndo: undoStack.length > 0
     readonly property bool canRedo: redoStack.length > 0
     readonly property int undoCount: undoStack.length
     readonly property int redoCount: redoStack.length
+
+    readonly property string lastUndoActionName: (undoStack.length > 0 && undoStack[undoStack.length - 1].actionName) ? undoStack[undoStack.length - 1].actionName : ""
+    readonly property string lastRedoActionName: (redoStack.length > 0 && redoStack[redoStack.length - 1].actionName) ? redoStack[redoStack.length - 1].actionName : ""
 
     function createSnapshot() {
         if (!stateRef) return null
@@ -24,69 +29,184 @@ Item {
         }
     }
 
-    function pushSnapshot() {
+    function snapshotsEqual(s1, s2) {
+        if (!s1 || !s2) return false
+        return JSON.stringify(s1) === JSON.stringify(s2)
+    }
+
+    // Inicializa el baseline canónico al cargar un preset o iniciar el editor
+    function resetHistory() {
+        if (debounceTimer.running) debounceTimer.stop()
+        activeTransaction = null
+        currentSnapshot = createSnapshot()
+        undoStack = []
+        redoStack = []
+    }
+
+    Component.onCompleted: resetHistory()
+
+    // Compatibilidad con invocaciones previas de clear()
+    function clear() {
+        resetHistory()
+    }
+
+    // ── Transacciones Continuas (Arrastres Gizmo, Sliders, etc.) ──────────────
+    function beginTransaction(actionName) {
         if (isRestoring || !stateRef) return
         if (debounceTimer.running) debounceTimer.stop()
 
-        var snap = createSnapshot()
-        if (!snap) return
-        var snapStr = JSON.stringify(snap)
-        if (snapStr === lastSavedSnapshotStr) return
+        if (activeTransaction) return
 
-        var u = undoStack.slice()
-        u.push(snap)
-        if (u.length > maxStackDepth) {
-            u.shift()
+        if (!currentSnapshot) {
+            currentSnapshot = createSnapshot()
         }
-        undoStack = u
-        redoStack = []
-        lastSavedSnapshotStr = snapStr
+
+        activeTransaction = {
+            startSnapshot: JSON.parse(JSON.stringify(currentSnapshot)),
+            actionName: actionName || "Modificar"
+        }
     }
 
-    function pushSnapshotDebounced() {
+    function endTransaction() {
+        if (isRestoring || !stateRef || !activeTransaction) return
+
+        var newSnap = createSnapshot()
+        if (!newSnap) {
+            activeTransaction = null
+            return
+        }
+
+        // Si el estado cambió respecto al inicio de la interacción
+        if (!snapshotsEqual(activeTransaction.startSnapshot, newSnap)) {
+            var u = undoStack.slice()
+            u.push({
+                snapshot: activeTransaction.startSnapshot,
+                actionName: activeTransaction.actionName
+            })
+            if (u.length > maxStackDepth) {
+                u.shift()
+            }
+            undoStack = u
+            redoStack = []
+            currentSnapshot = newSnap
+        }
+
+        activeTransaction = null
+    }
+
+    function cancelTransaction() {
+        if (!activeTransaction || !stateRef) return
+        var startSnap = activeTransaction.startSnapshot
+        activeTransaction = null
+        if (startSnap) {
+            applySnapshot(startSnap)
+            currentSnapshot = startSnap
+        }
+    }
+
+    // ── Acciones Discretas (Crear, Eliminar, Agrupar, Reordenar, etc.) ─────────
+    function commitAction(actionName) {
         if (isRestoring || !stateRef) return
+        if (debounceTimer.running) debounceTimer.stop()
+
+        var newSnap = createSnapshot()
+        if (!newSnap) return
+
+        if (!currentSnapshot) {
+            currentSnapshot = newSnap
+            return
+        }
+
+        if (!snapshotsEqual(currentSnapshot, newSnap)) {
+            var u = undoStack.slice()
+            u.push({
+                snapshot: currentSnapshot,
+                actionName: actionName || "Modificar"
+            })
+            if (u.length > maxStackDepth) {
+                u.shift()
+            }
+            undoStack = u
+            redoStack = []
+            currentSnapshot = newSnap
+        }
+    }
+
+    // ── Cambios Continuos de Propiedades en Inspector (Debounced) ─────────────
+    function pushSnapshotDebounced(actionName) {
+        if (isRestoring || !stateRef) return
+        if (activeTransaction) return
+        pendingDebounceActionName = actionName || "Modificar Propiedad"
         debounceTimer.restart()
+    }
+
+    // Compatibilidad hacia atrás
+    function pushSnapshot(actionName) {
+        commitAction(actionName || "Modificar")
     }
 
     Timer {
         id: debounceTimer
-        interval: 400
+        interval: 350
         repeat: false
-        onTriggered: root.pushSnapshot()
+        onTriggered: {
+            if (root.activeTransaction) return
+            root.commitAction(root.pendingDebounceActionName)
+        }
     }
 
+    // ── Deshacer / Rehacer ───────────────────────────────────────────────────
     function undo() {
         if (!canUndo || !stateRef || isRestoring) return
         if (debounceTimer.running) debounceTimer.stop()
 
-        var currentSnap = createSnapshot()
+        if (activeTransaction) {
+            cancelTransaction()
+            return
+        }
+
         var u = undoStack.slice()
-        var prevSnap = u.pop()
+        var entry = u.pop()
         undoStack = u
 
         var r = redoStack.slice()
-        r.push(currentSnap)
+        r.push({
+            snapshot: currentSnapshot ? currentSnapshot : createSnapshot(),
+            actionName: entry.actionName || "Acción"
+        })
         redoStack = r
 
-        lastSavedSnapshotStr = JSON.stringify(prevSnap)
-        applySnapshot(prevSnap)
+        currentSnapshot = entry.snapshot
+        applySnapshot(entry.snapshot)
+
+        if (stateRef && typeof stateRef.notify === "function") {
+            var prefix = I18n.t("lockscreen.editor.undone") || "Deshecho: "
+            stateRef.notify(prefix + (entry.actionName || ""), "undo")
+        }
     }
 
     function redo() {
         if (!canRedo || !stateRef || isRestoring) return
         if (debounceTimer.running) debounceTimer.stop()
 
-        var currentSnap = createSnapshot()
         var r = redoStack.slice()
-        var nextSnap = r.pop()
+        var entry = r.pop()
         redoStack = r
 
         var u = undoStack.slice()
-        u.push(currentSnap)
+        u.push({
+            snapshot: currentSnapshot ? currentSnapshot : createSnapshot(),
+            actionName: entry.actionName || "Acción"
+        })
         undoStack = u
 
-        lastSavedSnapshotStr = JSON.stringify(nextSnap)
-        applySnapshot(nextSnap)
+        currentSnapshot = entry.snapshot
+        applySnapshot(entry.snapshot)
+
+        if (stateRef && typeof stateRef.notify === "function") {
+            var prefix = I18n.t("lockscreen.editor.redone") || "Rehecho: "
+            stateRef.notify(prefix + (entry.actionName || ""), "redo")
+        }
     }
 
     function applySnapshot(snap) {
@@ -98,12 +218,5 @@ Item {
         stateRef.syncFromSelectedObject()
         stateRef.commitObjectsNow()
         isRestoring = false
-    }
-
-    function clear() {
-        if (debounceTimer.running) debounceTimer.stop()
-        undoStack = []
-        redoStack = []
-        lastSavedSnapshotStr = ""
     }
 }

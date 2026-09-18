@@ -89,6 +89,9 @@ Item {
         }
         if (es.objects.length > 0) es.selectedObjectId = es.objects[0].id
         es.syncFromSelectedObject()
+        if (typeof es.resetHistory === "function") {
+            es.resetHistory()
+        }
     }
 
     // ── Cargar Preset desde archivo JSON con FileView ────────────────────────
