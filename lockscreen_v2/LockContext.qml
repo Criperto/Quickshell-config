@@ -108,6 +108,7 @@ Scope {
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
+		LockBenchmark.log("LockContext", "Completed - ActiveScreen: " + (root.activeScreen ? root.activeScreen.name : "null") + " - Wallpaper: " + root.wallpaperPath)
 		root.ready()
 	}
 
