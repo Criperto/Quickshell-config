@@ -1572,7 +1572,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "power_shutdown" ? "shutdown.svg" : (itemObj.type === "power_reboot" ? "reboot.svg" : (itemObj.type === "power_suspend" ? "suspend.svg" : (itemObj.type === "power_logout" ? "logout.svg" : (itemObj.type === "power_button" ? (itemObj.iconName || "shutdown.svg") : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))))))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (WidgetRegistry.isPowerButton(itemObj.type) ? ((itemObj.powerAction === "reboot" || itemObj.type === "power_reboot") ? "reboot.svg" : ((itemObj.powerAction === "suspend" || itemObj.type === "power_suspend") ? "suspend.svg" : ((itemObj.powerAction === "logout" || itemObj.type === "power_logout") ? "logout.svg" : "shutdown.svg"))) : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -1839,6 +1839,24 @@ Item {
                                                             font { family: Theme.fontFamily; pixelSize: 9; bold: true }
                                                         }
                                                     }
+
+                                                    // Badge de Elemento Duplicado
+                                                    Rectangle {
+                                                        visible: !!(root.stateRef && root.stateRef.isDuplicateObject && root.stateRef.isDuplicateObject(itemObj.id))
+                                                        height: 16
+                                                        implicitWidth: dupTagTxt.implicitWidth + 8
+                                                        radius: 4
+                                                        color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                                                        border.color: Theme.warning
+                                                        border.width: 1
+                                                        Text {
+                                                            id: dupTagTxt
+                                                            anchors.centerIn: parent
+                                                            text: "⚠ Duplicado"
+                                                            color: Theme.warning
+                                                            font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                                        }
+                                                    }
                                                 }
 
                                                 // ── FILA 2: SUBTÍTULO Y BOTONES DE ACCIÓN ──
@@ -1854,11 +1872,15 @@ Item {
                                                             if (isMask) return "Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")"
                                                             if (itemObj.type === "password_input") return "Entrada de Contraseña"
                                                             if (itemObj.type === "password_submit") return "Botón Confirmar"
-                                                            if (itemObj.type === "power_shutdown") return "Botón Apagar"
-                                                            if (itemObj.type === "power_reboot") return "Botón Reiniciar"
-                                                            if (itemObj.type === "power_suspend") return "Botón Suspender"
-                                                            if (itemObj.type === "power_logout") return "Botón Cerrar Sesión"
-                                                            if (itemObj.type === "power_button") return "Botón de Energía"
+                                                            if (WidgetRegistry.isPowerButton(itemObj.type)) {
+                                                                var act = (root.stateRef && root.stateRef.getObjectPowerAction)
+                                                                    ? root.stateRef.getObjectPowerAction(itemObj)
+                                                                    : (itemObj.powerAction || (itemObj.type === "power_reboot" ? "reboot" : (itemObj.type === "power_suspend" ? "suspend" : (itemObj.type === "power_logout" ? "logout" : "shutdown"))))
+                                                                if (act === "reboot") return "Botón Reiniciar"
+                                                                if (act === "suspend") return "Botón Suspender"
+                                                                if (act === "logout") return "Botón Cerrar Sesión"
+                                                                return "Botón Apagar"
+                                                            }
                                                             if (itemObj.type === "date") return "Widget Fecha"
                                                             if (itemObj.type === "custom_text") return "Texto Fijo"
                                                             if (itemObj.type === "shape") {
