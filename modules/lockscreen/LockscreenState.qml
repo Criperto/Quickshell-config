@@ -131,30 +131,111 @@ Item {
             var g = getObjectById(curGid)
             curGid = g ? g.groupId : null
         }
+        var actName = root.activeScreen ? root.activeScreen.name : ""
+        var targetScreen = cur.targetScreen || actName
+        var candidateFallback = null
+
         for (var i = 0; i < objects.length; i++) {
             var o = objects[i]
             if (o.type === "wallpaper_mask" && o.visible !== false) {
                 var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                if (targets.indexOf(objId) !== -1) return o
-                for (var t = 0; t < targets.length; t++) {
-                    if (ancestorIds[targets[t]]) return o
+                var matched = (targets.indexOf(objId) !== -1)
+                if (!matched) {
+                    for (var t = 0; t < targets.length; t++) {
+                        if (ancestorIds[targets[t]]) {
+                            matched = true
+                            break
+                        }
+                    }
+                }
+                if (matched) {
+                    if (targetScreen && o.targetScreen === targetScreen) {
+                        return o
+                    }
+                    if (!candidateFallback) {
+                        candidateFallback = o
+                    }
                 }
             }
         }
-        return null
+        return candidateFallback
     }
 
-    function getWallpaperForActiveScreen() {
+    function getWallpaperForScreen(screenOrName) {
+        var sName = ""
+        if (typeof screenOrName === "string") {
+            if (screenOrName === "primary") {
+                sName = (Quickshell.screens && Quickshell.screens.length > 0) ? (Quickshell.screens[0].name || "") : ""
+            } else if (screenOrName !== "all") {
+                sName = screenOrName
+            }
+        } else if (screenOrName && screenOrName.name) {
+            sName = screenOrName.name
+        }
+
+        if (sName === "" && root.activeScreen && root.activeScreen.name) {
+            sName = root.activeScreen.name
+        }
+
+        if (sName !== "") {
+            try {
+                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName)
+                if (txt && txt.trim() !== "") return txt.trim()
+            } catch(e) {}
+            if (typeof WallpaperConfig !== "undefined") {
+                var wp = WallpaperConfig.getWallpaperForMonitor(sName)
+                if (wp && wp !== "") return wp
+            }
+        }
+        try {
+            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current")
+            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
+        } catch(e) {}
         if (root.activeWallpaperPath && root.activeWallpaperPath !== "") {
             return root.activeWallpaperPath
         }
-        var sName = root.activeScreen ? root.activeScreen.name : ""
-        if (typeof WallpaperConfig !== "undefined") {
-            var wp = WallpaperConfig.getWallpaperForMonitor(sName)
-            if (wp && wp !== "") return wp
+        return ""
+    }
+
+    function getWallpaperForActiveScreen() {
+        return getWallpaperForScreen(root.activeScreen)
+    }
+
+    function getMaskForScreen(screenOrName) {
+        var sName = ""
+        if (typeof screenOrName === "string") {
+            if (screenOrName === "primary") {
+                sName = (Quickshell.screens && Quickshell.screens.length > 0) ? (Quickshell.screens[0].name || "") : ""
+            } else if (screenOrName !== "all") {
+                sName = screenOrName
+            }
+        } else if (screenOrName && screenOrName.name) {
+            sName = screenOrName.name
         }
-        var home = Quickshell.env("HOME") || ""
-        return home + "/.cache/qs-wallpaper/current"
+
+        if (sName === "" && root.activeScreen && root.activeScreen.name) {
+            sName = root.activeScreen.name
+        }
+
+        if (sName !== "") {
+            try {
+                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + sName)
+                if (txt && txt.trim() !== "") return txt.trim()
+            } catch(e) {}
+            if (typeof WallpaperConfig !== "undefined") {
+                var m = WallpaperConfig.getMaskForMonitor(sName)
+                if (m && m !== "") return m
+            }
+        }
+        try {
+            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask")
+            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
+        } catch(e) {}
+        return ""
+    }
+
+    function getMaskForActiveScreen() {
+        return getMaskForScreen(root.activeScreen)
     }
 
     function regenerateWallpaperMask(objId) {
@@ -163,7 +244,7 @@ Item {
         var mName = obj.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
         var inv = obj.invertMask ?? false
         var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-        var wpPath = root.getWallpaperForActiveScreen()
+        var wpPath = root.getWallpaperForScreen(obj.targetScreen || root.activeScreen)
         if (wpPath && typeof WallpaperMaskService !== "undefined") {
             WallpaperMaskService.requestGeneration(wpPath, mName, inv, true, chokeVal)
         }

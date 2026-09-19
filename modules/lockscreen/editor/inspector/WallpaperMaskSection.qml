@@ -9,9 +9,21 @@ ColumnLayout {
     id: root
 
     required property var stateRef
-    readonly property string currentWallpaperPath: (root.stateRef && root.stateRef.getWallpaperForActiveScreen)
-        ? root.stateRef.getWallpaperForActiveScreen()
-        : ""
+    readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
+    readonly property string targetScreenName: (selObj && selObj.targetScreen && selObj.targetScreen !== "all")
+        ? selObj.targetScreen
+        : (root.stateRef && root.stateRef.activeScreen ? root.stateRef.activeScreen.name : "")
+
+    readonly property string currentWallpaperPath: {
+        if (!root.stateRef) return ""
+        if (root.stateRef.getWallpaperForScreen) {
+            return root.stateRef.getWallpaperForScreen(root.targetScreenName || root.stateRef.activeScreen)
+        }
+        if (root.stateRef.getWallpaperForActiveScreen) {
+            return root.stateRef.getWallpaperForActiveScreen()
+        }
+        return ""
+    }
 
     readonly property string curModel: (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "birefnet-general"
     readonly property real curChoke: (root.stateRef && root.stateRef.maskChoke !== undefined && root.stateRef.maskChoke !== null) ? root.stateRef.maskChoke : 1.5
@@ -21,9 +33,15 @@ ColumnLayout {
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
 
     // Ruta reactiva pura de la máscara (sin side-effects dentro del binding)
-    readonly property string maskPath: (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "")
-        ? WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
-        : ""
+    readonly property string maskPath: {
+        if (root.stateRef && root.stateRef.getMaskForScreen) {
+            var m = root.stateRef.getMaskForScreen(root.targetScreenName || root.stateRef.activeScreen)
+            if (m && m !== "") return m
+        }
+        return (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "")
+            ? WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
+            : ""
+    }
 
     // Solicitud imperativa de verificación / generación
     function triggerEnsure() {

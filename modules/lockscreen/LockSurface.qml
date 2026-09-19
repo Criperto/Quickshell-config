@@ -405,19 +405,40 @@ Item {
 
     // ── Resolucción Reactiva del Wallpaper ──────────────────────────────────
     readonly property string monitorCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + screenName) : cachePath
+    readonly property string monitorMaskCachePath: (screenName !== "") ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + screenName) : (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask")
     readonly property string cachePath: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
 
     property bool _monitorCacheReady: false
 
-    // Lectura sincrónica en T=0ms para evitar la carga doble de wallpaper (global primero, monitor después)
-    property string _monitorCacheSyncPath: {
-        if (root.screenName === "") return ""
+    function getSyncWallpaperPath(sName) {
+        if (!sName || sName === "") return ""
         try {
-            var txt = Quickshell.readFile(root.monitorCachePath)
+            var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName)
             if (txt && txt.trim() !== "") return txt.trim()
         } catch(e) {}
+        if (typeof WallpaperConfig !== "undefined") {
+            var wp = WallpaperConfig.getWallpaperForMonitor(sName)
+            if (wp && wp !== "") return wp
+        }
         return ""
     }
+
+    function getSyncMaskPath(sName) {
+        if (!sName || sName === "") return ""
+        try {
+            var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + sName)
+            if (txt && txt.trim() !== "") return txt.trim()
+        } catch(e) {}
+        if (typeof WallpaperConfig !== "undefined") {
+            var m = WallpaperConfig.getMaskForMonitor(sName)
+            if (m && m !== "") return m
+        }
+        return ""
+    }
+
+    // Lectura sincrónica en T=0ms reactiva según el screenName efectivo
+    readonly property string _monitorCacheSyncPath: root.getSyncWallpaperPath(root.screenName)
+    readonly property string _monitorMaskSyncPath: root.getSyncMaskPath(root.screenName)
 
     FileView {
         id: monitorCacheFile
@@ -477,16 +498,13 @@ Item {
     }
 
     onMonitorWallpaperPathChanged: {
-        if (root.editorState && root.monitorWallpaperPath !== "") {
-            root.editorState.activeWallpaperPath = root.monitorWallpaperPath
-        }
-        // Disparar ensureMask para todos los wallpaper_mask cuando el path se resuelve.
+        // Disparar ensureMask para los wallpaper_mask de este monitor cuando el path se resuelve.
         // En modo producción (WlSessionLock), el FileView carga async y el path no está
         // listo cuando Component.onCompleted del delegate ya se ejecutó.
         if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
             for (var i = 0; i < root.editorState.objects.length; i++) {
                 var obj = root.editorState.objects[i]
-                if (obj.type === "wallpaper_mask" && obj.visible !== false) {
+                if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen)) {
                     var mName = obj.maskModelName || WallpaperMaskService.defaultModel
                     var inv = obj.invertMask ?? false
                     var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
@@ -654,6 +672,9 @@ Item {
     }
 
     readonly property string activeMaskPath: {
+        var directMask = root._monitorMaskSyncPath
+        if (directMask && directMask !== "") return directMask
+
         if (!_activeWpMaskObj || root.monitorWallpaperPath === "" || typeof WallpaperMaskService === "undefined") return ""
         var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
         var inv = _activeWpMaskObj.invertMask ?? false
@@ -661,6 +682,8 @@ Item {
         var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
         return p || ""
     }
+
+    readonly property string monitorMaskPath: root.activeMaskPath
 
     readonly property bool hasActiveMask: (_activeWpMaskObj !== null)
     property bool _maskTimeoutReached: false
@@ -777,9 +800,6 @@ Item {
             root._monitorCacheReady = true
         }
         root.updateFocus()
-        if (root.editorState && root.monitorWallpaperPath !== "") {
-            root.editorState.activeWallpaperPath = root.monitorWallpaperPath
-        }
         LockBenchmark.log("LockSurface:" + (root.screenName || "default"), "Created - Screen: " + (root.screen ? root.screen.name : "null") + " (" + Math.round(root.sWidth) + "x" + Math.round(root.sHeight) + ") - Parallax: " + root.effectiveParallaxEnabled + " - Wallpaper: " + root.monitorWallpaperPath)
     }
 
@@ -1052,7 +1072,8 @@ Item {
                 source: {
                     if (!secArtboard.visible) return ""
                     var sName = secArtboard.modelData ? secArtboard.modelData.name : ""
-                    var p = (sName && typeof WallpaperConfig !== "undefined") ? (WallpaperConfig.getWallpaperForMonitor(sName) || "") : ""
+                    var p = root.getSyncWallpaperPath(sName)
+                    if (!p || p === "") p = (sName && typeof WallpaperConfig !== "undefined") ? (WallpaperConfig.getWallpaperForMonitor(sName) || "") : ""
                     if (!p || p === "") p = root.monitorWallpaperPath
                     return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
                 }
