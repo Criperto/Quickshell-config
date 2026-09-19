@@ -86,6 +86,48 @@ ColumnLayout {
                 }
             }
 
+            // Banner de Advertencia de Duplicados
+            Rectangle {
+                Layout.fillWidth: true
+                visible: !!(root.stateRef && root.stateRef.hasDuplicateObjects)
+                implicitHeight: dupWarnCol.implicitHeight + 16
+                radius: 8
+                color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.15)
+                border.color: Theme.warning
+                border.width: 1
+
+                ColumnLayout {
+                    id: dupWarnCol
+                    anchors.fill: parent
+                    anchors.margins: 8
+                    spacing: 4
+
+                    RowLayout {
+                        spacing: 6
+                        Image {
+                            width: 14; height: 14
+                            source: Theme.iconsPath + "alert.svg"
+                            sourceSize: Qt.size(14, 14)
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.warning }
+                        }
+                        Text {
+                            text: "Elementos Duplicados"
+                            color: Theme.warning
+                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                        }
+                    }
+
+                    Text {
+                        text: "No se puede guardar: " + ((root.stateRef && root.stateRef.duplicateValidationErrors) ? root.stateRef.duplicateValidationErrors.join(", ") : "") + ". Modifica su acción o elimina los repetidos."
+                        color: Theme.text
+                        font { family: Theme.fontFamily; pixelSize: 10 }
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                }
+            }
+
             RowLayout {
                 Layout.fillWidth: true
                 spacing: 8
@@ -94,8 +136,11 @@ ColumnLayout {
                     Layout.fillWidth: true
                     height: 32
                     radius: 8
-                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    border.color: Theme.accent
+                    readonly property bool hasDuplicates: !!(root.stateRef && root.stateRef.hasDuplicateObjects)
+                    color: hasDuplicates
+                        ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.25)
+                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                    border.color: hasDuplicates ? Theme.warning : Theme.accent
                     border.width: 1
 
                     RowLayout {
@@ -103,12 +148,19 @@ ColumnLayout {
                         spacing: 6
                         Image {
                             width: 14; height: 14
-                            source: Theme.iconsPath + "download.svg"
+                            source: Theme.iconsPath + (parent.parent.hasDuplicates ? "alert.svg" : "download.svg")
                             sourceSize: Qt.size(14, 14)
                             layer.enabled: true
-                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.text }
+                            layer.effect: MultiEffect {
+                                colorization: 1.0
+                                colorizationColor: parent.parent.hasDuplicates ? Theme.warning : Theme.text
+                            }
                         }
-                        Text { text: "Guardar Cambios"; color: Theme.text; font { family: Theme.fontFamily; pixelSize: 11; bold: true } }
+                        Text {
+                            text: parent.parent.hasDuplicates ? "Corregir Duplicados" : "Guardar Cambios"
+                            color: parent.parent.hasDuplicates ? Theme.warning : Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                        }
                     }
 
                     MouseArea {
