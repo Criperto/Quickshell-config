@@ -1,34 +1,71 @@
 import QtQuick
 import Quickshell
 import Quickshell.Wayland
+import quickshell 1.0
+import "."
+// Remember use this command: hyprctl --instance 0 eval 'hl.clear_crashed_lockscreen()' , when you are testing this shell.qml without test or edit mode
 
 ShellRoot {
 	id: root
 	settings.watchFiles: false
 
-	readonly property bool isTest: Quickshell.env("QS_LOCK_TEST") === "1"
+	readonly property bool isEdit: Quickshell.env("QS_LOCK_EDIT") === "1"
+		|| Quickshell.env("LOCK_EDIT") === "1"
+		|| Quickshell.env("EDIT") === "1"
+		|| Quickshell.env("QS_EDIT") === "1"
+
+	readonly property bool isTest: isEdit
+		|| Quickshell.env("QS_LOCK_TEST") === "1"
 		|| Quickshell.env("LOCK_TEST") === "1"
 		|| Quickshell.env("TEST") === "1"
+
+
+	Component.onCompleted: {
+		LockBenchmark.log("ShellRoot", "Launched - Mode: " + (root.isEdit ? "Editor" : (root.isTest ? "Test" : "Normal (WlSessionLock)")) + " - Screens available: " + (Quickshell.screens ? Quickshell.screens.length : 0))
+	}
 
 	LockContext {
 		id: lockContext
 
-		// Bloquea la sesión recién cuando el wallpaper ya fue resuelto (solo en modo producción)
+		// Respaldo de seguridad en caso de que locked requiera re-aserción
 		onReady: {
-			if (!root.isTest) {
+			LockBenchmark.log("LockContext", "onReady signal received - isTest: " + root.isTest + " - lock.locked: " + lock.locked)
+			if (!root.isTest && !lock.locked) {
 				lock.locked = true
 			}
 		}
 
 		onUnlocked: {
-			if (root.isTest) {
-				console.log("[Lockscreen Test] Unlocked successfully!")
-			} else {
+			LockBenchmark.log("Unlock", "Session unlocked successfully (" + (root.isEdit ? "Editor" : (root.isTest ? "Test" : "Production")) + ") - Exiting process")
+			if (!root.isTest) {
 				lock.locked = false
 			}
 			Qt.quit()
 		}
 	}
+
+	// ── ESTADO DEL LOCKSCREEN (SSOT para todas las pantallas) ──
+	// En modo normal (bloqueo real): LockscreenState ultraligero cargado en 0ms.
+	// En modo editor (QS_LOCK_EDIT=1): Loader carga EditorState perezosamente.
+	LockscreenState {
+		id: normalState
+		activeScreen: lockContext.activeScreen
+	}
+
+	Loader {
+		id: editorStateLoader
+		active: root.isEdit
+		source: root.isEdit ? Qt.resolvedUrl("editor/EditorState.qml") : ""
+	}
+
+	Binding {
+		target: editorStateLoader.item
+		property: "activeScreen"
+		value: lockContext.activeScreen
+		when: root.isEdit && editorStateLoader.status === Loader.Ready
+	}
+
+	readonly property var sharedEditorState: (root.isEdit && editorStateLoader.item) ? editorStateLoader.item : normalState
 
 	// ── MODO PRODUCCIÓN: WlSessionLock (Bloqueo real a nivel de compositor Wayland) ──
 	WlSessionLock {
@@ -44,47 +81,66 @@ ShellRoot {
 			LockSurface {
 				anchors.fill: parent
 				context: lockContext
-				screen: lockSurfaceWindow.screen
+				screen: lockSurfaceWindow.screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
+				targetScreenName: (lockSurfaceWindow.screen && lockSurfaceWindow.screen.name) ? lockSurfaceWindow.screen.name : (lockContext.activeScreen ? lockContext.activeScreen.name : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "HDMI-A-1"))
+				editorState: sharedEditorState
+				isEditMode: false
+				isTestMode: false
 			}
 		}
 	}
 
-	// ── MODO TEST: Ventana flotante fullscreen con salida por Escape ──
+	// ── MODO TEST / EDITOR: Capa Wayland Layer-Shell Overlay (Una por monitor) ──
+	// Al usar PanelWindow con WlrLayer.Overlay, Wayland asigna cada superficie
+	// directamente al monitor nativo especificado, cubriendo el 100% de la pantalla
+	// con foco exclusivo y sin requerir reposicionamiento manual de ventanas XDG.
 	Variants {
 		model: root.isTest ? Quickshell.screens : []
 
-		FloatingWindow {
+		PanelWindow {
 			id: testWindow
 			required property ShellScreen modelData
 			screen: modelData
-			title: "Quickshell Lockscreen Test - " + (modelData ? modelData.name : "Screen")
 
-			fullscreen: true
+			focusable: true
+			exclusionMode: ExclusionMode.Ignore
+			WlrLayershell.layer: WlrLayer.Overlay
+			WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
+			WlrLayershell.namespace: "qs-lock-" + (root.isEdit ? "edit" : "test")
+			anchors { top: true; bottom: true; left: true; right: true }
 			color: "transparent"
-
-			LockSurface {
-				anchors.fill: parent
-				context: lockContext
-				screen: testWindow.screen
-			}
 
 			contentItem {
 				focus: true
-				Keys.onPressed: (event) => {
-					if (event.key === Qt.Key_Escape) {
-						Qt.quit()
+				Keys.forwardTo: [surface]
+				Keys.onPressed: event => {
+					if (surface && typeof surface.handleKeyEvent === "function") {
+						surface.handleKeyEvent(event)
 					}
 				}
+				Keys.onReleased: event => {
+					if (surface && typeof surface.handleKeyReleaseEvent === "function") {
+						surface.handleKeyReleaseEvent(event)
+					}
+				}
+				Component.onCompleted: {
+					surface.forceActiveFocus()
+				}
+			}
+
+			LockSurface {
+				id: surface
+				anchors.fill: parent
+				context: lockContext
+				screen: testWindow.screen
+				targetScreenName: testWindow.modelData ? testWindow.modelData.name : ""
+				editorState: sharedEditorState
+				isEditMode: root.isEdit
+				isTestMode: root.isTest
+				windowRef: testWindow
+				focus: true
 			}
 		}
 	}
 
-	Connections {
-		target: Quickshell
-		function onLastWindowClosed() {
-			if (root.isTest) {
-				Qt.quit()
-			}
-		}
-	}
 }
