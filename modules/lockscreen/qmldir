@@ -32,3 +32,4 @@ MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
 singleton WallpaperMaskService 1.0 WallpaperMaskService.qml
 singleton LockBenchmark 1.0 LockBenchmark.qml
+LockscreenObjectsLayer 1.0 LockscreenObjectsLayer.qml

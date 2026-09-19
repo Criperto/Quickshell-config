@@ -78,9 +78,9 @@ Item {
         width: root.screenWidth
         height: root.screenHeight
         transformOrigin: Item.TopLeft
-        scale: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasZoom : 1.0
-        x: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasPanX : 0
-        y: (root.stateRef && root.isCurrentActiveScreen) ? root.stateRef.canvasPanY : 0
+        scale: root.stateRef ? root.stateRef.canvasZoom : 1.0
+        x: root.stateRef ? root.stateRef.canvasPanX : 0
+        y: root.stateRef ? root.stateRef.canvasPanY : 0
 
         // -1. Marco y Etiqueta del Artboard / Mesa de Trabajo (Figma style)
         Rectangle {
@@ -123,7 +123,7 @@ Item {
 
         // -1.1 Marcos de Otras Pantallas en Vista Mundial (World Viewport Figma-Style)
         Repeater {
-            model: (root.isCurrentActiveScreen && Quickshell.screens && Quickshell.screens.length > 1)
+            model: (Quickshell.screens && Quickshell.screens.length > 1)
                    ? Quickshell.screens
                    : []
             delegate: Item {

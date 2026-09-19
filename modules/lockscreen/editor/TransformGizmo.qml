@@ -172,20 +172,37 @@ Item {
     readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
     readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
 
+    function getScreenScale(sc) {
+        if (!sc) return root.monitorScaleFactor
+        var sH = (sc.height > 0) ? sc.height : 1080
+        var baseFactor = sH / 1080.0
+        var sName = sc.name || ""
+        if (sName && typeof HyprlandEvents !== "undefined") {
+            var hMon = HyprlandEvents.getMonitor(sName)
+            if (hMon && hMon.scale && hMon.scale > 0 && Math.abs(hMon.scale - 1.0) > 0.01) {
+                return baseFactor * hMon.scale
+            }
+        }
+        return baseFactor
+    }
+
     readonly property bool responsiveScale: {
         if (isGroupSelected) return stateRef.responsiveScale ?? false
         if (isGroupChild && parentGroup) return parentGroup.responsiveScale ?? false
         return stateRef ? (stateRef.responsiveScale ?? true) : true
     }
     readonly property real effMonitorScale: (isGroupSelected || isGroupChild)
-        ? (responsiveScale ? root.monitorScaleFactor : 1.0)
-        : (responsiveScale ? root.monitorScaleFactor : 1.0)
+        ? (responsiveScale ? getScreenScale(objectScreen) : 1.0)
+        : (responsiveScale ? getScreenScale(objectScreen) : 1.0)
 
     // Resolución de la pantalla asignada al objeto para posicionamiento relativo en lienzo multi-pantalla
     readonly property var objectScreen: {
         if (!stateRef || !stateRef.selectedObject) return root.screen
         var ts = stateRef.selectedObject.targetScreen ?? "all"
-        if (ts === "all" || ts === "primary") return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : root.screen
+        if (ts === "all") {
+            return (stateRef.activeScreen) ? stateRef.activeScreen : root.screen
+        }
+        if (ts === "primary") return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : root.screen
         if (ts === "secondary") return (Quickshell.screens && Quickshell.screens.length > 1) ? Quickshell.screens[1] : root.screen
         var screens = Quickshell.screens ?? []
         for (var i = 0; i < screens.length; i++) {
