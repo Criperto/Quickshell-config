@@ -403,7 +403,25 @@ Item {
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    // LÓGICA DE SNAPPING MAGNÉTICO
+    // UTILIDAD: Calcular bounds de un objeto
+    // ─────────────────────────────────────────────────────────────────────────
+    function _getObjectBounds(obj, sW, sH) {
+        var cx = (obj.posX_ratio ?? 0.5) * sW
+        var cy = (obj.posY_ratio ?? 0.5) * sH
+        if (stateRef && obj.groupId) {
+            var wc = stateRef.getObjectWorldCenter(obj)
+            if (wc) {
+                cx = wc.x
+                cy = wc.y
+            }
+        }
+        var w = obj.type === "group" ? (obj.groupWidth || 200) : Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * (obj.scaleX || 1.0) * (obj.uniformScale || 1.0))
+        var h = obj.type === "group" ? (obj.groupHeight || 200) : Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * (obj.scaleY || 1.0) * (obj.uniformScale || 1.0))
+        return { cx: cx, cy: cy, w: w, h: h, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // LÓGICA DE SNAPPING MAGNÉTICO (v2 — Proximity-Weighted Candidates)
     // ─────────────────────────────────────────────────────────────────────────
     function checkSnapping(rawX, rawY, w, h) {
         var sW = w || root.screenWidth
@@ -417,154 +435,287 @@ Item {
             stateRef.snappedThirdTop = false
             stateRef.snappedThirdBottom = false
             stateRef.activeSmartGuides = []
+            stateRef.dragSpacingInfo = []
             return { x: rawX, y: rawY }
         }
 
         var thresh = stateRef.snapThreshold
-        var finalX = rawX
-        var finalY = rawY
-        var guides = []
+        var xCandidates = [] // { snapPos, delta, distance, guide, isCanvas, isParent }
+        var yCandidates = []
+        var diagMax = Math.sqrt(sW * sW + sH * sH) * 0.4
 
-        // Snap a Centro de Pantalla
-        var cX = sW / 2.0
-        var cY = sH / 2.0
-        if (Math.abs(rawX - cX) <= thresh) {
-            finalX = cX
-            stateRef.snappedCenterX = true
-            guides.push({ type: "v", pos: cX, min: 0, max: sH })
-        } else {
-            stateRef.snappedCenterX = false
-        }
+        // ── 1. Canvas Guides (Centro, Tercios) ──────────────────────────────
+        var cX = sW / 2.0, cY = sH / 2.0
+        var dCx = Math.abs(rawX - cX)
+        if (dCx <= thresh)
+            xCandidates.push({ snapPos: cX, delta: dCx, distance: 0, guide: { type: "v", pos: cX, min: 0, max: sH }, isCanvas: true, canvasId: "centerX" })
+        var dCy = Math.abs(rawY - cY)
+        if (dCy <= thresh)
+            yCandidates.push({ snapPos: cY, delta: dCy, distance: 0, guide: { type: "h", pos: cY, min: 0, max: sW }, isCanvas: true, canvasId: "centerY" })
 
-        if (Math.abs(rawY - cY) <= thresh) {
-            finalY = cY
-            stateRef.snappedCenterY = true
-            guides.push({ type: "h", pos: cY, min: 0, max: sW })
-        } else {
-            stateRef.snappedCenterY = false
-        }
+        var tX1 = sW / 3.0, tX2 = (sW * 2.0) / 3.0
+        var tY1 = sH / 3.0, tY2 = (sH * 2.0) / 3.0
+        var dTx1 = Math.abs(rawX - tX1)
+        if (dTx1 <= thresh)
+            xCandidates.push({ snapPos: tX1, delta: dTx1, distance: 0, guide: { type: "v", pos: tX1, min: 0, max: sH }, isCanvas: true, canvasId: "thirdLeft" })
+        var dTx2 = Math.abs(rawX - tX2)
+        if (dTx2 <= thresh)
+            xCandidates.push({ snapPos: tX2, delta: dTx2, distance: 0, guide: { type: "v", pos: tX2, min: 0, max: sH }, isCanvas: true, canvasId: "thirdRight" })
+        var dTy1 = Math.abs(rawY - tY1)
+        if (dTy1 <= thresh)
+            yCandidates.push({ snapPos: tY1, delta: dTy1, distance: 0, guide: { type: "h", pos: tY1, min: 0, max: sW }, isCanvas: true, canvasId: "thirdTop" })
+        var dTy2 = Math.abs(rawY - tY2)
+        if (dTy2 <= thresh)
+            yCandidates.push({ snapPos: tY2, delta: dTy2, distance: 0, guide: { type: "h", pos: tY2, min: 0, max: sW }, isCanvas: true, canvasId: "thirdBottom" })
 
-        // Snap a Tercios
-        var tX1 = sW / 3.0
-        var tX2 = (sW * 2.0) / 3.0
-        var tY1 = sH / 3.0
-        var tY2 = (sH * 2.0) / 3.0
-
-        if (Math.abs(rawX - tX1) <= thresh) {
-            finalX = tX1
-            stateRef.snappedThirdLeft = true
-            guides.push({ type: "v", pos: tX1, min: 0, max: sH })
-        } else {
-            stateRef.snappedThirdLeft = false
-        }
-
-        if (Math.abs(rawX - tX2) <= thresh) {
-            finalX = tX2
-            stateRef.snappedThirdRight = true
-            guides.push({ type: "v", pos: tX2, min: 0, max: sH })
-        } else {
-            stateRef.snappedThirdRight = false
-        }
-
-        if (Math.abs(rawY - tY1) <= thresh) {
-            finalY = tY1
-            stateRef.snappedThirdTop = true
-            guides.push({ type: "h", pos: tY1, min: 0, max: sW })
-        } else {
-            stateRef.snappedThirdTop = false
-        }
-
-        if (Math.abs(rawY - tY2) <= thresh) {
-            finalY = tY2
-            stateRef.snappedThirdBottom = true
-            guides.push({ type: "h", pos: tY2, min: 0, max: sW })
-        } else {
-            stateRef.snappedThirdBottom = false
-        }
-
-        // ── Smart Guides: Alineación Magnética contra otros objetos visibles ──
+        // ── 2. Smart Guides contra otros objetos (proximity-weighted) ────────
         if (stateRef.objects && stateRef.selectedObjectId) {
             var myW = root.curW
             var myH = root.curH
-            var myLeft = rawX - myW / 2
-            var myRight = rawX + myW / 2
-            var myTop = rawY - myH / 2
-            var myBottom = rawY + myH / 2
+            var myLeft = rawX - myW / 2, myRight = rawX + myW / 2
+            var myTop = rawY - myH / 2, myBottom = rawY + myH / 2
 
             var selIds = stateRef.selectedObjectIds || [stateRef.selectedObjectId]
 
+            // 2a. Parent group container snap
+            if (stateRef.selectedObject && stateRef.selectedObject.groupId) {
+                var parentGrp = stateRef.getObjectById(stateRef.selectedObject.groupId)
+                if (parentGrp) {
+                    var pb = _getObjectBounds(parentGrp, sW, sH)
+                    // Centrado horizontal en el padre
+                    var dpCx = Math.abs(rawX - pb.cx)
+                    if (dpCx <= thresh)
+                        xCandidates.push({ snapPos: pb.cx, delta: dpCx, distance: 0, guide: { type: "v", pos: pb.cx, min: pb.top, max: pb.bottom }, isParent: true })
+                    // Centrado vertical en el padre
+                    var dpCy = Math.abs(rawY - pb.cy)
+                    if (dpCy <= thresh)
+                        yCandidates.push({ snapPos: pb.cy, delta: dpCy, distance: 0, guide: { type: "h", pos: pb.cy, min: pb.left, max: pb.right }, isParent: true })
+                    // Bordes del padre
+                    var pEdgesX = [
+                        { from: myLeft, to: pb.left, snap: pb.left + myW / 2 },
+                        { from: myRight, to: pb.right, snap: pb.right - myW / 2 },
+                    ]
+                    for (var pxi = 0; pxi < pEdgesX.length; pxi++) {
+                        var pxe = pEdgesX[pxi]
+                        var pxd = Math.abs(pxe.from - pxe.to)
+                        if (pxd <= thresh)
+                            xCandidates.push({ snapPos: pxe.snap, delta: pxd, distance: 0, guide: { type: "v", pos: pxe.to, min: pb.top, max: pb.bottom }, isParent: true })
+                    }
+                    var pEdgesY = [
+                        { from: myTop, to: pb.top, snap: pb.top + myH / 2 },
+                        { from: myBottom, to: pb.bottom, snap: pb.bottom - myH / 2 },
+                    ]
+                    for (var pyi = 0; pyi < pEdgesY.length; pyi++) {
+                        var pye = pEdgesY[pyi]
+                        var pyd = Math.abs(pye.from - pye.to)
+                        if (pyd <= thresh)
+                            yCandidates.push({ snapPos: pye.snap, delta: pyd, distance: 0, guide: { type: "h", pos: pye.to, min: pb.left, max: pb.right }, isParent: true })
+                    }
+                }
+            }
+
+            // 2b. Object-to-object snapping
             for (var oi = 0; oi < stateRef.objects.length; oi++) {
                 var other = stateRef.objects[oi]
                 if (selIds.indexOf(other.id) !== -1) continue
                 if (other.groupId && selIds.indexOf(other.groupId) !== -1) continue
                 if (other.type === "wallpaper_mask") continue
 
-                var oX = (other.posX_ratio ?? 0.5) * sW
-                var oY = (other.posY_ratio ?? 0.5) * sH
-                var oW = other.type === "group" ? (other.groupWidth || 200) : Math.max(30, (other.activeContentWidth > 0 ? other.activeContentWidth : (other.baseWidth || 320)) * (other.scaleX || 1.0) * (other.uniformScale || 1.0))
-                var oH = other.type === "group" ? (other.groupHeight || 200) : Math.max(30, (other.activeContentHeight > 0 ? other.activeContentHeight : (other.baseHeight || 130)) * (other.scaleY || 1.0) * (other.uniformScale || 1.0))
+                var ob = _getObjectBounds(other, sW, sH)
+                var dist = Math.sqrt((rawX - ob.cx) * (rawX - ob.cx) + (rawY - ob.cy) * (rawY - ob.cy))
 
-                var oLeft = oX - oW / 2
-                var oRight = oX + oW / 2
-                var oTop = oY - oH / 2
-                var oBottom = oY + oH / 2
-
-                // Ejes X: Centro con Centro
-                if (Math.abs(rawX - oX) <= thresh) {
-                    finalX = oX
-                    guides.push({ type: "v", pos: oX, min: Math.min(rawY, oY), max: Math.max(rawY, oY) })
-                }
-                // Izquierda con Izquierda
-                else if (Math.abs(myLeft - oLeft) <= thresh) {
-                    finalX = oLeft + myW / 2
-                    guides.push({ type: "v", pos: oLeft, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
-                }
-                // Derecha con Derecha
-                else if (Math.abs(myRight - oRight) <= thresh) {
-                    finalX = oRight - myW / 2
-                    guides.push({ type: "v", pos: oRight, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
-                }
-                // Izquierda con Derecha
-                else if (Math.abs(myLeft - oRight) <= thresh) {
-                    finalX = oRight + myW / 2
-                    guides.push({ type: "v", pos: oRight, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
-                }
-                // Derecha con Izquierda
-                else if (Math.abs(myRight - oLeft) <= thresh) {
-                    finalX = oLeft - myW / 2
-                    guides.push({ type: "v", pos: oLeft, min: Math.min(myTop, oTop), max: Math.max(myBottom, oBottom) })
+                // X alignment checks
+                var xChecks = [
+                    { from: rawX,    to: ob.cx,    snap: ob.cx,               gMin: Math.min(rawY, ob.cy), gMax: Math.max(rawY, ob.cy) },
+                    { from: myLeft,  to: ob.left,  snap: ob.left + myW / 2,   gMin: Math.min(myTop, ob.top), gMax: Math.max(myBottom, ob.bottom) },
+                    { from: myRight, to: ob.right, snap: ob.right - myW / 2,  gMin: Math.min(myTop, ob.top), gMax: Math.max(myBottom, ob.bottom) },
+                    { from: myLeft,  to: ob.right, snap: ob.right + myW / 2,  gMin: Math.min(myTop, ob.top), gMax: Math.max(myBottom, ob.bottom) },
+                    { from: myRight, to: ob.left,  snap: ob.left - myW / 2,   gMin: Math.min(myTop, ob.top), gMax: Math.max(myBottom, ob.bottom) },
+                ]
+                for (var xi = 0; xi < xChecks.length; xi++) {
+                    var xck = xChecks[xi]
+                    var xdelta = Math.abs(xck.from - xck.to)
+                    if (xdelta <= thresh)
+                        xCandidates.push({ snapPos: xck.snap, delta: xdelta, distance: dist, guide: { type: "v", pos: xck.to, min: xck.gMin, max: xck.gMax } })
                 }
 
-                // Ejes Y: Centro con Centro
-                if (Math.abs(rawY - oY) <= thresh) {
-                    finalY = oY
-                    guides.push({ type: "h", pos: oY, min: Math.min(rawX, oX), max: Math.max(rawX, oX) })
+                // Y alignment checks
+                var yChecks = [
+                    { from: rawY,     to: ob.cy,     snap: ob.cy,                gMin: Math.min(rawX, ob.cx), gMax: Math.max(rawX, ob.cx) },
+                    { from: myTop,    to: ob.top,    snap: ob.top + myH / 2,    gMin: Math.min(myLeft, ob.left), gMax: Math.max(myRight, ob.right) },
+                    { from: myBottom, to: ob.bottom, snap: ob.bottom - myH / 2, gMin: Math.min(myLeft, ob.left), gMax: Math.max(myRight, ob.right) },
+                    { from: myTop,    to: ob.bottom, snap: ob.bottom + myH / 2, gMin: Math.min(myLeft, ob.left), gMax: Math.max(myRight, ob.right) },
+                    { from: myBottom, to: ob.top,    snap: ob.top - myH / 2,    gMin: Math.min(myLeft, ob.left), gMax: Math.max(myRight, ob.right) },
+                ]
+                for (var yi = 0; yi < yChecks.length; yi++) {
+                    var yck = yChecks[yi]
+                    var ydelta = Math.abs(yck.from - yck.to)
+                    if (ydelta <= thresh)
+                        yCandidates.push({ snapPos: yck.snap, delta: ydelta, distance: dist, guide: { type: "h", pos: yck.to, min: yck.gMin, max: yck.gMax } })
                 }
-                // Superior con Superior
-                else if (Math.abs(myTop - oTop) <= thresh) {
-                    finalY = oTop + myH / 2
-                    guides.push({ type: "h", pos: oTop, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+            }
+
+            // ── 3. Equal Spacing Detection ──────────────────────────────────
+            // Find neighbors in the same horizontal/vertical lane and check for even distribution
+            var horizNeighbors = []
+            var vertNeighbors = []
+            for (var ei = 0; ei < stateRef.objects.length; ei++) {
+                var eobj = stateRef.objects[ei]
+                if (selIds.indexOf(eobj.id) !== -1) continue
+                if (eobj.type === "wallpaper_mask") continue
+                var eb = _getObjectBounds(eobj, sW, sH)
+                // Horizontal lane: overlapping Y range
+                if (eb.bottom > myTop && eb.top < myBottom)
+                    horizNeighbors.push(eb)
+                // Vertical lane: overlapping X range
+                if (eb.right > myLeft && eb.left < myRight)
+                    vertNeighbors.push(eb)
+            }
+
+            // Horizontal equal spacing: find pairs where we sit between them
+            horizNeighbors.sort(function(a, b) { return a.cx - b.cx })
+            for (var hi = 0; hi < horizNeighbors.length - 1; hi++) {
+                var hLeft = horizNeighbors[hi]
+                var hRight = horizNeighbors[hi + 1]
+                // Only if the object fits between the two
+                if (hLeft.right < rawX && hRight.left > rawX) {
+                    var evenX = (hLeft.right + hRight.left) / 2
+                    var eqDelta = Math.abs(rawX - evenX)
+                    if (eqDelta <= thresh * 1.5) {
+                        var eqDist = Math.min(
+                            Math.sqrt((rawX - hLeft.cx) * (rawX - hLeft.cx) + (rawY - hLeft.cy) * (rawY - hLeft.cy)),
+                            Math.sqrt((rawX - hRight.cx) * (rawX - hRight.cx) + (rawY - hRight.cy) * (rawY - hRight.cy))
+                        )
+                        xCandidates.push({ snapPos: evenX, delta: eqDelta * 0.5, distance: eqDist, guide: { type: "v", pos: evenX, min: Math.min(myTop, hLeft.top, hRight.top), max: Math.max(myBottom, hLeft.bottom, hRight.bottom) }, isEqualSpacing: true })
+                    }
                 }
-                // Inferior con Inferior
-                else if (Math.abs(myBottom - oBottom) <= thresh) {
-                    finalY = oBottom - myH / 2
-                    guides.push({ type: "h", pos: oBottom, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
-                }
-                // Superior con Inferior
-                else if (Math.abs(myTop - oBottom) <= thresh) {
-                    finalY = oBottom + myH / 2
-                    guides.push({ type: "h", pos: oBottom, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
-                }
-                // Inferior con Superior
-                else if (Math.abs(myBottom - oTop) <= thresh) {
-                    finalY = oTop - myH / 2
-                    guides.push({ type: "h", pos: oTop, min: Math.min(myLeft, oLeft), max: Math.max(myRight, oRight) })
+            }
+            // Vertical equal spacing
+            vertNeighbors.sort(function(a, b) { return a.cy - b.cy })
+            for (var vi = 0; vi < vertNeighbors.length - 1; vi++) {
+                var vTop = vertNeighbors[vi]
+                var vBottom = vertNeighbors[vi + 1]
+                if (vTop.bottom < rawY && vBottom.top > rawY) {
+                    var evenY = (vTop.bottom + vBottom.top) / 2
+                    var eqDeltaY = Math.abs(rawY - evenY)
+                    if (eqDeltaY <= thresh * 1.5) {
+                        var eqDistY = Math.min(
+                            Math.sqrt((rawX - vTop.cx) * (rawX - vTop.cx) + (rawY - vTop.cy) * (rawY - vTop.cy)),
+                            Math.sqrt((rawX - vBottom.cx) * (rawX - vBottom.cx) + (rawY - vBottom.cy) * (rawY - vBottom.cy))
+                        )
+                        yCandidates.push({ snapPos: evenY, delta: eqDeltaY * 0.5, distance: eqDistY, guide: { type: "h", pos: evenY, min: Math.min(myLeft, vTop.left, vBottom.left), max: Math.max(myRight, vTop.right, vBottom.right) }, isEqualSpacing: true })
+                    }
                 }
             }
         }
 
+        // ── 4. Select BEST candidate per axis (proximity-weighted) ──────────
+        function scoreCand(c) {
+            var penalty = (c.distance > diagMax && !c.isCanvas && !c.isParent) ? (c.distance - diagMax) * 0.05 : 0
+            return c.delta + penalty
+        }
+        xCandidates.sort(function(a, b) { var sa = scoreCand(a), sb = scoreCand(b); return sa !== sb ? sa - sb : a.distance - b.distance })
+        yCandidates.sort(function(a, b) { var sa = scoreCand(a), sb = scoreCand(b); return sa !== sb ? sa - sb : a.distance - b.distance })
+
+        var finalX = rawX, finalY = rawY
+        var guides = []
+
+        // Update canvas snap flags
+        stateRef.snappedCenterX = false
+        stateRef.snappedCenterY = false
+        stateRef.snappedThirdLeft = false
+        stateRef.snappedThirdRight = false
+        stateRef.snappedThirdTop = false
+        stateRef.snappedThirdBottom = false
+
+        if (xCandidates.length > 0) {
+            var bestX = xCandidates[0]
+            finalX = bestX.snapPos
+            guides.push(bestX.guide)
+            if (bestX.isCanvas) {
+                if (bestX.canvasId === "centerX") stateRef.snappedCenterX = true
+                else if (bestX.canvasId === "thirdLeft") stateRef.snappedThirdLeft = true
+                else if (bestX.canvasId === "thirdRight") stateRef.snappedThirdRight = true
+            }
+        }
+        if (yCandidates.length > 0) {
+            var bestY = yCandidates[0]
+            finalY = bestY.snapPos
+            guides.push(bestY.guide)
+            if (bestY.isCanvas) {
+                if (bestY.canvasId === "centerY") stateRef.snappedCenterY = true
+                else if (bestY.canvasId === "thirdTop") stateRef.snappedThirdTop = true
+                else if (bestY.canvasId === "thirdBottom") stateRef.snappedThirdBottom = true
+            }
+        }
+
         stateRef.activeSmartGuides = guides
+
+        // ── 5. Compute drag spacing labels ──────────────────────────────────
+        computeDragSpacing(finalX, finalY, root.curW, root.curH, selIds || [stateRef.selectedObjectId], sW, sH)
+
         return { x: finalX, y: finalY }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // SPACING LABELS: Calcular distancias a vecinos durante drag
+    // ─────────────────────────────────────────────────────────────────────────
+    function computeDragSpacing(cx, cy, myW, myH, selIds, sW, sH) {
+        if (!stateRef.objects || !stateRef.snapEnabled) {
+            stateRef.dragSpacingInfo = []
+            return
+        }
+        var myL = cx - myW / 2, myR = cx + myW / 2
+        var myT = cy - myH / 2, myB = cy + myH / 2
+        var spacings = []
+        var nearLeft = null, nearRight = null, nearTop = null, nearBottom = null
+
+        for (var oi = 0; oi < stateRef.objects.length; oi++) {
+            var other = stateRef.objects[oi]
+            if (selIds.indexOf(other.id) !== -1) continue
+            if (other.type === "wallpaper_mask") continue
+            var ob = _getObjectBounds(other, sW, sH)
+
+            // Horizontal neighbors (overlapping Y lane)
+            if (ob.bottom > myT && ob.top < myB) {
+                if (ob.right <= myL) {
+                    var gapL = myL - ob.right
+                    if (!nearLeft || gapL < nearLeft.gap)
+                        nearLeft = { gap: gapL, edge: ob.right }
+                }
+                if (ob.left >= myR) {
+                    var gapR = ob.left - myR
+                    if (!nearRight || gapR < nearRight.gap)
+                        nearRight = { gap: gapR, edge: ob.left }
+                }
+            }
+
+            // Vertical neighbors (overlapping X lane)
+            if (ob.right > myL && ob.left < myR) {
+                if (ob.bottom <= myT) {
+                    var gapT = myT - ob.bottom
+                    if (!nearTop || gapT < nearTop.gap)
+                        nearTop = { gap: gapT, edge: ob.bottom }
+                }
+                if (ob.top >= myB) {
+                    var gapB = ob.top - myB
+                    if (!nearBottom || gapB < nearBottom.gap)
+                        nearBottom = { gap: gapB, edge: ob.top }
+                }
+            }
+        }
+
+        var maxGap = Math.max(sW, sH) * 0.5
+        if (nearLeft && nearLeft.gap > 0 && nearLeft.gap < maxGap)
+            spacings.push({ axis: "h", start: nearLeft.edge, length: nearLeft.gap, labelY: cy })
+        if (nearRight && nearRight.gap > 0 && nearRight.gap < maxGap)
+            spacings.push({ axis: "h", start: myR, length: nearRight.gap, labelY: cy })
+        if (nearTop && nearTop.gap > 0 && nearTop.gap < maxGap)
+            spacings.push({ axis: "v", start: nearTop.edge, length: nearTop.gap, labelX: cx })
+        if (nearBottom && nearBottom.gap > 0 && nearBottom.gap < maxGap)
+            spacings.push({ axis: "v", start: myB, length: nearBottom.gap, labelX: cx })
+
+        stateRef.dragSpacingInfo = spacings
     }
 
     function clearSnapFlags() {
@@ -575,6 +726,7 @@ Item {
         stateRef.snappedThirdTop = false
         stateRef.snappedThirdBottom = false
         stateRef.activeSmartGuides = []
+        stateRef.dragSpacingInfo = []
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -798,6 +950,22 @@ Item {
                     }
                     root.stateRef.selectedObject.posX_ratio = Number(newRatioX.toFixed(4))
                     root.stateRef.selectedObject.posY_ratio = Number(newRatioY.toFixed(4))
+                    if (root.stateRef.selectedObject.type === "group") {
+                        var grpRotRad = (root.stateRef.selectedObject.rotation ?? 0.0) * (Math.PI / 180.0)
+                        var grpScX = (root.stateRef.selectedObject.scaleX ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0)
+                        var grpScY = (root.stateRef.selectedObject.scaleY ?? 1.0) * (root.stateRef.selectedObject.uniformScale ?? 1.0)
+                        for (var cIdx = 0; cIdx < root.stateRef.objects.length; cIdx++) {
+                            var chObj = root.stateRef.objects[cIdx]
+                            if (chObj.groupId === root.stateRef.selectedObject.id) {
+                                var unX = (chObj.groupOffsetX ?? 0) * grpScX
+                                var unY = (chObj.groupOffsetY ?? 0) * grpScY
+                                var cAbsX = newX + (unX * Math.cos(grpRotRad) - unY * Math.sin(grpRotRad))
+                                var cAbsY = newY + (unX * Math.sin(grpRotRad) + unY * Math.cos(grpRotRad))
+                                chObj.posX_ratio = Number((cAbsX / tWidth).toFixed(4))
+                                chObj.posY_ratio = Number((cAbsY / tHeight).toFixed(4))
+                            }
+                        }
+                    }
                 }
                 root.stateRef.posX = Math.round(newRatioX * root.stateRef.screenWidth)
                 root.stateRef.posY = Math.round(newRatioY * root.stateRef.screenHeight)
@@ -834,6 +1002,7 @@ Item {
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
+            root.stateRef.dragSpacingInfo = []
             startPositions = {}
             var affectedGids = {}
             if (root.stateRef.selectedObject && root.stateRef.selectedObject.groupId) {
@@ -856,6 +1025,7 @@ Item {
             root.stateRef.isInteracting = false
             root.stateRef.activeInteractionType = ""
             root.clearSnapFlags()
+            root.stateRef.dragSpacingInfo = []
             startPositions = {}
             root.stateRef.cancelTransaction()
         }
