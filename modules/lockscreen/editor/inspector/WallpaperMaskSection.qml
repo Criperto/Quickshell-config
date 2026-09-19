@@ -43,9 +43,35 @@ ColumnLayout {
             : ""
     }
 
-    // Solicitud imperativa de verificación / generación
+    // Solicitud imperativa de verificación / generación para todos los monitores
     function triggerEnsure() {
-        if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
+        if (typeof WallpaperMaskService === "undefined") return
+
+        // Si el objeto aplica a una pantalla específica, solo esa
+        if (selObj && selObj.targetScreen && selObj.targetScreen !== "" && selObj.targetScreen !== "all") {
+            if (currentWallpaperPath !== "") {
+                WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert, curChoke)
+            }
+            return
+        }
+
+        // targetScreen vacío o "all" → asegurar máscara para cada monitor
+        var ensured = {}
+        if (typeof Quickshell !== "undefined" && Quickshell.screens) {
+            for (var i = 0; i < Quickshell.screens.length; i++) {
+                var scr = Quickshell.screens[i]
+                if (!scr || !scr.name) continue
+                var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
+                if (wp && wp !== "" && !ensured[wp]) {
+                    ensured[wp] = true
+                    WallpaperMaskService.ensureMask(wp, curModel, curInvert, curChoke)
+                }
+            }
+        }
+        // Fallback
+        var anyEnsured = false
+        for (var k in ensured) { anyEnsured = true; break }
+        if (!anyEnsured && currentWallpaperPath !== "") {
             WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert, curChoke)
         }
     }
