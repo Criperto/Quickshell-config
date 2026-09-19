@@ -43,6 +43,28 @@ ColumnLayout {
             : ""
     }
 
+    // Lista de máscaras por monitor para previews multimonitor
+    readonly property var monitorMasks: {
+        var _cv = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
+        void(_cv)
+        var list = []
+        if (typeof Quickshell === "undefined" || !Quickshell.screens) return list
+        for (var i = 0; i < Quickshell.screens.length; i++) {
+            var scr = Quickshell.screens[i]
+            if (!scr || !scr.name) continue
+            var wp = (root.stateRef && root.stateRef.getWallpaperForScreen) ? root.stateRef.getWallpaperForScreen(scr.name) : ""
+            var mp = ""
+            if (root.stateRef && root.stateRef.getMaskForScreen) {
+                mp = root.stateRef.getMaskForScreen(scr.name)
+            }
+            if ((!mp || mp === "") && typeof WallpaperMaskService !== "undefined" && wp !== "") {
+                mp = WallpaperMaskService.getMaskPath(wp, curModel, curInvert, curChoke)
+            }
+            list.push({ name: scr.name, wallpaper: wp, mask: mp || "" })
+        }
+        return list
+    }
+
     // Solicitud imperativa de verificación / generación para todos los monitores
     function triggerEnsure() {
         if (typeof WallpaperMaskService === "undefined") return
@@ -239,94 +261,109 @@ ColumnLayout {
                 }
             }
 
-            // Vista previa en miniatura de la máscara generada (Clic para ampliar)
-            Rectangle {
-                id: thumbContainer
-                visible: !root.isGenerating && root.maskPath !== ""
-                Layout.fillWidth: true
-                Layout.preferredHeight: 120
-                radius: 8
-                color: "#16161a"
-                border.color: thumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                border.width: thumbMa.containsMouse ? 1.5 : 1
-                clip: true
+            // Vista previa en miniatura de la máscara por monitor
+            Repeater {
+                model: root.monitorMasks.length > 1 ? root.monitorMasks : (root.maskPath !== "" ? [{ name: "", mask: root.maskPath }] : [])
 
-                Behavior on border.color {
-                    ColorAnimation { duration: 150 }
-                }
+                delegate: Rectangle {
+                    id: monThumbContainer
+                    required property var modelData
+                    required property int index
+                    visible: !root.isGenerating && modelData.mask !== ""
+                    Layout.fillWidth: true
+                    Layout.preferredHeight: 100
+                    radius: 8
+                    color: "#16161a"
+                    border.color: monThumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                    border.width: monThumbMa.containsMouse ? 1.5 : 1
+                    clip: true
 
-                // Patrón de tablero de ajedrez para ver zonas transparentes
-                Canvas {
-                    anchors.fill: parent
-                    renderTarget: Canvas.FramebufferObject
-                    onPaint: {
-                        var ctx = getContext("2d")
-                        var sz = 10
-                        for (var x = 0; x < width; x += sz) {
-                            for (var y = 0; y < height; y += sz) {
-                                ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#18181e" : "#22222a"
-                                ctx.fillRect(x, y, sz, sz)
+                    Behavior on border.color {
+                        ColorAnimation { duration: 150 }
+                    }
+
+                    // Patrón de tablero de ajedrez
+                    Canvas {
+                        anchors.fill: parent
+                        renderTarget: Canvas.FramebufferObject
+                        onPaint: {
+                            var ctx = getContext("2d")
+                            var sz = 10
+                            for (var x = 0; x < width; x += sz) {
+                                for (var y = 0; y < height; y += sz) {
+                                    ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#18181e" : "#22222a"
+                                    ctx.fillRect(x, y, sz, sz)
+                                }
+                            }
+                        }
+                        onWidthChanged: requestPaint()
+                        onHeightChanged: requestPaint()
+                    }
+
+                    // Imagen de la máscara
+                    Image {
+                        anchors.fill: parent
+                        anchors.margins: 4
+                        source: monThumbContainer.modelData.mask !== "" ? ("file://" + monThumbContainer.modelData.mask) : ""
+                        fillMode: Image.PreserveAspectFit
+                        smooth: true
+                        asynchronous: true
+                    }
+
+                    // Overlay de hover
+                    Rectangle {
+                        anchors.fill: parent
+                        color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
+                        Behavior on color {
+                            ColorAnimation { duration: 150 }
+                        }
+                    }
+
+                    // Píldora inferior con nombre de monitor
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        height: 22
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 5
+
+                            Text {
+                                text: "🔍"
+                                font.pixelSize: 10
+                                opacity: monThumbMa.containsMouse ? 1.0 : 0.7
+                            }
+
+                            Text {
+                                text: {
+                                    var label = monThumbContainer.modelData.name !== ""
+                                        ? monThumbContainer.modelData.name
+                                        : "Vista previa"
+                                    return monThumbMa.containsMouse
+                                        ? "Clic para ampliar • " + label
+                                        : label
+                                }
+                                color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 8; bold: true }
                             }
                         }
                     }
-                    onWidthChanged: requestPaint()
-                    onHeightChanged: requestPaint()
-                }
 
-                // Imagen de la máscara
-                Image {
-                    anchors.fill: parent
-                    anchors.margins: 4
-                    source: root.maskPath !== "" ? ("file://" + root.maskPath) : ""
-                    fillMode: Image.PreserveAspectFit
-                    smooth: true
-                    asynchronous: true
-                }
-
-                // Overlay de hover con botón/indicador de ampliación
-                Rectangle {
-                    anchors.fill: parent
-                    color: Qt.rgba(0, 0, 0, thumbMa.containsMouse ? 0.35 : 0.0)
-                    Behavior on color {
-                        ColorAnimation { duration: 150 }
-                    }
-                }
-
-                // Píldora inferior de indicación
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    height: 22
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-
-                    RowLayout {
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Text {
-                            text: "🔍"
-                            font.pixelSize: 10
-                            opacity: thumbMa.containsMouse ? 1.0 : 0.7
-                        }
-
-                        Text {
-                            text: thumbMa.containsMouse ? "Clic para ampliar recorte" : "Vista previa del recorte"
-                            color: thumbMa.containsMouse ? Theme.accent : Theme.muted
-                            font { family: Theme.fontFamily; pixelSize: 8; bold: true }
-                        }
-                    }
-                }
-
-                MouseArea {
-                    id: thumbMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        if (root.stateRef && root.maskPath !== "") {
-                            var title = (root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel
-                            root.stateRef.openMaskLightbox("file://" + root.maskPath, title)
+                    MouseArea {
+                        id: monThumbMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (root.stateRef && monThumbContainer.modelData.mask !== "") {
+                                var mLabel = monThumbContainer.modelData.name !== ""
+                                    ? monThumbContainer.modelData.name
+                                    : ((root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel)
+                                root.stateRef.openMaskLightbox("file://" + monThumbContainer.modelData.mask, mLabel)
+                            }
                         }
                     }
                 }
