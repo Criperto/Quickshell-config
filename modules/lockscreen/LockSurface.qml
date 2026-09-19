@@ -1596,6 +1596,7 @@ Item {
                         if (WidgetRegistry.isMedia(t)) return mediaComp
                         if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
                         if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
+                        if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
                         return clockComp
                     }
                 }
@@ -1811,6 +1812,31 @@ Item {
                         }
                     }
                 }
+
+                Component {
+                    id: powerButtonComp
+                    EditablePowerButton {
+                        screen: root.screen
+                        context: root.context
+                        buttonData: itemContainer.modelData
+                        stateRef: editorState
+                        wallpaperItem: wallpaper
+                        wallpaperPath: root.monitorWallpaperPath
+                        screenWidth: itemContainer.width
+                        screenHeight: itemContainer.height
+                        monitorScaleFactor: root.monitorScaleFactor
+                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
+                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
+                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
+                        parallaxEnabled: root.effectiveParallaxEnabled
+                        isEditMode: root.isEditMode
+                        onActionTriggered: act => {
+                            if (!root.isEditMode && root.context) {
+                                hiddenPasswordInput.forceActiveFocus()
+                            }
+                        }
+                    }
+                }
             }
         }
     }
@@ -2021,6 +2047,11 @@ Item {
                     root.updateFocus()
                 }
             }
+            function onPendingPowerActionChanged() {
+                if (root.context && root.context.pendingPowerAction !== "") {
+                    hiddenPasswordInput.forceActiveFocus()
+                }
+            }
         }
 
         Keys.onPressed: (event) => {
@@ -2030,6 +2061,13 @@ Item {
                     hiddenPasswordInput.text = ""
                     if (root.context) root.context.currentText = ""
                     root.updateFocus()
+                    event.accepted = true
+                    return
+                }
+                if (root.context && root.context.pendingPowerAction !== "") {
+                    root.context.cancelPendingAction()
+                    hiddenPasswordInput.text = ""
+                    if (root.context) root.context.currentText = ""
                     event.accepted = true
                     return
                 }

@@ -243,7 +243,9 @@ Item {
     }
 
     function canAddObjectType(type) {
-        if (type === "password_input" || type === "password_submit") {
+        if (type === "password_input" || type === "password_submit" ||
+            type === "power_shutdown" || type === "power_reboot" ||
+            type === "power_suspend" || type === "power_logout") {
             for (var i = 0; i < objects.length; i++) {
                 if (objects[i].type === type) return false
             }
@@ -267,6 +269,11 @@ Item {
         if (type === "wallpaper_mask") return "Recorte de Fondo" + (count > 0 ? (" " + num) : "")
         if (type === "password_input") return "Campo Contraseña"
         if (type === "password_submit") return "Botón Enviar"
+        if (type === "power_shutdown") return "Botón Apagar"
+        if (type === "power_reboot") return "Botón Reiniciar"
+        if (type === "power_suspend") return "Botón Suspender"
+        if (type === "power_logout") return "Botón Cerrar Sesión"
+        if (type === "power_button") return "Botón de Energía " + num
         return "Elemento " + num
     }
 
@@ -316,7 +323,7 @@ Item {
             focusMode: "always",
             responsiveScale: true,
             posX_ratio: center.x,
-            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "wallpaper_mask" ? 0.50 : center.y),
+            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (WidgetRegistry.isPowerButton(t) ? 0.90 : (t === "wallpaper_mask" ? 0.50 : center.y)),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
             baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
@@ -358,8 +365,9 @@ Item {
             customContent: "Quickshell Lockscreen",
             letterSpacing: t === "password_input" ? 3.0 : 0.0,
             textAlign: "center",
-            textColorChoice: t === "shape" ? "surface" : (t === "password_submit" ? "accent" : "text"),
-            iconName: "send.svg",
+            textColorChoice: t === "shape" ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t)) ? "accent" : "text"),
+            powerAction: (t === "power_shutdown") ? "shutdown" : ((t === "power_reboot") ? "reboot" : ((t === "power_suspend") ? "suspend" : ((t === "power_logout") ? "logout" : "shutdown"))),
+            iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : "send.svg"))),
             hoverPressEffects: true,
             isCustomColor: false,
             customHex: "#ffffff",
@@ -2077,6 +2085,16 @@ Item {
         syncToSelectedObject()
     }
 
+    function setPowerAction(val) {
+        powerAction = val
+        var icon = "shutdown.svg"
+        if (val === "reboot") icon = "reboot.svg"
+        else if (val === "suspend") icon = "suspend.svg"
+        else if (val === "logout") icon = "logout.svg"
+        iconName = icon
+        syncToSelectedObject()
+    }
+
     function resetActiveObjectTransform() {
         var obj = selectedObject
         if (!obj) return
@@ -2645,6 +2663,7 @@ Item {
     property string textAlign: "center"
     property string iconName: "send.svg"
     property bool hoverPressEffects: true
+    property string powerAction: "shutdown"
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -2839,6 +2858,7 @@ Item {
         textAlign = obj.textAlign ?? "center"
         iconName = obj.iconName ?? "send.svg"
         hoverPressEffects = obj.hoverPressEffects ?? true
+        powerAction = obj.powerAction ?? (obj.type === "power_reboot" ? "reboot" : (obj.type === "power_suspend" ? "suspend" : (obj.type === "power_logout" ? "logout" : "shutdown")))
 
         textColorChoice = obj.textColorChoice ?? "text"
         isCustomColor = obj.isCustomColor ?? false
@@ -2991,6 +3011,7 @@ Item {
         obj.textAlign = textAlign
         obj.iconName = iconName
         obj.hoverPressEffects = hoverPressEffects
+        obj.powerAction = powerAction
 
         obj.textColorChoice = textColorChoice
         obj.isCustomColor = isCustomColor

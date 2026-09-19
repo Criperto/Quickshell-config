@@ -176,6 +176,45 @@ Scope {
 		unlockSuccess = false
 	}
 
+	property string pendingPowerAction: ""
+	readonly property bool hasPendingPowerAction: pendingPowerAction !== ""
+
+	function requestPowerAction(action) {
+		var requireAuth = (typeof LockscreenConfig !== "undefined" && LockscreenConfig.requirePowerAuth !== undefined)
+			? LockscreenConfig.requirePowerAuth : true
+		if (!requireAuth) {
+			executePowerAction(action)
+			return
+		}
+		pendingPowerAction = action
+	}
+
+	function cancelPendingAction() {
+		pendingPowerAction = ""
+	}
+
+	function executePowerAction(action) {
+		if (Quickshell.env("QS_LOCK_TEST") === "1") {
+			console.log("[Lockscreen Test] Executing simulated power action: " + action)
+			return
+		}
+		var cmd = []
+		if (action === "shutdown") {
+			cmd = ["systemctl", "poweroff"]
+		} else if (action === "reboot") {
+			cmd = ["systemctl", "reboot"]
+		} else if (action === "suspend") {
+			cmd = ["systemctl", "suspend"]
+		} else if (action === "logout") {
+			cmd = ["sh", "-c", "uwsm stop; loginctl terminate-session $XDG_SESSION_ID"]
+		}
+
+		if (cmd.length > 0) {
+			LockBenchmark.log("PowerAction", "Executing command: " + cmd.join(" "))
+			Quickshell.execDetached(cmd)
+		}
+	}
+
 	function tryUnlock() {
 		if (currentText === "" || unlockInProgress) return
 		root.showFailure = false
@@ -208,6 +247,14 @@ Scope {
 
 		onCompleted: result => {
 			if (result == PamResult.Success) {
+				if (root.pendingPowerAction !== "") {
+					var act = root.pendingPowerAction
+					root.pendingPowerAction = ""
+					root.currentText = ""
+					root.executePowerAction(act)
+					root.unlockInProgress = false
+					return
+				}
 				root.unlockSuccess = true
 				root.unlockReady()
 				unlockFallbackTimer.start()

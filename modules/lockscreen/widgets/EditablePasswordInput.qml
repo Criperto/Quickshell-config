@@ -178,7 +178,17 @@ WidgetWrapper {
                 anchors.leftMargin: Math.round(8 * effScaleX)
                 anchors.rightMargin: Math.round(8 * effScaleX)
                 visible: root.placeholderVisible
-                text: I18n.t("common.auth.password_placeholder")
+                text: {
+                    if (root.context && root.context.pendingPowerAction && root.context.pendingPowerAction !== "") {
+                        var act = root.context.pendingPowerAction
+                        if (act === "shutdown") return "Contraseña para apagar…"
+                        if (act === "reboot") return "Contraseña para reiniciar…"
+                        if (act === "suspend") return "Contraseña para suspender…"
+                        if (act === "logout") return "Contraseña para cerrar sesión…"
+                        return "Contraseña…"
+                    }
+                    return I18n.t("common.auth.password_placeholder")
+                }
                 color: root.effectiveTextColor
                 opacity: 0.45
                 font {

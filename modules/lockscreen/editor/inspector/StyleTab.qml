@@ -253,11 +253,11 @@ ColumnLayout {
 
         // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input) ──
         TypographySection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit"
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
-        // ── 4. Color del Elemento (para texto / reloj / fecha) ────
+        // ── 4. Color del Elemento (para texto / reloj / fecha / botones) ────
         AppearanceSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask"
             stateRef: root.stateRef
@@ -266,6 +266,12 @@ ColumnLayout {
         // ── 4b. Interacción del Botón de Envío (exclusivo para password_submit) ──
         PasswordSubmitSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "password_submit"
+            stateRef: root.stateRef
+        }
+
+        // ── 4c. Configuración e Interacción de Botones de Energía ───────────────
+        PowerButtonSection {
+            visible: root.stateRef.selectedObject && WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
