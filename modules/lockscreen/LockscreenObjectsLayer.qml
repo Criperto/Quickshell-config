@@ -240,6 +240,21 @@ Item {
                 cache: true
                 source: {
                     if (!stencilItem.isWpMask) return ""
+                    if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
+                        var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+                        if (monMask && monMask !== "") {
+                            return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
+                        }
+                    }
+                    try {
+                        if (layerRoot.screenName !== "") {
+                            var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
+                            if (cachedM && cachedM.trim() !== "") {
+                                var cm = cachedM.trim()
+                                return (cm.indexOf("://") === -1 && cm.indexOf("/") === 0) ? ("file://" + cm) : cm
+                            }
+                        }
+                    } catch(e) {}
                     var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
@@ -483,6 +498,7 @@ Item {
                 for (var i = 0; i < layerRoot.editorState.objects.length; i++) {
                     var o = layerRoot.editorState.objects[i]
                     if (o.isMask === true && o.visible !== false) {
+                        if (!layerRoot.isScreenTargetMatch(o.targetScreen)) continue
                         var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                         var matched = false
                         if (targets.indexOf(myId) !== -1) {
@@ -574,10 +590,24 @@ Item {
 
             readonly property real occlusionRatio: {
                 if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
-                var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
-                var inv = activeWallpaperMask.invertMask ?? false
-                var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
-                var p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                var p = ""
+                if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
+                    p = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+                }
+                if (!p || p === "") {
+                    try {
+                        if (layerRoot.screenName !== "") {
+                            var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
+                            if (cachedM && cachedM.trim() !== "") p = cachedM.trim()
+                        }
+                    } catch(e) {}
+                }
+                if (!p || p === "") {
+                    var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
+                    var inv = activeWallpaperMask.invertMask ?? false
+                    var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
+                    p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                }
                 if (!p || p === "") return 0.0
 
                 var left = elemCenterX - elemWidth / 2
@@ -678,6 +708,21 @@ Item {
                         cache: true
                         source: {
                             if (layerRoot.isEditMode || layerRoot.wallpaperPath === "") return ""
+                            if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
+                                var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+                                if (monMask && monMask !== "") {
+                                    return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
+                                }
+                            }
+                            try {
+                                if (layerRoot.screenName !== "") {
+                                    var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
+                                    if (cachedM && cachedM.trim() !== "") {
+                                        var cm = cachedM.trim()
+                                        return (cm.indexOf("://") === -1 && cm.indexOf("/") === 0) ? ("file://" + cm) : cm
+                                    }
+                                }
+                            } catch(e) {}
                             var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5

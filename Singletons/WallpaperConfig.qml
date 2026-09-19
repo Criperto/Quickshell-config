@@ -142,12 +142,20 @@ Singleton {
 
     // ── Configuraciones por monitor ───────────────────────────────────────
     property var monitorWallpapers: ({})
+    property var monitorMasks: ({})
     property var monitorParallax: ({})
     property var monitorZoom: ({})
 
     function getWallpaperForMonitor(monName) {
         if (monName && monitorWallpapers && (monName in monitorWallpapers) && monitorWallpapers[monName] !== "") {
             return monitorWallpapers[monName];
+        }
+        return "";
+    }
+
+    function getMaskForMonitor(monName) {
+        if (monName && monitorMasks && (monName in monitorMasks) && monitorMasks[monName] !== "") {
+            return monitorMasks[monName];
         }
         return "";
     }
@@ -173,6 +181,14 @@ Singleton {
         map[monName] = path;
         root.monitorWallpapers = map;
         _persistMonitorKey("monitor." + monName + ".wallpaper", path);
+    }
+
+    function setMonitorMask(monName, path) {
+        if (!monName) return;
+        var map = Object.assign({}, root.monitorMasks);
+        map[monName] = path;
+        root.monitorMasks = map;
+        _persistMonitorKey("monitor." + monName + ".mask", path);
     }
 
     function setMonitorParallax(monName, enabled) {
@@ -201,6 +217,7 @@ Singleton {
     function postApply(raw) {
         if (!raw) return;
         var mWp = {};
+        var mMk = {};
         var mPar = {};
         var mZoom = {};
         for (var k in raw) {
@@ -210,6 +227,8 @@ Singleton {
                 var prop = match[2];
                 if (prop === "wallpaper") {
                     mWp[mon] = raw[k];
+                } else if (prop === "mask") {
+                    mMk[mon] = raw[k];
                 } else if (prop === "enableParallax") {
                     mPar[mon] = (raw[k] === "true" || raw[k] === true);
                 } else if (prop === "zoomPercent") {
@@ -218,6 +237,7 @@ Singleton {
             }
         }
         root.monitorWallpapers = mWp;
+        root.monitorMasks = mMk;
         root.monitorParallax = mPar;
         root.monitorZoom = mZoom;
     }
