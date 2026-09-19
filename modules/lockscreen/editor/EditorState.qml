@@ -3309,11 +3309,71 @@ Item {
     }
 
     // ── Configuración de Guías de Cámara y Snapping ──────────────────────────
-    property bool showThirds: true
-    property bool showCenter: true
-    property bool showSafeZone: true
-    property bool snapEnabled: true
-    property real snapThreshold: 10.0
+    property bool showThirds: LockscreenConfig.showThirds
+    property bool showCenter: LockscreenConfig.showCenter
+    property bool showSafeZone: LockscreenConfig.showSafeZone
+    property bool snapEnabled: LockscreenConfig.snapEnabled
+    property real snapThreshold: LockscreenConfig.snapThreshold
+
+    onShowThirdsChanged: {
+        if (LockscreenConfig.showThirds !== showThirds) {
+            LockscreenConfig.showThirds = showThirds
+        }
+    }
+    onShowCenterChanged: {
+        if (LockscreenConfig.showCenter !== showCenter) {
+            LockscreenConfig.showCenter = showCenter
+        }
+    }
+    onShowSafeZoneChanged: {
+        if (LockscreenConfig.showSafeZone !== showSafeZone) {
+            LockscreenConfig.showSafeZone = showSafeZone
+        }
+    }
+    onSnapEnabledChanged: {
+        if (LockscreenConfig.snapEnabled !== snapEnabled) {
+            LockscreenConfig.snapEnabled = snapEnabled
+        }
+    }
+    onSnapThresholdChanged: {
+        if (LockscreenConfig.snapThreshold !== Math.round(snapThreshold)) {
+            LockscreenConfig.snapThreshold = Math.round(snapThreshold)
+        }
+    }
+
+    Connections {
+        target: LockscreenConfig
+        function onGuidelinesVisibleChanged() {
+            if (root.guidelinesVisible !== LockscreenConfig.guidelinesVisible) {
+                root.guidelinesVisible = LockscreenConfig.guidelinesVisible
+            }
+        }
+        function onShowThirdsChanged() {
+            if (root.showThirds !== LockscreenConfig.showThirds) {
+                root.showThirds = LockscreenConfig.showThirds
+            }
+        }
+        function onShowCenterChanged() {
+            if (root.showCenter !== LockscreenConfig.showCenter) {
+                root.showCenter = LockscreenConfig.showCenter
+            }
+        }
+        function onShowSafeZoneChanged() {
+            if (root.showSafeZone !== LockscreenConfig.showSafeZone) {
+                root.showSafeZone = LockscreenConfig.showSafeZone
+            }
+        }
+        function onSnapEnabledChanged() {
+            if (root.snapEnabled !== LockscreenConfig.snapEnabled) {
+                root.snapEnabled = LockscreenConfig.snapEnabled
+            }
+        }
+        function onSnapThresholdChanged() {
+            if (root.snapThreshold !== LockscreenConfig.snapThreshold) {
+                root.snapThreshold = LockscreenConfig.snapThreshold
+            }
+        }
+    }
 
     property bool snappedCenterX: false
     property bool snappedCenterY: false
@@ -3396,7 +3456,12 @@ Item {
     property bool passwordTestingActive: false
     property bool panelVisible: true
     property bool layersPanelVisible: true
-    property bool guidelinesVisible: false
+    property bool guidelinesVisible: LockscreenConfig.guidelinesVisible
+    onGuidelinesVisibleChanged: {
+        if (LockscreenConfig.guidelinesVisible !== guidelinesVisible) {
+            LockscreenConfig.guidelinesVisible = guidelinesVisible
+        }
+    }
     property bool parallaxPreviewEnabled: true
     property int activeTab: 0
     property bool isInteracting: false

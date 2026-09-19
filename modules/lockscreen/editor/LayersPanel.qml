@@ -4,6 +4,8 @@ import QtQuick.Effects
 import QtQuick.Shapes
 import Quickshell
 import quickshell 1.0
+import ".."
+import "../widgets"
 
 Item {
     id: root
