@@ -586,8 +586,22 @@ Item {
         return root.screen
     }
 
-    // Motor de escalado responsivo respecto a altura base 1080p
-    readonly property real monitorScaleFactor: (root.sHeight > 0 ? root.sHeight : 1080) / 1080.0
+    // Motor de escalado responsivo respecto a altura base 1080p y factor de escala de Hyprland
+    function getScreenScaleFactor(sc) {
+        if (!sc) return root.monitorScaleFactor
+        var sH = (sc.height > 0) ? sc.height : 1080
+        var baseFactor = sH / 1080.0
+        var sName = sc.name || ""
+        if (sName && typeof HyprlandEvents !== "undefined") {
+            var hMon = HyprlandEvents.getMonitor(sName)
+            if (hMon && hMon.scale && hMon.scale > 0 && Math.abs(hMon.scale - 1.0) > 0.01) {
+                return baseFactor * hMon.scale
+            }
+        }
+        return baseFactor
+    }
+
+    readonly property real monitorScaleFactor: getScreenScaleFactor(root.screen)
 
     // Helper para verificar si existe al menos un widget de campo de contraseña en el layout
     readonly property bool hasPasswordInputWidget: {
@@ -600,34 +614,30 @@ Item {
     }
 
     // Helper de coincidencia de pantalla destino con soporte semántico y fallback
-    function isScreenTargetMatch(targetScreen) {
+    function isScreenTargetMatch(targetScreen, targetSc) {
+        var sc = targetSc || root.screen
+        var scName = (sc && sc.name) ? sc.name : (targetSc ? "" : root.screenName)
+        var screens = Quickshell.screens ?? []
+        var isPrimary = (screens.length > 0 && sc === screens[0]) || (scName !== "" && screens.length > 0 && screens[0] && scName === screens[0].name)
         var ts = targetScreen ?? "all"
         if (ts === "all") return true
-        if (ts === "primary") return root.isPrimaryScreen
+        if (ts === "primary") return isPrimary
         if (ts === "secondary") {
-            var screens = Quickshell.screens ?? []
             if (screens.length > 1) {
-                return (root.screen === screens[1]) || (root.screenName !== "" && screens[1] && root.screenName === screens[1].name)
+                return (sc === screens[1]) || (scName !== "" && screens[1] && scName === screens[1].name)
             }
-            // Si solo hay 1 pantalla conectada, fallback a la primaria para no perder el elemento
-            return root.isPrimaryScreen
+            return isPrimary
         }
-        // Si se especificó un nombre de monitor explícito (ej. "HEADLESS-1")
-        if (root.screenName !== "" && ts === root.screenName) return true
+        if (scName !== "" && ts === scName) return true
 
-        // Comprobar si el monitor especificado existe físicamente en Quickshell.screens
-        var allScreens = Quickshell.screens ?? []
         var exists = false
-        for (var i = 0; i < allScreens.length; i++) {
-            if (allScreens[i] && allScreens[i].name === ts) {
+        for (var i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === ts) {
                 exists = true
                 break
             }
         }
-        // Si el monitor no existe en esta máquina, fallback a la pantalla primaria
-        if (!exists) {
-            return root.isPrimaryScreen
-        }
+        if (!exists) return isPrimary
         return false
     }
 
@@ -906,9 +916,9 @@ Item {
         height: root.sHeight
         clip: false
         transformOrigin: Item.TopLeft
-        scale: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasZoom : 1.0
-        x: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasPanX : 0
-        y: (root.isEditMode && editorState && root.isActiveEditorScreen) ? editorState.canvasPanY : 0
+        scale: (root.isEditMode && editorState) ? editorState.canvasZoom : 1.0
+        x: (root.isEditMode && editorState) ? editorState.canvasPanX : 0
+        y: (root.isEditMode && editorState) ? editorState.canvasPanY : 0
 
         // ─────────────────────────────────────────────────────────────────────────
         // CAPA 0: FONDO DE PANTALLA CON PARALLAX Y ESCALADO ORIGINAL (RECORTADO AL ESPACIO DE PANTALLA)
@@ -1021,7 +1031,7 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     Repeater {
         id: secondaryScreensRepeater
-        model: (root.isEditMode && root.isActiveEditorScreen && Quickshell.screens && Quickshell.screens.length > 1)
+        model: (root.isEditMode && Quickshell.screens && Quickshell.screens.length > 1)
                ? Quickshell.screens
                : []
         delegate: Item {
@@ -1037,6 +1047,7 @@ Item {
 
             // Fondo del wallpaper de esa pantalla secundaria
             Image {
+                id: secWallpaper
                 anchors.fill: parent
                 source: {
                     if (!secArtboard.visible) return ""
@@ -1054,797 +1065,57 @@ Item {
                 anchors.fill: parent
                 color: Qt.rgba(0.04, 0.04, 0.08, 0.20)
             }
+
+            // Capa de elementos del artboard secundario
+            LockscreenObjectsLayer {
+                id: secObjectsLayer
+                anchors.fill: parent
+                z: 1
+                screen: secArtboard.modelData
+                screenName: secArtboard.modelData ? secArtboard.modelData.name : ""
+                sWidth: secArtboard.width
+                sHeight: secArtboard.height
+                monitorScaleFactor: root.getScreenScaleFactor(secArtboard.modelData)
+                wallpaperItem: secWallpaper
+                wallpaperPath: secWallpaper.source ? secWallpaper.source.toString() : ""
+                editorState: root.editorState
+                isEditMode: true
+                context: root.context
+                effectiveParallaxEnabled: false
+                elementsReady: true
+                isSecondaryArtboard: true
+            }
         }
     }
 
     // ─────────────────────────────────────────────────────────────────────────
     // CAPAS DE ELEMENTOS (MULTI-OBJETOS DINÁMICOS - CAPA Z: 1)
     // ─────────────────────────────────────────────────────────────────────────
-    Item {
+    LockscreenObjectsLayer {
         id: objectsLayer
         anchors.fill: parent
         z: 1
-        opacity: (root.isEditMode || !Theme.animationsEnabled) ? 1.0 : (root._elementsReady ? 1.0 : 0.0)
-
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !root.isEditMode
-            NumberAnimation {
-                duration: 250
-                easing.type: Easing.OutCubic
-                onRunningChanged: {
-                    if (!running && objectsLayer.opacity >= 0.99) {
-                        LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements fade-in completed (opacity: 1.0) - Lockscreen fully ready")
-                    }
-                }
-            }
+        screen: root.screen
+        screenName: root.screenName
+        sWidth: root.sWidth
+        sHeight: root.sHeight
+        monitorScaleFactor: root.getScreenScaleFactor(root.screen)
+        wallpaperItem: wallpaper
+        wallpaperPath: root.monitorWallpaperPath
+        editorState: root.editorState
+        isEditMode: root.isEditMode
+        context: root.context
+        effectiveParallaxEnabled: root.effectiveParallaxEnabled
+        elementsReady: root._elementsReady
+        isSecondaryArtboard: false
+        onInputClicked: {
+            if (!root.isEditMode) hiddenPasswordInput.forceActiveFocus()
         }
-
-        Component {
-            id: maskStencilComp
-
-            Item {
-                id: stencilItem
-                required property var modelData
-
-                readonly property bool isMaskSelected: editorState ? (editorState.selectedObjectId === modelData.id) : false
-
-                readonly property real sW: root.sWidth
-                readonly property real sH: root.sHeight
-
-                readonly property bool pFollow: isMaskSelected ? editorState.parallaxFollow : (modelData.parallaxFollow ?? false)
-                readonly property real pFactor: isMaskSelected ? editorState.parallaxFactor : (modelData.parallaxFactor ?? 1.0)
-                readonly property bool pActive: pFollow && editorState
-
-                readonly property real wZoom: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                readonly property real wParX: wallpaper.x - wallpaper._centerX
-                readonly property real wParY: wallpaper.y - wallpaper._centerY
-
-                readonly property real pScale: pActive ? (1.0 + (wZoom - 1.0) * pFactor) : 1.0
-
-                readonly property real bW: isMaskSelected ? editorState.baseWidth : (modelData.baseWidth ?? 240)
-                readonly property real bH: isMaskSelected ? editorState.baseHeight : (modelData.baseHeight ?? 160)
-                readonly property real sX: isMaskSelected ? editorState.scaleX : (modelData.scaleX ?? 1.0)
-                readonly property real sY: isMaskSelected ? editorState.scaleY : (modelData.scaleY ?? 1.0)
-                readonly property real uS: isMaskSelected ? editorState.uniformScale : (modelData.uniformScale ?? 1.0)
-
-                readonly property real cW: Math.max(10, bW * sX * uS * pScale)
-                readonly property real cH: Math.max(10, bH * sY * uS * pScale)
-
-                readonly property real bPosX: isMaskSelected ? editorState.posX : ((modelData.posX_ratio ?? 0.5) * sW)
-                readonly property real bPosY: isMaskSelected ? editorState.posY : ((modelData.posY_ratio ?? 0.5) * sH)
-
-                readonly property real zoomOffsetX: (bPosX - sW / 2) * (wZoom - 1.0)
-                readonly property real zoomOffsetY: (bPosY - sH / 2) * (wZoom - 1.0)
-
-                readonly property real effParX: pActive ? ((wParX + zoomOffsetX) * pFactor) : 0
-                readonly property real effParY: pActive ? ((wParY + zoomOffsetY) * pFactor) : 0
-
-                readonly property real oPosX: bPosX + effParX
-                readonly property real oPosY: bPosY + effParY
-
-                readonly property bool isWpMask: modelData.type === "wallpaper_mask"
-
-                x: isWpMask ? Math.round(wallpaper.x) : Math.round(oPosX - cW / 2)
-                y: isWpMask ? Math.round(wallpaper.y) : Math.round(oPosY - cH / 2)
-                width: isWpMask ? Math.round(wallpaper.width) : cW
-                height: isWpMask ? Math.round(wallpaper.height) : cH
-                rotation: isWpMask ? 0.0 : (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0))
-                transformOrigin: Item.Center
-                opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
-
-                function getAncestorPersp() {
-                    var px = 0.0
-                    var py = 0.0
-                    var dist = 800.0
-                    var hasDist = false
-                    var curGid = modelData ? modelData.groupId : null
-                    while (curGid && editorState) {
-                        var g = editorState.getObjectById(curGid)
-                        if (!g) break
-                        var isSel = editorState.selectedObjectId === g.id
-                        px += isSel ? (editorState.perspectiveX ?? 0.0) : (g.perspectiveX ?? 0.0)
-                        py += isSel ? (editorState.perspectiveY ?? 0.0) : (g.perspectiveY ?? 0.0)
-                        if (!hasDist) {
-                            dist = isSel ? (editorState.perspectiveDistance ?? 800.0) : (g.perspectiveDistance ?? 800.0)
-                            hasDist = true
-                        }
-                        curGid = g.groupId
-                    }
-                    return { px: px, py: py, dist: dist }
-                }
-                readonly property var ancestorPersp: getAncestorPersp()
-                readonly property real objPerspX: (isMaskSelected ? editorState.perspectiveX : (modelData.perspectiveX ?? 0.0)) + ancestorPersp.px
-                readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + ancestorPersp.py
-                readonly property real objPerspDist: (modelData && modelData.groupId) ? ancestorPersp.dist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
-
-                transform: isWpMask ? null : wpPerspTransform
-                PerspectiveTransform {
-                    id: wpPerspTransform
-                    originX: stencilItem.width / 2
-                    originY: stencilItem.height / 2
-                    perspX: stencilItem.objPerspX
-                    perspY: stencilItem.objPerspY
-                    focalDistance: stencilItem.objPerspDist
-                }
-
-                // Imagen de Máscara de Wallpaper (rembg)
-                Image {
-                    anchors.fill: parent
-                    visible: stencilItem.isWpMask
-                    fillMode: Image.PreserveAspectCrop
-                    smooth: true
-                    asynchronous: true
-                    cache: true
-                    source: {
-                        if (!stencilItem.isWpMask) return ""
-                        if (root.activeMaskPath !== "" && stencilItem.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
-                            return "file://" + root.activeMaskPath
-                        }
-                        var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
-                        var inv = stencilItem.modelData.invertMask ?? false
-                        var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
-                        var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) : ""
-                        return p !== "" ? ("file://" + p) : ""
-                    }
-                }
-
-                Component.onCompleted: {
-                    if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined") {
-                        var mName = stencilItem.modelData.maskModelName || WallpaperMaskService.defaultModel
-                        var inv = stencilItem.modelData.invertMask ?? false
-                        var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
-                        WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
-                    }
-                }
-
-                readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
-                readonly property bool radIndep: isMaskSelected ? editorState.radiusIndependent : (modelData.radiusIndependent ?? false)
-                readonly property real radUni: isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)
-                readonly property real radTL: isMaskSelected ? editorState.radiusTopLeft : (modelData.radiusTopLeft ?? radUni)
-                readonly property real radTR: isMaskSelected ? editorState.radiusTopRight : (modelData.radiusTopRight ?? radUni)
-                readonly property real radBR: isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? radUni)
-                readonly property real radBL: isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? radUni)
-
-                readonly property int polySides: isMaskSelected ? editorState.polygonSides : (modelData.polygonSides ?? 3)
-                readonly property real polyRadius: isMaskSelected ? editorState.polygonRadius : (modelData.polygonRadius ?? 0.0)
-                readonly property real cStart: isMaskSelected ? editorState.circleStart : (modelData.circleStart ?? 0.0)
-                readonly property real cSweep: isMaskSelected ? editorState.circleSweep : (modelData.circleSweep ?? 360.0)
-                readonly property real cRatio: isMaskSelected ? editorState.circleRatio : (modelData.circleRatio ?? 0.0)
-                readonly property int sPoints: isMaskSelected ? editorState.starPoints : (modelData.starPoints ?? 5)
-                readonly property real sRatio: isMaskSelected ? editorState.starRatio : (modelData.starRatio ?? 0.382)
-                readonly property real sRadius: isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)
-
-                // Rectangle (Unified Radius)
-                Rectangle {
-                    anchors.fill: parent
-                    visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && !stencilItem.radIndep
-                    color: "#ffffff"
-                    radius: stencilItem.radUni
-                }
-
-                // Rectangle (Independent Radius)
-                Shape {
-                    anchors.fill: parent
-                    visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && stencilItem.radIndep
-
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-
-                        startX: stencilItem.radTL; startY: 0
-                        PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
-                        PathArc {
-                            x: stencilItem.width; y: stencilItem.radTR
-                            radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
-                        }
-                        PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
-                        PathArc {
-                            x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
-                            radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
-                        }
-                        PathLine { x: stencilItem.radBL; y: stencilItem.height }
-                        PathArc {
-                            x: 0; y: stencilItem.height - stencilItem.radBL
-                            radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
-                        }
-                        PathLine { x: 0; y: stencilItem.radTL }
-                        PathArc {
-                            x: stencilItem.radTL; y: 0
-                            radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
-                        }
-                    }
-                }
-
-                // Circle / Ellipse / Arc
-                Shape {
-                    id: stencilCircle
-                    anchors.fill: parent
-                    visible: stencilItem.sType === "circle"
-
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-
-                        PathSvg {
-                            path: ShapeGeometryUtils.getCircleArcSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio, 0)
-                        }
-                    }
-                }
-
-                // Triangle / Polygon
-                Shape {
-                    id: stencilTri
-                    anchors.fill: parent
-                    visible: stencilItem.sType === "triangle" || stencilItem.sType === "polygon"
-
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-                        joinStyle: ShapePath.RoundJoin
-                        capStyle: ShapePath.RoundCap
-
-                        PathSvg {
-                            path: ShapeGeometryUtils.getPolygonSvg(stencilTri.width, stencilTri.height, stencilItem.polySides, stencilItem.polyRadius, 0)
-                        }
-                    }
-                }
-
-                // Star
-                Shape {
-                    id: stencilStar
-                    anchors.fill: parent
-                    visible: stencilItem.sType === "star"
-
-                    ShapePath {
-                        fillColor: "#ffffff"
-                        strokeColor: "transparent"
-                        strokeWidth: 0
-                        joinStyle: ShapePath.RoundJoin
-                        capStyle: ShapePath.RoundCap
-
-                        PathSvg {
-                            path: ShapeGeometryUtils.getStarSvg(stencilStar.width, stencilStar.height, stencilItem.sPoints, stencilItem.sRatio, stencilItem.sRadius, 0)
-                        }
-                    }
-                }
-            }
+        onSubmitClicked: {
+            if (!root.isEditMode && root.context) root.context.tryUnlock()
         }
-
-        Repeater {
-            id: objectsRepeater
-            model: editorState.objects
-
-            delegate: Item {
-                id: itemContainer
-                required property var modelData
-                required property int index
-                readonly property var objScreen: root.getScreenForObject(modelData)
-                readonly property bool isCustomScreen: root.isEditMode && root.isActiveEditorScreen && objScreen && root.screen && objScreen !== root.screen
-                x: isCustomScreen ? (objScreen.x - root.screen.x) : 0
-                y: isCustomScreen ? (objScreen.y - root.screen.y) : 0
-                width: (isCustomScreen && objScreen.width > 0) ? objScreen.width : root.sWidth
-                height: (isCustomScreen && objScreen.height > 0) ? objScreen.height : root.sHeight
-
-                Component.onCompleted: {
-                    LockBenchmark.log("Widget:" + (root.screenName || "default"), "Loaded #" + (index + 1) + " [" + modelData.type + "] id: '" + modelData.id + "'" + (modelData.name ? (" ('" + modelData.name + "')") : "") + " (z: " + (modelData.zIndex ?? (index + 1)) + ")")
-                }
-
-                readonly property var maskTargetObjs: {
-                    if (!modelData.isMask) return []
-                    var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
-                    if (!targets || targets.length === 0 || !editorState || !editorState.objects) return []
-                    var allTargetIds = {}
-                    for (var t = 0; t < targets.length; t++) {
-                        allTargetIds[targets[t]] = true
-                    }
-                    var expanded = true
-                    while (expanded) {
-                        expanded = false
-                        for (var k = 0; k < editorState.objects.length; k++) {
-                            var cand = editorState.objects[k]
-                            if (cand.groupId && allTargetIds[cand.groupId] && !allTargetIds[cand.id]) {
-                                allTargetIds[cand.id] = true
-                                expanded = true
-                            }
-                        }
-                    }
-                    var res = []
-                    for (var i = 0; i < editorState.objects.length; i++) {
-                        if (allTargetIds[editorState.objects[i].id]) {
-                            res.push(editorState.objects[i])
-                        }
-                    }
-                    return res
-                }
-
-                // Si es máscara, se renderiza justo por encima del elemento objetivo visual con mayor zIndex
-                z: {
-                    var baseZ = modelData.zIndex ?? (index + 1)
-                    if (modelData.isMask && maskTargetObjs.length > 0) {
-                        var maxTargetZ = 0
-                        for (var t = 0; t < maskTargetObjs.length; t++) {
-                            // Los grupos son contenedores lógicos invisibles; solo los objetos visuales definen la profundidad
-                            if (WidgetRegistry.isGroup(maskTargetObjs[t].type)) continue
-                            var tz = maskTargetObjs[t].zIndex ?? 1
-                            if (tz > maxTargetZ) maxTargetZ = tz
-                        }
-                        if (maxTargetZ > 0) {
-                            return maxTargetZ + 0.05
-                        }
-                    }
-                    return baseZ + (shouldDisableMaskForLimit ? 100.0 : 0.0)
-                }
-
-                // Si pertenece a un grupo, calcular la opacidad y propiedades heredadas de todos los grupos ancestros
-                function getEffectiveGroupOpacity(startGroupId) {
-                    var mult = 1.0
-                    var curGid = startGroupId
-                    while (curGid && root.editorState) {
-                        var grp = root.editorState.getObjectById(curGid)
-                        if (!grp) break
-                        var isSel = root.editorState.selectedObjectId === grp.id
-                        var op = isSel ? (root.editorState.elementOpacity ?? 1.0) : (grp.elementOpacity ?? 1.0)
-                        mult *= op
-                        curGid = grp.groupId
-                    }
-                    return mult
-                }
-                readonly property real parentGroupOpacity: (modelData && modelData.groupId)
-                    ? getEffectiveGroupOpacity(modelData.groupId)
-                    : 1.0
-
-                // Visibilidad reactiva filtrada por monitor destino y regla de foco
-                readonly property bool isTargetVisible: {
-                    var _a = root.isActiveScreen
-                    var _b = (root.editorState && root.editorState.objects) ? root.editorState.objects : null
-                    return root.isObjectVisibleForScreen(modelData)
-                }
-
-                // Transición suave (fade de opacidad al aparecer/desaparecer por regla de foco o visibilidad)
-                property real visibleFade: isTargetVisible ? 1.0 : 0.0
-                Behavior on visibleFade {
-                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                    NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
-                }
-
-                opacity: visibleFade * parentGroupOpacity
-                visible: isTargetVisible || visibleFade > 0.005
-                enabled: isTargetVisible
-
-                // Máscaras activas que recortan a este objeto (por ID propio o por cualquier ID de grupo ancestro)
-                readonly property var activeMasks: {
-                    var list = []
-                    if (!editorState || !editorState.objects || !itemContainer.modelData) return list
-                    var myId = itemContainer.modelData.id
-                    var ancestorIds = {}
-                    var curGid = itemContainer.modelData.groupId
-                    while (curGid && root.editorState) {
-                        ancestorIds[curGid] = true
-                        var g = root.editorState.getObjectById(curGid)
-                        curGid = g ? g.groupId : null
-                    }
-                    for (var i = 0; i < editorState.objects.length; i++) {
-                        var o = editorState.objects[i]
-                        if (o.isMask === true && o.visible !== false) {
-                            var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
-                            var matched = false
-                            if (targets.indexOf(myId) !== -1) {
-                                matched = true
-                            } else {
-                                for (var t = 0; t < targets.length; t++) {
-                                    if (ancestorIds[targets[t]]) {
-                                        matched = true
-                                        break
-                                    }
-                                }
-                            }
-                            if (matched) {
-                                list.push(o)
-                            }
-                        }
-                    }
-                    return list
-                }
-                readonly property bool hasActiveMask: activeMasks.length > 0
-
-                // Modo de recorte de profundidad ("normal" vs "limit_50"), heredable de grupos ancestros
-                readonly property string depthCutoutMode: {
-                    if (editorState && editorState.selectedObjectId === itemContainer.modelData.id) {
-                        return editorState.depthCutoutMode || "normal"
-                    }
-                    if (itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
-                        return itemContainer.modelData.depthCutoutMode
-                    }
-                    var curGid = itemContainer.modelData.groupId
-                    while (curGid && root.editorState) {
-                        var isSel = root.editorState.selectedObjectId === curGid
-                        var g = root.editorState.getObjectById(curGid)
-                        var gMode = isSel ? root.editorState.depthCutoutMode : (g ? g.depthCutoutMode : "normal")
-                        if (gMode && gMode !== "normal") return gMode
-                        curGid = g ? g.groupId : null
-                    }
-                    return itemContainer.modelData.depthCutoutMode || "normal"
-                }
-
-                // Umbral porcentual de oclusión (normalizado 0.05 a 0.95), heredable de grupos ancestros
-                readonly property real depthCutoutThreshold: {
-                    if (editorState && editorState.selectedObjectId === itemContainer.modelData.id) {
-                        return (editorState.depthCutoutThreshold !== undefined ? editorState.depthCutoutThreshold : 50) / 100.0
-                    }
-                    if (itemContainer.modelData.depthCutoutThreshold !== undefined && itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
-                        return itemContainer.modelData.depthCutoutThreshold / 100.0
-                    }
-                    var curGid = itemContainer.modelData.groupId
-                    while (curGid && root.editorState) {
-                        var isSel = root.editorState.selectedObjectId === curGid
-                        var g = root.editorState.getObjectById(curGid)
-                        var gThresh = isSel ? root.editorState.depthCutoutThreshold : (g ? g.depthCutoutThreshold : undefined)
-                        if (gThresh !== undefined) return gThresh / 100.0
-                        curGid = g ? g.groupId : null
-                    }
-                    return (itemContainer.modelData.depthCutoutThreshold !== undefined ? itemContainer.modelData.depthCutoutThreshold : 50) / 100.0
-                }
-
-                readonly property var activeWallpaperMask: {
-                    for (var m = 0; m < activeMasks.length; m++) {
-                        if (activeMasks[m].type === "wallpaper_mask") {
-                            return activeMasks[m]
-                        }
-                    }
-                    return null
-                }
-
-                readonly property real elemCenterX: {
-                    if (itemLoader.item && itemLoader.item.objPosX !== undefined) return itemLoader.item.objPosX
-                    var sW = root.sWidth
-                    return (itemContainer.modelData.posX_ratio ?? 0.5) * sW
-                }
-                readonly property real elemCenterY: {
-                    if (itemLoader.item && itemLoader.item.objPosY !== undefined) return itemLoader.item.objPosY
-                    var sH = root.sHeight
-                    return (itemContainer.modelData.posY_ratio ?? 0.5) * sH
-                }
-                readonly property real elemWidth: {
-                    if (itemLoader.item && itemLoader.item.contentW !== undefined) return itemLoader.item.contentW
-                    var bw = itemContainer.modelData.activeContentWidth || itemContainer.modelData.baseWidth || 200
-                    var sx = (itemContainer.modelData.scaleX || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
-                    return Math.max(10, bw * sx)
-                }
-                readonly property real elemHeight: {
-                    if (itemLoader.item && itemLoader.item.contentH !== undefined) return itemLoader.item.contentH
-                    var bh = itemContainer.modelData.activeContentHeight || itemContainer.modelData.baseHeight || 100
-                    var sy = (itemContainer.modelData.scaleY || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
-                    return Math.max(10, bh * sy)
-                }
-
-                readonly property real occlusionRatio: {
-                    if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || wallpaper.width <= 0 || wallpaper.height <= 0) return 0.0
-                    var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
-                    var inv = activeWallpaperMask.invertMask ?? false
-                    var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
-                    var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
-                    if (!p || p === "") return 0.0
-
-                    var left = elemCenterX - elemWidth / 2
-                    var right = elemCenterX + elemWidth / 2
-                    var top = elemCenterY - elemHeight / 2
-                    var bottom = elemCenterY + elemHeight / 2
-
-                    var u0 = (left - wallpaper.x) / wallpaper.width
-                    var u1 = (right - wallpaper.x) / wallpaper.width
-                    var v0 = (top - wallpaper.y) / wallpaper.height
-                    var v1 = (bottom - wallpaper.y) / wallpaper.height
-
-                    return WallpaperMaskService.getOcclusionRatio(p, u0, v0, u1, v1)
-                }
-
-                // Histéresis de 1% alrededor del umbral configurado para evitar parpadeos
-                property bool _overLimitState: false
-                readonly property bool isOccludedOverLimit: {
-                    var th = depthCutoutThreshold
-                    if (occlusionRatio > th + 0.005) return true
-                    if (occlusionRatio < th - 0.005) return false
-                    return _overLimitState
-                }
-                onIsOccludedOverLimitChanged: {
-                    _overLimitState = isOccludedOverLimit
-                }
-
-                readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isOccludedOverLimit && activeWallpaperMask !== null)
-
-                readonly property var effectiveMasks: {
-                    if (!shouldDisableMaskForLimit) return activeMasks
-                    var list = []
-                    for (var i = 0; i < activeMasks.length; i++) {
-                        if (activeMasks[i].type !== "wallpaper_mask") {
-                            list.push(activeMasks[i])
-                        }
-                    }
-                    return list
-                }
-                readonly property bool isMaskEffectivelyActive: effectiveMasks.length > 0
-
-                // Contenedor del stencil de recorte (solo se activa cuando hay máscaras que afectan a este objeto)
-                Item {
-                    id: maskStencilContainer
-                    anchors.fill: parent
-                    visible: false
-                    layer.enabled: itemContainer.isMaskEffectivelyActive
-                    layer.smooth: true
-
-                    Repeater {
-                        model: itemContainer.effectiveMasks
-                        delegate: maskStencilComp
-                    }
-                }
-
-                Loader {
-                    id: itemLoader
-                    anchors.fill: parent
-                    active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
-                    layer.enabled: itemContainer.isMaskEffectivelyActive
-                    layer.smooth: true
-                    layer.effect: MultiEffect {
-                        maskSource: maskStencilContainer
-                        maskEnabled: true
-                        maskInverted: true
-                        maskThresholdMin: 0.35
-                        maskSpreadAtMin: 0.15
-                    }
-                    sourceComponent: {
-                        var t = itemContainer.modelData.type
-                        if (WidgetRegistry.isGroup(t)) return null
-                        if (WidgetRegistry.isWallpaperMask(t)) return wallpaperMaskComp
-                        if (WidgetRegistry.isShape(t)) return shapeComp
-                        if (WidgetRegistry.isBattery(t)) return batteryComp
-                        if (WidgetRegistry.isMedia(t)) return mediaComp
-                        if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
-                        if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
-                        if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
-                        return clockComp
-                    }
-                }
-
-                Component {
-                    id: wallpaperMaskComp
-                    Item {
-                        id: wpMaskItem
-                        anchors.fill: parent
-                        clip: true
-
-                        // Capa de recorte en color (se renderiza cuando NO está en modo edición y tiene objetivos)
-                        Image {
-                            id: cutoutLayer
-                            visible: !root.isEditMode && itemContainer.maskTargetObjs.length > 0
-                            x: Math.round(wallpaper.x)
-                            y: Math.round(wallpaper.y)
-                            width: Math.round(wallpaper.width)
-                            height: Math.round(wallpaper.height)
-                            fillMode: Image.PreserveAspectCrop
-                            smooth: true
-                            asynchronous: true
-                            cache: true
-                            source: {
-                                if (root.isEditMode) return ""
-                                if (root.activeMaskPath !== "" && itemContainer.modelData.id === (root._activeWpMaskObj ? root._activeWpMaskObj.id : "")) {
-                                    return "file://" + root.activeMaskPath
-                                }
-                                var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
-                                var inv = itemContainer.modelData.invertMask ?? false
-                                var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                                var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) : ""
-                                return p !== "" ? ("file://" + p) : ""
-                            }
-                        }
-
-                        Component.onCompleted: {
-                            if (typeof WallpaperMaskService !== "undefined") {
-                                var mName = itemContainer.modelData.maskModelName || WallpaperMaskService.defaultModel
-                                var inv = itemContainer.modelData.invertMask ?? false
-                                var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                                WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
-                            }
-                        }
-
-                        // Indicador visual en modo edición cuando está seleccionado
-                        Rectangle {
-                            visible: root.isEditMode && editorState && editorState.selectedObjectId === itemContainer.modelData.id
-                            anchors.centerIn: parent
-                            width: 250
-                            height: 52
-                            radius: 12
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-                            border.color: Theme.warning
-                            border.width: 1.5
-
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 10
-
-                                Image {
-                                    width: 20
-                                    height: 20
-                                    source: Theme.iconsPath + "wallpaper.svg"
-                                    sourceSize: Qt.size(20, 20)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect {
-                                        colorization: 1.0
-                                        colorizationColor: Theme.warning
-                                    }
-                                }
-
-                                ColumnLayout {
-                                    spacing: 2
-                                    Text {
-                                        text: itemContainer.modelData.name || "Recorte de Fondo"
-                                        color: Theme.text
-                                        font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-                                    }
-                                    Text {
-                                        text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "birefnet-general")
-                                        color: Theme.warning
-                                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Component {
-                    id: shapeComp
-                    EditableShape {
-                        screen: root.screen
-                        shapeData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: batteryComp
-                    EditableBattery {
-                        screen: root.screen
-                        batteryData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: mediaComp
-                    EditableMedia {
-                        screen: root.screen
-                        mediaData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: clockComp
-                    EditableClock {
-                        screen: root.screen
-                        clockData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                    }
-                }
-
-                Component {
-                    id: passwordInputComp
-                    EditablePasswordInput {
-                        screen: root.screen
-                        context: root.context
-                        passwordData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                        onInputClicked: {
-                            if (!root.isEditMode) {
-                                hiddenPasswordInput.forceActiveFocus()
-                            }
-                        }
-                    }
-                }
-
-                Component {
-                    id: passwordSubmitComp
-                    EditablePasswordSubmit {
-                        screen: root.screen
-                        context: root.context
-                        submitData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                        onSubmitClicked: {
-                            if (!root.isEditMode && root.context) {
-                                root.context.tryUnlock()
-                            }
-                        }
-                    }
-                }
-
-                Component {
-                    id: powerButtonComp
-                    EditablePowerButton {
-                        screen: root.screen
-                        context: root.context
-                        buttonData: itemContainer.modelData
-                        stateRef: editorState
-                        wallpaperItem: wallpaper
-                        wallpaperPath: root.monitorWallpaperPath
-                        screenWidth: itemContainer.width
-                        screenHeight: itemContainer.height
-                        monitorScaleFactor: root.monitorScaleFactor
-                        wallpaperParallaxX: wallpaper.x - wallpaper._centerX
-                        wallpaperParallaxY: wallpaper.y - wallpaper._centerY
-                        wallpaperZoomFactor: (wallpaper._imgW > 0 && wallpaper._minScale > 0) ? (wallpaper.width / (wallpaper._imgW * wallpaper._minScale)) : 1.0
-                        parallaxEnabled: root.effectiveParallaxEnabled
-                        isEditMode: root.isEditMode
-                        onActionTriggered: act => {
-                            if (!root.isEditMode && root.context) {
-                                hiddenPasswordInput.forceActiveFocus()
-                            }
-                        }
-                    }
-                }
-            }
+        onActionTriggered: act => {
+            if (!root.isEditMode && root.context) hiddenPasswordInput.forceActiveFocus()
         }
     }
     }
