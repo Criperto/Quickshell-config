@@ -219,6 +219,13 @@ Item {
             return
         }
 
+        // Guardar Preset (Ctrl+S)
+        if (isCtrl && (event.key === Qt.Key_S || event.key === 0x53 || event.key === 0x73 || event.text === "s" || event.text === "S")) {
+            editorState.saveCurrentPreset()
+            event.accepted = true
+            return
+        }
+
         // Eliminar (Supr, Delete, Backspace)
         if (event.key === Qt.Key_Delete || event.key === Qt.Key_Backspace) {
             editorState.removeSelectedObjects()

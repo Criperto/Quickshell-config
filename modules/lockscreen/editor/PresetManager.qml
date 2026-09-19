@@ -174,6 +174,15 @@ Item {
         var es = root.editorState
         var pName = name || es.activePresetName
         if (!pName || pName === "default") return
+
+        // ── Validación de Elementos Duplicados ──
+        if (es.hasDuplicateObjects) {
+            var errors = es.duplicateValidationErrors || []
+            var desc = errors.length > 0 ? errors.join(", ") : "elementos repetidos"
+            es.notify("No se puede guardar: elementos duplicados (" + desc + ")", "warn")
+            return
+        }
+
         var data = serializeState(pName)
         var jsonStr = JSON.stringify(data, null, 2)
         savePresetProc.targetFile = root.presetsDir + "/" + pName + ".json"

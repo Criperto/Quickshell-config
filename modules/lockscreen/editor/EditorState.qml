@@ -243,14 +243,106 @@ Item {
     }
 
     function canAddObjectType(type) {
-        if (type === "password_input" || type === "password_submit" ||
-            type === "power_shutdown" || type === "power_reboot" ||
-            type === "power_suspend" || type === "power_logout") {
-            for (var i = 0; i < objects.length; i++) {
-                if (objects[i].type === type) return false
+        return true
+    }
+
+    readonly property var duplicateValidationErrors: {
+        var dummy = objects
+        return getDuplicateValidationErrors()
+    }
+    readonly property bool hasDuplicateObjects: duplicateValidationErrors.length > 0
+
+    function getObjectPowerAction(obj) {
+        if (!obj) return ""
+        if (obj.powerAction) return obj.powerAction
+        if (obj.type === "power_reboot") return "reboot"
+        if (obj.type === "power_suspend") return "suspend"
+        if (obj.type === "power_logout") return "logout"
+        if (obj.type === "power_shutdown") return "shutdown"
+        return "shutdown"
+    }
+
+    function getDuplicateValidationErrors() {
+        var errors = []
+        var passInputCount = 0
+        var passSubmitCount = 0
+        var powerActionCounts = {
+            "shutdown": 0,
+            "reboot": 0,
+            "suspend": 0,
+            "logout": 0
+        }
+
+        for (var i = 0; i < objects.length; i++) {
+            var obj = objects[i]
+            if (obj.type === "password_input") {
+                passInputCount++
+            } else if (obj.type === "password_submit") {
+                passSubmitCount++
+            } else if (WidgetRegistry.isPowerButton(obj.type)) {
+                var act = getObjectPowerAction(obj)
+                if (powerActionCounts[act] !== undefined) {
+                    powerActionCounts[act]++
+                } else {
+                    powerActionCounts[act] = 1
+                }
             }
         }
-        return true
+
+        if (passInputCount > 1) {
+            errors.push("Campo de contraseña (" + passInputCount + ")")
+        }
+        if (passSubmitCount > 1) {
+            errors.push("Botón de enviar (" + passSubmitCount + ")")
+        }
+        if (powerActionCounts["shutdown"] > 1) {
+            errors.push("Botón Apagar (" + powerActionCounts["shutdown"] + ")")
+        }
+        if (powerActionCounts["reboot"] > 1) {
+            errors.push("Botón Reiniciar (" + powerActionCounts["reboot"] + ")")
+        }
+        if (powerActionCounts["suspend"] > 1) {
+            errors.push("Botón Suspender (" + powerActionCounts["suspend"] + ")")
+        }
+        if (powerActionCounts["logout"] > 1) {
+            errors.push("Botón Cerrar Sesión (" + powerActionCounts["logout"] + ")")
+        }
+
+        return errors
+    }
+
+    function isDuplicateObject(id) {
+        var target = getObjectById(id)
+        if (!target) return false
+
+        if (target.type === "password_input") {
+            var piCount = 0
+            for (var i = 0; i < objects.length; i++) {
+                if (objects[i].type === "password_input") piCount++
+            }
+            return piCount > 1
+        }
+
+        if (target.type === "password_submit") {
+            var psCount = 0
+            for (var j = 0; j < objects.length; j++) {
+                if (objects[j].type === "password_submit") psCount++
+            }
+            return psCount > 1
+        }
+
+        if (WidgetRegistry.isPowerButton(target.type)) {
+            var targetAct = getObjectPowerAction(target)
+            var actCount = 0
+            for (var k = 0; k < objects.length; k++) {
+                if (WidgetRegistry.isPowerButton(objects[k].type)) {
+                    if (getObjectPowerAction(objects[k]) === targetAct) actCount++
+                }
+            }
+            return actCount > 1
+        }
+
+        return false
     }
 
     function getDefaultNameForType(type) {
@@ -259,6 +351,7 @@ Item {
             if (objects[i].type === type) count++
         }
         var num = count + 1
+        var suffix = count > 0 ? (" " + num) : ""
         if (type === "clock") return "Reloj " + num
         if (type === "date") return "Fecha " + num
         if (type === "custom_text") return "Texto " + num
@@ -266,13 +359,13 @@ Item {
         if (type === "group") return "Grupo " + num
         if (type === "battery") return "Batería " + num
         if (type === "media") return "Reproductor " + num
-        if (type === "wallpaper_mask") return "Recorte de Fondo" + (count > 0 ? (" " + num) : "")
-        if (type === "password_input") return "Campo Contraseña"
-        if (type === "password_submit") return "Botón Enviar"
-        if (type === "power_shutdown") return "Botón Apagar"
-        if (type === "power_reboot") return "Botón Reiniciar"
-        if (type === "power_suspend") return "Botón Suspender"
-        if (type === "power_logout") return "Botón Cerrar Sesión"
+        if (type === "wallpaper_mask") return "Recorte de Fondo" + suffix
+        if (type === "password_input") return "Campo Contraseña" + suffix
+        if (type === "password_submit") return "Botón Enviar" + suffix
+        if (type === "power_shutdown") return "Botón Apagar" + suffix
+        if (type === "power_reboot") return "Botón Reiniciar" + suffix
+        if (type === "power_suspend") return "Botón Suspender" + suffix
+        if (type === "power_logout") return "Botón Cerrar Sesión" + suffix
         if (type === "power_button") return "Botón de Energía " + num
         return "Elemento " + num
     }
@@ -408,10 +501,6 @@ Item {
     }
 
     function addNewObject(type) {
-        if (!canAddObjectType(type)) {
-            notify("Límite alcanzado: solo puede haber 1 " + (type === "password_input" ? "campo de contraseña" : "botón de enviar"))
-            return null
-        }
         var newObj = createObjectByType(type || "clock")
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -430,10 +519,6 @@ Item {
 
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return null
-        if (!canAddObjectType(tpl.type)) {
-            notify("Límite alcanzado: solo puede haber 1 " + (tpl.type === "password_input" ? "campo de contraseña" : "botón de enviar"))
-            return null
-        }
         var newObj = createObjectByType(tpl.type || "clock")
         if (tpl.iconName !== undefined) newObj.iconName = tpl.iconName
         if (tpl.timeFormat !== undefined) newObj.timeFormat = tpl.timeFormat
@@ -996,14 +1081,9 @@ Item {
         var newSelectedIds = []
         var primarySelectedId = ""
         var addedCount = 0
-        var skippedSingleton = false
 
         for (var k = 0; k < clipboardObjects.length; k++) {
             var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
-            if (!canAddObjectType(item.type)) {
-                skippedSingleton = true
-                continue
-            }
             var oldId = item.id
             item.id = idMap[oldId]
             item.name = (item.name || item.type) + " (Copia)"
@@ -1055,14 +1135,7 @@ Item {
             }
         }
 
-        if (addedCount === 0) {
-            if (skippedSingleton) {
-                saveFeedback = true
-                saveMsg = "No se puede pegar: elemento único ya presente"
-                feedbackTimer.restart()
-            }
-            return
-        }
+        if (addedCount === 0) return
 
         for (var z = 0; z < newObjects.length; z++) {
             newObjects[z] = Object.assign({}, newObjects[z])
@@ -2088,11 +2161,32 @@ Item {
     function setPowerAction(val) {
         powerAction = val
         var icon = "shutdown.svg"
-        if (val === "reboot") icon = "reboot.svg"
-        else if (val === "suspend") icon = "suspend.svg"
-        else if (val === "logout") icon = "logout.svg"
+        var newType = "power_shutdown"
+        var newDefaultName = "Botón Apagar"
+        if (val === "reboot") {
+            icon = "reboot.svg"
+            newType = "power_reboot"
+            newDefaultName = "Botón Reiniciar"
+        } else if (val === "suspend") {
+            icon = "suspend.svg"
+            newType = "power_suspend"
+            newDefaultName = "Botón Suspender"
+        } else if (val === "logout") {
+            icon = "logout.svg"
+            newType = "power_logout"
+            newDefaultName = "Botón Cerrar Sesión"
+        }
         iconName = icon
+        if (selectedObject && WidgetRegistry.isPowerButton(selectedObject.type)) {
+            selectedObject.type = newType
+            var curName = selectedObject.name || ""
+            if (curName === "" || curName.indexOf("Botón ") === 0) {
+                selectedObject.name = newDefaultName
+            }
+        }
         syncToSelectedObject()
+        commitObjectsNow()
+        commitAction("Cambiar Acción a " + val)
     }
 
     function resetActiveObjectTransform() {
