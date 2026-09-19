@@ -162,6 +162,20 @@ Item {
                 }
 
                 Rectangle {
+                    visible: root.stateRef.selectedObjectIds && root.stateRef.selectedObjectIds.length > 1
+                    height: 16; radius: 8
+                    implicitWidth: multiTxt.implicitWidth + 10
+                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
+                    Text {
+                        id: multiTxt
+                        anchors.centerIn: parent
+                        text: "+" + ((root.stateRef.selectedObjectIds ? root.stateRef.selectedObjectIds.length : 1) - 1) + " más"
+                        color: Theme.accent
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+                }
+
+                Rectangle {
                     width: 22; height: 22; radius: 6
                     color: closeHover.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15) : "transparent"
                     Image {

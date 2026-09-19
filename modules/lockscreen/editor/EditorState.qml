@@ -3161,6 +3161,38 @@ Item {
         obj.isPasswordShapesGroup = isPasswordShapesGroup
         obj.passwordInputId = passwordInputId
 
+        // ── Multi-select batch property propagation ──────────────────────────
+        if (selectedObjectIds && selectedObjectIds.length > 1) {
+            var batchProps = [
+                "uniformScale", "scaleX", "scaleY", "rotation",
+                "elementOpacity", "fillAlpha",
+                "textColorChoice", "isCustomColor", "customHex",
+                "customHue", "customSat", "customVal",
+                "strokeEnabled", "strokeWidth", "strokeColorChoice",
+                "isCustomStrokeColor", "customStrokeHex",
+                "customStrokeHue", "customStrokeSat", "customStrokeVal",
+                "shadowEnabled", "shadowOffsetX", "shadowOffsetY", "shadowBlur",
+                "shadowColorChoice", "isCustomShadowColor", "customShadowHex",
+                "customShadowHue", "customShadowSat", "customShadowVal", "customShadowAlpha",
+                "blurEnabled", "blurAmount", "blurMax", "glassTintOpacity",
+                "radiusUniform", "hoverPressEffects",
+                "fontChoice", "baseFontSize", "letterSpacing", "textAlign",
+                "perspectiveX", "perspectiveY", "perspectiveDistance"
+            ]
+            for (var bi = 0; bi < batchProps.length; bi++) {
+                var bprop = batchProps[bi]
+                if (obj[bprop] !== undefined) {
+                    for (var si = 0; si < objects.length; si++) {
+                        if (selectedObjectIds.indexOf(objects[si].id) !== -1
+                            && objects[si].id !== selectedObjectId
+                            && objects[si].type !== "wallpaper_mask") {
+                            objects[si][bprop] = obj[bprop]
+                        }
+                    }
+                }
+            }
+        }
+
         if (immediate === true) {
             commitObjectsNow()
         } else if (!commitObjectsTimer.running) {
@@ -3383,6 +3415,7 @@ Item {
     property bool snappedThirdBottom: false
 
     property var activeSmartGuides: []
+    property var dragSpacingInfo: []
     property var altMeasureInfo: null
     property bool altPressed: false
 
