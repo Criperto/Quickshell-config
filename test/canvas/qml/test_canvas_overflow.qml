@@ -1,8 +1,8 @@
 import QtQuick
 import quickshell 1.0
-import "file:///home/user/.config/quickshell/lockscreen_v2"
-import "file:///home/user/.config/quickshell/lockscreen_v2/widgets"
-import "file:///home/user/.config/quickshell/lockscreen_v2/editor"
+import "file:///home/user/.config/quickshell/modules/lockscreen"
+import "file:///home/user/.config/quickshell/modules/lockscreen/widgets"
+import "file:///home/user/.config/quickshell/modules/lockscreen/editor"
 import "file:///home/user/.config/quickshell/Singletons"
 
 Item {

@@ -1,0 +1,6 @@
+LockContext 1.0 LockContext.qml
+LockSurface 1.0 LockSurface.qml
+LockClock 1.0 LockClock.qml
+LockPasswordArea 1.0 LockPasswordArea.qml
+LockMediaPlayer 1.0 LockMediaPlayer.qml
+LockPowerButtons 1.0 LockPowerButtons.qml

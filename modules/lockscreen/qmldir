@@ -1,6 +1,33 @@
 LockContext 1.0 LockContext.qml
 LockSurface 1.0 LockSurface.qml
-LockClock 1.0 LockClock.qml
-LockPasswordArea 1.0 LockPasswordArea.qml
-LockMediaPlayer 1.0 LockMediaPlayer.qml
-LockPowerButtons 1.0 LockPowerButtons.qml
+LockscreenState 1.0 LockscreenState.qml
+EditorState 1.0 editor/EditorState.qml
+CameraGuidelines 1.0 editor/CameraGuidelines.qml
+TransformGizmo 1.0 editor/TransformGizmo.qml
+InspectorPanel 1.0 editor/InspectorPanel.qml
+BottomHintBar 1.0 editor/BottomHintBar.qml
+EditorOverlay 1.0 editor/EditorOverlay.qml
+LayersPanel 1.0 editor/LayersPanel.qml
+EditableClock 1.0 widgets/EditableClock.qml
+EditableShape 1.0 widgets/EditableShape.qml
+EditableBattery 1.0 widgets/EditableBattery.qml
+EditableMedia 1.0 widgets/EditableMedia.qml
+singleton ColorUtils 1.0 ColorUtils.qml
+singleton WidgetRegistry 1.0 widgets/WidgetRegistry.qml
+singleton TimeProvider 1.0 TimeProvider.qml
+WidgetWrapper 1.0 widgets/WidgetWrapper.qml
+PresetManager 1.0 editor/PresetManager.qml
+CanvasContextMenu 1.0 editor/CanvasContextMenu.qml
+DepthMaskVisualizer 1.0 editor/DepthMaskVisualizer.qml
+HistoryManager 1.0 editor/HistoryManager.qml
+MarqueeSelection 1.0 editor/MarqueeSelection.qml
+SmartGuidesOverlay 1.0 editor/SmartGuidesOverlay.qml
+MaskLightboxModal 1.0 editor/MaskLightboxModal.qml
+PerspectiveTransform 1.0 widgets/PerspectiveTransform.qml
+singleton ShapeGeometryUtils 1.0 widgets/ShapeGeometryUtils.qml
+EditablePasswordInput 1.0 widgets/EditablePasswordInput.qml
+EditablePasswordSubmit 1.0 widgets/EditablePasswordSubmit.qml
+MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
+CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
+singleton WallpaperMaskService 1.0 WallpaperMaskService.qml
+singleton LockBenchmark 1.0 LockBenchmark.qml
