@@ -148,4 +148,69 @@ Item {
             }
         }
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // 3. SPACING LABELS (DISTANCIAS ENTRE ELEMENTOS DURANTE DRAG)
+    // ─────────────────────────────────────────────────────────────────────────
+    Repeater {
+        model: (root.stateRef && root.stateRef.dragSpacingInfo) ? root.stateRef.dragSpacingInfo : []
+
+        delegate: Item {
+            required property var modelData
+
+            readonly property bool isHoriz: modelData.axis === "h"
+            readonly property real lineStart: modelData.start || 0
+            readonly property real lineLen: modelData.length || 0
+            readonly property real labelCoord: isHoriz ? (modelData.labelY || 0) : (modelData.labelX || 0)
+
+            visible: lineLen > 0
+
+            // Línea de medición
+            Rectangle {
+                x: isHoriz ? Math.round(lineStart) : Math.round(labelCoord - 0.75 * root.guideScale)
+                y: isHoriz ? Math.round(labelCoord - 0.75 * root.guideScale) : Math.round(lineStart)
+                width: isHoriz ? Math.round(lineLen) : Math.max(0.2, 1.5 * root.guideScale)
+                height: isHoriz ? Math.max(0.2, 1.5 * root.guideScale) : Math.round(lineLen)
+                color: "#f43f5e"
+
+                // T-cap inicio
+                Rectangle {
+                    x: isHoriz ? 0 : (-3.5 * root.guideScale)
+                    y: isHoriz ? (-3.5 * root.guideScale) : 0
+                    width: isHoriz ? Math.max(0.2, 1.5 * root.guideScale) : (8 * root.guideScale)
+                    height: isHoriz ? (8 * root.guideScale) : Math.max(0.2, 1.5 * root.guideScale)
+                    color: "#f43f5e"
+                }
+
+                // T-cap fin
+                Rectangle {
+                    x: isHoriz ? (parent.width - Math.max(0.2, 1.5 * root.guideScale)) : (-3.5 * root.guideScale)
+                    y: isHoriz ? (-3.5 * root.guideScale) : (parent.height - Math.max(0.2, 1.5 * root.guideScale))
+                    width: isHoriz ? Math.max(0.2, 1.5 * root.guideScale) : (8 * root.guideScale)
+                    height: isHoriz ? (8 * root.guideScale) : Math.max(0.2, 1.5 * root.guideScale)
+                    color: "#f43f5e"
+                }
+
+                // Pill label con el valor en px
+                Rectangle {
+                    anchors.centerIn: parent
+                    height: 18
+                    implicitWidth: spacingLabelTxt.implicitWidth + 10
+                    radius: 4
+                    scale: root.guideScale
+                    transformOrigin: Item.Center
+                    color: "#f43f5e"
+                    visible: lineLen >= 8
+
+                    Text {
+                        id: spacingLabelTxt
+                        anchors.centerIn: parent
+                        text: Math.round(lineLen) + ""
+                        color: "#ffffff"
+                        font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                    }
+                }
+            }
+        }
+    }
 }
