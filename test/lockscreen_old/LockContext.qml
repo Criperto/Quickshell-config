@@ -15,16 +15,14 @@ Scope {
 	property string currentText: ""
 	property bool unlockInProgress: false
 	property bool showFailure: false
-	readonly property alias unlockFailed: root.showFailure
-	property bool unlockSuccess: false
-	property bool _completedUnlock: false
 
 	property string wallpaperPath: ""
-	property string screenshotPath: ""
-	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
-	property bool _shotDone: false
+	property string screenshotPath: ""   // ruta a la captura pre-lock de respaldo
 	readonly property string _xdgDir: Quickshell.env("XDG_RUNTIME_DIR") || "/dev/shm"
-	readonly property string _homeDir: Quickshell.env("HOME") || ""
+	readonly property string _homeDir: Quickshell.env("HOME") || "/home/tomas"
+
+	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
+	property var activeScreen: null
 
 	function resolveInitialScreen() {
 		if (Hyprland.focusedMonitor && Hyprland.focusedMonitor.name && Quickshell.screens) {
@@ -33,9 +31,6 @@ Scope {
 		}
 		return (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0] : null
 	}
-
-	// Pantalla actualmente con foco interactivo (por defecto el monitor enfocado o el primario)
-	property var activeScreen: resolveInitialScreen()
 
 	function setActiveScreen(s) {
 		if (s) {
@@ -53,10 +48,18 @@ Scope {
 		return root.screenshotPath
 	}
 
+	// Detectamos la variable de entorno para saber si es por suspensión
+	readonly property bool isSuspendLock: Quickshell.env("QS_SUSPEND_LOCK") === "1"
+
+	// ── Sincronización ultra-rápida ──
+	property bool _wallpaperDone: false
+	property bool _shotDone: false
+	function _checkReady() {
+		if (_wallpaperDone && _shotDone) root.ready()
+	}
+
 	// ── Llamada por LockSurface al terminar su animación de salida ──
 	function completeUnlock() {
-		if (_completedUnlock) return
-		_completedUnlock = true
 		root.unlocked()
 	}
 
@@ -95,22 +98,22 @@ Scope {
 		return root.wallpaperPath
 	}
 
-	// Lectura nativa directa sin subshells (0ms con preload: true)
+	// Lectura nativa directa sin subshells (0ms)
 	FileView {
 		id: cacheFile
 		path: root._homeDir + "/.cache/qs-wallpaper/current"
-		preload: true
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
 			root.wallpaperPath = root._resolveWallpaper()
+			root._wallpaperDone = true
+			root._checkReady()
 		}
 	}
 
 	FileView {
 		id: typeFile
 		path: root._homeDir + "/.cache/qs-wallpaper/type"
-		preload: true
 		watchChanges: false
 		printErrors: false
 		onLoaded: {
@@ -125,15 +128,14 @@ Scope {
 		onExited: (exitCode, exitStatus) => {
 			root.screenshotPath = "file://" + root._xdgDir + "/qs_lock_snap.png"
 			root._shotDone = true
-			LockBenchmark.log("LockContext", "Pre-lock screenshot completed by grim in RAM (exitCode: " + exitCode + ")")
-			root.ready()
+			root._checkReady()
 		}
 	}
 
 	function startScreenshot() {
 		if (isSuspendLock) {
 			root._shotDone = true
-			root.ready()
+			root._checkReady()
 			return
 		}
 		var script = "RUNTIME_DIR=\"${XDG_RUNTIME_DIR:-/dev/shm}\"; "
@@ -161,7 +163,9 @@ Scope {
 	Component.onCompleted: {
 		root.activeScreen = resolveInitialScreen()
 		root.wallpaperPath = root._resolveWallpaper()
-		LockBenchmark.log("LockContext", "Completed - ActiveScreen: " + (root.activeScreen ? root.activeScreen.name : "null") + " - Wallpaper: " + root.wallpaperPath)
+		if (root.wallpaperPath !== "") {
+			root._wallpaperDone = true
+		}
 		startScreenshot()
 	}
 
@@ -170,29 +174,13 @@ Scope {
 		cleanupProc.running = true
 	}
 
-	// Clear failure/success states once the user starts typing.
-	onCurrentTextChanged: {
-		showFailure = false
-		unlockSuccess = false
-	}
+	// Clear the failure text once the user starts typing.
+	onCurrentTextChanged: showFailure = false;
 
 	function tryUnlock() {
-		if (currentText === "" || unlockInProgress) return
-		root.showFailure = false
-		root.unlockSuccess = false
-		root.unlockInProgress = true
-		pam.start()
-	}
-
-	Timer {
-		id: unlockFallbackTimer
-		interval: 350
-		repeat: false
-		onTriggered: {
-			if (root.unlockSuccess && !root._completedUnlock) {
-				root.completeUnlock()
-			}
-		}
+		if (currentText === "") return;
+		root.unlockInProgress = true;
+		pam.start();
 	}
 
 	PamContext {
@@ -208,9 +196,7 @@ Scope {
 
 		onCompleted: result => {
 			if (result == PamResult.Success) {
-				root.unlockSuccess = true
 				root.unlockReady()
-				unlockFallbackTimer.start()
 			} else {
 				root.currentText = "";
 				root.showFailure = true;
