@@ -244,9 +244,37 @@ Item {
         var mName = obj.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
         var inv = obj.invertMask ?? false
         var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
-        var wpPath = root.getWallpaperForScreen(obj.targetScreen || root.activeScreen)
-        if (wpPath && typeof WallpaperMaskService !== "undefined") {
-            WallpaperMaskService.requestGeneration(wpPath, mName, inv, true, chokeVal)
+        if (typeof WallpaperMaskService === "undefined") return
+
+        var target = obj.targetScreen || ""
+        if (target !== "" && target !== "all") {
+            var wpPath = root.getWallpaperForScreen(target)
+            if (wpPath) {
+                WallpaperMaskService.requestGeneration(wpPath, mName, inv, true, chokeVal)
+            }
+            return
+        }
+
+        // targetScreen "all" o vacío → generar para cada monitor con wallpaper distinto
+        var generated = {}
+        if (typeof Quickshell !== "undefined" && Quickshell.screens) {
+            for (var i = 0; i < Quickshell.screens.length; i++) {
+                var scr = Quickshell.screens[i]
+                if (!scr || !scr.name) continue
+                var wp = root.getWallpaperForScreen(scr.name)
+                if (wp && wp !== "" && !generated[wp]) {
+                    generated[wp] = true
+                    WallpaperMaskService.requestGeneration(wp, mName, inv, true, chokeVal)
+                }
+            }
+        }
+        var anyGenerated = false
+        for (var k in generated) { anyGenerated = true; break }
+        if (!anyGenerated) {
+            var fallbackWp = root.getWallpaperForScreen(root.activeScreen)
+            if (fallbackWp) {
+                WallpaperMaskService.requestGeneration(fallbackWp, mName, inv, true, chokeVal)
+            }
         }
     }
 
