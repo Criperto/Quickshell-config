@@ -31,6 +31,7 @@ WidgetWrapper {
     unscaledContentHeight: baseH
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "send.svg"
+    readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
 
     readonly property color effectiveColor: {
         if (!effectiveData) return Theme.accent
@@ -83,27 +84,44 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        Image {
-            id: iconImage
+        // ── Icono SVG con Súper-Resolución y Mipmapping ──
+        // Para evitar pixelación al reducir tamaño o aplicar zoom en el editor:
+        // Renderizamos el SVG en un buffer vectorial de alta resolución (256x256 base)
+        // con mipmapping activado, y lo escalamos suavemente al tamaño del botón.
+        Item {
+            id: iconBuffer
+            readonly property real baseSize: Math.max(256, Math.min(parent.width, parent.height))
+            width: baseSize
+            height: baseSize
             anchors.centerIn: parent
-            width: Math.min(parent.width, parent.height)
-            height: width
-            source: Theme.iconsPath + root.iconName
-            sourceSize: Qt.size(width, height)
-            fillMode: Image.PreserveAspectFit
-            smooth: true
+            scale: Math.min(parent.width, parent.height) / baseSize
+            transformOrigin: Item.Center
 
-            scale: btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0)
-            Behavior on scale {
-                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-                NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
-            }
+            Image {
+                id: iconImage
+                anchors.fill: parent
+                source: Theme.iconsPath + root.iconName
+                sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
+                fillMode: Image.PreserveAspectFit
+                smooth: true
+                mipmap: true
 
-            layer.enabled: true
-            layer.effect: MultiEffect {
-                colorization: 1.0
-                colorizationColor: root.effectiveColor
-                brightness: btnArea.containsMouse ? 0.15 : 0.0
+                scale: (!root.isEditMode && root.hoverPressEffects)
+                    ? (btnArea.pressed ? 0.90 : (btnArea.containsMouse ? 1.08 : 1.0))
+                    : 1.0
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 150; easing.type: Easing.OutCubic }
+                }
+
+                layer.enabled: true
+                layer.smooth: true
+                layer.mipmap: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.effectiveColor
+                    brightness: (!root.isEditMode && root.hoverPressEffects && btnArea.containsMouse) ? 0.15 : 0.0
+                }
             }
         }
 
@@ -111,7 +129,7 @@ WidgetWrapper {
             id: btnArea
             anchors.fill: parent
             enabled: !root.isEditMode
-            hoverEnabled: true
+            hoverEnabled: !root.isEditMode && root.hoverPressEffects
             cursorShape: Qt.PointingHandCursor
             onClicked: {
                 root.submitClicked()
