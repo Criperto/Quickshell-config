@@ -1,0 +1,882 @@
+import QtQuick
+import QtQuick.Controls
+import QtQuick.Layouts
+import QtQuick.Effects
+import QtQuick.Shapes
+import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
+import quickshell 1.0
+import "widgets"
+import "."
+
+Item {
+    id: layerRoot
+    anchors.fill: parent
+
+    property var screen: null
+    property string screenName: ""
+    property real sWidth: (screen && screen.width > 0) ? screen.width : width
+    property real sHeight: (screen && screen.height > 0) ? screen.height : height
+    property real monitorScaleFactor: 1.0
+    property Item wallpaperItem: null
+    property string wallpaperPath: ""
+    property var editorState: null
+    property bool isEditMode: false
+    property var context: null
+    property bool effectiveParallaxEnabled: false
+    property bool elementsReady: true
+    property bool isSecondaryArtboard: false
+
+    signal inputClicked()
+    signal submitClicked()
+    signal actionTriggered(string action)
+
+    opacity: (layerRoot.isEditMode || !Theme.animationsEnabled) ? 1.0 : (layerRoot.elementsReady ? 1.0 : 0.0)
+
+    Behavior on opacity {
+        enabled: Theme.animationsEnabled && !layerRoot.isEditMode
+        NumberAnimation {
+            duration: 250
+            easing.type: Easing.OutCubic
+            onRunningChanged: {
+                if (!running && layerRoot.opacity >= 0.99 && !layerRoot.isSecondaryArtboard) {
+                    LockBenchmark.log("ObjectsLayer:" + (layerRoot.screenName || "default"), "Elements fade-in completed (opacity: 1.0) - Lockscreen fully ready")
+                }
+            }
+        }
+    }
+
+    // Coincidencia de pantalla destino para este artboard específico
+    function isScreenTargetMatch(targetScreen) {
+        var ts = targetScreen ?? "all"
+        if (ts === "all") return true
+        var screens = Quickshell.screens ?? []
+        var isPrimary = (screens.length > 0 && screen === screens[0]) || (screenName !== "" && screens.length > 0 && screens[0] && screenName === screens[0].name)
+        if (ts === "primary") return isPrimary
+        if (ts === "secondary") {
+            if (screens.length > 1) {
+                return (screen === screens[1]) || (screenName !== "" && screens[1] && screenName === screens[1].name)
+            }
+            return isPrimary
+        }
+        if (screenName !== "" && ts === screenName) return true
+        var exists = false
+        for (var i = 0; i < screens.length; i++) {
+            if (screens[i] && screens[i].name === ts) {
+                exists = true
+                break
+            }
+        }
+        if (!exists) return isPrimary
+        return false
+    }
+
+    // Visibilidad del objeto en este artboard
+    function isObjectMatchingThisScreen(obj) {
+        if (!obj || obj.type === "group") return false
+        if (obj.visible === false) return false
+
+        // Si no está en modo edición, ocultar objetos pertenecientes a Formas de Contraseña
+        if (!layerRoot.isEditMode) {
+            if (obj.isPasswordShapesGroup) return false
+            if (obj.groupId && layerRoot.editorState) {
+                var cur = layerRoot.editorState.getObjectById(obj.groupId)
+                while (cur) {
+                    if (cur.isPasswordShapesGroup) return false
+                    cur = cur.groupId ? layerRoot.editorState.getObjectById(cur.groupId) : null
+                }
+            }
+        }
+
+        // Si pertenece a un grupo, comprobar reglas de grupo ancestros
+        var curGid = obj.groupId
+        var effectiveFm = "always"
+        var hasGroupFm = false
+        var targetScreenChecked = false
+
+        while (curGid && layerRoot.editorState) {
+            var curGrp = layerRoot.editorState.getObjectById(curGid)
+            if (!curGrp) break
+
+            var isGrpSel = layerRoot.editorState.selectedObjectId === curGrp.id
+            var grpVis = isGrpSel ? (layerRoot.editorState.visible ?? true) : (curGrp.visible !== false)
+            if (!grpVis) return false
+
+            var grpTs = isGrpSel ? (layerRoot.editorState.targetScreen ?? "all") : (curGrp.targetScreen ?? "all")
+            if (!isScreenTargetMatch(grpTs)) return false
+            targetScreenChecked = true
+
+            var curGrpFm = isGrpSel ? (layerRoot.editorState.focusMode ?? "always") : (curGrp.focusMode ?? "always")
+            if (!hasGroupFm && curGrpFm !== "always") {
+                effectiveFm = curGrpFm
+                hasGroupFm = true
+            }
+
+            curGid = curGrp.groupId
+        }
+
+        if (!targetScreenChecked) {
+            if (!isScreenTargetMatch(obj.targetScreen)) return false
+        }
+
+        if (!hasGroupFm) {
+            var isSelfSel = layerRoot.editorState && layerRoot.editorState.selectedObjectId === obj.id
+            effectiveFm = isSelfSel ? (layerRoot.editorState.focusMode ?? "always") : (obj.focusMode ?? "always")
+        }
+
+        if (effectiveFm !== "always") {
+            if (layerRoot.isEditMode && layerRoot.editorState && layerRoot.editorState.previewFocusFilter !== "realistic") {
+                return true
+            }
+            var isScreenActive = (context && context.activeScreen && layerRoot.screen)
+                ? (context.activeScreen === layerRoot.screen || (layerRoot.screenName !== "" && context.activeScreen.name === layerRoot.screenName))
+                : false
+            if (effectiveFm === "focused_only" && !isScreenActive) return false
+            if (effectiveFm === "ambient_only" && isScreenActive) return false
+        }
+
+        return true
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // COMPONENTE STENCIL DE MÁSCARAS
+    // ─────────────────────────────────────────────────────────────────────────
+    Component {
+        id: maskStencilComp
+
+        Item {
+            id: stencilItem
+            required property var modelData
+
+            readonly property bool isMaskSelected: editorState ? (editorState.selectedObjectId === modelData.id) : false
+
+            readonly property real sW: layerRoot.sWidth
+            readonly property real sH: layerRoot.sHeight
+
+            readonly property bool pFollow: isMaskSelected ? editorState.parallaxFollow : (modelData.parallaxFollow ?? false)
+            readonly property real pFactor: isMaskSelected ? editorState.parallaxFactor : (modelData.parallaxFactor ?? 1.0)
+            readonly property bool pActive: pFollow && editorState
+
+            readonly property real wZoom: (wallpaperItem && wallpaperItem._imgW > 0 && wallpaperItem._minScale > 0) ? (wallpaperItem.width / (wallpaperItem._imgW * wallpaperItem._minScale)) : 1.0
+            readonly property real wParX: wallpaperItem ? (wallpaperItem.x - (wallpaperItem._centerX !== undefined ? wallpaperItem._centerX : 0)) : 0
+            readonly property real wParY: wallpaperItem ? (wallpaperItem.y - (wallpaperItem._centerY !== undefined ? wallpaperItem._centerY : 0)) : 0
+
+            readonly property real pScale: pActive ? (1.0 + (wZoom - 1.0) * pFactor) : 1.0
+
+            readonly property real bW: isMaskSelected ? editorState.baseWidth : (modelData.baseWidth ?? 240)
+            readonly property real bH: isMaskSelected ? editorState.baseHeight : (modelData.baseHeight ?? 160)
+            readonly property real sX: isMaskSelected ? editorState.scaleX : (modelData.scaleX ?? 1.0)
+            readonly property real sY: isMaskSelected ? editorState.scaleY : (modelData.scaleY ?? 1.0)
+            readonly property real uS: isMaskSelected ? editorState.uniformScale : (modelData.uniformScale ?? 1.0)
+
+            readonly property real cW: Math.max(10, bW * sX * uS * pScale)
+            readonly property real cH: Math.max(10, bH * sY * uS * pScale)
+
+            readonly property real bPosX: isMaskSelected ? editorState.posX : ((modelData.posX_ratio ?? 0.5) * sW)
+            readonly property real bPosY: isMaskSelected ? editorState.posY : ((modelData.posY_ratio ?? 0.5) * sH)
+
+            readonly property real zoomOffsetX: (bPosX - sW / 2) * (wZoom - 1.0)
+            readonly property real zoomOffsetY: (bPosY - sH / 2) * (wZoom - 1.0)
+
+            readonly property real effParX: pActive ? ((wParX + zoomOffsetX) * pFactor) : 0
+            readonly property real effParY: pActive ? ((wParY + zoomOffsetY) * pFactor) : 0
+
+            readonly property real oPosX: bPosX + effParX
+            readonly property real oPosY: bPosY + effParY
+
+            readonly property bool isWpMask: modelData.type === "wallpaper_mask"
+
+            x: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.x : 0) : Math.round(oPosX - cW / 2)
+            y: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.y : 0) : Math.round(oPosY - cH / 2)
+            width: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.width : sW) : cW
+            height: isWpMask ? Math.round(wallpaperItem ? wallpaperItem.height : sH) : cH
+            rotation: isWpMask ? 0.0 : (isMaskSelected ? editorState.rotation : (modelData.rotation ?? 0.0))
+            transformOrigin: Item.Center
+            opacity: isWpMask ? 1.0 : (isMaskSelected ? editorState.elementOpacity : (modelData.elementOpacity ?? 1.0))
+
+            function getAncestorPersp() {
+                var px = 0.0
+                var py = 0.0
+                var dist = 800.0
+                var hasDist = false
+                var curGid = modelData ? modelData.groupId : null
+                while (curGid && editorState) {
+                    var g = editorState.getObjectById(curGid)
+                    if (!g) break
+                    var isSel = editorState.selectedObjectId === g.id
+                    px += isSel ? (editorState.perspectiveX ?? 0.0) : (g.perspectiveX ?? 0.0)
+                    py += isSel ? (editorState.perspectiveY ?? 0.0) : (g.perspectiveY ?? 0.0)
+                    if (!hasDist) {
+                        dist = isSel ? (editorState.perspectiveDistance ?? 800.0) : (g.perspectiveDistance ?? 800.0)
+                        hasDist = true
+                    }
+                    curGid = g.groupId
+                }
+                return { px: px, py: py, dist: dist }
+            }
+            readonly property var ancestorPersp: getAncestorPersp()
+            readonly property real objPerspX: (isMaskSelected ? editorState.perspectiveX : (modelData.perspectiveX ?? 0.0)) + ancestorPersp.px
+            readonly property real objPerspY: (isMaskSelected ? editorState.perspectiveY : (modelData.perspectiveY ?? 0.0)) + ancestorPersp.py
+            readonly property real objPerspDist: (modelData && modelData.groupId) ? ancestorPersp.dist : (isMaskSelected ? editorState.perspectiveDistance : (modelData.perspectiveDistance ?? 800.0))
+
+            transform: isWpMask ? null : wpPerspTransform
+            PerspectiveTransform {
+                id: wpPerspTransform
+                originX: stencilItem.width / 2
+                originY: stencilItem.height / 2
+                perspX: stencilItem.objPerspX
+                perspY: stencilItem.objPerspY
+                focalDistance: stencilItem.objPerspDist
+            }
+
+            // Imagen de Máscara de Wallpaper (rembg)
+            Image {
+                anchors.fill: parent
+                visible: stencilItem.isWpMask
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                asynchronous: true
+                cache: true
+                source: {
+                    if (!stencilItem.isWpMask) return ""
+                    var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                    var inv = stencilItem.modelData.invertMask ?? false
+                    var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                    var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                    return p !== "" ? ("file://" + p) : ""
+                }
+            }
+
+            Component.onCompleted: {
+                if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                    var mName = stencilItem.modelData.maskModelName || WallpaperMaskService.defaultModel
+                    var inv = stencilItem.modelData.invertMask ?? false
+                    var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                    WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
+                }
+            }
+
+            readonly property string sType: isMaskSelected ? editorState.shapeType : (modelData.shapeType ?? "rectangle")
+            readonly property bool radIndep: isMaskSelected ? editorState.radiusIndependent : (modelData.radiusIndependent ?? false)
+            readonly property real radUni: isMaskSelected ? editorState.radiusUniform : (modelData.radiusUniform ?? 16.0)
+            readonly property real radTL: isMaskSelected ? editorState.radiusTopLeft : (modelData.radiusTopLeft ?? radUni)
+            readonly property real radTR: isMaskSelected ? editorState.radiusTopRight : (modelData.radiusTopRight ?? radUni)
+            readonly property real radBR: isMaskSelected ? editorState.radiusBottomRight : (modelData.radiusBottomRight ?? radUni)
+            readonly property real radBL: isMaskSelected ? editorState.radiusBottomLeft : (modelData.radiusBottomLeft ?? radUni)
+
+            readonly property int polySides: isMaskSelected ? editorState.polygonSides : (modelData.polygonSides ?? 3)
+            readonly property real polyRadius: isMaskSelected ? editorState.polygonRadius : (modelData.polygonRadius ?? 0.0)
+            readonly property real cStart: isMaskSelected ? editorState.circleStart : (modelData.circleStart ?? 0.0)
+            readonly property real cSweep: isMaskSelected ? editorState.circleSweep : (modelData.circleSweep ?? 360.0)
+            readonly property real cRatio: isMaskSelected ? editorState.circleRatio : (modelData.circleRatio ?? 0.0)
+            readonly property int sPoints: isMaskSelected ? editorState.starPoints : (modelData.starPoints ?? 5)
+            readonly property real sRatio: isMaskSelected ? editorState.starRatio : (modelData.starRatio ?? 0.382)
+            readonly property real sRadius: isMaskSelected ? editorState.starRadius : (modelData.starRadius ?? 0.0)
+
+            // Rectangle (Unified Radius)
+            Rectangle {
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && !stencilItem.radIndep
+                color: "#ffffff"
+                radius: stencilItem.radUni
+            }
+
+            // Rectangle (Independent Radius)
+            Shape {
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.sType === "rectangle" && stencilItem.radIndep
+
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+
+                    startX: stencilItem.radTL; startY: 0
+                    PathLine { x: stencilItem.width - stencilItem.radTR; y: 0 }
+                    PathArc {
+                        x: stencilItem.width; y: stencilItem.radTR
+                        radiusX: stencilItem.radTR; radiusY: stencilItem.radTR
+                    }
+                    PathLine { x: stencilItem.width; y: stencilItem.height - stencilItem.radBR }
+                    PathArc {
+                        x: stencilItem.width - stencilItem.radBR; y: stencilItem.height
+                        radiusX: stencilItem.radBR; radiusY: stencilItem.radBR
+                    }
+                    PathLine { x: stencilItem.radBL; y: stencilItem.height }
+                    PathArc {
+                        x: 0; y: stencilItem.height - stencilItem.radBL
+                        radiusX: stencilItem.radBL; radiusY: stencilItem.radBL
+                    }
+                    PathLine { x: 0; y: stencilItem.radTL }
+                    PathArc {
+                        x: stencilItem.radTL; y: 0
+                        radiusX: stencilItem.radTL; radiusY: stencilItem.radTL
+                    }
+                }
+            }
+
+            // Polygon
+            Shape {
+                id: stencilPoly
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.sType === "polygon"
+
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+
+                    PathSvg {
+                        path: ShapeGeometryUtils.getPolygonSvg(stencilPoly.width, stencilPoly.height, stencilItem.polySides, stencilItem.polyRadius)
+                    }
+                }
+            }
+
+            // Circle / Ring / Arc
+            Shape {
+                id: stencilCircle
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.sType === "circle"
+
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+
+                    PathSvg {
+                        path: ShapeGeometryUtils.getCircleSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio)
+                    }
+                }
+            }
+
+            // Star
+            Shape {
+                id: stencilStar
+                anchors.fill: parent
+                visible: !stencilItem.isWpMask && stencilItem.sType === "star"
+
+                ShapePath {
+                    fillColor: "#ffffff"
+                    strokeColor: "transparent"
+                    strokeWidth: 0
+                    joinStyle: ShapePath.RoundJoin
+                    capStyle: ShapePath.RoundCap
+
+                    PathSvg {
+                        path: ShapeGeometryUtils.getStarSvg(stencilStar.width, stencilStar.height, stencilItem.sPoints, stencilItem.sRatio, stencilItem.sRadius, 0)
+                    }
+                }
+            }
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    // REPEATER DE ELEMENTOS
+    // ─────────────────────────────────────────────────────────────────────────
+    Repeater {
+        id: objectsRepeater
+        model: (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+
+        delegate: Item {
+            id: itemContainer
+            required property var modelData
+            required property int index
+
+            x: 0
+            y: 0
+            width: layerRoot.sWidth
+            height: layerRoot.sHeight
+
+            Component.onCompleted: {
+                if (!layerRoot.isSecondaryArtboard) {
+                    LockBenchmark.log("Widget:" + (layerRoot.screenName || "default"), "Loaded #" + (index + 1) + " [" + modelData.type + "] id: '" + modelData.id + "'" + (modelData.name ? (" ('" + modelData.name + "')") : "") + " (z: " + (modelData.zIndex ?? (index + 1)) + ")")
+                }
+            }
+
+            readonly property var maskTargetObjs: {
+                if (!modelData.isMask) return []
+                var targets = modelData.maskTargetIds || (modelData.maskTargetId ? [modelData.maskTargetId] : [])
+                if (!targets || targets.length === 0 || !layerRoot.editorState || !layerRoot.editorState.objects) return []
+                var allTargetIds = {}
+                for (var t = 0; t < targets.length; t++) {
+                    allTargetIds[targets[t]] = true
+                }
+                var expanded = true
+                while (expanded) {
+                    expanded = false
+                    for (var k = 0; k < layerRoot.editorState.objects.length; k++) {
+                        var cand = layerRoot.editorState.objects[k]
+                        if (cand.groupId && allTargetIds[cand.groupId] && !allTargetIds[cand.id]) {
+                            allTargetIds[cand.id] = true
+                            expanded = true
+                        }
+                    }
+                }
+                var res = []
+                for (var i = 0; i < layerRoot.editorState.objects.length; i++) {
+                    if (allTargetIds[layerRoot.editorState.objects[i].id]) {
+                        res.push(layerRoot.editorState.objects[i])
+                    }
+                }
+                return res
+            }
+
+            z: {
+                var baseZ = modelData.zIndex ?? (index + 1)
+                if (modelData.isMask && maskTargetObjs.length > 0) {
+                    var maxTargetZ = 0
+                    for (var t = 0; t < maskTargetObjs.length; t++) {
+                        if (WidgetRegistry.isGroup(maskTargetObjs[t].type)) continue
+                        var tz = maskTargetObjs[t].zIndex ?? 1
+                        if (tz > maxTargetZ) maxTargetZ = tz
+                    }
+                    if (maxTargetZ > 0) {
+                        return maxTargetZ + 0.05
+                    }
+                }
+                return baseZ + (shouldDisableMaskForLimit ? 100.0 : 0.0)
+            }
+
+            function getEffectiveGroupOpacity(startGroupId) {
+                var mult = 1.0
+                var curGid = startGroupId
+                while (curGid && layerRoot.editorState) {
+                    var grp = layerRoot.editorState.getObjectById(curGid)
+                    if (!grp) break
+                    var isSel = layerRoot.editorState.selectedObjectId === grp.id
+                    var op = isSel ? (layerRoot.editorState.elementOpacity ?? 1.0) : (grp.elementOpacity ?? 1.0)
+                    mult *= op
+                    curGid = grp.groupId
+                }
+                return mult
+            }
+            readonly property real parentGroupOpacity: (modelData && modelData.groupId)
+                ? getEffectiveGroupOpacity(modelData.groupId)
+                : 1.0
+
+            readonly property bool isTargetVisible: layerRoot.isObjectMatchingThisScreen(modelData)
+
+            property real visibleFade: isTargetVisible ? 1.0 : 0.0
+            Behavior on visibleFade {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 250; easing.type: Easing.OutCubic }
+            }
+
+            opacity: visibleFade * parentGroupOpacity
+            visible: isTargetVisible || visibleFade > 0.005
+            enabled: isTargetVisible
+
+            readonly property var activeMasks: {
+                var list = []
+                if (!layerRoot.editorState || !layerRoot.editorState.objects || !itemContainer.modelData) return list
+                var myId = itemContainer.modelData.id
+                var ancestorIds = {}
+                var curGid = itemContainer.modelData.groupId
+                while (curGid && layerRoot.editorState) {
+                    ancestorIds[curGid] = true
+                    var g = layerRoot.editorState.getObjectById(curGid)
+                    curGid = g ? g.groupId : null
+                }
+                for (var i = 0; i < layerRoot.editorState.objects.length; i++) {
+                    var o = layerRoot.editorState.objects[i]
+                    if (o.isMask === true && o.visible !== false) {
+                        var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
+                        var matched = false
+                        if (targets.indexOf(myId) !== -1) {
+                            matched = true
+                        } else {
+                            for (var t = 0; t < targets.length; t++) {
+                                if (ancestorIds[targets[t]]) {
+                                    matched = true
+                                    break
+                                }
+                            }
+                        }
+                        if (matched) {
+                            list.push(o)
+                        }
+                    }
+                }
+                return list
+            }
+            readonly property bool hasActiveMask: activeMasks.length > 0
+
+            readonly property string depthCutoutMode: {
+                if (layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id) {
+                    return layerRoot.editorState.depthCutoutMode || "normal"
+                }
+                if (itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
+                    return itemContainer.modelData.depthCutoutMode
+                }
+                var curGid = itemContainer.modelData.groupId
+                while (curGid && layerRoot.editorState) {
+                    var isSel = layerRoot.editorState.selectedObjectId === curGid
+                    var g = layerRoot.editorState.getObjectById(curGid)
+                    var gMode = isSel ? layerRoot.editorState.depthCutoutMode : (g ? g.depthCutoutMode : "normal")
+                    if (gMode && gMode !== "normal") return gMode
+                    curGid = g ? g.groupId : null
+                }
+                return itemContainer.modelData.depthCutoutMode || "normal"
+            }
+
+            readonly property real depthCutoutThreshold: {
+                if (layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id) {
+                    return (layerRoot.editorState.depthCutoutThreshold !== undefined ? layerRoot.editorState.depthCutoutThreshold : 50) / 100.0
+                }
+                if (itemContainer.modelData.depthCutoutThreshold !== undefined && itemContainer.modelData.depthCutoutMode && itemContainer.modelData.depthCutoutMode !== "normal") {
+                    return itemContainer.modelData.depthCutoutThreshold / 100.0
+                }
+                var curGid = itemContainer.modelData.groupId
+                while (curGid && layerRoot.editorState) {
+                    var isSel = layerRoot.editorState.selectedObjectId === curGid
+                    var g = layerRoot.editorState.getObjectById(curGid)
+                    var gThresh = isSel ? layerRoot.editorState.depthCutoutThreshold : (g ? g.depthCutoutThreshold : undefined)
+                    if (gThresh !== undefined) return gThresh / 100.0
+                    curGid = g ? g.groupId : null
+                }
+                return (itemContainer.modelData.depthCutoutThreshold !== undefined ? itemContainer.modelData.depthCutoutThreshold : 50) / 100.0
+            }
+
+            readonly property var activeWallpaperMask: {
+                for (var m = 0; m < activeMasks.length; m++) {
+                    if (activeMasks[m].type === "wallpaper_mask") {
+                        return activeMasks[m]
+                    }
+                }
+                return null
+            }
+
+            readonly property real elemCenterX: {
+                if (itemLoader.item && itemLoader.item.objPosX !== undefined) return itemLoader.item.objPosX
+                var sW = layerRoot.sWidth
+                return (itemContainer.modelData.posX_ratio ?? 0.5) * sW
+            }
+            readonly property real elemCenterY: {
+                if (itemLoader.item && itemLoader.item.objPosY !== undefined) return itemLoader.item.objPosY
+                var sH = layerRoot.sHeight
+                return (itemContainer.modelData.posY_ratio ?? 0.5) * sH
+            }
+            readonly property real elemWidth: {
+                if (itemLoader.item && itemLoader.item.contentW !== undefined) return itemLoader.item.contentW
+                var bw = itemContainer.modelData.activeContentWidth || itemContainer.modelData.baseWidth || 200
+                var sx = (itemContainer.modelData.scaleX || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
+                return Math.max(10, bw * sx)
+            }
+            readonly property real elemHeight: {
+                if (itemLoader.item && itemLoader.item.contentH !== undefined) return itemLoader.item.contentH
+                var bh = itemContainer.modelData.activeContentHeight || itemContainer.modelData.baseHeight || 100
+                var sy = (itemContainer.modelData.scaleY || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
+                return Math.max(10, bh * sy)
+            }
+
+            readonly property real occlusionRatio: {
+                if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
+                var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
+                var inv = activeWallpaperMask.invertMask ?? false
+                var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
+                var p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                if (!p || p === "") return 0.0
+
+                var left = elemCenterX - elemWidth / 2
+                var right = elemCenterX + elemWidth / 2
+                var top = elemCenterY - elemHeight / 2
+                var bottom = elemCenterY + elemHeight / 2
+
+                var u0 = (left - layerRoot.wallpaperItem.x) / layerRoot.wallpaperItem.width
+                var u1 = (right - layerRoot.wallpaperItem.x) / layerRoot.wallpaperItem.width
+                var v0 = (top - layerRoot.wallpaperItem.y) / layerRoot.wallpaperItem.height
+                var v1 = (bottom - layerRoot.wallpaperItem.y) / layerRoot.wallpaperItem.height
+
+                return WallpaperMaskService.getOcclusionRatio(p, u0, v0, u1, v1)
+            }
+
+            property bool _overLimitState: false
+            readonly property bool isOccludedOverLimit: {
+                var th = depthCutoutThreshold
+                if (occlusionRatio > th + 0.005) return true
+                if (occlusionRatio < th - 0.005) return false
+                return _overLimitState
+            }
+            onIsOccludedOverLimitChanged: {
+                _overLimitState = isOccludedOverLimit
+            }
+
+            readonly property bool shouldDisableMaskForLimit: (depthCutoutMode === "limit_50" && isOccludedOverLimit && activeWallpaperMask !== null)
+
+            readonly property var effectiveMasks: {
+                if (!shouldDisableMaskForLimit) return activeMasks
+                var list = []
+                for (var i = 0; i < activeMasks.length; i++) {
+                    if (activeMasks[i].type !== "wallpaper_mask") {
+                        list.push(activeMasks[i])
+                    }
+                }
+                return list
+            }
+            readonly property bool isMaskEffectivelyActive: effectiveMasks.length > 0
+
+            Item {
+                id: maskStencilContainer
+                anchors.fill: parent
+                visible: false
+                layer.enabled: itemContainer.isMaskEffectivelyActive
+                layer.smooth: true
+
+                Repeater {
+                    model: itemContainer.effectiveMasks
+                    delegate: maskStencilComp
+                }
+            }
+
+            Loader {
+                id: itemLoader
+                anchors.fill: parent
+                active: itemContainer.visible && !WidgetRegistry.isGroup(itemContainer.modelData.type)
+                layer.enabled: itemContainer.isMaskEffectivelyActive
+                layer.smooth: true
+                layer.effect: MultiEffect {
+                    maskSource: maskStencilContainer
+                    maskEnabled: true
+                    maskInverted: true
+                    maskThresholdMin: 0.35
+                    maskSpreadAtMin: 0.15
+                }
+                sourceComponent: {
+                    var t = itemContainer.modelData.type
+                    if (WidgetRegistry.isGroup(t)) return null
+                    if (WidgetRegistry.isWallpaperMask(t)) return wallpaperMaskComp
+                    if (WidgetRegistry.isShape(t)) return shapeComp
+                    if (WidgetRegistry.isBattery(t)) return batteryComp
+                    if (WidgetRegistry.isMedia(t)) return mediaComp
+                    if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
+                    if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
+                    if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
+                    return clockComp
+                }
+            }
+
+            Component {
+                id: wallpaperMaskComp
+                Item {
+                    id: wpMaskItem
+                    anchors.fill: parent
+                    clip: true
+
+                    Image {
+                        id: cutoutLayer
+                        visible: !layerRoot.isEditMode && itemContainer.maskTargetObjs.length > 0
+                        x: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.x : 0)
+                        y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
+                        width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
+                        height: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.height : parent.height)
+                        fillMode: Image.PreserveAspectCrop
+                        smooth: true
+                        asynchronous: true
+                        cache: true
+                        source: {
+                            if (layerRoot.isEditMode || layerRoot.wallpaperPath === "") return ""
+                            var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                            var inv = itemContainer.modelData.invertMask ?? false
+                            var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+                            var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                            return p !== "" ? ("file://" + p) : ""
+                        }
+                    }
+
+                    Component.onCompleted: {
+                        if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                            var mName = itemContainer.modelData.maskModelName || WallpaperMaskService.defaultModel
+                            var inv = itemContainer.modelData.invertMask ?? false
+                            var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+                            WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
+                        }
+                    }
+
+                    Rectangle {
+                        visible: layerRoot.isEditMode && layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id
+                        anchors.centerIn: parent
+                        width: 250
+                        height: 52
+                        radius: 12
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+                        border.color: Theme.warning
+                        border.width: 1.5
+
+                        RowLayout {
+                            anchors.centerIn: parent
+                            spacing: 10
+
+                            Image {
+                                width: 20
+                                height: 20
+                                source: Theme.iconsPath + "wallpaper.svg"
+                                sourceSize: Qt.size(20, 20)
+                                layer.enabled: true
+                                layer.effect: MultiEffect {
+                                    colorization: 1.0
+                                    colorizationColor: Theme.warning
+                                }
+                            }
+
+                            ColumnLayout {
+                                spacing: 2
+                                Text {
+                                    text: itemContainer.modelData.name || "Recorte de Fondo"
+                                    color: Theme.text
+                                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                                }
+                                Text {
+                                    text: (itemContainer.modelData.invertMask ? "Fondo Invertido" : "Sujeto") + " • " + (itemContainer.modelData.maskModelName || "birefnet-general")
+                                    color: Theme.warning
+                                    font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Component {
+                id: shapeComp
+                EditableShape {
+                    screen: layerRoot.screen
+                    shapeData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                }
+            }
+
+            Component {
+                id: batteryComp
+                EditableBattery {
+                    screen: layerRoot.screen
+                    batteryData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                }
+            }
+
+            Component {
+                id: mediaComp
+                EditableMedia {
+                    screen: layerRoot.screen
+                    mediaData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                }
+            }
+
+            Component {
+                id: clockComp
+                EditableClock {
+                    screen: layerRoot.screen
+                    clockData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                }
+            }
+
+            Component {
+                id: passwordInputComp
+                EditablePasswordInput {
+                    screen: layerRoot.screen
+                    context: layerRoot.context
+                    passwordData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                    onInputClicked: layerRoot.inputClicked()
+                }
+            }
+
+            Component {
+                id: passwordSubmitComp
+                EditablePasswordSubmit {
+                    screen: layerRoot.screen
+                    context: layerRoot.context
+                    submitData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                    onSubmitClicked: layerRoot.submitClicked()
+                }
+            }
+
+            Component {
+                id: powerButtonComp
+                EditablePowerButton {
+                    screen: layerRoot.screen
+                    context: layerRoot.context
+                    buttonData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
+                    onActionTriggered: act => layerRoot.actionTriggered(act)
+                }
+            }
+        }
+    }
+}
