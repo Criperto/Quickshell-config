@@ -697,7 +697,7 @@ Item {
 
                     Image {
                         id: cutoutLayer
-                        visible: !layerRoot.isEditMode && itemContainer.maskTargetObjs.length > 0
+                        visible: (!layerRoot.isEditMode || layerRoot.isSecondaryArtboard) && itemContainer.maskTargetObjs.length > 0
                         x: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.x : 0)
                         y: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.y : 0)
                         width: Math.round(layerRoot.wallpaperItem ? layerRoot.wallpaperItem.width : parent.width)
@@ -741,7 +741,7 @@ Item {
                     }
 
                     Rectangle {
-                        visible: layerRoot.isEditMode && layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id
+                        visible: layerRoot.isEditMode && !layerRoot.isSecondaryArtboard && layerRoot.editorState && layerRoot.editorState.selectedObjectId === itemContainer.modelData.id
                         anchors.centerIn: parent
                         width: 250
                         height: 52
