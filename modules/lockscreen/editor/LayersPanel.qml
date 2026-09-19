@@ -971,6 +971,42 @@ Item {
                                     previewText: "➔",
                                     previewSub: "Confirmar",
                                     previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Apagar",
+                                    type: "power_shutdown",
+                                    powerAction: "shutdown",
+                                    iconName: "shutdown.svg",
+                                    previewIcon: "shutdown.svg",
+                                    previewSub: "Apagar",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Reiniciar",
+                                    type: "power_reboot",
+                                    powerAction: "reboot",
+                                    iconName: "reboot.svg",
+                                    previewIcon: "reboot.svg",
+                                    previewSub: "Reiniciar",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Suspender",
+                                    type: "power_suspend",
+                                    powerAction: "suspend",
+                                    iconName: "suspend.svg",
+                                    previewIcon: "suspend.svg",
+                                    previewSub: "Suspender",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Cerrar Sesión",
+                                    type: "power_logout",
+                                    powerAction: "logout",
+                                    iconName: "logout.svg",
+                                    previewIcon: "logout.svg",
+                                    previewSub: "Cerrar sesión",
+                                    previewFontBold: true
                                 }
                             ]
 
@@ -1006,9 +1042,23 @@ Item {
                                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                                             border.width: 1
 
+                                            Image {
+                                                anchors.centerIn: parent
+                                                width: 16; height: 16
+                                                visible: !!modelData.previewIcon
+                                                source: modelData.previewIcon ? (Theme.iconsPath + modelData.previewIcon) : ""
+                                                sourceSize: Qt.size(16, 16)
+                                                layer.enabled: true
+                                                layer.effect: MultiEffect {
+                                                    colorization: 1.0
+                                                    colorizationColor: (canAdd && cardHover.hovered) ? Theme.accent : Theme.text
+                                                }
+                                            }
+
                                             Text {
                                                 anchors.centerIn: parent
-                                                text: modelData.previewText
+                                                visible: !modelData.previewIcon
+                                                text: modelData.previewText ?? ""
                                                 color: (canAdd && cardHover.hovered) ? Theme.accent : Theme.text
                                                 font {
                                                     family: Theme.fontFamily
@@ -1522,7 +1572,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "power_shutdown" ? "shutdown.svg" : (itemObj.type === "power_reboot" ? "reboot.svg" : (itemObj.type === "power_suspend" ? "suspend.svg" : (itemObj.type === "power_logout" ? "logout.svg" : (itemObj.type === "power_button" ? (itemObj.iconName || "shutdown.svg") : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))))))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -1799,25 +1849,32 @@ Item {
                                                     // Tipo / Detalle
                                                     Text {
                                                         Layout.fillWidth: true
-                                                        text: isGroupHeader
-                                                            ? (isCollapsed ? "Grupo de Capas (Plegado)" : "Grupo de Capas")
-                                                            : (isMask
-                                                                ? ("Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")")
-                                                                 : (itemObj.type === "password_input"
-                                                                     ? "Entrada de Contraseña"
-                                                                     : (itemObj.type === "password_submit"
-                                                                         ? "Botón Confirmar"
-                                                                         : (itemObj.type === "date"
-                                                                             ? "Widget Fecha"
-                                                                             : (itemObj.type === "custom_text"
-                                                                                 ? "Texto Fijo"
-                                                                                 : (itemObj.type === "shape"
-                                                                                     ? (itemObj.shapeType === "circle"
-                                                                                         ? (itemObj.circleRatio > 0 ? "Anillo / Dona" : (itemObj.circleSweep < 360 ? "Arco Círculo" : "Círculo"))
-                                                                                         : ((itemObj.shapeType === "triangle" || itemObj.shapeType === "polygon")
-                                                                                             ? (itemObj.polygonSides && itemObj.polygonSides > 3 ? ("Polígono (" + itemObj.polygonSides + ")") : "Triángulo")
-                                                                                             : (itemObj.shapeType === "star" ? ("Estrella (" + (itemObj.starPoints ?? 5) + ")") : "Rectángulo")))
-                                                                                     : (itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar"))))))))
+                                                        text: {
+                                                            if (isGroupHeader) return isCollapsed ? "Grupo de Capas (Plegado)" : "Grupo de Capas"
+                                                            if (isMask) return "Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")"
+                                                            if (itemObj.type === "password_input") return "Entrada de Contraseña"
+                                                            if (itemObj.type === "password_submit") return "Botón Confirmar"
+                                                            if (itemObj.type === "power_shutdown") return "Botón Apagar"
+                                                            if (itemObj.type === "power_reboot") return "Botón Reiniciar"
+                                                            if (itemObj.type === "power_suspend") return "Botón Suspender"
+                                                            if (itemObj.type === "power_logout") return "Botón Cerrar Sesión"
+                                                            if (itemObj.type === "power_button") return "Botón de Energía"
+                                                            if (itemObj.type === "date") return "Widget Fecha"
+                                                            if (itemObj.type === "custom_text") return "Texto Fijo"
+                                                            if (itemObj.type === "shape") {
+                                                                if (itemObj.shapeType === "circle") {
+                                                                    return itemObj.circleRatio > 0 ? "Anillo / Dona" : (itemObj.circleSweep < 360 ? "Arco Círculo" : "Círculo")
+                                                                }
+                                                                if (itemObj.shapeType === "triangle" || itemObj.shapeType === "polygon") {
+                                                                    return (itemObj.polygonSides && itemObj.polygonSides > 3) ? ("Polígono (" + itemObj.polygonSides + ")") : "Triángulo"
+                                                                }
+                                                                if (itemObj.shapeType === "star") {
+                                                                    return "Estrella (" + (itemObj.starPoints ?? 5) + ")"
+                                                                }
+                                                                return "Rectángulo"
+                                                            }
+                                                            return itemObj.timeFormat === 1 ? "24h + Seg" : (itemObj.timeFormat === 2 ? "12h AM/PM" : "24h Estándar")
+                                                        }
                                                         color: Theme.muted
                                                         font { family: Theme.fontFamily; pixelSize: 10 }
                                                         elide: Text.ElideRight
@@ -2400,7 +2457,7 @@ Item {
                                                                 // Icono SVG según tipo de capa
                                                                 Image {
                                                                     width: 12; height: 12
-                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))
+                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "power_shutdown" ? "shutdown.svg" : (modelData.type === "power_reboot" ? "reboot.svg" : (modelData.type === "power_suspend" ? "suspend.svg" : (modelData.type === "power_logout" ? "logout.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))))))
                                                                     sourceSize: Qt.size(12, 12)
                                                                     layer.enabled: true
                                                                     layer.effect: MultiEffect {
