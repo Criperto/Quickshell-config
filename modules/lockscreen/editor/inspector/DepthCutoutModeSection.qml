@@ -20,10 +20,23 @@ ColumnLayout {
         : null
 
     readonly property string maskPath: {
-        if (!targetMask || typeof WallpaperMaskService === "undefined") return ""
-        var wp = (root.stateRef && root.stateRef.getWallpaperForActiveScreen)
-            ? root.stateRef.getWallpaperForActiveScreen()
-            : ""
+        if (!targetMask) return ""
+        var selObj = root.stateRef ? root.stateRef.selectedObject : null
+        var sTarget = (targetMask && targetMask.targetScreen && targetMask.targetScreen !== "all")
+            ? targetMask.targetScreen
+            : (selObj && selObj.targetScreen && selObj.targetScreen !== "all" ? selObj.targetScreen : (root.stateRef && root.stateRef.activeScreen ? root.stateRef.activeScreen.name : ""))
+
+        if (root.stateRef && root.stateRef.getMaskForScreen) {
+            var m = root.stateRef.getMaskForScreen(sTarget || root.stateRef.activeScreen)
+            if (m && m !== "") return m
+        }
+        if (typeof WallpaperMaskService === "undefined") return ""
+        var wp = ""
+        if (root.stateRef && root.stateRef.getWallpaperForScreen) {
+            wp = root.stateRef.getWallpaperForScreen(sTarget || root.stateRef.activeScreen)
+        } else if (root.stateRef && root.stateRef.getWallpaperForActiveScreen) {
+            wp = root.stateRef.getWallpaperForActiveScreen()
+        }
         if (!wp || wp === "") return ""
         var mName = targetMask.maskModelName || WallpaperMaskService.defaultModel
         var inv = targetMask.invertMask ?? false
