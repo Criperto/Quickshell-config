@@ -362,7 +362,7 @@ Item {
                     strokeWidth: 0
 
                     PathSvg {
-                        path: ShapeGeometryUtils.getCircleSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio)
+                        path: ShapeGeometryUtils.getCircleArcSvg(stencilCircle.width, stencilCircle.height, stencilItem.cStart, stencilItem.cSweep, stencilItem.cRatio, 0)
                     }
                 }
             }
