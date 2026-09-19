@@ -6,6 +6,7 @@ MaskingSection 1.0 MaskingSection.qml
 PasswordGlyphAlignmentSection 1.0 PasswordGlyphAlignmentSection.qml
 PasswordShapesSection 1.0 PasswordShapesSection.qml
 PasswordSubmitSection 1.0 PasswordSubmitSection.qml
+PowerButtonSection 1.0 PowerButtonSection.qml
 PresetsTab 1.0 PresetsTab.qml
 ShapeGeometrySection 1.0 ShapeGeometrySection.qml
 StyleTab 1.0 StyleTab.qml

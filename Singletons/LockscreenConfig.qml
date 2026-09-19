@@ -15,10 +15,18 @@ Singleton {
             "default": "",
             "label": "Active Preset",
             "comment": "Preset activo del lockscreen guardado en presets/lockscreens/"
+        },
+        {
+            "key": "requirePowerAuth",
+            "type": "bool",
+            "default": true,
+            "label": "Require Auth for Power Actions",
+            "comment": "Solicitar contraseña antes de apagar, reiniciar, suspender o cerrar sesión"
         }
     ]
 
     property string activePreset: ""
+    property bool requirePowerAuth: true
 
     ConfigBinder {
         id: binder

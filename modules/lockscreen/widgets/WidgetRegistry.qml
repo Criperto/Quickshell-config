@@ -14,7 +14,12 @@ QtObject {
         "media": "media",
         "wallpaper_mask": "wallpaper_mask",
         "password_input": "password_input",
-        "password_submit": "password_submit"
+        "password_submit": "password_submit",
+        "power_shutdown": "power_button",
+        "power_reboot": "power_button",
+        "power_suspend": "power_button",
+        "power_logout": "power_button",
+        "power_button": "power_button"
     })
 
     function getCategory(type) {
@@ -35,6 +40,10 @@ QtObject {
 
     function isPasswordSubmit(type) {
         return type === "password_submit"
+    }
+
+    function isPowerButton(type) {
+        return type === "power_shutdown" || type === "power_reboot" || type === "power_suspend" || type === "power_logout" || type === "power_button"
     }
 
     function isGroup(type) {
@@ -61,7 +70,7 @@ QtObject {
         if (type === "media") return { width: 380, height: 130 }
         if (type === "wallpaper_mask") return { width: 360, height: 200 }
         if (type === "password_input") return { width: 280, height: 44 }
-        if (type === "password_submit") return { width: 44, height: 44 }
+        if (type === "password_submit" || isPowerButton(type)) return { width: 44, height: 44 }
         return { width: 320, height: 130 }
     }
 }
