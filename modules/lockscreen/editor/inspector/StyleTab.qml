@@ -263,6 +263,12 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
+        // ── 4b. Interacción del Botón de Envío (exclusivo para password_submit) ──
+        PasswordSubmitSection {
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "password_submit"
+            stateRef: root.stateRef
+        }
+
         // ── 5. Efectos (Parallax, Frosted Glass y Sombras) ────────
         EffectsSection {
             visible: root.stateRef.selectedObject !== null && root.stateRef.selectedObject.type !== "wallpaper_mask"

@@ -360,6 +360,7 @@ Item {
             textAlign: "center",
             textColorChoice: t === "shape" ? "surface" : (t === "password_submit" ? "accent" : "text"),
             iconName: "send.svg",
+            hoverPressEffects: true,
             isCustomColor: false,
             customHex: "#ffffff",
             customHue: 0.0,
@@ -2071,6 +2072,11 @@ Item {
         syncToSelectedObject()
     }
 
+    function setHoverPressEffects(val) {
+        hoverPressEffects = val
+        syncToSelectedObject()
+    }
+
     function resetActiveObjectTransform() {
         var obj = selectedObject
         if (!obj) return
@@ -2638,6 +2644,7 @@ Item {
     property real letterSpacing: 0.0
     property string textAlign: "center"
     property string iconName: "send.svg"
+    property bool hoverPressEffects: true
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -2831,6 +2838,7 @@ Item {
         letterSpacing = obj.letterSpacing ?? (obj.type === "password_input" ? 3.0 : 0.0)
         textAlign = obj.textAlign ?? "center"
         iconName = obj.iconName ?? "send.svg"
+        hoverPressEffects = obj.hoverPressEffects ?? true
 
         textColorChoice = obj.textColorChoice ?? "text"
         isCustomColor = obj.isCustomColor ?? false
@@ -2982,6 +2990,7 @@ Item {
         obj.letterSpacing = Number(letterSpacing.toFixed(1))
         obj.textAlign = textAlign
         obj.iconName = iconName
+        obj.hoverPressEffects = hoverPressEffects
 
         obj.textColorChoice = textColorChoice
         obj.isCustomColor = isCustomColor
