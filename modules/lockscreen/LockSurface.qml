@@ -1359,6 +1359,23 @@ Item {
         }
 
         Keys.onPressed: (event) => {
+            if (event.key === Qt.Key_CapsLock) {
+                if (root.context) {
+                    root.context.capsLockActive = !root.context.capsLockActive
+                }
+            } else if (event.text && event.text.length === 1) {
+                var ch = event.text
+                var isLetter = (ch >= "a" && ch <= "z") || (ch >= "A" && ch <= "Z")
+                if (isLetter) {
+                    var isUpper = (ch === ch.toUpperCase())
+                    var shifted = !!(event.modifiers & Qt.ShiftModifier)
+                    var detectedCaps = shifted ? !isUpper : isUpper
+                    if (root.context && root.context.capsLockActive !== detectedCaps) {
+                        root.context.capsLockActive = detectedCaps
+                    }
+                }
+            }
+
             if (event.key === Qt.Key_Escape) {
                 if (root.isEditMode && editorState && editorState.passwordTestingActive) {
                     editorState.passwordTestingActive = false

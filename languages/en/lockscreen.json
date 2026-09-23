@@ -1,5 +1,6 @@
 {
   "capslock_on": "⇪ Caps Lock active",
+  "wrong_password": "Incorrect password",
   "power": {
     "logout": "Log out",
     "suspend": "Suspend",
@@ -72,7 +73,21 @@
       "align": "Align elements",
       "modify_property": "Modify property",
       "depth_cutout_mode": "Depth Cutout Mode",
-      "depth_cutout_threshold": "Adjust Depth Threshold"
+      "depth_cutout_threshold": "Adjust Depth Threshold",
+      "add_auth_feedback": "Add Authentication Message"
+    },
+    "auth_feedback": {
+      "title": "Authentication Message",
+      "preview_mode": "Canvas Preview",
+      "preview_fail": "Wrong Password",
+      "preview_caps": "Caps Lock",
+      "fail_color": "Incorrect Password Color",
+      "caps_color": "Caps Lock Color",
+      "shake_switch": "Shake animation on failure",
+      "custom_fail_text": "Custom error text",
+      "custom_caps_text": "Custom Caps Lock text",
+      "placeholder_fail": "Default: Incorrect password",
+      "placeholder_caps": "Default: ⇪ Caps Lock active"
     },
     "depth_cutout": {
       "title": "Depth Effect Cutout",

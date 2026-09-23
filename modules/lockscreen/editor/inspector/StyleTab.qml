@@ -235,6 +235,12 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
+        // ── 0b. Feedback de Autenticación (para auth_feedback) ────
+        AuthFeedbackSection {
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "auth_feedback"
+            stateRef: root.stateRef
+        }
+
         // ── 1. Controles exclusivos de Formas Geométricas ─────────
         ShapeGeometrySection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape"
@@ -255,7 +261,7 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input) ──
+        // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback) ──
         TypographySection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
@@ -263,7 +269,7 @@ ColumnLayout {
 
         // ── 4. Color del Elemento (para texto / reloj / fecha / botones) ────
         AppearanceSection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask"
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "auth_feedback"
             stateRef: root.stateRef
         }
 

@@ -243,6 +243,13 @@ Item {
     }
 
     function canAddObjectType(type) {
+        if (type === "password_input" || type === "password_submit" || type === "auth_feedback") {
+            var count = 0
+            for (var i = 0; i < objects.length; i++) {
+                if (objects[i].type === type) count++
+            }
+            return count === 0
+        }
         return true
     }
 
@@ -266,6 +273,7 @@ Item {
         var errors = []
         var passInputCount = 0
         var passSubmitCount = 0
+        var authFeedbackCount = 0
         var powerActionCounts = {
             "shutdown": 0,
             "reboot": 0,
@@ -279,6 +287,8 @@ Item {
                 passInputCount++
             } else if (obj.type === "password_submit") {
                 passSubmitCount++
+            } else if (obj.type === "auth_feedback") {
+                authFeedbackCount++
             } else if (WidgetRegistry.isPowerButton(obj.type)) {
                 var act = getObjectPowerAction(obj)
                 if (powerActionCounts[act] !== undefined) {
@@ -294,6 +304,9 @@ Item {
         }
         if (passSubmitCount > 1) {
             errors.push("Botón de enviar (" + passSubmitCount + ")")
+        }
+        if (authFeedbackCount > 1) {
+            errors.push("Mensaje de Autenticación (" + authFeedbackCount + ")")
         }
         if (powerActionCounts["shutdown"] > 1) {
             errors.push("Botón Apagar (" + powerActionCounts["shutdown"] + ")")
@@ -331,6 +344,14 @@ Item {
             return psCount > 1
         }
 
+        if (target.type === "auth_feedback") {
+            var afCount = 0
+            for (var a = 0; a < objects.length; a++) {
+                if (objects[a].type === "auth_feedback") afCount++
+            }
+            return afCount > 1
+        }
+
         if (WidgetRegistry.isPowerButton(target.type)) {
             var targetAct = getObjectPowerAction(target)
             var actCount = 0
@@ -355,6 +376,7 @@ Item {
         if (type === "clock") return "Reloj " + num
         if (type === "date") return "Fecha " + num
         if (type === "custom_text") return "Texto " + num
+        if (type === "auth_feedback") return "Mensaje de Autenticación" + suffix
         if (type === "shape") return "Forma " + num
         if (type === "group") return "Grupo " + num
         if (type === "battery") return "Batería " + num
@@ -416,7 +438,7 @@ Item {
             focusMode: "always",
             responsiveScale: true,
             posX_ratio: center.x,
-            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (WidgetRegistry.isPowerButton(t) ? 0.90 : (t === "wallpaper_mask" ? 0.50 : center.y)),
+            posY_ratio: (t === "password_input" || t === "password_submit") ? 0.60 : (t === "auth_feedback" ? 0.66 : (WidgetRegistry.isPowerButton(t) ? 0.90 : (t === "wallpaper_mask" ? 0.50 : center.y))),
             baseWidth: WidgetRegistry.getDefaultDimensions(t).width,
             baseHeight: WidgetRegistry.getDefaultDimensions(t).height,
             scaleX: 1.0,
@@ -450,14 +472,20 @@ Item {
             fontChoice: 0,
             useSystemFont: false,
             customFontFamily: "",
-            fontWeight: t === "date" ? Font.Medium : (t === "password_input" ? Font.Normal : Font.Bold),
+            fontWeight: (t === "date" || t === "auth_feedback") ? Font.Medium : (t === "password_input" ? Font.Normal : Font.Bold),
             fontItalic: false,
-            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : 110)),
+            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : 110))),
             timeFormat: 0,
             dateFormat: 0,
             customContent: "Quickshell Lockscreen",
-            letterSpacing: t === "password_input" ? 3.0 : 0.0,
+            letterSpacing: t === "password_input" ? 3.0 : (t === "auth_feedback" ? 0.5 : 0.0),
             textAlign: "center",
+            wrongPasswordColor: Theme.danger ?? "#ff5555",
+            capsLockColor: Theme.warning ?? "#f5a97f",
+            shakeOnFail: true,
+            previewState: "fail",
+            wrongPasswordText: "",
+            capsLockText: "",
             textColorChoice: t === "shape" ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t)) ? "accent" : "text"),
             powerAction: (t === "power_shutdown") ? "shutdown" : ((t === "power_reboot") ? "reboot" : ((t === "power_suspend") ? "suspend" : ((t === "power_logout") ? "logout" : "shutdown"))),
             iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : "send.svg"))),
@@ -501,6 +529,7 @@ Item {
     }
 
     function addNewObject(type) {
+        if (!canAddObjectType(type || "clock")) return null
         var newObj = createObjectByType(type || "clock")
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -519,6 +548,7 @@ Item {
 
     function addNewObjectFromTemplate(tpl) {
         if (!tpl) return null
+        if (!canAddObjectType(tpl.type || "clock")) return null
         var newObj = createObjectByType(tpl.type || "clock")
         if (tpl.iconName !== undefined) newObj.iconName = tpl.iconName
         if (tpl.timeFormat !== undefined) newObj.timeFormat = tpl.timeFormat
@@ -558,6 +588,12 @@ Item {
         if (tpl.perspectiveX !== undefined) newObj.perspectiveX = tpl.perspectiveX
         if (tpl.perspectiveY !== undefined) newObj.perspectiveY = tpl.perspectiveY
         if (tpl.perspectiveDistance !== undefined) newObj.perspectiveDistance = tpl.perspectiveDistance
+        if (tpl.wrongPasswordColor !== undefined) newObj.wrongPasswordColor = tpl.wrongPasswordColor
+        if (tpl.capsLockColor !== undefined) newObj.capsLockColor = tpl.capsLockColor
+        if (tpl.shakeOnFail !== undefined) newObj.shakeOnFail = tpl.shakeOnFail
+        if (tpl.previewState !== undefined) newObj.previewState = tpl.previewState
+        if (tpl.wrongPasswordText !== undefined) newObj.wrongPasswordText = tpl.wrongPasswordText
+        if (tpl.capsLockText !== undefined) newObj.capsLockText = tpl.capsLockText
 
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -1084,6 +1120,7 @@ Item {
 
         for (var k = 0; k < clipboardObjects.length; k++) {
             var item = JSON.parse(JSON.stringify(clipboardObjects[k]))
+            if (!canAddObjectType(item.type)) continue
             var oldId = item.id
             item.id = idMap[oldId]
             item.name = (item.name || item.type) + " (Copia)"
@@ -2934,6 +2971,14 @@ Item {
     property string glyphDistribution: "cycle"
     property real glyphSize: 14
     property real glyphSpacing: 10
+
+    // ── Propiedades de Feedback de Autenticación ──
+    property color authWrongPasswordColor: Theme.danger ?? "#ff5555"
+    property color authCapsLockColor: Theme.warning ?? "#f5a97f"
+    property bool authShakeOnFail: true
+    property string authPreviewState: "fail"
+    property string authWrongPasswordText: ""
+    property string authCapsLockText: ""
     property bool isPasswordShapesGroup: false
     property string passwordInputId: ""
 
@@ -3137,6 +3182,13 @@ Item {
         glyphSpacing = obj.glyphSpacing ?? 10
         isPasswordShapesGroup = obj.isPasswordShapesGroup ?? false
         passwordInputId = obj.passwordInputId ?? ""
+
+        authWrongPasswordColor = obj.wrongPasswordColor ?? (Theme.danger ?? "#ff5555")
+        authCapsLockColor = obj.capsLockColor ?? (Theme.warning ?? "#f5a97f")
+        authShakeOnFail = obj.shakeOnFail ?? true
+        authPreviewState = obj.previewState ?? "fail"
+        authWrongPasswordText = obj.wrongPasswordText ?? ""
+        authCapsLockText = obj.capsLockText ?? ""
         isSyncing = false
     }
 
@@ -3297,6 +3349,15 @@ Item {
         obj.isPasswordShapesGroup = isPasswordShapesGroup
         obj.passwordInputId = passwordInputId
 
+        if (obj.type === "auth_feedback") {
+            obj.wrongPasswordColor = authWrongPasswordColor
+            obj.capsLockColor = authCapsLockColor
+            obj.shakeOnFail = authShakeOnFail
+            obj.previewState = authPreviewState
+            obj.wrongPasswordText = authWrongPasswordText
+            obj.capsLockText = authCapsLockText
+        }
+
         // ── Multi-select batch property propagation ──────────────────────────
         if (selectedObjectIds && selectedObjectIds.length > 1) {
             var batchProps = [
@@ -3341,6 +3402,13 @@ Item {
     onGlyphDistributionChanged: syncToSelectedObject()
     onGlyphSizeChanged: syncToSelectedObject()
     onGlyphSpacingChanged: syncToSelectedObject()
+
+    onAuthWrongPasswordColorChanged: syncToSelectedObject()
+    onAuthCapsLockColorChanged: syncToSelectedObject()
+    onAuthShakeOnFailChanged: syncToSelectedObject()
+    onAuthPreviewStateChanged: syncToSelectedObject()
+    onAuthWrongPasswordTextChanged: syncToSelectedObject()
+    onAuthCapsLockTextChanged: syncToSelectedObject()
 
     onScaleXChanged: syncToSelectedObject()
     onScaleYChanged: syncToSelectedObject()

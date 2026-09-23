@@ -1,5 +1,6 @@
 {
   "capslock_on": "⇪ Bloq Mayús activado",
+  "wrong_password": "Contraseña incorrecta",
   "power": {
     "logout": "Cerrar sesión",
     "suspend": "Suspender",
@@ -72,7 +73,21 @@
       "align": "Alinear Elementos",
       "modify_property": "Modificar Propiedad",
       "depth_cutout_mode": "Modo de Recorte de Profundidad",
-      "depth_cutout_threshold": "Ajustar Umbral de Profundidad"
+      "depth_cutout_threshold": "Ajustar Umbral de Profundidad",
+      "add_auth_feedback": "Añadir Mensaje de Autenticación"
+    },
+    "auth_feedback": {
+      "title": "Mensaje de Autenticación",
+      "preview_mode": "Previsualización en Canvas",
+      "preview_fail": "Error Contraseña",
+      "preview_caps": "Bloq Mayús",
+      "fail_color": "Color Contraseña Incorrecta",
+      "caps_color": "Color Bloq Mayús",
+      "shake_switch": "Animación de sacudida al fallar",
+      "custom_fail_text": "Texto personalizado de error",
+      "custom_caps_text": "Texto personalizado de Bloq Mayús",
+      "placeholder_fail": "Por defecto: Contraseña incorrecta",
+      "placeholder_caps": "Por defecto: ⇪ Bloq Mayús activado"
     },
     "depth_cutout": {
       "title": "Recorte de Profundidad (Depth Effect)",
