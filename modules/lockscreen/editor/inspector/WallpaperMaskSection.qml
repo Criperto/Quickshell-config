@@ -9,15 +9,21 @@ ColumnLayout {
     id: root
 
     required property var stateRef
+    property string screenName: ""
+    property string wallpaperPath: ""
+
     readonly property var selObj: root.stateRef ? root.stateRef.selectedObject : null
-    readonly property string targetScreenName: (selObj && selObj.targetScreen && selObj.targetScreen !== "all")
-        ? selObj.targetScreen
-        : (root.stateRef && root.stateRef.activeScreen ? root.stateRef.activeScreen.name : "")
+    readonly property string effectiveScreenName: screenName !== ""
+        ? screenName
+        : (selObj && selObj.targetScreen && selObj.targetScreen !== "all"
+            ? selObj.targetScreen
+            : (root.stateRef && root.stateRef.activeScreen ? root.stateRef.activeScreen.name : ""))
 
     readonly property string currentWallpaperPath: {
+        if (wallpaperPath !== "") return wallpaperPath
         if (!root.stateRef) return ""
         if (root.stateRef.getWallpaperForScreen) {
-            return root.stateRef.getWallpaperForScreen(root.targetScreenName || root.stateRef.activeScreen)
+            return root.stateRef.getWallpaperForScreen(root.effectiveScreenName)
         }
         if (root.stateRef.getWallpaperForActiveScreen) {
             return root.stateRef.getWallpaperForActiveScreen()
@@ -25,50 +31,38 @@ ColumnLayout {
         return ""
     }
 
-    readonly property string curModel: (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "birefnet-general"
+    readonly property string curModel: {
+        if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
+            var m = WallpaperMaskService.getEffectiveModelForWallpaper(currentWallpaperPath, (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "")
+            if (m && m !== "") return m
+        }
+        if (selObj && selObj.screenModels && selObj.screenModels[effectiveScreenName]) {
+            return selObj.screenModels[effectiveScreenName]
+        }
+        if (selObj && selObj.wallpaperModels && selObj.wallpaperModels[currentWallpaperPath]) {
+            return selObj.wallpaperModels[currentWallpaperPath]
+        }
+        return (root.stateRef && root.stateRef.maskModelName) ? root.stateRef.maskModelName : "birefnet-general"
+    }
     readonly property real curChoke: (root.stateRef && root.stateRef.maskChoke !== undefined && root.stateRef.maskChoke !== null) ? root.stateRef.maskChoke : 1.5
     readonly property bool curInvert: root.stateRef ? root.stateRef.invertMask : false
 
     readonly property bool isGenerating: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.isGenerating : false
     readonly property string lastError: (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.lastError : ""
 
-    // Ruta reactiva pura de la máscara (sin side-effects dentro del binding)
+    // Ruta reactiva pura de la máscara para este monitor específico
     readonly property string maskPath: {
-        // 1. Primero la máscara del modelo seleccionado desde WallpaperMaskService
+        // 1. Primero la máscara del modelo seleccionado para este wallpaper
         if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
             var specM = WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
             if (specM && specM !== "") return specM
         }
         // 2. Fallback a la máscara del monitor
         if (root.stateRef && root.stateRef.getMaskForScreen) {
-            var m = root.stateRef.getMaskForScreen(root.targetScreenName || root.stateRef.activeScreen)
+            var m = root.stateRef.getMaskForScreen(root.effectiveScreenName)
             if (m && m !== "") return m
         }
         return ""
-    }
-
-    // Lista de máscaras por monitor para previews multimonitor
-    readonly property var monitorMasks: {
-        var _cv = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
-        void(_cv)
-        var list = []
-        if (typeof Quickshell === "undefined" || !Quickshell.screens) return list
-        for (var i = 0; i < Quickshell.screens.length; i++) {
-            var scr = Quickshell.screens[i]
-            if (!scr || !scr.name) continue
-            var wp = (root.stateRef && root.stateRef.getWallpaperForScreen) ? root.stateRef.getWallpaperForScreen(scr.name) : ""
-            var mp = ""
-            // 1. Primero intentar la máscara del modelo actual para este wallpaper
-            if (typeof WallpaperMaskService !== "undefined" && wp !== "") {
-                mp = WallpaperMaskService.getMaskPath(wp, curModel, curInvert, curChoke)
-            }
-            // 2. Fallback a la máscara de monitor
-            if ((!mp || mp === "") && root.stateRef && root.stateRef.getMaskForScreen) {
-                mp = root.stateRef.getMaskForScreen(scr.name)
-            }
-            list.push({ name: scr.name, wallpaper: wp, mask: mp || "" })
-        }
-        return list
     }
 
     // Solicitud imperativa de verificación / generación para todos los monitores
@@ -83,7 +77,8 @@ ColumnLayout {
                 var wp = root.stateRef ? root.stateRef.getWallpaperForScreen(scr.name) : ""
                 if (wp && wp !== "" && !ensured[wp]) {
                     ensured[wp] = true
-                    WallpaperMaskService.ensureMask(wp, curModel, curInvert, curChoke)
+                    var m = WallpaperMaskService.getEffectiveModelForWallpaper(wp, curModel)
+                    WallpaperMaskService.ensureMask(wp, m, curInvert, curChoke)
                 }
             }
         }
@@ -91,7 +86,8 @@ ColumnLayout {
         var anyEnsured = false
         for (var k in ensured) { anyEnsured = true; break }
         if (!anyEnsured && currentWallpaperPath !== "") {
-            WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert, curChoke)
+            var fm = WallpaperMaskService.getEffectiveModelForWallpaper(currentWallpaperPath, curModel)
+            WallpaperMaskService.ensureMask(currentWallpaperPath, fm, curInvert, curChoke)
         }
     }
 
@@ -258,109 +254,102 @@ ColumnLayout {
                 }
             }
 
-            // Vista previa en miniatura de la máscara por monitor
-            Repeater {
-                model: root.monitorMasks.length > 1 ? root.monitorMasks : (root.maskPath !== "" ? [{ name: "", mask: root.maskPath }] : [])
+            // Vista previa en miniatura de la máscara para este monitor
+            Rectangle {
+                id: monThumbContainer
+                visible: !root.isGenerating && root.maskPath !== ""
+                Layout.fillWidth: true
+                Layout.preferredHeight: 110
+                radius: 8
+                color: "#16161a"
+                border.color: monThumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                border.width: monThumbMa.containsMouse ? 1.5 : 1
+                clip: true
 
-                delegate: Rectangle {
-                    id: monThumbContainer
-                    required property var modelData
-                    required property int index
-                    visible: !root.isGenerating && modelData.mask !== ""
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 100
-                    radius: 8
-                    color: "#16161a"
-                    border.color: monThumbMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                    border.width: monThumbMa.containsMouse ? 1.5 : 1
-                    clip: true
+                Behavior on border.color {
+                    ColorAnimation { duration: 150 }
+                }
 
-                    Behavior on border.color {
+                // Patrón de tablero de ajedrez
+                Canvas {
+                    anchors.fill: parent
+                    renderTarget: Canvas.FramebufferObject
+                    onPaint: {
+                        var ctx = getContext("2d")
+                        var sz = 10
+                        for (var x = 0; x < width; x += sz) {
+                            for (var y = 0; y < height; y += sz) {
+                                ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#18181e" : "#22222a"
+                                ctx.fillRect(x, y, sz, sz)
+                            }
+                        }
+                    }
+                    onWidthChanged: requestPaint()
+                    onHeightChanged: requestPaint()
+                }
+
+                // Imagen de la máscara
+                Image {
+                    anchors.fill: parent
+                    anchors.margins: 4
+                    source: root.maskPath !== "" ? ("file://" + root.maskPath) : ""
+                    fillMode: Image.PreserveAspectFit
+                    smooth: true
+                    asynchronous: true
+                }
+
+                // Overlay de hover
+                Rectangle {
+                    anchors.fill: parent
+                    color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
+                    Behavior on color {
                         ColorAnimation { duration: 150 }
                     }
+                }
 
-                    // Patrón de tablero de ajedrez
-                    Canvas {
-                        anchors.fill: parent
-                        renderTarget: Canvas.FramebufferObject
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            var sz = 10
-                            for (var x = 0; x < width; x += sz) {
-                                for (var y = 0; y < height; y += sz) {
-                                    ctx.fillStyle = ((Math.floor(x / sz) + Math.floor(y / sz)) % 2 === 0) ? "#18181e" : "#22222a"
-                                    ctx.fillRect(x, y, sz, sz)
-                                }
-                            }
+                // Píldora inferior con nombre de monitor
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 22
+                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
+
+                    RowLayout {
+                        anchors.centerIn: parent
+                        spacing: 5
+
+                        Text {
+                            text: "🔍"
+                            font.pixelSize: 10
+                            opacity: monThumbMa.containsMouse ? 1.0 : 0.7
                         }
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-                    }
 
-                    // Imagen de la máscara
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: 4
-                        source: monThumbContainer.modelData.mask !== "" ? ("file://" + monThumbContainer.modelData.mask) : ""
-                        fillMode: Image.PreserveAspectFit
-                        smooth: true
-                        asynchronous: true
-                    }
-
-                    // Overlay de hover
-                    Rectangle {
-                        anchors.fill: parent
-                        color: Qt.rgba(0, 0, 0, monThumbMa.containsMouse ? 0.35 : 0.0)
-                        Behavior on color {
-                            ColorAnimation { duration: 150 }
+                        Text {
+                            text: {
+                                var label = root.effectiveScreenName !== ""
+                                    ? ("Monitor: " + root.effectiveScreenName)
+                                    : "Vista previa"
+                                return monThumbMa.containsMouse
+                                    ? "Clic para ampliar • " + label
+                                    : label
+                            }
+                            color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 8; bold: true }
                         }
                     }
+                }
 
-                    // Píldora inferior con nombre de monitor
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        height: 22
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue, 0.90)
-
-                        RowLayout {
-                            anchors.centerIn: parent
-                            spacing: 5
-
-                            Text {
-                                text: "🔍"
-                                font.pixelSize: 10
-                                opacity: monThumbMa.containsMouse ? 1.0 : 0.7
-                            }
-
-                            Text {
-                                text: {
-                                    var label = monThumbContainer.modelData.name !== ""
-                                        ? monThumbContainer.modelData.name
-                                        : "Vista previa"
-                                    return monThumbMa.containsMouse
-                                        ? "Clic para ampliar • " + label
-                                        : label
-                                }
-                                color: monThumbMa.containsMouse ? Theme.accent : Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 8; bold: true }
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: monThumbMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            if (root.stateRef && monThumbContainer.modelData.mask !== "") {
-                                var mLabel = monThumbContainer.modelData.name !== ""
-                                    ? monThumbContainer.modelData.name
-                                    : ((root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel)
-                                root.stateRef.openMaskLightbox("file://" + monThumbContainer.modelData.mask, mLabel)
-                            }
+                MouseArea {
+                    id: monThumbMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (root.stateRef && root.maskPath !== "") {
+                            var mLabel = (root.effectiveScreenName !== "" ? (root.effectiveScreenName + " • ") : "") +
+                                ((root.curInvert ? "Fondo Invertido" : "Sujeto") + " • " + root.curModel)
+                            root.stateRef.openMaskLightbox("file://" + root.maskPath, mLabel)
                         }
                     }
                 }
@@ -373,10 +362,19 @@ ColumnLayout {
         Layout.fillWidth: true
         spacing: 6
 
-        Text {
-            text: "Modelo de Inteligencia Artificial"
-            color: Theme.text
-            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: "Modelo de Inteligencia Artificial"
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+            }
+            Item { Layout.fillWidth: true }
+            Text {
+                text: "Shift + Click: solo " + (root.effectiveScreenName || "este monitor")
+                color: Theme.accent
+                font { family: Theme.fontFamily; pixelSize: 8; bold: true }
+            }
         }
 
         ColumnLayout {
@@ -444,9 +442,14 @@ ColumnLayout {
                     MouseArea {
                         anchors.fill: parent
                         cursorShape: Qt.PointingHandCursor
-                        onClicked: {
+                        onClicked: (mouse) => {
                             if (root.stateRef && root.stateRef.selectedObjectId) {
-                                root.stateRef.setWallpaperMaskModel(root.stateRef.selectedObjectId, modelCard.modelData.id)
+                                var isShift = (mouse.modifiers & Qt.ShiftModifier) !== 0
+                                if (isShift) {
+                                    root.stateRef.setWallpaperMaskModelForScreen(root.stateRef.selectedObjectId, modelCard.modelData.id, root.effectiveScreenName)
+                                } else {
+                                    root.stateRef.setWallpaperMaskModel(root.stateRef.selectedObjectId, modelCard.modelData.id)
+                                }
                             }
                         }
                     }

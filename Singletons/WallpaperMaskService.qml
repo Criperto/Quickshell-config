@@ -24,6 +24,9 @@ Singleton {
     property var maskGrids: ({})
     property int gridVersion: 0
 
+    // Mapeo en memoria de wallpaperPath -> nombre de modelo preferido ("isnet-anime", "birefnet-general", etc.)
+    property var wallpaperModels: ({})
+
     // Contador reactivo: se incrementa cada vez que maskCache se actualiza.
     // Los bindings de QML que referencian cacheVersion se re-evalúan automáticamente,
     // forzando que getMaskPath() devuelva la ruta actualizada en LockSurface y otros consumidores.
@@ -48,6 +51,9 @@ Singleton {
                     root.maskGrids = Object.assign({}, root.maskGrids, data.grids)
                     root.gridVersion++
                 }
+                if (data && data.wallpaperModels) {
+                    root.wallpaperModels = Object.assign({}, root.wallpaperModels, data.wallpaperModels)
+                }
             }
         } catch(e) {
             // Archivo index.json no existe aún o inaccesible
@@ -66,7 +72,8 @@ Singleton {
             try {
                 var obj = {
                     cache: root.maskCache,
-                    grids: root.maskGrids
+                    grids: root.maskGrids,
+                    wallpaperModels: root.wallpaperModels
                 }
                 maskIndexFile.setText(JSON.stringify(obj, null, 2))
             } catch(e) {
@@ -114,6 +121,9 @@ Singleton {
                             root.maskGrids = ng
                             root.gridVersion++
                         }
+                    }
+                    if (data && data.wallpaperModels) {
+                        root.wallpaperModels = Object.assign({}, root.wallpaperModels, data.wallpaperModels)
                     }
                 } catch(e) {
                     console.warn("[WallpaperMaskService] Error parseando index.json:", e)
@@ -189,6 +199,56 @@ Singleton {
         var p = ("" + rawPath).trim()
         if (p.indexOf("file://") === 0) p = p.substring(7)
         return p
+    }
+
+    // Asocia y persiste un modelo de IA preferido para un wallpaper específico
+    function setWallpaperModel(imgPath, modelName) {
+        var p = cleanPath(imgPath)
+        if (!p || !modelName) return
+        var nm = Object.assign({}, wallpaperModels)
+        nm[p] = modelName
+        wallpaperModels = nm
+        cacheVersion++
+        _saveIndexDebounced()
+        console.log("[WallpaperMaskService] Modelo asociado para wallpaper:", p, "->", modelName)
+    }
+
+    // Obtiene el modelo preferido para un wallpaper específico de forma inteligente (sin default rígido)
+    function getEffectiveModelForWallpaper(imgPath, fallbackModel) {
+        var _v = cacheVersion
+        var p = cleanPath(imgPath)
+        if (!p) return fallbackModel || defaultModel
+
+        // 1. Modelo asignado explícitamente a este wallpaper
+        if (wallpaperModels && wallpaperModels[p]) {
+            return wallpaperModels[p]
+        }
+
+        // 2. Si el wallpaper ya tiene alguna máscara generada en maskCache, usar ese modelo
+        for (var k in maskCache) {
+            if (k.indexOf(p + ":") === 0) {
+                var parts = k.split(":")
+                if (parts.length >= 2 && parts[1] && parts[1] !== "") {
+                    return parts[1]
+                }
+            }
+        }
+
+        // 3. Auto-detección inteligente: si es dibujo/anime/ilustración, usar isnet-anime
+        var lower = p.toLowerCase()
+        if (lower.indexOf("anime") !== -1 ||
+            lower.indexOf("konachan") !== -1 ||
+            lower.indexOf("yande.re") !== -1 ||
+            lower.indexOf("danbooru") !== -1 ||
+            lower.indexOf("pixiv") !== -1 ||
+            lower.indexOf("manga") !== -1 ||
+            lower.indexOf("draw") !== -1 ||
+            lower.indexOf("illustration") !== -1) {
+            return "isnet-anime"
+        }
+
+        // 4. Fallback estándar si no hay coincidencia
+        return fallbackModel || defaultModel
     }
 
     function makeKey(imgPath, model, invert, choke) {

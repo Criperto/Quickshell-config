@@ -10,6 +10,8 @@ ColumnLayout {
     required property var stateRef
     property bool isCurrentLocked: false
     property bool isGlobalParallaxEnabled: true
+    property string screenName: ""
+    property string wallpaperPath: ""
 
     Layout.fillWidth: true
     spacing: 12
@@ -243,6 +245,8 @@ ColumnLayout {
         WallpaperMaskSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask"
             stateRef: root.stateRef
+            screenName: root.screenName
+            wallpaperPath: root.wallpaperPath
         }
 
         // ── 2b. Comportamiento de Recorte de Profundidad (si es objetivo de un wallpaper_mask) ──

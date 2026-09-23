@@ -240,7 +240,12 @@ Item {
                 cache: true
                 source: {
                     if (!stencilItem.isWpMask) return ""
-                    var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                    var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
+                        || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
+                        || stencilItem.modelData.maskModelName
+                    var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+                        ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+                        : (modelFromObj || "birefnet-general")
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
 
@@ -270,7 +275,10 @@ Item {
 
             Component.onCompleted: {
                 if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
-                    var mName = stencilItem.modelData.maskModelName || WallpaperMaskService.defaultModel
+                    var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
+                        || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
+                        || stencilItem.modelData.maskModelName
+                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
                     WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
@@ -610,7 +618,12 @@ Item {
 
             readonly property real occlusionRatio: {
                 if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
-                var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
+                var modelFromObj = (activeWallpaperMask.screenModels && activeWallpaperMask.screenModels[layerRoot.screenName])
+                    || (activeWallpaperMask.wallpaperModels && activeWallpaperMask.wallpaperModels[layerRoot.wallpaperPath])
+                    || activeWallpaperMask.maskModelName
+                var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+                    ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+                    : (modelFromObj || "birefnet-general")
                 var inv = activeWallpaperMask.invertMask ?? false
                 var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
 
@@ -731,7 +744,12 @@ Item {
                         cache: true
                         source: {
                             if ((layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
-                            var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                            var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
+                                || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
+                                || itemContainer.modelData.maskModelName
+                            var mName = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "")
+                                ? WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
+                                : (modelFromObj || "birefnet-general")
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
 
@@ -761,7 +779,10 @@ Item {
 
                     Component.onCompleted: {
                         if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
-                            var mName = itemContainer.modelData.maskModelName || WallpaperMaskService.defaultModel
+                            var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
+                                || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
+                                || itemContainer.modelData.maskModelName
+                            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
                             WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
