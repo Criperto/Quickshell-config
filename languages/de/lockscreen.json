@@ -72,7 +72,8 @@
       "align": "Elemente ausrichten",
       "modify_property": "Eigenschaft ändern",
       "depth_cutout_mode": "Tiefeneffekt-Modus",
-      "depth_cutout_threshold": "Tiefenschwellenwert anpassen"
+      "depth_cutout_threshold": "Tiefenschwellenwert anpassen",
+      "add_auth_feedback": "Add Authentication Message"
     },
     "depth_cutout": {
       "title": "Tiefeneffekt-Ausschnitt",
@@ -84,6 +85,20 @@
       "status_active": "Verdeckung: %1%",
       "status_disabled": "Verdeckung: %1% (Zuschnitt deaktiviert über %2%)",
       "threshold_label": "Maximaler Verdeckungsschwellenwert"
+    },
+    "auth_feedback": {
+      "title": "Authentication Message",
+      "preview_mode": "Canvas Preview",
+      "preview_fail": "Wrong Password",
+      "preview_caps": "Caps Lock",
+      "fail_color": "Incorrect Password Color",
+      "caps_color": "Caps Lock Color",
+      "shake_switch": "Shake animation on failure",
+      "custom_fail_text": "Custom error text",
+      "custom_caps_text": "Custom Caps Lock text",
+      "placeholder_fail": "Default: Incorrect password",
+      "placeholder_caps": "Default: ⇪ Caps Lock active"
     }
-  }
+  },
+  "wrong_password": "Incorrect password"
 }

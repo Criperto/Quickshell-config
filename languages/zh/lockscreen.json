@@ -72,7 +72,8 @@
       "align": "对齐元素",
       "modify_property": "修改属性",
       "depth_cutout_mode": "深度裁剪模式",
-      "depth_cutout_threshold": "调整深度阈值"
+      "depth_cutout_threshold": "调整深度阈值",
+      "add_auth_feedback": "Add Authentication Message"
     },
     "depth_cutout": {
       "title": "深度效果裁剪 (Depth Effect)",
@@ -84,6 +85,20 @@
       "status_active": "遮挡率：%1%",
       "status_disabled": "遮挡率：%1%（超过 %2% 已停用裁剪）",
       "threshold_label": "最大遮挡阈值"
+    },
+    "auth_feedback": {
+      "title": "Authentication Message",
+      "preview_mode": "Canvas Preview",
+      "preview_fail": "Wrong Password",
+      "preview_caps": "Caps Lock",
+      "fail_color": "Incorrect Password Color",
+      "caps_color": "Caps Lock Color",
+      "shake_switch": "Shake animation on failure",
+      "custom_fail_text": "Custom error text",
+      "custom_caps_text": "Custom Caps Lock text",
+      "placeholder_fail": "Default: Incorrect password",
+      "placeholder_caps": "Default: ⇪ Caps Lock active"
     }
-  }
+  },
+  "wrong_password": "Incorrect password"
 }

@@ -72,7 +72,8 @@
       "align": "要素を整列",
       "modify_property": "プロパティ変更",
       "depth_cutout_mode": "深度切り抜きモード",
-      "depth_cutout_threshold": "深度しきい値を調整"
+      "depth_cutout_threshold": "深度しきい値を調整",
+      "add_auth_feedback": "Add Authentication Message"
     },
     "depth_cutout": {
       "title": "深度エフェクト切り抜き",
@@ -84,6 +85,20 @@
       "status_active": "遮蔽率: %1%",
       "status_disabled": "遮蔽率: %1% (%2%超過のため切り抜き解除)",
       "threshold_label": "最大遮蔽しきい値"
+    },
+    "auth_feedback": {
+      "title": "Authentication Message",
+      "preview_mode": "Canvas Preview",
+      "preview_fail": "Wrong Password",
+      "preview_caps": "Caps Lock",
+      "fail_color": "Incorrect Password Color",
+      "caps_color": "Caps Lock Color",
+      "shake_switch": "Shake animation on failure",
+      "custom_fail_text": "Custom error text",
+      "custom_caps_text": "Custom Caps Lock text",
+      "placeholder_fail": "Default: Incorrect password",
+      "placeholder_caps": "Default: ⇪ Caps Lock active"
     }
-  }
+  },
+  "wrong_password": "Incorrect password"
 }

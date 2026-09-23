@@ -1,5 +1,6 @@
 {
   "capslock_on": "",
+  "wrong_password": "",
   "power": {
     "logout": "",
     "suspend": "",
@@ -26,6 +27,22 @@
     "duplicate": "",
     "test_password": "",
     "testing_password": "",
+    "actions": {
+      "add_auth_feedback": ""
+    },
+    "auth_feedback": {
+      "title": "",
+      "preview_mode": "",
+      "preview_fail": "",
+      "preview_caps": "",
+      "fail_color": "",
+      "caps_color": "",
+      "shake_switch": "",
+      "custom_fail_text": "",
+      "custom_caps_text": "",
+      "placeholder_fail": "",
+      "placeholder_caps": ""
+    },
     "depth_cutout": {
       "title": "Depth Effect Cutout",
       "subtitle": "Clipping behavior when this element is inside the wallpaper mask.",
