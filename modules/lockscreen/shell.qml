@@ -80,7 +80,7 @@ ShellRoot {
 
 			Loader {
 				anchors.fill: parent
-				active: lockSurfaceWindow.screen !== null
+				active: !root.isTest && lockSurfaceWindow.screen !== null
 				sourceComponent: LockSurface {
 					context: lockContext
 					screen: lockSurfaceWindow.screen

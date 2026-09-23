@@ -178,19 +178,11 @@ Item {
         }
 
         if (sName !== "") {
-            try {
-                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName)
-                if (txt && txt.trim() !== "") return txt.trim()
-            } catch(e) {}
             if (typeof WallpaperConfig !== "undefined") {
                 var wp = WallpaperConfig.getWallpaperForMonitor(sName)
                 if (wp && wp !== "") return wp
             }
         }
-        try {
-            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current")
-            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
-        } catch(e) {}
         if (root.activeWallpaperPath && root.activeWallpaperPath !== "") {
             return root.activeWallpaperPath
         }
@@ -218,19 +210,11 @@ Item {
         }
 
         if (sName !== "") {
-            try {
-                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + sName)
-                if (txt && txt.trim() !== "") return txt.trim()
-            } catch(e) {}
             if (typeof WallpaperConfig !== "undefined") {
                 var m = WallpaperConfig.getMaskForMonitor(sName)
                 if (m && m !== "") return m
             }
         }
-        try {
-            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask")
-            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
-        } catch(e) {}
         return ""
     }
 
@@ -371,9 +355,8 @@ Item {
         id: presetFileView
         path: root.activePresetSymlink
         preload: true
-        watchChanges: true
+        watchChanges: false
         printErrors: false
-        onFileChanged: reload()
         onLoaded: {
             var txt = text()
             if (txt && txt.trim() !== "") {
@@ -400,14 +383,7 @@ Item {
         }
     }
 
-    Process {
-        id: ensureSymlinkProc
-        command: ["bash", "-c", "if [ ! -f \"$1/active.json\" ]; then act=$(grep -oP '^activePreset\\s*=\\s*\\K\\S+' \"$2\" 2>/dev/null || echo 'TESTING'); ln -sf \"$1/${act}.json\" \"$1/active.json\"; fi", "_", root.presetsDir, root.lockscreenConfPath]
-        running: false
-    }
-
     Component.onCompleted: {
-        ensureSymlinkProc.running = true
         LockBenchmark.log("LockscreenState", "Initialized - Preset: '" + root.activePresetName + "' (" + (root.objects ? root.objects.length : 0) + " objects currently loaded)")
     }
 }

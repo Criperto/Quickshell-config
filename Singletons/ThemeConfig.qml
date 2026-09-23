@@ -462,29 +462,17 @@ Singleton {
             var pMon = (Quickshell.screens && Quickshell.screens.length > 0) ? Quickshell.screens[0].name : "";
             var wpP = WallpaperConfig.getWallpaperForMonitor(pMon);
             if (wpP) return wpP;
-            try {
-                var pCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + pMon);
-                if (pCur && pCur.trim() !== "") return pCur.trim();
-            } catch(e) {}
             return currentWallpaperFile.currentPath;
         }
         if (src === "focused") {
             var fMon = (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor) ? Hyprland.focusedMonitor.name : "";
             var wpF = WallpaperConfig.getWallpaperForMonitor(fMon);
             if (wpF) return wpF;
-            try {
-                var fCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + fMon);
-                if (fCur && fCur.trim() !== "") return fCur.trim();
-            } catch(e) {}
             return currentWallpaperFile.currentPath;
         }
         // Monitor específico (ej. "HDMI-A-1")
         var wpS = WallpaperConfig.getWallpaperForMonitor(src);
         if (wpS) return wpS;
-        try {
-            var sCur = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + src);
-            if (sCur && sCur.trim() !== "") return sCur.trim();
-        } catch(e) {}
         return currentWallpaperFile.currentPath;
     }
 
