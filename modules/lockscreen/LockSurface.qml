@@ -668,19 +668,31 @@ Item {
                 return o
             }
         }
+        // Fallback: si no hay ninguna específica para esta pantalla, usar la primera wallpaper_mask visible
+        for (var j = 0; j < root.editorState.objects.length; j++) {
+            var o2 = root.editorState.objects[j]
+            if (o2 && o2.type === "wallpaper_mask" && (o2.visible ?? true)) {
+                return o2
+            }
+        }
         return null
     }
 
     readonly property string activeMaskPath: {
+        // 1. Primero intentar la máscara exacta del modelo solicitado
+        if (_activeWpMaskObj && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
+            var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
+            var inv = _activeWpMaskObj.invertMask ?? false
+            var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
+            var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
+            if (p && p !== "") return p
+        }
+
+        // 2. Fallback a la lectura sincrónica directa del monitor en disco
         var directMask = root._monitorMaskSyncPath
         if (directMask && directMask !== "") return directMask
 
-        if (!_activeWpMaskObj || root.monitorWallpaperPath === "" || typeof WallpaperMaskService === "undefined") return ""
-        var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
-        var inv = _activeWpMaskObj.invertMask ?? false
-        var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
-        var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
-        return p || ""
+        return ""
     }
 
     readonly property string monitorMaskPath: root.activeMaskPath
