@@ -34,6 +34,9 @@ Singleton {
 
     readonly property string indexPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks/index.json"
 
+    property bool isIndexReady: false
+    property var _pendingRequests: []
+
     property bool _indexLoaded: false
 
     function _ensureIndexLoaded() {
@@ -137,6 +140,26 @@ Singleton {
                     console.warn("[WallpaperMaskService] Error parseando index.json:", e)
                 }
             }
+            root.isIndexReady = true
+            root._flushPendingRequests()
+        }
+        onLoadFailed: function(error) {
+            root.isIndexReady = true
+            root._flushPendingRequests()
+        }
+    }
+
+    function _flushPendingRequests() {
+        if (_pendingRequests.length === 0) return
+        var pending = _pendingRequests.slice()
+        _pendingRequests = []
+        for (var i = 0; i < pending.length; i++) {
+            var req = pending[i]
+            if (!req.force && root.maskCache[req.key]) {
+                console.log("[WallpaperMaskService] ✓ Ya en caché (skip diferido):", root.maskCache[req.key])
+                continue
+            }
+            requestGeneration(req.imagePath, req.model, req.invert, req.force, req.choke)
         }
     }
 
@@ -330,6 +353,17 @@ Singleton {
             choke: c,
             force: force ? true : false,
             key: key
+        }
+
+        if (!root.isIndexReady && !force) {
+            console.log("[WallpaperMaskService] ⏳ Esperando carga de index.json para:", key)
+            for (var pIdx = 0; pIdx < _pendingRequests.length; pIdx++) {
+                if (_pendingRequests[pIdx].key === key) return
+            }
+            var pendingCopy = _pendingRequests.slice()
+            pendingCopy.push(req)
+            _pendingRequests = pendingCopy
+            return
         }
 
         if (genProc.running || hashProc.running) {

@@ -85,12 +85,10 @@ Scope {
 			return "file://" + (sName !== "" ? monFrame : f)
 		}
 		if (sName !== "") {
-			try {
-				var pMon = Quickshell.readFile(root._homeDir + "/.cache/qs-wallpaper/current_" + sName)
-				if (pMon && pMon.trim() !== "") return "file://" + pMon.trim()
-			} catch(e) {}
-			var wpMon = WallpaperConfig.getWallpaperForMonitor(sName)
-			if (wpMon && wpMon !== "") return "file://" + wpMon
+			if (typeof WallpaperConfig !== "undefined") {
+				var wpMon = WallpaperConfig.getWallpaperForMonitor(sName)
+				if (wpMon && wpMon !== "") return "file://" + wpMon
+			}
 		}
 		return root.wallpaperPath
 	}

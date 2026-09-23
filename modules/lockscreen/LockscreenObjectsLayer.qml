@@ -249,6 +249,8 @@ Item {
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
 
+                    var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
+
                     // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
                     var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
                     if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
@@ -260,29 +262,19 @@ Item {
                             return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
                         }
                     }
-                    try {
-                        if (layerRoot.screenName !== "") {
-                            var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
-                            if (cachedM && cachedM.trim() !== "") {
-                                var cm = cachedM.trim()
-                                return (cm.indexOf("://") === -1 && cm.indexOf("/") === 0) ? ("file://" + cm) : cm
-                            }
-                        }
-                    } catch(e) {}
                     return ""
                 }
             }
 
             Component.onCompleted: {
+                if (!layerRoot.isEditMode) return
                 if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
-                    if (!layerRoot.isEditMode && stencilItem.wpMaskPath !== "") return
                     var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
                         || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
                         || stencilItem.modelData.maskModelName
                     var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
-                    if (!layerRoot.isEditMode && WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) !== "") return
                     WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
                 }
             }
@@ -755,6 +747,8 @@ Item {
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
 
+                            var _v = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.cacheVersion : 0
+
                             // 1. Primero intentar la máscara exacta del modelo solicitado
                             var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
                             if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
@@ -766,29 +760,19 @@ Item {
                                     return (monMask.indexOf("://") === -1 && monMask.indexOf("/") === 0) ? ("file://" + monMask) : monMask
                                 }
                             }
-                            try {
-                                if (layerRoot.screenName !== "") {
-                                    var cachedM = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + layerRoot.screenName)
-                                    if (cachedM && cachedM.trim() !== "") {
-                                        var cm = cachedM.trim()
-                                        return (cm.indexOf("://") === -1 && cm.indexOf("/") === 0) ? ("file://" + cm) : cm
-                                    }
-                                }
-                            } catch(e) {}
                             return ""
                         }
                     }
 
                     Component.onCompleted: {
+                        if (!layerRoot.isEditMode) return
                         if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
-                            if (!layerRoot.isEditMode && itemContainer.wpMaskPath !== "") return
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
                                 || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
                                 || itemContainer.modelData.maskModelName
                             var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                            if (!layerRoot.isEditMode && WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) !== "") return
                             WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
                         }
                     }

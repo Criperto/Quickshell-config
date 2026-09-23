@@ -969,14 +969,6 @@ Item {
                             readonly property string wallPath: {
                                 var wp = WallpaperConfig.getWallpaperForMonitor(mName);
                                 if (wp) return "file://" + wp;
-                                try {
-                                    var raw = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + mName);
-                                    if (raw && raw.trim() !== "") return "file://" + raw.trim();
-                                } catch(e) {}
-                                try {
-                                    var gRaw = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current");
-                                    if (gRaw && gRaw.trim() !== "") return "file://" + gRaw.trim();
-                                } catch(e) {}
                                 return "";
                             }
 

@@ -1735,19 +1735,11 @@ Item {
         }
 
         if (sName !== "") {
-            try {
-                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + sName)
-                if (txt && txt.trim() !== "") return txt.trim()
-            } catch(e) {}
             if (typeof WallpaperConfig !== "undefined") {
                 var wp = WallpaperConfig.getWallpaperForMonitor(sName)
                 if (wp && wp !== "") return wp
             }
         }
-        try {
-            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current")
-            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
-        } catch(e) {}
         if (root.activeWallpaperPath && root.activeWallpaperPath !== "") {
             return root.activeWallpaperPath
         }
@@ -1775,19 +1767,11 @@ Item {
         }
 
         if (sName !== "") {
-            try {
-                var txt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask_" + sName)
-                if (txt && txt.trim() !== "") return txt.trim()
-            } catch(e) {}
             if (typeof WallpaperConfig !== "undefined") {
                 var m = WallpaperConfig.getMaskForMonitor(sName)
                 if (m && m !== "") return m
             }
         }
-        try {
-            var gTxt = Quickshell.readFile(Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_mask")
-            if (gTxt && gTxt.trim() !== "") return gTxt.trim()
-        } catch(e) {}
         return ""
     }
 
