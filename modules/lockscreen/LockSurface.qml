@@ -498,16 +498,21 @@ Item {
     }
 
     onMonitorWallpaperPathChanged: {
-        // Disparar ensureMask para los wallpaper_mask de este monitor cuando el path se resuelve.
-        // En modo producción (WlSessionLock), el FileView carga async y el path no está
-        // listo cuando Component.onCompleted del delegate ya se ejecutó.
+        // En modo normal, si la máscara ya existe en RAM (activeMaskPath !== ""), no pedir nada.
+        // Solo asegurar o regenerar si no existe máscara alguna, o si estamos en modo editor.
         if (root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined" && root.editorState && root.editorState.objects) {
+            if (!root.isEditMode && root.activeMaskPath !== "") return
+
             for (var i = 0; i < root.editorState.objects.length; i++) {
                 var obj = root.editorState.objects[i]
                 if (obj.type === "wallpaper_mask" && obj.visible !== false && root.isScreenTargetMatch(obj.targetScreen)) {
-                    var mName = obj.maskModelName || WallpaperMaskService.defaultModel
+                    var modelFromObj = (obj.screenModels && obj.screenModels[root.screenName])
+                        || (obj.wallpaperModels && obj.wallpaperModels[root.monitorWallpaperPath])
+                        || obj.maskModelName
+                    var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
                     var inv = obj.invertMask ?? false
                     var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
+                    if (!root.isEditMode && WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) !== "") continue
                     WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
                 }
             }
@@ -711,6 +716,7 @@ Item {
             var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
+            if (!root.isEditMode && WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal) !== "") return
             WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)
         }
     }
@@ -731,6 +737,7 @@ Item {
     Image {
         id: maskPreload
         source: root.activeMaskPath !== "" ? ("file://" + root.activeMaskPath) : ""
+        sourceSize.width: Math.round(root.sWidth * (root.effectiveParallaxEnabled ? 1.5 : 1.1) * (root.zoomPercent > 100 ? root.zoomPercent / 100 : 1.0))
         fillMode: Image.PreserveAspectCrop
         smooth: true
         asynchronous: true

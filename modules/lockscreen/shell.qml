@@ -78,14 +78,17 @@ ShellRoot {
 			id: lockSurfaceWindow
 			color: "transparent"
 
-			LockSurface {
+			Loader {
 				anchors.fill: parent
-				context: lockContext
-				screen: lockSurfaceWindow.screen || (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0] : null)
-				targetScreenName: (lockSurfaceWindow.screen && lockSurfaceWindow.screen.name) ? lockSurfaceWindow.screen.name : (lockContext.activeScreen ? lockContext.activeScreen.name : (Quickshell.screens && Quickshell.screens.length > 0 ? Quickshell.screens[0].name : "HDMI-A-1"))
-				editorState: sharedEditorState
-				isEditMode: false
-				isTestMode: false
+				active: lockSurfaceWindow.screen !== null
+				sourceComponent: LockSurface {
+					context: lockContext
+					screen: lockSurfaceWindow.screen
+					targetScreenName: (lockSurfaceWindow.screen && lockSurfaceWindow.screen.name) ? lockSurfaceWindow.screen.name : ""
+					editorState: sharedEditorState
+					isEditMode: false
+					isTestMode: false
+				}
 			}
 		}
 	}

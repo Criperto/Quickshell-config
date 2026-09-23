@@ -34,13 +34,21 @@ Singleton {
 
     readonly property string indexPath: (Quickshell.env("XDG_CACHE_HOME") || (Quickshell.env("HOME") + "/.cache")) + "/qs-wallpaper/masks/index.json"
 
-    Component.onCompleted: {
+    property bool _indexLoaded: false
+
+    function _ensureIndexLoaded() {
+        if (_indexLoaded) return
+        _indexLoaded = true
         _loadIndexSync()
+    }
+
+    Component.onCompleted: {
+        _ensureIndexLoaded()
     }
 
     function _loadIndexSync() {
         try {
-            var txt = Quickshell.readFile(root.indexPath)
+            var txt = maskIndexFile ? maskIndexFile.text() : ""
             if (txt && txt.trim() !== "") {
                 var data = JSON.parse(txt)
                 if (data && data.cache) {
@@ -56,7 +64,7 @@ Singleton {
                 }
             }
         } catch(e) {
-            // Archivo index.json no existe aún o inaccesible
+            // Ignorar
         }
     }
 
@@ -215,6 +223,7 @@ Singleton {
 
     // Obtiene el modelo preferido para un wallpaper específico de forma inteligente (sin default rígido)
     function getEffectiveModelForWallpaper(imgPath, fallbackModel) {
+        _ensureIndexLoaded()
         var _v = cacheVersion
         var p = cleanPath(imgPath)
         if (!p) return fallbackModel || defaultModel
@@ -263,6 +272,7 @@ Singleton {
     // Consulta PURA sin efectos secundarios para evitar bucles de bindings en QML.
     // Toca `cacheVersion` para que los bindings se re-evalúen al completarse la generación.
     function getMaskPath(imgPath, model, invert, choke) {
+        _ensureIndexLoaded()
         var _v = cacheVersion // Dependencia reactiva para re-evaluación automática
         var p = cleanPath(imgPath)
         if (!p) return ""
@@ -277,6 +287,7 @@ Singleton {
 
     // Solicitud imperativa de verificación / generación
     function ensureMask(imgPath, model, invert, choke) {
+        _ensureIndexLoaded()
         var p = cleanPath(imgPath)
         if (!p) return
         var m = model || defaultModel
@@ -290,6 +301,7 @@ Singleton {
     }
 
     function requestGeneration(imgPath, model, invert, force, choke) {
+        _ensureIndexLoaded()
         var p = cleanPath(imgPath)
         if (!p) return
         var m = model || defaultModel
