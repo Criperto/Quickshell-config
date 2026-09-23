@@ -1,4 +1,5 @@
 AppearanceSection 1.0 AppearanceSection.qml
+AuthFeedbackSection 1.0 AuthFeedbackSection.qml
 DepthCutoutModeSection 1.0 DepthCutoutModeSection.qml
 EffectsSection 1.0 EffectsSection.qml
 GuidesTab 1.0 GuidesTab.qml

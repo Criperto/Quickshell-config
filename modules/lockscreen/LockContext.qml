@@ -18,6 +18,16 @@ Scope {
 	readonly property alias unlockFailed: root.showFailure
 	property bool unlockSuccess: false
 	property bool _completedUnlock: false
+	property bool capsLockActive: (typeof OsdManager !== "undefined") ? OsdManager.capsOn : false
+
+	Connections {
+		target: (typeof OsdManager !== "undefined") ? OsdManager : null
+		function onCapsOnChanged() {
+			if (typeof OsdManager !== "undefined") {
+				root.capsLockActive = OsdManager.capsOn
+			}
+		}
+	}
 
 	property string wallpaperPath: ""
 	property string screenshotPath: ""

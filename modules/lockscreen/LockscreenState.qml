@@ -40,7 +40,7 @@ Item {
     readonly property string lockscreenConfPath: (Quickshell.env("XDG_CONFIG_HOME") || (Quickshell.env("HOME") + "/.config")) + "/quickshell/config/lockscreen.conf"
     readonly property string activePresetSymlink: root.presetsDir + "/active.json"
     property var availablePresets: []
-    property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "TESTING"
+    property string activePresetName: (typeof LockscreenConfig !== "undefined" && LockscreenConfig.activePreset) ? LockscreenConfig.activePreset : "default"
 
     // ── Objetos y Capas ─────────────────────────────────────────────────────
     property var objects: []
@@ -376,7 +376,7 @@ Item {
         }
         onLoadFailed: {
             // Si active.json aún no existe, fallback directo al archivo nominal
-            var fallback = root.presetsDir + "/" + (root.activePresetName || "TESTING") + ".json"
+            var fallback = root.presetsDir + "/" + (root.activePresetName || "default") + ".json"
             if (presetFileView.path !== fallback) {
                 presetFileView.path = fallback
             }

@@ -882,6 +882,7 @@ Item {
                 id: clockComp
                 EditableClock {
                     screen: layerRoot.screen
+                    context: layerRoot.context
                     clockData: itemContainer.modelData
                     stateRef: layerRoot.editorState
                     wallpaperItem: layerRoot.wallpaperItem

@@ -462,6 +462,13 @@ Item {
                 iconSource: Theme.iconsPath + "edit.svg"
                 onTriggered: root.stateRef.addNewObject("custom_text")
             }
+
+            ContextMenuItem {
+                visible: !root.hasTarget && (root.stateRef ? root.stateRef.canAddObjectType("auth_feedback") : true)
+                label: I18n.t("lockscreen.editor.actions.add_auth_feedback") || "Mensaje de Autenticación"
+                iconSource: Theme.iconsPath + "alert.svg"
+                onTriggered: root.stateRef.addNewObject("auth_feedback")
+            }
         }
             }
         }

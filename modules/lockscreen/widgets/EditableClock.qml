@@ -19,7 +19,36 @@ Item {
     property real screenHeight: 1080
     property real monitorScaleFactor: 1.0
     property var screen: null
+    property var context: null
     property alias timeTextItem: timeTextItem
+
+    readonly property bool isAuthFeedback: root.objType === "auth_feedback"
+    readonly property bool isWrongPassword: root.context ? (root.context.showFailure ?? false) : false
+    readonly property bool isCapsLockOn: root.context ? (root.context.capsLockActive ?? false) : false
+
+    property real authShakeX: 0
+
+    Connections {
+        target: root.context
+        function onShowFailureChanged() {
+            if (root.isAuthFeedback && root.context && root.context.showFailure) {
+                var doShake = effectiveData ? (effectiveData.shakeOnFail !== false) : true
+                if (doShake && Theme.animationsEnabled) {
+                    authShakeAnim.restart()
+                }
+            }
+        }
+    }
+
+    SequentialAnimation {
+        id: authShakeAnim
+        NumberAnimation { target: root; property: "authShakeX"; to: -10; duration: 50; easing.type: Easing.OutQuad }
+        NumberAnimation { target: root; property: "authShakeX"; to:  10; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "authShakeX"; to:  -8; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "authShakeX"; to:   8; duration: 50; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "authShakeX"; to:  -4; duration: 40; easing.type: Easing.InOutQuad }
+        NumberAnimation { target: root; property: "authShakeX"; to:   0; duration: 40; easing.type: Easing.InQuad }
+    }
 
     readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
 
@@ -68,6 +97,30 @@ Item {
         }
         if (objType === "custom_text") {
             return effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
+        }
+        if (objType === "auth_feedback") {
+            if (root.isEditMode) {
+                var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
+                if (pState === "caps") {
+                    return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
+                        ? effectiveData.capsLockText
+                        : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
+                }
+                return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
+                    ? effectiveData.wrongPasswordText
+                    : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
+            }
+            if (root.isWrongPassword) {
+                return (effectiveData && effectiveData.wrongPasswordText && effectiveData.wrongPasswordText !== "")
+                    ? effectiveData.wrongPasswordText
+                    : I18n.t("lockscreen.wrong_password", "Contraseña incorrecta")
+            }
+            if (root.isCapsLockOn) {
+                return (effectiveData && effectiveData.capsLockText && effectiveData.capsLockText !== "")
+                    ? effectiveData.capsLockText
+                    : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
+            }
+            return ""
         }
         // Clock por defecto
         var tf = effectiveData ? (effectiveData.timeFormat ?? 0) : 0
@@ -291,6 +344,22 @@ Item {
 
     // ── Colores ──
     readonly property color objTextColor: {
+        if (root.isAuthFeedback) {
+            if (root.isEditMode) {
+                var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
+                if (pState === "caps") {
+                    return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
+                }
+                return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
+            }
+            if (root.isWrongPassword) {
+                return effectiveData && effectiveData.wrongPasswordColor ? effectiveData.wrongPasswordColor : Theme.danger
+            }
+            if (root.isCapsLockOn) {
+                return effectiveData && effectiveData.capsLockColor ? effectiveData.capsLockColor : Theme.warning
+            }
+            return Theme.danger
+        }
         if (!effectiveData) return Theme.text
         if (effectiveData.isCustomColor) return Qt.hsva(effectiveData.customHue ?? 0, effectiveData.customSat ?? 0, effectiveData.customVal ?? 1, 1.0)
         return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
@@ -319,7 +388,13 @@ Item {
     readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
 
-    visible: clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
+    visible: {
+        var baseVis = clockData ? (clockData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
+        if (!baseVis) return false
+        if (root.isEditMode) return true
+        if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn)
+        return true
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR PROYECTADA (Vectorial Nítida con misma distorsión)
@@ -356,6 +431,9 @@ Item {
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist
+                    },
+                    Translate {
+                        x: root.authShakeX
                     }
                 ]
 
@@ -454,6 +532,9 @@ Item {
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist
+                    },
+                    Translate {
+                        x: root.authShakeX
                     }
                 ]
 
@@ -518,6 +599,9 @@ Item {
                         perspX: root.objPerspX
                         perspY: root.objPerspY
                         focalDistance: root.objPerspDist
+                    },
+                    Translate {
+                        x: root.authShakeX
                     }
                 ]
 
@@ -602,7 +686,7 @@ Item {
             Text {
                 id: clockNameTxt
                 anchors.centerIn: parent
-                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : "Reloj"))
+                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : "Reloj")))
                 color: Theme.surface
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
             }

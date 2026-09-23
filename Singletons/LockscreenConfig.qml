@@ -12,7 +12,7 @@ Singleton {
         {
             "key": "activePreset",
             "type": "string",
-            "default": "",
+            "default": "default",
             "label": "Active Preset",
             "comment": "Preset activo del lockscreen guardado en presets/lockscreens/"
         },
@@ -68,7 +68,7 @@ Singleton {
         }
     ]
 
-    property string activePreset: ""
+    property string activePreset: "default"
     property bool requirePowerAuth: true
     property bool guidelinesVisible: false
     property bool showThirds: true

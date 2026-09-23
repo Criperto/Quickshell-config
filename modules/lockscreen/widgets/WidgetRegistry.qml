@@ -15,6 +15,7 @@ QtObject {
         "wallpaper_mask": "wallpaper_mask",
         "password_input": "password_input",
         "password_submit": "password_submit",
+        "auth_feedback": "clock",
         "power_shutdown": "power_button",
         "power_reboot": "power_button",
         "power_suspend": "power_button",
@@ -31,7 +32,7 @@ QtObject {
     }
 
     function isTextBased(type) {
-        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input"
+        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback"
     }
 
     function isPasswordInput(type) {
@@ -40,6 +41,10 @@ QtObject {
 
     function isPasswordSubmit(type) {
         return type === "password_submit"
+    }
+
+    function isAuthFeedback(type) {
+        return type === "auth_feedback"
     }
 
     function isPowerButton(type) {
@@ -65,6 +70,7 @@ QtObject {
     function getDefaultDimensions(type) {
         if (type === "date") return { width: 340, height: 60 }
         if (type === "custom_text") return { width: 280, height: 50 }
+        if (type === "auth_feedback") return { width: 320, height: 40 }
         if (type === "shape") return { width: 240, height: 160 }
         if (type === "battery") return { width: 190, height: 64 }
         if (type === "media") return { width: 380, height: 130 }

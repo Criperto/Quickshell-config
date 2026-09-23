@@ -975,6 +975,14 @@ Item {
                                     previewFontBold: true
                                 },
                                 {
+                                    name: "Mensaje de Autenticación",
+                                    type: "auth_feedback",
+                                    iconName: "alert.svg",
+                                    previewText: "!",
+                                    previewSub: "Estado / Avisos",
+                                    previewFontBold: true
+                                },
+                                {
                                     name: "Botón Apagar",
                                     type: "power_shutdown",
                                     powerAction: "shutdown",
@@ -1574,7 +1582,7 @@ Item {
                                                 Image {
                                                     anchors.centerIn: parent
                                                     width: 16; height: 16
-                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (WidgetRegistry.isPowerButton(itemObj.type) ? ((itemObj.powerAction === "reboot" || itemObj.type === "power_reboot") ? "reboot.svg" : ((itemObj.powerAction === "suspend" || itemObj.type === "power_suspend") ? "suspend.svg" : ((itemObj.powerAction === "logout" || itemObj.type === "power_logout") ? "logout.svg" : "shutdown.svg"))) : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg"))))))))))
+                                                    source: Theme.iconsPath + (isGroupHeader ? (isCollapsed ? "folder.svg" : "folder.svg") : (itemObj.type === "wallpaper_mask" ? "wallpaper.svg" : (isMask ? "adjust.svg" : (itemObj.type === "password_input" ? "lock.svg" : (itemObj.type === "password_submit" ? "send.svg" : (itemObj.type === "auth_feedback" ? "alert.svg" : (WidgetRegistry.isPowerButton(itemObj.type) ? ((itemObj.powerAction === "reboot" || itemObj.type === "power_reboot") ? "reboot.svg" : ((itemObj.powerAction === "suspend" || itemObj.type === "power_suspend") ? "suspend.svg" : ((itemObj.powerAction === "logout" || itemObj.type === "power_logout") ? "logout.svg" : "shutdown.svg"))) : (itemObj.type === "date" ? "calendar.svg" : (itemObj.type === "custom_text" ? "edit.svg" : (itemObj.type === "shape" ? "crop.svg" : (itemObj.type === "group" ? "folder.svg" : "watch.svg")))))))))))
                                                     sourceSize: Qt.size(16, 16)
                                                     layer.enabled: true
                                                     layer.effect: MultiEffect {
@@ -1874,6 +1882,7 @@ Item {
                                                             if (isMask) return "Máscara de recorte (" + (itemObj.maskMode ?? "cutout") + ")"
                                                             if (itemObj.type === "password_input") return "Entrada de Contraseña"
                                                             if (itemObj.type === "password_submit") return "Botón Confirmar"
+                                                            if (itemObj.type === "auth_feedback") return "Mensaje de Autenticación"
                                                             if (WidgetRegistry.isPowerButton(itemObj.type)) {
                                                                 var act = (root.stateRef && root.stateRef.getObjectPowerAction)
                                                                     ? root.stateRef.getObjectPowerAction(itemObj)
@@ -2481,7 +2490,7 @@ Item {
                                                                 // Icono SVG según tipo de capa
                                                                 Image {
                                                                     width: 12; height: 12
-                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "power_shutdown" ? "shutdown.svg" : (modelData.type === "power_reboot" ? "reboot.svg" : (modelData.type === "power_suspend" ? "suspend.svg" : (modelData.type === "power_logout" ? "logout.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg"))))))))))))
+                                                                    source: Theme.iconsPath + (modelData.type === "group" ? "folder.svg" : (modelData.type === "clock" ? "watch.svg" : (modelData.type === "date" ? "calendar.svg" : (modelData.type === "custom_text" ? "edit.svg" : (modelData.type === "password_input" ? "lock.svg" : (modelData.type === "password_submit" ? "send.svg" : (modelData.type === "auth_feedback" ? "alert.svg" : (modelData.type === "power_shutdown" ? "shutdown.svg" : (modelData.type === "power_reboot" ? "reboot.svg" : (modelData.type === "power_suspend" ? "suspend.svg" : (modelData.type === "power_logout" ? "logout.svg" : (modelData.type === "shape" ? "crop.svg" : (modelData.type === "wallpaper_mask" ? "wallpaper.svg" : "adjust.svg")))))))))))))
                                                                     sourceSize: Qt.size(12, 12)
                                                                     layer.enabled: true
                                                                     layer.effect: MultiEffect {

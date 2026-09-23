@@ -72,7 +72,8 @@
       "align": "Aligner les éléments",
       "modify_property": "Modifier la propriété",
       "depth_cutout_mode": "Mode de découpe de profondeur",
-      "depth_cutout_threshold": "Ajuster le seuil de profondeur"
+      "depth_cutout_threshold": "Ajuster le seuil de profondeur",
+      "add_auth_feedback": "Add Authentication Message"
     },
     "depth_cutout": {
       "title": "Découpe d'effet de profondeur",
@@ -84,6 +85,20 @@
       "status_active": "Occlusion : %1%",
       "status_disabled": "Occlusion : %1% (Découpe désactivée à plus de %2%)",
       "threshold_label": "Seuil d'occlusion maximale"
+    },
+    "auth_feedback": {
+      "title": "Authentication Message",
+      "preview_mode": "Canvas Preview",
+      "preview_fail": "Wrong Password",
+      "preview_caps": "Caps Lock",
+      "fail_color": "Incorrect Password Color",
+      "caps_color": "Caps Lock Color",
+      "shake_switch": "Shake animation on failure",
+      "custom_fail_text": "Custom error text",
+      "custom_caps_text": "Custom Caps Lock text",
+      "placeholder_fail": "Default: Incorrect password",
+      "placeholder_caps": "Default: ⇪ Caps Lock active"
     }
-  }
+  },
+  "wrong_password": "Incorrect password"
 }
