@@ -1504,8 +1504,53 @@ Item {
         if (selectedObjectId === objId) {
             maskModelName = modelName
         }
+
+        // Asociar este modelo para los wallpapers de todas las pantallas activas
+        if (typeof WallpaperMaskService !== "undefined" && typeof Quickshell !== "undefined" && Quickshell.screens) {
+            for (var s = 0; s < Quickshell.screens.length; s++) {
+                var scr = Quickshell.screens[s]
+                if (scr && scr.name) {
+                    var wp = getWallpaperForScreen(scr.name)
+                    if (wp) WallpaperMaskService.setWallpaperModel(wp, modelName)
+                }
+            }
+        }
+
         commitObjectsNow()
         pushHistorySnapshotDebounced("Modelo de Máscara")
+    }
+
+    function setWallpaperMaskModelForScreen(objId, modelName, screenName) {
+        var scName = screenName || (activeScreen ? activeScreen.name : "")
+        var wpPath = getWallpaperForScreen(scName)
+
+        var newArr = objects.slice()
+        for (var i = 0; i < newArr.length; i++) {
+            if (newArr[i].id === objId) {
+                var o = Object.assign({}, newArr[i])
+                var sModels = Object.assign({}, o.screenModels || {})
+                if (scName !== "") sModels[scName] = modelName
+                o.screenModels = sModels
+
+                var wModels = Object.assign({}, o.wallpaperModels || {})
+                if (wpPath !== "") wModels[wpPath] = modelName
+                o.wallpaperModels = wModels
+
+                newArr[i] = o
+                break
+            }
+        }
+        objects = newArr
+
+        if (wpPath && typeof WallpaperMaskService !== "undefined") {
+            WallpaperMaskService.setWallpaperModel(wpPath, modelName)
+            var inv = (selectedObjectId === objId) ? invertMask : false
+            var cVal = (selectedObjectId === objId && maskChoke !== undefined) ? maskChoke : 1.5
+            WallpaperMaskService.requestGeneration(wpPath, modelName, inv, true, cVal)
+        }
+
+        commitObjectsNow()
+        pushHistorySnapshotDebounced("Modelo de Máscara (" + (scName || "Pantalla") + ")")
     }
 
     function setWallpaperMaskInverted(objId, inverted) {

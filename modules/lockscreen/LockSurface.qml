@@ -681,7 +681,10 @@ Item {
     readonly property string activeMaskPath: {
         // 1. Primero intentar la máscara exacta del modelo solicitado
         if (_activeWpMaskObj && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
-            var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
+            var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
+                || _activeWpMaskObj.maskModelName
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
             var p = WallpaperMaskService.getMaskPath(root.monitorWallpaperPath, mName, inv, chokeVal)
@@ -702,7 +705,10 @@ Item {
 
     onActiveMaskPathChanged: {
         if (root.activeMaskPath === "" && root.hasActiveMask && root.monitorWallpaperPath !== "" && typeof WallpaperMaskService !== "undefined") {
-            var mName = _activeWpMaskObj.maskModelName || WallpaperMaskService.defaultModel
+            var modelFromObj = (_activeWpMaskObj.screenModels && _activeWpMaskObj.screenModels[root.screenName])
+                || (_activeWpMaskObj.wallpaperModels && _activeWpMaskObj.wallpaperModels[root.monitorWallpaperPath])
+                || _activeWpMaskObj.maskModelName
+            var mName = WallpaperMaskService.getEffectiveModelForWallpaper(root.monitorWallpaperPath, modelFromObj)
             var inv = _activeWpMaskObj.invertMask ?? false
             var chokeVal = (_activeWpMaskObj.maskChoke !== undefined && _activeWpMaskObj.maskChoke !== null) ? _activeWpMaskObj.maskChoke : 1.5
             WallpaperMaskService.ensureMask(root.monitorWallpaperPath, mName, inv, chokeVal)

@@ -520,6 +520,8 @@ Item {
                         stateRef: root.stateRef
                         isCurrentLocked: root.isCurrentLocked
                         isGlobalParallaxEnabled: root.isGlobalParallaxEnabled
+                        screenName: root.screenName
+                        wallpaperPath: root.wallpaperPath
                     }
 
                     // ═════════════════════════════════════════════════════════
