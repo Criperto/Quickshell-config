@@ -34,13 +34,17 @@ ColumnLayout {
 
     // Ruta reactiva pura de la máscara (sin side-effects dentro del binding)
     readonly property string maskPath: {
+        // 1. Primero la máscara del modelo seleccionado desde WallpaperMaskService
+        if (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "") {
+            var specM = WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
+            if (specM && specM !== "") return specM
+        }
+        // 2. Fallback a la máscara del monitor
         if (root.stateRef && root.stateRef.getMaskForScreen) {
             var m = root.stateRef.getMaskForScreen(root.targetScreenName || root.stateRef.activeScreen)
             if (m && m !== "") return m
         }
-        return (typeof WallpaperMaskService !== "undefined" && currentWallpaperPath !== "")
-            ? WallpaperMaskService.getMaskPath(currentWallpaperPath, curModel, curInvert, curChoke)
-            : ""
+        return ""
     }
 
     // Lista de máscaras por monitor para previews multimonitor
@@ -54,11 +58,13 @@ ColumnLayout {
             if (!scr || !scr.name) continue
             var wp = (root.stateRef && root.stateRef.getWallpaperForScreen) ? root.stateRef.getWallpaperForScreen(scr.name) : ""
             var mp = ""
-            if (root.stateRef && root.stateRef.getMaskForScreen) {
-                mp = root.stateRef.getMaskForScreen(scr.name)
-            }
-            if ((!mp || mp === "") && typeof WallpaperMaskService !== "undefined" && wp !== "") {
+            // 1. Primero intentar la máscara del modelo actual para este wallpaper
+            if (typeof WallpaperMaskService !== "undefined" && wp !== "") {
                 mp = WallpaperMaskService.getMaskPath(wp, curModel, curInvert, curChoke)
+            }
+            // 2. Fallback a la máscara de monitor
+            if ((!mp || mp === "") && root.stateRef && root.stateRef.getMaskForScreen) {
+                mp = root.stateRef.getMaskForScreen(scr.name)
             }
             list.push({ name: scr.name, wallpaper: wp, mask: mp || "" })
         }
@@ -69,15 +75,6 @@ ColumnLayout {
     function triggerEnsure() {
         if (typeof WallpaperMaskService === "undefined") return
 
-        // Si el objeto aplica a una pantalla específica, solo esa
-        if (selObj && selObj.targetScreen && selObj.targetScreen !== "" && selObj.targetScreen !== "all") {
-            if (currentWallpaperPath !== "") {
-                WallpaperMaskService.ensureMask(currentWallpaperPath, curModel, curInvert, curChoke)
-            }
-            return
-        }
-
-        // targetScreen vacío o "all" → asegurar máscara para cada monitor
         var ensured = {}
         if (typeof Quickshell !== "undefined" && Quickshell.screens) {
             for (var i = 0; i < Quickshell.screens.length; i++) {

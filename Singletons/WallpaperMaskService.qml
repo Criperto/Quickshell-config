@@ -238,7 +238,16 @@ Singleton {
         var c = (choke !== undefined && choke !== null) ? choke : defaultChoke
         var key = makeKey(p, m, inv, c)
 
+        console.log("[WallpaperMaskService] requestGeneration →",
+            "image:", p,
+            "model:", m,
+            "invert:", inv,
+            "choke:", c,
+            "force:", force,
+            "key:", key)
+
         if (!force && maskCache[key]) {
+            console.log("[WallpaperMaskService] ✓ Ya en caché (skip):", maskCache[key])
             return
         }
 
@@ -256,12 +265,14 @@ Singleton {
             for (var i = 0; i < _queue.length; i++) {
                 if (_queue[i].key === key) {
                     if (force) _queue[i].force = true
+                    console.log("[WallpaperMaskService] ⏳ Duplicado en cola, ignorando:", key)
                     return
                 }
             }
             var nq = _queue.slice()
             nq.push(req)
             _queue = nq
+            console.log("[WallpaperMaskService] ⏳ Encolado (pos", _queue.length + "):", p)
             return
         }
 
@@ -273,6 +284,11 @@ Singleton {
     function _startTask(task) {
         _currentTask = task
         currentGeneratingKey = task.key
+        console.log("[WallpaperMaskService] ▶ Iniciando tarea:",
+            "image:", task.imagePath,
+            "model:", task.model,
+            "force:", task.force,
+            "cola restante:", _queue.length)
 
         // Primero ejecutar --hash-only de forma rápida para ver si ya existe en disco
         if (!task.force) {
@@ -285,6 +301,7 @@ Singleton {
                 "--hash-only"
             ]
             if (task.invert) hashCmd.push("--invert")
+            console.log("[WallpaperMaskService] 🔎 Hash check:", hashCmd.join(" "))
             hashProc.command = hashCmd
             hashProc.running = false
             hashProc.running = true
@@ -305,6 +322,7 @@ Singleton {
         if (task.invert) cmd.push("--invert")
         if (task.force) cmd.push("--force")
 
+        console.log("[WallpaperMaskService] 🧠 Inferencia rembg:", cmd.join(" "))
         genProc.command = cmd
         genProc.running = false
         genProc.running = true
@@ -340,6 +358,8 @@ Singleton {
                     var data = JSON.parse(txt)
                     if (data.status === "success" && data.exists && data.mask_path) {
                         // ¡Ya existe en disco! Registrar y notificar sin inferencia
+                        console.log("[WallpaperMaskService] ✓ Hash check: máscara encontrada en disco:",
+                            data.mask_path, "para:", root._currentTask.imagePath)
                         var k = root._currentTask.key
                         var newCache = Object.assign({}, root.maskCache)
                         newCache[k] = data.mask_path
@@ -349,9 +369,12 @@ Singleton {
                         if (data.grid_ints && data.grid_ints.length > 0) {
                             root.registerMaskGrid(data.mask_path, data.grid_ints)
                         }
+                        root._syncMonitorMaskCache(root._currentTask.imagePath, data.mask_path)
                         root.maskReady(root._currentTask.imagePath, root._currentTask.model, root._currentTask.invert, data.mask_path)
                         root._processNextQueue()
                         return
+                    } else {
+                        console.log("[WallpaperMaskService] ✗ Hash check: no existe en disco, lanzando inferencia para:", root._currentTask.imagePath)
                     }
                 } catch (e) {
                     console.warn("[WallpaperMaskService] Hash check JSON parse error:", e)
@@ -387,6 +410,7 @@ Singleton {
         onExited: (code, status) => {
             var txt = genProc.outBuffer.trim()
             genProc.outBuffer = ""
+            console.log("[WallpaperMaskService] genProc exited with code:", code)
 
             if (root._currentTask) {
                 var task = root._currentTask
@@ -394,6 +418,7 @@ Singleton {
                     try {
                         var data = JSON.parse(txt)
                         if (data.status === "success" && data.mask_path) {
+                            console.log("[WallpaperMaskService] ✓ Inferencia exitosa para:", task.imagePath, "-> mask:", data.mask_path)
                             var newCache = Object.assign({}, root.maskCache)
                             newCache[task.key] = data.mask_path
                             root.maskCache = newCache
@@ -403,22 +428,52 @@ Singleton {
                             if (data.grid_ints && data.grid_ints.length > 0) {
                                 root.registerMaskGrid(data.mask_path, data.grid_ints)
                             }
+                            root._syncMonitorMaskCache(task.imagePath, data.mask_path)
                             root.maskReady(task.imagePath, task.model, task.invert, data.mask_path)
                         } else {
                             root.lastError = data.message || "Error desconocido en recorte"
+                            console.error("[WallpaperMaskService] Error en respuesta:", root.lastError)
                             root.maskFailed(task.imagePath, task.model, root.lastError)
                         }
                     } catch (e) {
                         root.lastError = "Error parseando respuesta JSON: " + e
+                        console.error("[WallpaperMaskService] JSON parse error:", e, "txt:", txt)
                         root.maskFailed(task.imagePath, task.model, root.lastError)
                     }
                 } else {
                     root.lastError = "Proceso de recorte falló con código " + code
+                    console.error("[WallpaperMaskService]", root.lastError)
                     root.maskFailed(task.imagePath, task.model, root.lastError)
                 }
             }
 
             root._processNextQueue()
         }
+    }
+
+    // Proceso 3: Sincronización en segundo plano de current_mask_<mon> en ~/.cache/qs-wallpaper/
+    Process {
+        id: syncCacheProc
+    }
+
+    function _syncMonitorMaskCache(imagePath, maskPath) {
+        if (!imagePath || !maskPath) return
+        var home = Quickshell.env("HOME")
+        var cmd = "for f in " + home + "/.cache/qs-wallpaper/current_*; do " +
+                  "  [[ -f \"$f\" ]] || continue; " +
+                  "  [[ \"$f\" == *\"_mask\"* ]] && continue; " +
+                  "  content=$(cat \"$f\" 2>/dev/null | tr -d '\\n'); " +
+                  "  if [[ \"$content\" == \"" + imagePath + "\" ]]; then " +
+                  "    mon=$(basename \"$f\" | sed 's/current_//'); " +
+                  "    echo -n \"" + maskPath + "\" > \"" + home + "/.cache/qs-wallpaper/current_mask_$mon\"; " +
+                  "  fi; " +
+                  "done; " +
+                  "curr=$(cat " + home + "/.cache/qs-wallpaper/current 2>/dev/null | tr -d '\\n'); " +
+                  "if [[ \"$curr\" == \"" + imagePath + "\" ]]; then " +
+                  "  echo -n \"" + maskPath + "\" > \"" + home + "/.cache/qs-wallpaper/current_mask\"; " +
+                  "fi"
+        syncCacheProc.command = ["bash", "-c", cmd]
+        syncCacheProc.running = false
+        syncCacheProc.running = true
     }
 }

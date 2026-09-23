@@ -12,6 +12,7 @@ import argparse
 import hashlib
 import json
 import time
+import traceback
 from pathlib import Path
 
 XDG_DATA_HOME = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
@@ -21,9 +22,24 @@ VENV_DIR = Path(XDG_DATA_HOME) / "quickshell" / "rembg_venv"
 VENV_PYTHON = VENV_DIR / "bin" / "python3"
 MODELS_DIR = Path(XDG_CACHE_HOME) / "rembg_models"
 CACHE_DIR = Path(XDG_CACHE_HOME) / "qs-wallpaper" / "masks"
+LOG_FILE = Path(XDG_CACHE_HOME) / "qs-wallpaper" / "rembg.log"
 
 # Asegurar que rembg guarde los modelos en ~/.cache/rembg_models/
 os.environ["U2NET_HOME"] = str(MODELS_DIR)
+
+
+def log_msg(msg: str):
+    """Escribe logs con timestamp y PID en ~/.cache/qs-wallpaper/rembg.log y stderr."""
+    try:
+        LOG_FILE.parent.mkdir(parents=True, exist_ok=True)
+        ts = time.strftime("%Y-%m-%d %H:%M:%S")
+        line = f"[{ts}] [{os.getpid()}] {msg}\n"
+        with open(LOG_FILE, "a", encoding="utf-8") as f:
+            f.write(line)
+        sys.stderr.write(line)
+        sys.stderr.flush()
+    except Exception:
+        pass
 
 
 def ensure_venv_and_reexec():
@@ -87,7 +103,8 @@ def compute_mask_hash(image_path: str, model_name: str, invert: bool, choke: flo
 def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path, force: bool = False, smooth_radius: float = -1.0, choke: float = 1.5):
     """Ejecuta rembg, calibra bordes para eliminar pixelación y exceso de tamaño (+2px), y guarda la máscara en disco."""
     t0 = time.time()
-    
+    log_msg(f"process_mask: START image={image_path} model={model_name} choke={choke} invert={invert} out={out_path}")
+
     from PIL import Image, ImageChops, ImageFilter
     import numpy as np
     from rembg import remove, new_session
@@ -96,15 +113,19 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     out_path.parent.mkdir(parents=True, exist_ok=True)
 
     # Iniciar sesión de inferencia rembg
+    log_msg(f"process_mask: loading session for model '{model_name}'...")
     session = new_session(model_name)
 
     input_img = Image.open(image_path)
+    log_msg(f"process_mask: image loaded, size={input_img.size}, mode={input_img.mode}")
     # Si la imagen no está en RGB/RGBA, convertir
     if input_img.mode not in ("RGB", "RGBA"):
         input_img = input_img.convert("RGB")
 
     # Obtener recorte RGBA
+    log_msg(f"process_mask: running rembg inference remove()...")
     cutout = remove(input_img, session=session)
+    log_msg(f"process_mask: rembg remove() completed")
 
     # Extraer canal alpha generado por el modelo
     alpha = cutout.split()[-1]
@@ -165,12 +186,14 @@ def process_mask(image_path: str, model_name: str, invert: bool, out_path: Path,
     else:
         final_img.save(tmp_out, format="WEBP", quality=92, method=4)
     tmp_out.replace(out_path)
+    log_msg(f"process_mask: SUCCESS written to {out_path} (size={final_img.size})")
 
     # Generar y guardar cuadrícula de ocupación para consultas de oclusión en tiempo real
     try:
         grid_ints = generate_occupancy_grid(alpha)
         save_meta_grid(out_path.with_suffix(".meta.json"), grid_ints)
     except Exception as e:
+        log_msg(f"process_mask: warning generating occupancy grid: {e}")
         print(f"[rembg_runner] Error generando occupancy grid: {e}", file=sys.stderr)
 
     elapsed = round(time.time() - t0, 3)
@@ -274,8 +297,11 @@ def main():
 
     args = parser.parse_args()
 
+    log_msg(f"CLI: img='{args.image}' model='{args.model}' choke={args.choke} invert={args.invert} hash_only={args.hash_only} force={args.force}")
+
     img_path = clean_image_path(args.image)
     if not os.path.isfile(img_path):
+        log_msg(f"ERROR: file does not exist: '{img_path}' (from raw '{args.image}')")
         print(json.dumps({
             "status": "error",
             "message": f"El archivo de imagen no existe: {img_path}"
@@ -305,12 +331,15 @@ def main():
             except Exception:
                 out_file = legacy_png
 
+    log_msg(f"CACHE_CHECK: hash={mask_hash} out_file={out_file} (exists={out_file.exists()}) force={args.force}")
+
     # ── Ruta rápida: solo hash + existencia en disco (< 15ms, sin imports pesados) ──
     if args.hash_only:
         grid_ints = []
         if out_file.exists():
             grid_ints = get_or_create_grid(out_file)
             update_index_file(cache_key, str(out_file), grid_ints)
+        log_msg(f"HASH_ONLY_EXIT: exists={out_file.exists()} path={out_file}")
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -327,6 +356,7 @@ def main():
     if out_file.exists() and not args.force:
         grid_ints = get_or_create_grid(out_file)
         update_index_file(cache_key, str(out_file), grid_ints)
+        log_msg(f"CACHE_HIT: returning existing mask {out_file}")
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -341,12 +371,14 @@ def main():
         return
 
     # ── Solo aquí se necesita rembg/torch/onnxruntime (inferencia real) ──
+    log_msg(f"INFERENCE_START: running rembg model='{args.model}' for '{img_path}' (force={args.force})")
     ensure_venv_and_reexec()
 
     try:
         elapsed = process_mask(img_path, args.model, args.invert, out_file, args.force, args.smooth, args.choke)
         grid_ints = get_or_create_grid(out_file)
         update_index_file(cache_key, str(out_file), grid_ints)
+        log_msg(f"INFERENCE_SUCCESS: finished in {elapsed}s -> {out_file}")
         print(json.dumps({
             "status": "success",
             "hash": mask_hash,
@@ -359,6 +391,7 @@ def main():
             "grid_ints": grid_ints
         }))
     except Exception as e:
+        log_msg(f"EXCEPTION: {e}\n{traceback.format_exc()}")
         print(json.dumps({
             "status": "error",
             "message": str(e),
