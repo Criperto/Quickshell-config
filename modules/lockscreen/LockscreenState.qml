@@ -246,16 +246,7 @@ Item {
         var chokeVal = (obj.maskChoke !== undefined && obj.maskChoke !== null) ? obj.maskChoke : 1.5
         if (typeof WallpaperMaskService === "undefined") return
 
-        var target = obj.targetScreen || ""
-        if (target !== "" && target !== "all") {
-            var wpPath = root.getWallpaperForScreen(target)
-            if (wpPath) {
-                WallpaperMaskService.requestGeneration(wpPath, mName, inv, true, chokeVal)
-            }
-            return
-        }
-
-        // targetScreen "all" o vacío → generar para cada monitor con wallpaper distinto
+        // Generar secuencialmente para cada monitor con wallpaper distinto (pantalla 1 primero, pantalla 2 después)
         var generated = {}
         if (typeof Quickshell !== "undefined" && Quickshell.screens) {
             for (var i = 0; i < Quickshell.screens.length; i++) {

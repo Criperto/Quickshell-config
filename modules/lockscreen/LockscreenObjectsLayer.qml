@@ -240,6 +240,15 @@ Item {
                 cache: true
                 source: {
                     if (!stencilItem.isWpMask) return ""
+                    var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                    var inv = stencilItem.modelData.invertMask ?? false
+                    var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+
+                    // 1. Primero intentar la máscara exacta del modelo solicitado desde WallpaperMaskService (memoria O(1))
+                    var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                    if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
+
+                    // 2. Si aún no está en cache de WallpaperMaskService, fallback al cache de disco de este monitor
                     if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
                         var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
                         if (monMask && monMask !== "") {
@@ -255,11 +264,7 @@ Item {
                             }
                         }
                     } catch(e) {}
-                    var mName = stencilItem.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
-                    var inv = stencilItem.modelData.invertMask ?? false
-                    var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
-                    var p = (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
-                    return p !== "" ? ("file://" + p) : ""
+                    return ""
                 }
             }
 
@@ -498,7 +503,22 @@ Item {
                 for (var i = 0; i < layerRoot.editorState.objects.length; i++) {
                     var o = layerRoot.editorState.objects[i]
                     if (o.isMask === true && o.visible !== false) {
-                        if (!layerRoot.isScreenTargetMatch(o.targetScreen)) continue
+                        if (o.type === "wallpaper_mask") {
+                            // Si no coincide directamente con la pantalla, permitirlo si no hay otra wallpaper_mask específica para esta pantalla
+                            if (!layerRoot.isScreenTargetMatch(o.targetScreen)) {
+                                var hasSpecificScreenMask = false
+                                for (var k = 0; k < layerRoot.editorState.objects.length; k++) {
+                                    var other = layerRoot.editorState.objects[k]
+                                    if (other.id !== o.id && other.type === "wallpaper_mask" && other.visible !== false && layerRoot.isScreenTargetMatch(other.targetScreen)) {
+                                        hasSpecificScreenMask = true
+                                        break
+                                    }
+                                }
+                                if (hasSpecificScreenMask) continue
+                            }
+                        } else {
+                            if (!layerRoot.isScreenTargetMatch(o.targetScreen)) continue
+                        }
                         var targets = o.maskTargetIds || (o.maskTargetId ? [o.maskTargetId] : [])
                         var matched = false
                         if (targets.indexOf(myId) !== -1) {
@@ -590,9 +610,18 @@ Item {
 
             readonly property real occlusionRatio: {
                 if (!activeWallpaperMask || typeof WallpaperMaskService === "undefined" || !layerRoot.wallpaperItem || layerRoot.wallpaperItem.width <= 0 || layerRoot.wallpaperItem.height <= 0) return 0.0
-                var p = ""
-                if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
-                    p = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+                var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
+                var inv = activeWallpaperMask.invertMask ?? false
+                var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
+
+                // 1. Primero intentar la máscara exacta del modelo solicitado
+                var p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+
+                // 2. Fallback a la máscara del monitor en disco
+                if (!p || p === "") {
+                    if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
+                        p = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
+                    }
                 }
                 if (!p || p === "") {
                     try {
@@ -601,12 +630,6 @@ Item {
                             if (cachedM && cachedM.trim() !== "") p = cachedM.trim()
                         }
                     } catch(e) {}
-                }
-                if (!p || p === "") {
-                    var mName = activeWallpaperMask.maskModelName || WallpaperMaskService.defaultModel
-                    var inv = activeWallpaperMask.invertMask ?? false
-                    var chokeVal = (activeWallpaperMask.maskChoke !== undefined && activeWallpaperMask.maskChoke !== null) ? activeWallpaperMask.maskChoke : 1.5
-                    p = (layerRoot.wallpaperPath !== "") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
                 }
                 if (!p || p === "") return 0.0
 
@@ -707,7 +730,16 @@ Item {
                         asynchronous: true
                         cache: true
                         source: {
-                            if (layerRoot.isEditMode || layerRoot.wallpaperPath === "") return ""
+                            if ((layerRoot.isEditMode && !layerRoot.isSecondaryArtboard) || layerRoot.wallpaperPath === "") return ""
+                            var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
+                            var inv = itemContainer.modelData.invertMask ?? false
+                            var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+
+                            // 1. Primero intentar la máscara exacta del modelo solicitado
+                            var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
+                            if (p && p !== "") return (p.indexOf("://") === -1 && p.indexOf("/") === 0) ? ("file://" + p) : p
+
+                            // 2. Fallback a la máscara del monitor en disco
                             if (typeof WallpaperConfig !== "undefined" && layerRoot.screenName !== "") {
                                 var monMask = WallpaperConfig.getMaskForMonitor(layerRoot.screenName)
                                 if (monMask && monMask !== "") {
@@ -723,11 +755,7 @@ Item {
                                     }
                                 }
                             } catch(e) {}
-                            var mName = itemContainer.modelData.maskModelName || (typeof WallpaperMaskService !== "undefined" ? WallpaperMaskService.defaultModel : "birefnet-general")
-                            var inv = itemContainer.modelData.invertMask ?? false
-                            var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
-                            var p = (typeof WallpaperMaskService !== "undefined") ? WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) : ""
-                            return p !== "" ? ("file://" + p) : ""
+                            return ""
                         }
                     }
 
