@@ -275,12 +275,14 @@ Item {
 
             Component.onCompleted: {
                 if (stencilItem.isWpMask && typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                    if (!layerRoot.isEditMode && stencilItem.wpMaskPath !== "") return
                     var modelFromObj = (stencilItem.modelData.screenModels && stencilItem.modelData.screenModels[layerRoot.screenName])
                         || (stencilItem.modelData.wallpaperModels && stencilItem.modelData.wallpaperModels[layerRoot.wallpaperPath])
                         || stencilItem.modelData.maskModelName
                     var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                     var inv = stencilItem.modelData.invertMask ?? false
                     var chokeVal = (stencilItem.modelData.maskChoke !== undefined && stencilItem.modelData.maskChoke !== null) ? stencilItem.modelData.maskChoke : 1.5
+                    if (!layerRoot.isEditMode && WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) !== "") return
                     WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
                 }
             }
@@ -779,12 +781,14 @@ Item {
 
                     Component.onCompleted: {
                         if (typeof WallpaperMaskService !== "undefined" && layerRoot.wallpaperPath !== "") {
+                            if (!layerRoot.isEditMode && itemContainer.wpMaskPath !== "") return
                             var modelFromObj = (itemContainer.modelData.screenModels && itemContainer.modelData.screenModels[layerRoot.screenName])
                                 || (itemContainer.modelData.wallpaperModels && itemContainer.modelData.wallpaperModels[layerRoot.wallpaperPath])
                                 || itemContainer.modelData.maskModelName
                             var mName = WallpaperMaskService.getEffectiveModelForWallpaper(layerRoot.wallpaperPath, modelFromObj)
                             var inv = itemContainer.modelData.invertMask ?? false
                             var chokeVal = (itemContainer.modelData.maskChoke !== undefined && itemContainer.modelData.maskChoke !== null) ? itemContainer.modelData.maskChoke : 1.5
+                            if (!layerRoot.isEditMode && WallpaperMaskService.getMaskPath(layerRoot.wallpaperPath, mName, inv, chokeVal) !== "") return
                             WallpaperMaskService.ensureMask(layerRoot.wallpaperPath, mName, inv, chokeVal)
                         }
                     }
