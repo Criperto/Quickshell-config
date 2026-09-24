@@ -31,7 +31,9 @@ QtObject {
         "power_reboot": "power_button",
         "power_suspend": "power_button",
         "power_logout": "power_button",
-        "power_button": "power_button"
+        "power_button": "power_button",
+        "weather_temp": "clock",
+        "weather_icon": "weather_icon"
     })
 
     function getCategory(type) {
@@ -43,7 +45,7 @@ QtObject {
     }
 
     function isTextBased(type) {
-        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback" || type === "media_title" || type === "media_artist" || type === "media_position" || type === "media_duration"
+        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback" || type === "media_title" || type === "media_artist" || type === "media_position" || type === "media_duration" || type === "weather_temp"
     }
 
     function isMediaArt(type) {
@@ -86,9 +88,15 @@ QtObject {
         return type === "wallpaper_mask"
     }
 
+    function isWeatherIcon(type) {
+        return type === "weather_icon"
+    }
+
     function getDefaultDimensions(type) {
         if (type === "date") return { width: 340, height: 60 }
         if (type === "custom_text") return { width: 280, height: 50 }
+        if (type === "weather_temp") return { width: 80, height: 40 }
+        if (type === "weather_icon") return { width: 36, height: 36 }
         if (type === "auth_feedback") return { width: 320, height: 40 }
         if (type === "media_art") return { width: 160, height: 160 }
         if (type === "media_title") return { width: 260, height: 32 }

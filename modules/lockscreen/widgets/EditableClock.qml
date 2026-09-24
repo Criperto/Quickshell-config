@@ -118,6 +118,15 @@ WidgetWrapper {
         if (objType === "custom_text") {
             return effectiveData ? (effectiveData.customContent ?? "Quickshell Lockscreen") : "Quickshell Lockscreen"
         }
+        if (objType === "weather_temp") {
+            if (root.isEditMode && (!WeatherConfig.enabled || WeatherService.currentTemp === undefined || isNaN(WeatherService.currentTemp))) {
+                return WeatherConfig.tempUnit === "fahrenheit" ? "68°" : "20°"
+            }
+            if (WeatherService.currentTemp !== undefined && !isNaN(WeatherService.currentTemp)) {
+                return Math.round(WeatherService.currentTemp) + "°"
+            }
+            return "--°"
+        }
         if (objType === "auth_feedback") {
             if (root.isEditMode) {
                 var pState = effectiveData ? (effectiveData.previewState ?? "fail") : "fail"
@@ -192,7 +201,7 @@ WidgetWrapper {
     readonly property bool isMediaTrackInfo: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
-    readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
+    readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? ((objType === "date" || objType === "weather_temp") ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
     readonly property real unscaledContentW: isMediaTrackInfo
@@ -215,7 +224,7 @@ WidgetWrapper {
     unscaledContentHeight: unscaledContentH
     touchWidth: Math.max(20, Math.round(root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
     touchHeight: Math.max(14, Math.round(root.contentH))
-    objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj"))))))) : "Reloj")
+    objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "weather_temp" ? "Temperatura" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))) : "Reloj")
 
 
     // ── Marquee para Título y Artista cuando el texto desborda el viewport ──
