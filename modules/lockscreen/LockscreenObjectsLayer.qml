@@ -719,6 +719,7 @@ Item {
                     if (WidgetRegistry.isPasswordInput(t)) return passwordInputComp
                     if (WidgetRegistry.isPasswordSubmit(t)) return passwordSubmitComp
                     if (WidgetRegistry.isPowerButton(t)) return powerButtonComp
+                    if (WidgetRegistry.isWeatherIcon(t)) return weatherIconComp
                     return clockComp
                 }
             }
@@ -998,6 +999,23 @@ Item {
                     parallaxEnabled: layerRoot.effectiveParallaxEnabled
                     isEditMode: layerRoot.isEditMode
                     onActionTriggered: act => layerRoot.actionTriggered(act)
+                }
+            }
+
+            Component {
+                id: weatherIconComp
+                EditableWeatherIcon {
+                    screen: layerRoot.screen
+                    iconData: itemContainer.modelData
+                    stateRef: layerRoot.editorState
+                    screenWidth: layerRoot.sWidth
+                    screenHeight: layerRoot.sHeight
+                    monitorScaleFactor: layerRoot.monitorScaleFactor
+                    wallpaperParallaxX: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.x - (layerRoot.wallpaperItem._centerX !== undefined ? layerRoot.wallpaperItem._centerX : 0)) : 0
+                    wallpaperParallaxY: layerRoot.wallpaperItem ? (layerRoot.wallpaperItem.y - (layerRoot.wallpaperItem._centerY !== undefined ? layerRoot.wallpaperItem._centerY : 0)) : 0
+                    wallpaperZoomFactor: (layerRoot.wallpaperItem && layerRoot.wallpaperItem._imgW > 0 && layerRoot.wallpaperItem._minScale > 0) ? (layerRoot.wallpaperItem.width / (layerRoot.wallpaperItem._imgW * layerRoot.wallpaperItem._minScale)) : 1.0
+                    parallaxEnabled: layerRoot.effectiveParallaxEnabled
+                    isEditMode: layerRoot.isEditMode
                 }
             }
         }
