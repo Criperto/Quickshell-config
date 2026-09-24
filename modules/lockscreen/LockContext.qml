@@ -174,6 +174,7 @@ Scope {
 	}
 
 	Component.onDestruction: {
+		root.currentText = ""
 		screenshotProc.running = false
 		cleanupProc.running = true
 	}
@@ -263,6 +264,7 @@ Scope {
 					root.unlockInProgress = false
 					return
 				}
+				root.currentText = ""
 				root.unlockSuccess = true
 				root.unlockReady()
 				unlockFallbackTimer.start()
