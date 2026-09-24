@@ -23,22 +23,37 @@ Item {
     property bool isEditMode: false
     property bool isTestMode: false
     property bool _elementsReady: false
-    readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready)
+    readonly property bool wallpaperReady: (root.monitorWallpaperPath === "" || wallpaper.status === Image.Ready || wallpaper.status === Image.Error)
 
     function _tryTriggerElements() {
         if (!root._elementsReady && root.hyprlandReady && root.wallpaperReady && root.maskReady && (root.editorState ? (root.editorState.objects && root.editorState.objects.length > 0) : true)) {
             LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Lockscreen scene ready (Wallpaper + Hyprland + Mask + Objects)")
             root._elementsReady = true
             elementsFadeTimer.stop()
+            elementsSafetyWatchdog.stop()
         }
     }
 
     Timer {
         id: elementsFadeTimer
-        interval: 30
+        interval: 50
         running: !root._elementsReady
         repeat: true
         onTriggered: root._tryTriggerElements()
+    }
+
+    Timer {
+        id: elementsSafetyWatchdog
+        interval: 2000
+        running: !root._elementsReady
+        repeat: false
+        onTriggered: {
+            if (!root._elementsReady) {
+                LockBenchmark.log("ObjectsLayer:" + (root.screenName || "default"), "Elements safety timeout reached (2s) - forcing elements ready")
+                root._elementsReady = true
+                elementsFadeTimer.stop()
+            }
+        }
     }
 
     Connections {
