@@ -5,22 +5,12 @@ import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
 
-Item {
+WidgetWrapper {
     id: root
-    anchors.fill: parent
-    width: root.screenWidth
-    height: root.screenHeight
 
     property var clockData: null
-    property alias objectData: root.clockData
-    property bool isEditMode: false
-    property var stateRef: null
-    property var wallpaperItem: null
-    property string wallpaperPath: ""
-    property real screenWidth: 1920
-    property real screenHeight: 1080
-    property real monitorScaleFactor: 1.0
-    property var screen: null
+    objectData: clockData
+
     property var context: null
     property alias timeTextItem: timeTextItem
 
@@ -198,136 +188,10 @@ Item {
         return Qt.formatDateTime(root.currentDate, "hh:mm")
     }
 
-    // Parallax del fondo de pantalla
-    property real wallpaperParallaxX: 0
-    property real wallpaperParallaxY: 0
-    property real wallpaperZoomFactor: 1.0
-    // Controlled by LockSurface.effectiveParallaxEnabled — gates both scale and
-    // position simultaneously so zoom + displacement animate in parallel
-    property bool parallaxEnabled: true
-
-    readonly property var _objectsRef: (root.stateRef && root.stateRef.objects) ? root.stateRef.objects : []
-    readonly property var parentGroup: {
-        var _ = _objectsRef
-        if (!effectiveData || !effectiveData.groupId || !root.stateRef) return null
-        return root.stateRef.getObjectById(effectiveData.groupId)
-    }
-    readonly property bool isParentGroupSelected: root.stateRef && effectiveData && root.stateRef.selectedObjectId === effectiveData.groupId
-
-    // ── Bloqueo de Posición (heredado del grupo si aplica) ──
-    readonly property bool isParentGroupLocked: isParentGroupSelected ? (root.stateRef.locked ?? false) : (parentGroup ? (parentGroup.locked ?? false) : false)
-    readonly property bool isEffectivelyLocked: (effectiveData ? (effectiveData.locked ?? false) : false) || isParentGroupLocked
-
-    // ── Parallax & Zoom radial alrededor del centro (heredado del grupo si aplica) ──
-    readonly property bool isParentGroupParallax: isParentGroupSelected ? (root.stateRef.parallaxFollow ?? false) : (parentGroup ? (parentGroup.parallaxFollow ?? false) : false)
-    readonly property real parentGroupParallaxFactor: isParentGroupSelected ? (root.stateRef.parallaxFactor ?? 1.0) : (parentGroup ? (parentGroup.parallaxFactor ?? 1.0) : 1.0)
-    readonly property bool parallaxFollow: isParentGroupParallax || (effectiveData ? (effectiveData.parallaxFollow ?? false) : false)
-    readonly property real parallaxFactor: isParentGroupParallax ? parentGroupParallaxFactor : (effectiveData ? (effectiveData.parallaxFactor ?? 1.0) : 1.0)
-
-    readonly property bool isParallaxActive: parallaxFollow && root.parallaxEnabled && (!root.stateRef || !root.stateRef.isInteracting)
-    readonly property real targetParallaxScale: isParallaxActive ? (1.0 + (root.wallpaperZoomFactor - 1.0) * root.parallaxFactor) : 1.0
-    property real effectiveParallaxScale: 1.0
-    Binding { target: root; property: "effectiveParallaxScale"; value: root.targetParallaxScale }
-
-    function getGroupWorldPos(grp) {
-        if (!grp) return { x: Math.round(root.screenWidth * 0.5), y: Math.round(root.screenHeight * 0.5), rot: 0.0, scaleX: 1.0, scaleY: 1.0 }
-        var isGrpSel = root.stateRef && root.stateRef.selectedObjectId === grp.id
-        if (grp.groupId && root.stateRef) {
-            var p = root.stateRef.getObjectById(grp.groupId)
-            if (p) {
-                var pPos = getGroupWorldPos(p)
-                var offX = (isGrpSel ? root.stateRef.groupOffsetX : (grp.groupOffsetX ?? 0)) * pPos.scaleX
-                var offY = (isGrpSel ? root.stateRef.groupOffsetY : (grp.groupOffsetY ?? 0)) * pPos.scaleY
-                var rad = pPos.rot * (Math.PI / 180.0)
-                var wx = pPos.x + Math.round(offX * Math.cos(rad) - offY * Math.sin(rad))
-                var wy = pPos.y + Math.round(offX * Math.sin(rad) + offY * Math.cos(rad))
-                var myRot = pPos.rot + (isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0))
-                var mySx = pPos.scaleX * ((isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                var mySy = pPos.scaleY * ((isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0)))
-                return { x: wx, y: wy, rot: myRot, scaleX: mySx, scaleY: mySy }
-            }
-        }
-        var rx = isGrpSel ? root.stateRef.posX_ratio : (grp.posX_ratio ?? 0.5)
-        var ry = isGrpSel ? root.stateRef.posY_ratio : (grp.posY_ratio ?? 0.5)
-        var rot = isGrpSel ? (root.stateRef.rotation ?? 0.0) : (grp.rotation ?? 0.0)
-        var sx = (isGrpSel ? (root.stateRef.scaleX ?? 1.0) : (grp.scaleX ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        var sy = (isGrpSel ? (root.stateRef.scaleY ?? 1.0) : (grp.scaleY ?? 1.0)) * (isGrpSel ? (root.stateRef.uniformScale ?? 1.0) : (grp.uniformScale ?? 1.0))
-        return { x: Math.round(rx * root.screenWidth), y: Math.round(ry * root.screenHeight), rot: rot, scaleX: sx, scaleY: sy }
-    }
-
-    readonly property var parentGroupWorldPos: getGroupWorldPos(parentGroup)
-    readonly property real groupRatioX: isParentGroupSelected ? root.stateRef.posX_ratio : (parentGroup ? (parentGroup.posX_ratio ?? 0.5) : 0.5)
-    readonly property real groupRatioY: isParentGroupSelected ? root.stateRef.posY_ratio : (parentGroup ? (parentGroup.posY_ratio ?? 0.5) : 0.5)
-
-    readonly property real parentGroupScaleX: isParentGroupSelected ? (root.stateRef.scaleX ?? 1.0) : (parentGroup ? (parentGroup.scaleX ?? 1.0) : 1.0)
-    readonly property real parentGroupScaleY: isParentGroupSelected ? (root.stateRef.scaleY ?? 1.0) : (parentGroup ? (parentGroup.scaleY ?? 1.0) : 1.0)
-    readonly property real parentGroupUniformScale: isParentGroupSelected ? (root.stateRef.uniformScale ?? 1.0) : (parentGroup ? (parentGroup.uniformScale ?? 1.0) : 1.0)
-    readonly property real parentGroupRotation: parentGroup ? parentGroupWorldPos.rot : 0.0
-    readonly property real parentGroupPerspX: isParentGroupSelected ? (root.stateRef.perspectiveX ?? 0.0) : (parentGroup ? (parentGroup.perspectiveX ?? 0.0) : 0.0)
-    readonly property real parentGroupPerspY: isParentGroupSelected ? (root.stateRef.perspectiveY ?? 0.0) : (parentGroup ? (parentGroup.perspectiveY ?? 0.0) : 0.0)
-    readonly property real parentGroupPerspDist: isParentGroupSelected ? (root.stateRef.perspectiveDistance ?? 800.0) : (parentGroup ? (parentGroup.perspectiveDistance ?? 800.0) : 800.0)
-    readonly property real effGroupScaleX: parentGroup ? parentGroupWorldPos.scaleX : 1.0
-    readonly property real effGroupScaleY: parentGroup ? parentGroupWorldPos.scaleY : 1.0
-
-    readonly property real basePosX: {
-        if (parentGroup) {
-            var grpX = parentGroupWorldPos.x
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * effGroupScaleY
-            var rad = parentGroupRotation * (Math.PI / 180.0)
-            var rotX = unrotX * Math.cos(rad) - unrotY * Math.sin(rad)
-            return grpX + Math.round(rotX)
-        }
-        return effectiveData ? Math.round((effectiveData.posX_ratio ?? 0.5) * root.screenWidth) : Math.round(root.screenWidth / 2)
-    }
-    readonly property real basePosY: {
-        if (parentGroup) {
-            var grpY = parentGroupWorldPos.y
-            var unrotX = (effectiveData.groupOffsetX ?? 0) * effGroupScaleX
-            var unrotY = (effectiveData.groupOffsetY ?? 0) * effGroupScaleY
-            var rad = parentGroupRotation * (Math.PI / 180.0)
-            var rotY = unrotX * Math.sin(rad) + unrotY * Math.cos(rad)
-            return grpY + Math.round(rotY)
-        }
-        return effectiveData ? Math.round((effectiveData.posY_ratio ?? 0.38) * root.screenHeight) : Math.round(root.screenHeight * 0.38)
-    }
-
-    // Objetivo instantáneo de parallax (desplazamiento del wallpaper + expansión radial por zoom alrededor del centro)
-    readonly property real zoomOffsetX: (basePosX - root.screenWidth / 2) * (root.wallpaperZoomFactor - 1.0)
-    readonly property real zoomOffsetY: (basePosY - root.screenHeight / 2) * (root.wallpaperZoomFactor - 1.0)
-
-    readonly property real targetParallaxX: isParallaxActive ? ((wallpaperParallaxX + zoomOffsetX) * parallaxFactor) : 0
-    readonly property real targetParallaxY: isParallaxActive ? ((wallpaperParallaxY + zoomOffsetY) * parallaxFactor) : 0
-
-    // Propiedad animable (recibe el target via Binding con suavizado en lockstep)
-    property real effectiveParallaxX: 0
-    property real effectiveParallaxY: 0
-
-    Binding { target: root; property: "effectiveParallaxX"; value: root.targetParallaxX }
-    Binding { target: root; property: "effectiveParallaxY"; value: root.targetParallaxY }
-
-    readonly property real objPosX: basePosX + effectiveParallaxX
-    readonly property real objPosY: basePosY + effectiveParallaxY
-
-    readonly property real objScaleX: effectiveData ? (effectiveData.scaleX ?? 1.0) : 1.0
-    readonly property real objScaleY: effectiveData ? (effectiveData.scaleY ?? 1.0) : 1.0
-    readonly property real objUniformScale: effectiveData ? (effectiveData.uniformScale ?? 1.0) : 1.0
-    readonly property real objRotation: (effectiveData ? (effectiveData.rotation ?? 0.0) : 0.0) + (parentGroup ? parentGroupRotation : 0.0)
-    readonly property real objPerspX: (effectiveData ? (effectiveData.perspectiveX ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspX : 0.0)
-    readonly property real objPerspY: (effectiveData ? (effectiveData.perspectiveY ?? 0.0) : 0.0) + (parentGroup ? parentGroupPerspY : 0.0)
-    readonly property real objPerspDist: parentGroup ? parentGroupPerspDist : (effectiveData ? (effectiveData.perspectiveDistance ?? 800.0) : 800.0)
     readonly property bool hasPerspective: Math.abs(objPerspX) > 0.01 || Math.abs(objPerspY) > 0.01
-    readonly property real objOpacity: effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
-
-    readonly property bool responsiveScale: {
-        if (isParentGroupSelected) return root.stateRef.responsiveScale ?? false
-        if (parentGroup) return parentGroup.responsiveScale ?? false
-        return effectiveData ? (effectiveData.responsiveScale ?? true) : true
-    }
-    readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property bool isMediaTrackInfo: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
-    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale)
-    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
     readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
@@ -344,6 +208,15 @@ Item {
     readonly property real contentH: isMediaTrackInfo
         ? Math.max(14, Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
         : Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
+
+    contentWidth: contentW
+    contentHeight: contentH
+    unscaledContentWidth: unscaledContentW
+    unscaledContentHeight: unscaledContentH
+    touchWidth: Math.max(20, Math.round(root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
+    touchHeight: Math.max(14, Math.round(root.contentH))
+    objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj"))))))) : "Reloj")
+
 
     // ── Marquee para Título y Artista cuando el texto desborda el viewport ──
     readonly property bool trackTextOverflows: isMediaTrackInfo && (timeText.implicitWidth > (root.contentW - 4))
@@ -386,30 +259,6 @@ Item {
         return Math.max(0, Math.round((root.contentW - implicitW) / 2))
     }
 
-    readonly property bool isSelected: root.clockData ? (root.stateRef && root.stateRef.selectedObjectId === root.clockData.id && root.visible) : true
-
-    onUnscaledContentWChanged: {
-        if (root.isSelected && root.stateRef && root.visible) {
-            root.stateRef.activeContentWidth = root.unscaledContentW
-        }
-    }
-    onUnscaledContentHChanged: {
-        if (root.isSelected && root.stateRef && root.visible) {
-            root.stateRef.activeContentHeight = root.unscaledContentH
-        }
-    }
-    onIsSelectedChanged: {
-        if (root.isSelected && root.stateRef && root.visible) {
-            root.stateRef.activeContentWidth = root.unscaledContentW
-            root.stateRef.activeContentHeight = root.unscaledContentH
-        }
-    }
-    Component.onCompleted: {
-        if (root.isSelected && root.stateRef && root.visible) {
-            root.stateRef.activeContentWidth = root.unscaledContentW
-            root.stateRef.activeContentHeight = root.unscaledContentH
-        }
-    }
 
     // ── Tipografía y Estilo ──
     readonly property string objFontFamily: {
@@ -800,105 +649,5 @@ Item {
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    // 4. ÁREA TÁCTIL LOCAL DE SELECCIÓN (Con Hover y Drill-Down Estilo Figma)
-    // ─────────────────────────────────────────────────────────────────────────
-    Item {
-        id: clockTouchArea
-        x: Math.round(root.objPosX - (root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))) / 2)
-        y: Math.round(root.objPosY - root.contentH / 2)
-        width: Math.max(20, Math.round(root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
-        height: Math.max(14, Math.round(root.contentH))
-        rotation: root.objRotation
-        transformOrigin: Item.Center
-
-        transform: PerspectiveTransform {
-            originX: clockTouchArea.width / 2
-            originY: clockTouchArea.height / 2
-            perspX: root.objPerspX
-            perspY: root.objPerspY
-            focalDistance: root.objPerspDist
-        }
-
-        readonly property bool isSelected: root.stateRef && root.stateRef.isObjectSelected(root.clockData.id)
-
-        // Contorno sutil al pasar el cursor (Hover Figma Style)
-        Rectangle {
-            anchors.fill: parent
-            color: "transparent"
-            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
-            border.width: 1
-            radius: 4
-            visible: clockMA.containsMouse && !clockTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
-        }
-
-        // Etiqueta flotante con el nombre de la capa
-        Rectangle {
-            visible: clockMA.containsMouse && !clockTouchArea.isSelected && root.isEditMode && root.stateRef.hudVisible
-            anchors.bottom: parent.top
-            anchors.bottomMargin: 4
-            anchors.left: parent.left
-            height: 18
-            implicitWidth: clockNameTxt.implicitWidth + 10
-            radius: 4
-            color: Theme.accent
-
-            Text {
-                id: clockNameTxt
-                anchors.centerIn: parent
-                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))
-                color: Theme.surface
-                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
-            }
-        }
-
-        MouseArea {
-            id: clockMA
-            anchors.fill: parent
-            hoverEnabled: true
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            enabled: root.clockData !== null && root.stateRef.hudVisible && !root.isEffectivelyLocked && !(root.stateRef && root.stateRef.spacePressed)
-            cursorShape: Qt.PointingHandCursor
-            onPressed: mouse => {
-                if (root.screen && root.stateRef) {
-                    root.stateRef.setActiveScreenDirectly(root.screen)
-                }
-                if (root.clockData) {
-                    if (mouse.button === Qt.RightButton) {
-                        if (!root.stateRef.isObjectSelected(root.clockData.id)) {
-                            root.stateRef.selectObject(root.clockData.id, false)
-                        }
-                        var gPos = mapToItem(null, mouse.x, mouse.y)
-                        root.stateRef.showContextMenu(gPos.x, gPos.y, root.clockData.id)
-                        mouse.accepted = true
-                        return
-                    }
-                    var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed))
-                    if (!isMulti && root.clockData.groupId && (!root.stateRef.selectedObjectId || (root.stateRef.selectedObjectId !== root.clockData.groupId && root.stateRef.selectedObjectId !== root.clockData.id))) {
-                        root.stateRef.selectObject(root.clockData.groupId, false)
-                    } else {
-                        root.stateRef.selectObject(root.clockData.id, isMulti)
-                    }
-                    root.stateRef.requestEditorFocus()
-                }
-                mouse.accepted = true
-            }
-            onDoubleClicked: mouse => {
-                if (root.clockData && root.stateRef) {
-                    root.stateRef.selectObject(root.clockData.id, false)
-                }
-                mouse.accepted = true
-            }
-            onPositionChanged: {
-                if (root.stateRef && root.stateRef.altPressed) {
-                    root.stateRef.computeAltMeasure(root.clockData.id, root.screenWidth, root.screenHeight)
-                }
-            }
-            onExited: {
-                if (root.stateRef) {
-                    root.stateRef.clearAltMeasure()
-                }
-            }
-        }
-    }
 }
+
