@@ -16,6 +16,17 @@ QtObject {
         "password_input": "password_input",
         "password_submit": "password_submit",
         "auth_feedback": "clock",
+        "media_art": "shape",
+        "media_title": "clock",
+        "media_artist": "clock",
+        "media_position": "clock",
+        "media_duration": "clock",
+        "media_prev": "media_button",
+        "media_play_pause": "media_button",
+        "media_next": "media_button",
+        "media_shuffle": "media_button",
+        "media_loop": "media_button",
+        "media_button": "media_button",
         "power_shutdown": "power_button",
         "power_reboot": "power_button",
         "power_suspend": "power_button",
@@ -32,7 +43,15 @@ QtObject {
     }
 
     function isTextBased(type) {
-        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback"
+        return type === "clock" || type === "date" || type === "custom_text" || type === "password_input" || type === "auth_feedback" || type === "media_title" || type === "media_artist" || type === "media_position" || type === "media_duration"
+    }
+
+    function isMediaArt(type) {
+        return type === "media_art"
+    }
+
+    function isMediaButton(type) {
+        return type === "media_prev" || type === "media_play_pause" || type === "media_next" || type === "media_shuffle" || type === "media_loop" || type === "media_button"
     }
 
     function isPasswordInput(type) {
@@ -71,6 +90,11 @@ QtObject {
         if (type === "date") return { width: 340, height: 60 }
         if (type === "custom_text") return { width: 280, height: 50 }
         if (type === "auth_feedback") return { width: 320, height: 40 }
+        if (type === "media_art") return { width: 160, height: 160 }
+        if (type === "media_title") return { width: 260, height: 32 }
+        if (type === "media_artist") return { width: 220, height: 26 }
+        if (type === "media_position" || type === "media_duration") return { width: 60, height: 24 }
+        if (isMediaButton(type)) return { width: 44, height: 44 }
         if (type === "shape") return { width: 240, height: 160 }
         if (type === "battery") return { width: 190, height: 64 }
         if (type === "media") return { width: 380, height: 130 }

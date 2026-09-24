@@ -53,6 +53,10 @@
       "status_active": "Occlusion: %1%",
       "status_disabled": "Occlusion: %1% (Clipping disabled over %2%)",
       "threshold_label": "Maximum Occlusion Threshold"
-    }
-  }
+    },
+    "new_media_art": "Music Cover",
+    "new_media_title": "Song Title",
+    "new_media_play_pause": "Play / Pause Button"
+  },
+  "media_no_playback": "No Playback"
 }
