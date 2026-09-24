@@ -23,10 +23,10 @@ Item {
     // Factor de escala inverso para que los controles visuales del gizmo mantengan su tamaño constante e intuitivo en pantalla
     readonly property real gizmoScale: Math.max(0.15, Math.min(1.25, 1.0 / zoomLevel))
 
-    property alias topEdgeMa: topEdgeMa
-    property alias bottomEdgeMa: bottomEdgeMa
-    property alias leftEdgeMa: leftEdgeMa
-    property alias rightEdgeMa: rightEdgeMa
+    property alias topEdgeMa: topEdgeHandle.edgeMa
+    property alias bottomEdgeMa: bottomEdgeHandle.edgeMa
+    property alias leftEdgeMa: leftEdgeHandle.edgeMa
+    property alias rightEdgeMa: rightEdgeHandle.edgeMa
     property alias tlCornerHandle: tlCornerHandle
     property alias trCornerHandle: trCornerHandle
     property alias brCornerHandle: brCornerHandle
@@ -1117,29 +1117,44 @@ Item {
         root.stateRef.posY = Math.round(newRatioY * targetSH)
     }
 
-    // Top Edge Handle (Estirar Alto / Scale Y)
-    Rectangle {
-        visible: (parent.width * root.zoomLevel) >= 42
-        x: Math.round(parent.width / 2 - 14)
-        y: -5
-        width: 28
-        height: 10
+    component EdgeHandle: Rectangle {
+        id: edgeHandleItem
+        property string edge: "top" // "top", "bottom", "left", "right"
+        readonly property bool isHorizontal: edge === "left" || edge === "right"
+        readonly property real sign: (edge === "bottom" || edge === "right") ? 1.0 : -1.0
+
+        visible: isHorizontal ? ((parent.height * root.zoomLevel) >= 42) : ((parent.width * root.zoomLevel) >= 42)
+        x: {
+            if (edge === "top" || edge === "bottom") return Math.round(parent.width / 2 - 14)
+            if (edge === "left") return -5
+            return parent.width - 5
+        }
+        y: {
+            if (edge === "left" || edge === "right") return Math.round(parent.height / 2 - 14)
+            if (edge === "top") return -5
+            return parent.height - 5
+        }
+        width: isHorizontal ? 10 : 28
+        height: isHorizontal ? 28 : 10
         radius: 3
         scale: root.gizmoScale
         transformOrigin: Item.Center
-        color: topEdgeMa.pressed ? Theme.accent : Theme.surface
+        color: edgeMa.pressed ? Theme.accent : Theme.surface
         border.color: Theme.accent
         border.width: 1
 
+        property alias edgeMa: edgeMa
+
         MouseArea {
-            id: topEdgeMa
+            id: edgeMa
             anchors.fill: parent
             anchors.margins: -4
-            cursorShape: Qt.SizeVerCursor
+            cursorShape: edgeHandleItem.isHorizontal ? Qt.SizeHorCursor : Qt.SizeVerCursor
             preventStealing: true
+
             property real startX: 0
             property real startY: 0
-            property real origScaleY: 1.0
+            property real origScale: 1.0
             property real startDim: 0
             property real origPosXRatio: 0.5
             property real origPosYRatio: 0.5
@@ -1147,11 +1162,11 @@ Item {
             property real origGroupOffY: 0
 
             function handlePress(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(topEdgeMa, mx, my)
+                var gp = root.mapToCanvas(edgeMa, mx, my)
                 startX = gp.x
                 startY = gp.y
-                origScaleY = root.stateRef.scaleY
-                startDim = root.curH
+                origScale = edgeHandleItem.isHorizontal ? root.stateRef.scaleX : root.stateRef.scaleY
+                startDim = edgeHandleItem.isHorizontal ? root.curW : root.curH
                 origPosXRatio = root.stateRef.posX_ratio ?? 0.5
                 origPosYRatio = root.stateRef.posY_ratio ?? 0.5
                 origGroupOffX = root.stateRef.groupOffsetX ?? 0
@@ -1162,34 +1177,49 @@ Item {
             }
 
             function handleMove(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(topEdgeMa, mx, my)
+                var gp = root.mapToCanvas(edgeMa, mx, my)
                 var dx = gp.x - startX
                 var dy = gp.y - startY
                 var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                var rawDeltaPx = -localDeltaY
-                var unitPxY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
-                if (unitPxY <= 0.0001) unitPxY = 1.0
+                var localDelta = edgeHandleItem.isHorizontal
+                    ? (dx * Math.cos(rotRad) + dy * Math.sin(rotRad))
+                    : (-dx * Math.sin(rotRad) + dy * Math.cos(rotRad))
+                var rawDeltaPx = localDelta * edgeHandleItem.sign
+
+                var unitPx = edgeHandleItem.isHorizontal
+                    ? (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+                    : (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
+                if (unitPx <= 0.0001) unitPx = 1.0
 
                 var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
                 var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
 
                 if (root.isMediaTrackInfo) {
-                    var unitBaseY = (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleY ?? 1.0)
-                    if (unitBaseY <= 0.0001) unitBaseY = 1.0
+                    var unitBase = (root.isGroupChild ? (edgeHandleItem.isHorizontal ? root.effGroupScaleX : root.effGroupScaleY) : 1.0)
+                        * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale
+                        * (edgeHandleItem.isHorizontal ? (root.stateRef.scaleX ?? 1.0) : (root.stateRef.scaleY ?? 1.0))
+                    if (unitBase <= 0.0001) unitBase = 1.0
+
+                    var minDim = edgeHandleItem.isHorizontal ? 20 : 14
                     var targetDim = effectiveShift
-                        ? Math.max(14, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(14, startDim + rawDeltaPx)
-                    var deltaH = targetDim - startDim
-                    var newBaseH = Math.max(14, Math.round(targetDim / unitBaseY))
-                    root.stateRef.baseHeight = newBaseH
-                    root.stateRef.activeContentHeight = newBaseH
+                        ? Math.max(minDim, Math.round(startDim + Math.round(rawDeltaPx)))
+                        : Math.max(minDim, startDim + rawDeltaPx)
+                    var deltaDim = targetDim - startDim
+                    var newBaseDim = Math.max(minDim, Math.round(targetDim / unitBase))
+
+                    if (edgeHandleItem.isHorizontal) {
+                        root.stateRef.baseWidth = newBaseDim
+                        root.stateRef.activeContentWidth = newBaseDim
+                    } else {
+                        root.stateRef.baseHeight = newBaseDim
+                        root.stateRef.activeContentHeight = newBaseDim
+                    }
 
                     if (effectiveCtrl) {
                         root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
                     } else {
-                        var localShiftX = 0.0
-                        var localShiftY = -deltaH / 2.0
+                        var localShiftX = edgeHandleItem.isHorizontal ? (edgeHandleItem.sign * deltaDim / 2.0) : 0.0
+                        var localShiftY = edgeHandleItem.isHorizontal ? 0.0 : (edgeHandleItem.sign * deltaDim / 2.0)
                         root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
                     }
                     return
@@ -1201,25 +1231,28 @@ Item {
                     if (effectiveShift) {
                         var deltaPx = Math.round(rawDeltaPx)
                         var targetDim = Math.max(2, Math.round(startDim + deltaPx))
-                        var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxY))
-                        root.stateRef.scaleY = Number(newScale.toFixed(4))
+                        var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPx))
+                        if (edgeHandleItem.isHorizontal) root.stateRef.scaleX = Number(newScale.toFixed(4))
+                        else root.stateRef.scaleY = Number(newScale.toFixed(4))
                     } else {
-                        var denomY = unitPxY / 2.0
-                        var deltaFactor = rawDeltaPx / denomY
-                        var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
-                        root.stateRef.scaleY = Number(newScale.toFixed(3))
+                        var denom = unitPx / 2.0
+                        var deltaFactor = rawDeltaPx / denom
+                        var newScale = Math.max(0.02, Math.min(100.0, origScale + deltaFactor))
+                        if (edgeHandleItem.isHorizontal) root.stateRef.scaleX = Number(newScale.toFixed(3))
+                        else root.stateRef.scaleY = Number(newScale.toFixed(3))
                     }
                 } else {
-                    // Modo por defecto Figma: anclaje de borde opuesto (borde inferior fijo)
+                    // Modo por defecto Figma: anclaje de borde opuesto
                     var targetDim = effectiveShift
                         ? Math.max(2, Math.round(startDim + Math.round(rawDeltaPx)))
                         : Math.max(2, startDim + rawDeltaPx)
-                    var deltaH = targetDim - startDim
-                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxY))
-                    root.stateRef.scaleY = Number(newScale.toFixed(effectiveShift ? 4 : 3))
+                    var deltaDim = targetDim - startDim
+                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPx))
+                    if (edgeHandleItem.isHorizontal) root.stateRef.scaleX = Number(newScale.toFixed(effectiveShift ? 4 : 3))
+                    else root.stateRef.scaleY = Number(newScale.toFixed(effectiveShift ? 4 : 3))
 
-                    var localShiftX = 0.0
-                    var localShiftY = -deltaH / 2.0
+                    var localShiftX = edgeHandleItem.isHorizontal ? (edgeHandleItem.sign * deltaDim / 2.0) : 0.0
+                    var localShiftY = edgeHandleItem.isHorizontal ? 0.0 : (edgeHandleItem.sign * deltaDim / 2.0)
                     root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
                 }
             }
@@ -1251,407 +1284,12 @@ Item {
         }
     }
 
-    // Bottom Edge Handle (Estirar Alto / Scale Y)
-    Rectangle {
-        visible: (parent.width * root.zoomLevel) >= 42
-        x: Math.round(parent.width / 2 - 14)
-        y: parent.height - 5
-        width: 28
-        height: 10
-        radius: 3
-        scale: root.gizmoScale
-        transformOrigin: Item.Center
-        color: bottomEdgeMa.pressed ? Theme.accent : Theme.surface
-        border.color: Theme.accent
-        border.width: 1
+    // Tiradores laterales instanciados
+    EdgeHandle { id: topEdgeHandle; edge: "top" }
+    EdgeHandle { id: bottomEdgeHandle; edge: "bottom" }
+    EdgeHandle { id: leftEdgeHandle; edge: "left" }
+    EdgeHandle { id: rightEdgeHandle; edge: "right" }
 
-        MouseArea {
-            id: bottomEdgeMa
-            anchors.fill: parent
-            anchors.margins: -4
-            cursorShape: Qt.SizeVerCursor
-            preventStealing: true
-            property real startX: 0
-            property real startY: 0
-            property real origScaleY: 1.0
-            property real startDim: 0
-            property real origPosXRatio: 0.5
-            property real origPosYRatio: 0.5
-            property real origGroupOffX: 0
-            property real origGroupOffY: 0
-
-            function handlePress(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(bottomEdgeMa, mx, my)
-                startX = gp.x
-                startY = gp.y
-                origScaleY = root.stateRef.scaleY
-                startDim = root.curH
-                origPosXRatio = root.stateRef.posX_ratio ?? 0.5
-                origPosYRatio = root.stateRef.posY_ratio ?? 0.5
-                origGroupOffX = root.stateRef.groupOffsetX ?? 0
-                origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
-                root.stateRef.isInteracting = true
-                root.stateRef.activeInteractionType = "stretch"
-            }
-
-            function handleMove(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(bottomEdgeMa, mx, my)
-                var dx = gp.x - startX
-                var dy = gp.y - startY
-                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                var localDeltaY = -dx * Math.sin(rotRad) + dy * Math.cos(rotRad)
-                var rawDeltaPx = localDeltaY
-                var unitPxY = (root.effBaseH * (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
-                if (unitPxY <= 0.0001) unitPxY = 1.0
-
-                var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
-                var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
-
-                if (root.isMediaTrackInfo) {
-                    var unitBaseY = (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleY ?? 1.0)
-                    if (unitBaseY <= 0.0001) unitBaseY = 1.0
-                    var targetDim = effectiveShift
-                        ? Math.max(14, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(14, startDim + rawDeltaPx)
-                    var deltaH = targetDim - startDim
-                    var newBaseH = Math.max(14, Math.round(targetDim / unitBaseY))
-                    root.stateRef.baseHeight = newBaseH
-                    root.stateRef.activeContentHeight = newBaseH
-
-                    if (effectiveCtrl) {
-                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    } else {
-                        var localShiftX = 0.0
-                        var localShiftY = +deltaH / 2.0
-                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                    }
-                    return
-                }
-
-                if (effectiveCtrl) {
-                    // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
-                    root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    if (effectiveShift) {
-                        var deltaPx = Math.round(rawDeltaPx)
-                        var targetDim = Math.max(2, Math.round(startDim + deltaPx))
-                        var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxY))
-                        root.stateRef.scaleY = Number(newScale.toFixed(4))
-                    } else {
-                        var denomY = unitPxY / 2.0
-                        var deltaFactor = rawDeltaPx / denomY
-                        var newScale = Math.max(0.02, Math.min(100.0, origScaleY + deltaFactor))
-                        root.stateRef.scaleY = Number(newScale.toFixed(3))
-                    }
-                } else {
-                    // Modo por defecto Figma: anclaje de borde opuesto (borde superior fijo)
-                    var targetDim = effectiveShift
-                        ? Math.max(2, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(2, startDim + rawDeltaPx)
-                    var deltaH = targetDim - startDim
-                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxY))
-                    root.stateRef.scaleY = Number(newScale.toFixed(effectiveShift ? 4 : 3))
-
-                    var localShiftX = 0.0
-                    var localShiftY = +deltaH / 2.0
-                    root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                }
-            }
-
-            function handleRelease() {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                if (root.isGroupChild && root.parentGroup) {
-                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
-                }
-                root.stateRef.commitObjectsNow()
-                root.stateRef.endTransaction()
-            }
-
-            onPressed: mouse => handlePress(mouse.x, mouse.y,
-                !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            onPositionChanged: mouse => {
-                if (pressed) handleMove(mouse.x, mouse.y,
-                    !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                    !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            }
-            onReleased: handleRelease()
-            onCanceled: {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                root.stateRef.cancelTransaction()
-            }
-        }
-    }
-
-    // Left Edge Handle (Estirar Ancho / Scale X)
-    Rectangle {
-        visible: (parent.height * root.zoomLevel) >= 42
-        x: -5
-        y: Math.round(parent.height / 2 - 14)
-        width: 10
-        height: 28
-        radius: 3
-        scale: root.gizmoScale
-        transformOrigin: Item.Center
-        color: leftEdgeMa.pressed ? Theme.accent : Theme.surface
-        border.color: Theme.accent
-        border.width: 1
-
-        MouseArea {
-            id: leftEdgeMa
-            anchors.fill: parent
-            anchors.margins: -4
-            cursorShape: Qt.SizeHorCursor
-            preventStealing: true
-            property real startX: 0
-            property real startY: 0
-            property real origScaleX: 1.0
-            property real startDim: 0
-            property real origPosXRatio: 0.5
-            property real origPosYRatio: 0.5
-            property real origGroupOffX: 0
-            property real origGroupOffY: 0
-
-            function handlePress(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(leftEdgeMa, mx, my)
-                startX = gp.x
-                startY = gp.y
-                origScaleX = root.stateRef.scaleX
-                startDim = root.curW
-                origPosXRatio = root.stateRef.posX_ratio ?? 0.5
-                origPosYRatio = root.stateRef.posY_ratio ?? 0.5
-                origGroupOffX = root.stateRef.groupOffsetX ?? 0
-                origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
-                root.stateRef.isInteracting = true
-                root.stateRef.activeInteractionType = "stretch"
-            }
-
-            function handleMove(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(leftEdgeMa, mx, my)
-                var dx = gp.x - startX
-                var dy = gp.y - startY
-                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                var rawDeltaPx = -localDeltaX
-                var unitPxX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
-                if (unitPxX <= 0.0001) unitPxX = 1.0
-
-                var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
-                var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
-
-                if (root.isMediaTrackInfo) {
-                    var unitBaseX = (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleX ?? 1.0)
-                    if (unitBaseX <= 0.0001) unitBaseX = 1.0
-                    var targetDim = effectiveShift
-                        ? Math.max(20, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(20, startDim + rawDeltaPx)
-                    var deltaW = targetDim - startDim
-                    var newBaseW = Math.max(20, Math.round(targetDim / unitBaseX))
-                    root.stateRef.baseWidth = newBaseW
-                    root.stateRef.activeContentWidth = newBaseW
-
-                    if (effectiveCtrl) {
-                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    } else {
-                        var localShiftX = -deltaW / 2.0
-                        var localShiftY = 0.0
-                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                    }
-                    return
-                }
-
-                if (effectiveCtrl) {
-                    // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
-                    root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    if (effectiveShift) {
-                        var deltaPx = Math.round(rawDeltaPx)
-                        var targetDim = Math.max(2, Math.round(startDim + deltaPx))
-                        var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxX))
-                        root.stateRef.scaleX = Number(newScale.toFixed(4))
-                    } else {
-                        var denomX = unitPxX / 2.0
-                        var deltaFactor = rawDeltaPx / denomX
-                        var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
-                        root.stateRef.scaleX = Number(newScale.toFixed(3))
-                    }
-                } else {
-                    // Modo por defecto Figma: anclaje de borde opuesto (borde derecho fijo)
-                    var targetDim = effectiveShift
-                        ? Math.max(2, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(2, startDim + rawDeltaPx)
-                    var deltaW = targetDim - startDim
-                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxX))
-                    root.stateRef.scaleX = Number(newScale.toFixed(effectiveShift ? 4 : 3))
-
-                    var localShiftX = -deltaW / 2.0
-                    var localShiftY = 0.0
-                    root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                }
-            }
-
-            function handleRelease() {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                if (root.isGroupChild && root.parentGroup) {
-                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
-                }
-                root.stateRef.commitObjectsNow()
-                root.stateRef.endTransaction()
-            }
-
-            onPressed: mouse => handlePress(mouse.x, mouse.y,
-                !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            onPositionChanged: mouse => {
-                if (pressed) handleMove(mouse.x, mouse.y,
-                    !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                    !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            }
-            onReleased: handleRelease()
-            onCanceled: {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                root.stateRef.cancelTransaction()
-            }
-        }
-    }
-
-    // Right Edge Handle (Estirar Ancho / Scale X)
-    Rectangle {
-        visible: (parent.height * root.zoomLevel) >= 42
-        x: parent.width - 5
-        y: Math.round(parent.height / 2 - 14)
-        width: 10
-        height: 28
-        radius: 3
-        scale: root.gizmoScale
-        transformOrigin: Item.Center
-        color: rightEdgeMa.pressed ? Theme.accent : Theme.surface
-        border.color: Theme.accent
-        border.width: 1
-
-        MouseArea {
-            id: rightEdgeMa
-            anchors.fill: parent
-            anchors.margins: -4
-            cursorShape: Qt.SizeHorCursor
-            preventStealing: true
-            property real startX: 0
-            property real startY: 0
-            property real origScaleX: 1.0
-            property real startDim: 0
-            property real origPosXRatio: 0.5
-            property real origPosYRatio: 0.5
-            property real origGroupOffX: 0
-            property real origGroupOffY: 0
-
-            function handlePress(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(rightEdgeMa, mx, my)
-                startX = gp.x
-                startY = gp.y
-                origScaleX = root.stateRef.scaleX
-                startDim = root.curW
-                origPosXRatio = root.stateRef.posX_ratio ?? 0.5
-                origPosYRatio = root.stateRef.posY_ratio ?? 0.5
-                origGroupOffX = root.stateRef.groupOffsetX ?? 0
-                origGroupOffY = root.stateRef.groupOffsetY ?? 0
-                root.stateRef.beginTransaction(I18n.t("lockscreen.editor.actions.resize") || "Ajustar dimensiones")
-                root.stateRef.isInteracting = true
-                root.stateRef.activeInteractionType = "stretch"
-            }
-
-            function handleMove(mx, my, isShift, isCtrl) {
-                var gp = root.mapToCanvas(rightEdgeMa, mx, my)
-                var dx = gp.x - startX
-                var dy = gp.y - startY
-                var rotRad = (root.rotation ?? 0.0) * (Math.PI / 180.0)
-                var localDeltaX = dx * Math.cos(rotRad) + dy * Math.sin(rotRad)
-                var rawDeltaPx = localDeltaX
-                var unitPxX = (root.effBaseW * (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale)
-                if (unitPxX <= 0.0001) unitPxX = 1.0
-
-                var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
-                var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
-
-                if (root.isMediaTrackInfo) {
-                    var unitBaseX = (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleX ?? 1.0)
-                    if (unitBaseX <= 0.0001) unitBaseX = 1.0
-                    var targetDim = effectiveShift
-                        ? Math.max(20, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(20, startDim + rawDeltaPx)
-                    var deltaW = targetDim - startDim
-                    var newBaseW = Math.max(20, Math.round(targetDim / unitBaseX))
-                    root.stateRef.baseWidth = newBaseW
-                    root.stateRef.activeContentWidth = newBaseW
-
-                    if (effectiveCtrl) {
-                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    } else {
-                        var localShiftX = +deltaW / 2.0
-                        var localShiftY = 0.0
-                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                    }
-                    return
-                }
-
-                if (effectiveCtrl) {
-                    // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
-                    root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
-                    if (effectiveShift) {
-                        var deltaPx = Math.round(rawDeltaPx)
-                        var targetDim = Math.max(2, Math.round(startDim + deltaPx))
-                        var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxX))
-                        root.stateRef.scaleX = Number(newScale.toFixed(4))
-                    } else {
-                        var denomX = unitPxX / 2.0
-                        var deltaFactor = rawDeltaPx / denomX
-                        var newScale = Math.max(0.02, Math.min(100.0, origScaleX + deltaFactor))
-                        root.stateRef.scaleX = Number(newScale.toFixed(3))
-                    }
-                } else {
-                    // Modo por defecto Figma: anclaje de borde opuesto (borde izquierdo fijo)
-                    var targetDim = effectiveShift
-                        ? Math.max(2, Math.round(startDim + Math.round(rawDeltaPx)))
-                        : Math.max(2, startDim + rawDeltaPx)
-                    var deltaW = targetDim - startDim
-                    var newScale = Math.max(0.001, Math.min(100.0, targetDim / unitPxX))
-                    root.stateRef.scaleX = Number(newScale.toFixed(effectiveShift ? 4 : 3))
-
-                    var localShiftX = +deltaW / 2.0
-                    var localShiftY = 0.0
-                    root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
-                }
-            }
-
-            function handleRelease() {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                if (root.isGroupChild && root.parentGroup) {
-                    root.stateRef.recalculateGroupBounds(root.parentGroup.id)
-                }
-                root.stateRef.commitObjectsNow()
-                root.stateRef.endTransaction()
-            }
-
-            onPressed: mouse => handlePress(mouse.x, mouse.y,
-                !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            onPositionChanged: mouse => {
-                if (pressed) handleMove(mouse.x, mouse.y,
-                    !!((mouse.modifiers & Qt.ShiftModifier) || (root.stateRef && root.stateRef.shiftPressed)),
-                    !!((mouse.modifiers & Qt.ControlModifier) || (root.stateRef && root.stateRef.ctrlPressed)))
-            }
-            onReleased: handleRelease()
-            onCanceled: {
-                root.stateRef.isInteracting = false
-                root.stateRef.activeInteractionType = ""
-                root.stateRef.cancelTransaction()
-            }
-        }
-    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 3. TIRADORES DE ESQUINA (REDIMENSIONADO / ESCALA FIGMA CON / SIN SHIFT)
