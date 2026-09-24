@@ -1017,6 +1017,91 @@ Item {
                                     previewIcon: "logout.svg",
                                     previewSub: "Cerrar sesión",
                                     previewFontBold: true
+                                },
+                                {
+                                    name: "Portada Música",
+                                    type: "media_art",
+                                    iconName: "music-note.svg",
+                                    previewIcon: "music-note.svg",
+                                    previewSub: "Carátula",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Título Canción",
+                                    type: "media_title",
+                                    baseFontSize: 20,
+                                    previewText: "Canción",
+                                    previewSub: "Título MPRIS",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Artista Canción",
+                                    type: "media_artist",
+                                    baseFontSize: 16,
+                                    previewText: "Artista",
+                                    previewSub: "Artista MPRIS",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Posición Audio",
+                                    type: "media_position",
+                                    baseFontSize: 16,
+                                    previewText: "01:15",
+                                    previewSub: "Tiempo actual",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Duración Audio",
+                                    type: "media_duration",
+                                    baseFontSize: 16,
+                                    previewText: "03:32",
+                                    previewSub: "Tiempo total",
+                                    previewFontBold: false
+                                },
+                                {
+                                    name: "Botón Play / Pausa",
+                                    type: "media_play_pause",
+                                    mediaAction: "play_pause",
+                                    iconName: "play.svg",
+                                    previewIcon: "play.svg",
+                                    previewSub: "Play / Pausa",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Anterior",
+                                    type: "media_prev",
+                                    mediaAction: "prev",
+                                    iconName: "skip-back.svg",
+                                    previewIcon: "skip-back.svg",
+                                    previewSub: "Anterior",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Siguiente",
+                                    type: "media_next",
+                                    mediaAction: "next",
+                                    iconName: "skip-forward.svg",
+                                    previewIcon: "skip-forward.svg",
+                                    previewSub: "Siguiente",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Aleatorio",
+                                    type: "media_shuffle",
+                                    mediaAction: "shuffle",
+                                    iconName: "shuffle.svg",
+                                    previewIcon: "shuffle.svg",
+                                    previewSub: "Aleatorio",
+                                    previewFontBold: true
+                                },
+                                {
+                                    name: "Botón Repetir",
+                                    type: "media_loop",
+                                    mediaAction: "loop",
+                                    iconName: "repeat.svg",
+                                    previewIcon: "repeat.svg",
+                                    previewSub: "Repetir",
+                                    previewFontBold: true
                                 }
                             ]
 

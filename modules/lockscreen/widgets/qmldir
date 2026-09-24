@@ -8,6 +8,8 @@ EditableMedia 1.0 EditableMedia.qml
 EditablePasswordInput 1.0 EditablePasswordInput.qml
 EditablePasswordSubmit 1.0 EditablePasswordSubmit.qml
 EditablePowerButton 1.0 EditablePowerButton.qml
+EditableMediaArt 1.0 EditableMediaArt.qml
+EditableMediaButton 1.0 EditableMediaButton.qml
 MicroShapeRenderer 1.0 MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 CompositeGlyphRenderer.qml
 WidgetWrapper 1.0 WidgetWrapper.qml

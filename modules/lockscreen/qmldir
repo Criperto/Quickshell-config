@@ -28,6 +28,8 @@ singleton ShapeGeometryUtils 1.0 widgets/ShapeGeometryUtils.qml
 EditablePasswordInput 1.0 widgets/EditablePasswordInput.qml
 EditablePasswordSubmit 1.0 widgets/EditablePasswordSubmit.qml
 EditablePowerButton 1.0 widgets/EditablePowerButton.qml
+EditableMediaArt 1.0 widgets/EditableMediaArt.qml
+EditableMediaButton 1.0 widgets/EditableMediaButton.qml
 MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
 singleton WallpaperMaskService 1.0 WallpaperMaskService.qml

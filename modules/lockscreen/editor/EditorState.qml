@@ -389,6 +389,16 @@ Item {
         if (type === "power_suspend") return "Botón Suspender" + suffix
         if (type === "power_logout") return "Botón Cerrar Sesión" + suffix
         if (type === "power_button") return "Botón de Energía " + num
+        if (type === "media_art") return "Portada de Música" + suffix
+        if (type === "media_title") return "Título de Canción" + suffix
+        if (type === "media_artist") return "Artista de Canción" + suffix
+        if (type === "media_position") return "Tiempo Actual" + suffix
+        if (type === "media_duration") return "Duración Total" + suffix
+        if (type === "media_prev") return "Pista Anterior" + suffix
+        if (type === "media_play_pause") return "Reproducir / Pausar" + suffix
+        if (type === "media_next") return "Pista Siguiente" + suffix
+        if (type === "media_shuffle") return "Modo Aleatorio" + suffix
+        if (type === "media_loop") return "Modo Repetir" + suffix
         return "Elemento " + num
     }
 
@@ -472,9 +482,9 @@ Item {
             fontChoice: 0,
             useSystemFont: false,
             customFontFamily: "",
-            fontWeight: (t === "date" || t === "auth_feedback") ? Font.Medium : (t === "password_input" ? Font.Normal : Font.Bold),
+            fontWeight: (t === "date" || t === "auth_feedback" || t === "media_artist") ? Font.Medium : ((t === "password_input" || t === "media_position" || t === "media_duration") ? Font.Normal : Font.Bold),
             fontItalic: false,
-            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : 110))),
+            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : 110)))))),
             timeFormat: 0,
             dateFormat: 0,
             customContent: "Quickshell Lockscreen",
@@ -486,9 +496,14 @@ Item {
             previewState: "fail",
             wrongPasswordText: "",
             capsLockText: "",
-            textColorChoice: t === "shape" ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t)) ? "accent" : "text"),
+            hideWhenNoCover: false,
+            hideWhenNoMedia: false,
+            coverPlaceholderColor: Theme.surface ?? "#2a2a2a",
+            isCustomCoverColor: false,
+            mediaAction: (t === "media_prev") ? "prev" : ((t === "media_next") ? "next" : ((t === "media_shuffle") ? "shuffle" : ((t === "media_loop") ? "loop" : (t === "media_play_pause" ? "play_pause" : "play_pause")))),
+            textColorChoice: (t === "shape" || t === "media_art") ? "surface" : ((t === "password_submit" || WidgetRegistry.isPowerButton(t) || WidgetRegistry.isMediaButton(t)) ? "accent" : "text"),
             powerAction: (t === "power_shutdown") ? "shutdown" : ((t === "power_reboot") ? "reboot" : ((t === "power_suspend") ? "suspend" : ((t === "power_logout") ? "logout" : "shutdown"))),
-            iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : "send.svg"))),
+            iconName: (t === "power_shutdown") ? "shutdown.svg" : ((t === "power_reboot") ? "reboot.svg" : ((t === "power_suspend") ? "suspend.svg" : ((t === "power_logout") ? "logout.svg" : ((t === "media_prev") ? "skip-back.svg" : ((t === "media_play_pause") ? "play.svg" : ((t === "media_next") ? "skip-forward.svg" : ((t === "media_shuffle") ? "shuffle.svg" : ((t === "media_loop") ? "repeat.svg" : ((t === "media_art") ? "music-note.svg" : "send.svg"))))))))),
             hoverPressEffects: true,
             isCustomColor: false,
             customHex: "#ffffff",
@@ -594,6 +609,9 @@ Item {
         if (tpl.previewState !== undefined) newObj.previewState = tpl.previewState
         if (tpl.wrongPasswordText !== undefined) newObj.wrongPasswordText = tpl.wrongPasswordText
         if (tpl.capsLockText !== undefined) newObj.capsLockText = tpl.capsLockText
+        if (tpl.mediaAction !== undefined) newObj.mediaAction = tpl.mediaAction
+        if (tpl.hideWhenNoCover !== undefined) newObj.hideWhenNoCover = tpl.hideWhenNoCover
+        if (tpl.hideWhenNoMedia !== undefined) newObj.hideWhenNoMedia = tpl.hideWhenNoMedia
 
         var center = getViewportCenterRatio()
         newObj.posX_ratio = center.x
@@ -2362,6 +2380,55 @@ Item {
         commitAction("Cambiar Acción a " + val)
     }
 
+    function setHideWhenNoCover(val) {
+        hideWhenNoCover = val
+        syncToSelectedObject()
+        commitObjectsNow()
+        commitAction("Cambiar Auto-Ocultar Portada")
+    }
+
+    function setHideWhenNoMedia(val) {
+        hideWhenNoMedia = val
+        syncToSelectedObject()
+        commitObjectsNow()
+        commitAction("Cambiar Auto-Ocultar Reproducción")
+    }
+
+    function setMediaAction(val) {
+        mediaAction = val
+        var icon = "play.svg"
+        var newType = "media_play_pause"
+        var newDefaultName = "Botón Reproducir / Pausar"
+        if (val === "prev") {
+            icon = "skip-back.svg"
+            newType = "media_prev"
+            newDefaultName = "Botón Anterior"
+        } else if (val === "next") {
+            icon = "skip-forward.svg"
+            newType = "media_next"
+            newDefaultName = "Botón Siguiente"
+        } else if (val === "shuffle") {
+            icon = "shuffle.svg"
+            newType = "media_shuffle"
+            newDefaultName = "Botón Aleatorio"
+        } else if (val === "loop") {
+            icon = "repeat.svg"
+            newType = "media_loop"
+            newDefaultName = "Botón Repetir"
+        }
+        iconName = icon
+        if (selectedObject && WidgetRegistry.isMediaButton(selectedObject.type)) {
+            selectedObject.type = newType
+            var curName = selectedObject.name || ""
+            if (curName === "" || curName.indexOf("Botón ") === 0) {
+                selectedObject.name = newDefaultName
+            }
+        }
+        syncToSelectedObject()
+        commitObjectsNow()
+        commitAction("Cambiar Acción Multimedia a " + val)
+    }
+
     function resetActiveObjectTransform() {
         var obj = selectedObject
         if (!obj) return
@@ -2931,6 +2998,9 @@ Item {
     property string iconName: "send.svg"
     property bool hoverPressEffects: true
     property string powerAction: "shutdown"
+    property string mediaAction: "play_pause"
+    property bool hideWhenNoCover: false
+    property bool hideWhenNoMedia: false
 
     property string textColorChoice: "text"
     property bool isCustomColor: false
@@ -3134,6 +3204,9 @@ Item {
         iconName = obj.iconName ?? "send.svg"
         hoverPressEffects = obj.hoverPressEffects ?? true
         powerAction = obj.powerAction ?? (obj.type === "power_reboot" ? "reboot" : (obj.type === "power_suspend" ? "suspend" : (obj.type === "power_logout" ? "logout" : "shutdown")))
+        mediaAction = obj.mediaAction ?? ((obj.type === "media_prev") ? "prev" : ((obj.type === "media_next") ? "next" : ((obj.type === "media_shuffle") ? "shuffle" : ((obj.type === "media_loop") ? "loop" : "play_pause"))))
+        hideWhenNoCover = obj.hideWhenNoCover ?? false
+        hideWhenNoMedia = obj.hideWhenNoMedia ?? false
 
         textColorChoice = obj.textColorChoice ?? "text"
         isCustomColor = obj.isCustomColor ?? false
@@ -3294,6 +3367,9 @@ Item {
         obj.iconName = iconName
         obj.hoverPressEffects = hoverPressEffects
         obj.powerAction = powerAction
+        obj.mediaAction = mediaAction
+        obj.hideWhenNoCover = hideWhenNoCover
+        obj.hideWhenNoMedia = hideWhenNoMedia
 
         obj.textColorChoice = textColorChoice
         obj.isCustomColor = isCustomColor
