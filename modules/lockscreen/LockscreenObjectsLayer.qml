@@ -463,7 +463,14 @@ Item {
                     var maxTargetZ = 0
                     for (var t = 0; t < maskTargetObjs.length; t++) {
                         if (WidgetRegistry.isGroup(maskTargetObjs[t].type)) continue
-                        var tz = maskTargetObjs[t].zIndex ?? 1
+                        var targetObj = maskTargetObjs[t]
+                        var tz = targetObj.zIndex ?? 1
+                        if (targetObj.groupId && layerRoot.editorState) {
+                            var parentGrp = layerRoot.editorState.getObjectById(targetObj.groupId)
+                            if (parentGrp && parentGrp.zIndex !== undefined && parentGrp.zIndex !== null) {
+                                if (tz > parentGrp.zIndex) tz = parentGrp.zIndex
+                            }
+                        }
                         if (tz > maxTargetZ) maxTargetZ = tz
                     }
                     if (maxTargetZ > 0) {

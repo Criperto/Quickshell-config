@@ -93,7 +93,7 @@ QtObject {
     }
 
     function getDefaultDimensions(type) {
-        if (type === "date") return { width: 340, height: 60 }
+        if (type === "date") return { width: 280, height: 40 }
         if (type === "custom_text") return { width: 280, height: 50 }
         if (type === "weather_temp") return { width: 80, height: 40 }
         if (type === "weather_icon") return { width: 36, height: 36 }
