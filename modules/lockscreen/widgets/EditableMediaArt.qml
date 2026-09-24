@@ -125,7 +125,7 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.enabled: (root.hasPerspective || root.objShadowEnabled) && root.visible
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
             shadowColor: root.objShadowColor
@@ -172,7 +172,7 @@ WidgetWrapper {
                     source: Theme.iconsPath + (effectiveData && effectiveData.iconName ? effectiveData.iconName : "music-note.svg")
                     sourceSize: Qt.size(width, height)
                     fillMode: Image.PreserveAspectFit
-                    layer.enabled: true
+                    layer.enabled: root.visible && !root.hasCover
                     layer.effect: MultiEffect {
                         colorization: 1.0
                         colorizationColor: root.placeholderIconColor

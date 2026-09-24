@@ -54,8 +54,8 @@ Item {
         id: hintBlurContainer
         anchors.fill: parent
         clip: true
-        visible: root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
-        layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        visible: root.visible && root.underLayer !== null && Theme.animationsEnabled && HyprlandConfig.blurEnabled
+        layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
         layer.smooth: true
         layer.effect: MultiEffect {
             maskEnabled: true
@@ -74,9 +74,9 @@ Item {
                 var sh = Math.min(root.height, Math.max(0, root.wallpaperH - sy))
                 return Qt.rect(Math.round(sx), Math.round(sy), Math.round(sw), Math.round(sh))
             }
-            live: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            live: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
             hideSource: false
-            layer.enabled: Theme.animationsEnabled && HyprlandConfig.blurEnabled
+            layer.enabled: root.visible && Theme.animationsEnabled && HyprlandConfig.blurEnabled
             layer.smooth: true
             layer.effect: MultiEffect {
                 blurEnabled: HyprlandConfig.blurEnabled && Theme.animationsEnabled && !GamemodeService.gamemodeActive
