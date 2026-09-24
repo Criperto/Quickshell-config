@@ -28,6 +28,17 @@ Item {
     property bool elementsReady: true
     property bool isSecondaryArtboard: false
 
+    readonly property bool hasSpecificScreenWallpaperMask: {
+        var objs = (layerRoot.editorState && layerRoot.editorState.objects) ? layerRoot.editorState.objects : []
+        for (var k = 0; k < objs.length; k++) {
+            var other = objs[k]
+            if (other.type === "wallpaper_mask" && other.visible !== false && other.targetScreen !== "all" && layerRoot.isScreenTargetMatch(other.targetScreen)) {
+                return true
+            }
+        }
+        return false
+    }
+
     signal inputClicked()
     signal submitClicked()
     signal actionTriggered(string action)
@@ -508,15 +519,7 @@ Item {
                         if (o.type === "wallpaper_mask") {
                             // Si no coincide directamente con la pantalla, permitirlo si no hay otra wallpaper_mask específica para esta pantalla
                             if (!layerRoot.isScreenTargetMatch(o.targetScreen)) {
-                                var hasSpecificScreenMask = false
-                                for (var k = 0; k < layerRoot.editorState.objects.length; k++) {
-                                    var other = layerRoot.editorState.objects[k]
-                                    if (other.id !== o.id && other.type === "wallpaper_mask" && other.visible !== false && layerRoot.isScreenTargetMatch(other.targetScreen)) {
-                                        hasSpecificScreenMask = true
-                                        break
-                                    }
-                                }
-                                if (hasSpecificScreenMask) continue
+                                if (layerRoot.hasSpecificScreenWallpaperMask) continue
                             }
                         } else {
                             if (!layerRoot.isScreenTargetMatch(o.targetScreen)) continue
