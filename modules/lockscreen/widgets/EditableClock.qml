@@ -325,16 +325,66 @@ Item {
         return effectiveData ? (effectiveData.responsiveScale ?? true) : true
     }
     readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
+    readonly property bool isMediaTrackInfo: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale)
-    readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : (root.isMediaText ? 18 : 110))) : 110) * effScaleY * effectiveMonitorScale))
+    readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
-    readonly property real unscaledContentW: Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
-    readonly property real unscaledContentH: Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
+    readonly property real unscaledContentW: isMediaTrackInfo
+        ? Math.max(20, effectiveData ? (effectiveData.baseWidth ?? (objType === "media_position" || objType === "media_duration" ? 60 : 218)) : (objType === "media_position" || objType === "media_duration" ? 60 : 218))
+        : Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
+    readonly property real unscaledContentH: isMediaTrackInfo
+        ? Math.max(14, effectiveData ? (effectiveData.baseHeight ?? (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20)) : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20))
+        : Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
 
-    readonly property real contentW: Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
-    readonly property real contentH: Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
+    readonly property real contentW: isMediaTrackInfo
+        ? Math.max(20, Math.round(unscaledContentW * effScaleX * effectiveMonitorScale))
+        : Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
+    readonly property real contentH: isMediaTrackInfo
+        ? Math.max(14, Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
+        : Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
+
+    // ── Marquee para Título y Artista cuando el texto desborda el viewport ──
+    readonly property bool trackTextOverflows: isMediaTrackInfo && (timeText.implicitWidth > (root.contentW - 4))
+    readonly property real marqueeGap: 36
+    readonly property real marqueeStride: timeText.implicitWidth + marqueeGap
+    property real marqueeOffset: 0
+
+    SequentialAnimation {
+        id: trackMarqueeAnim
+        running: root.trackTextOverflows && (!GamemodeService || !GamemodeService.gamemodeActive)
+        loops: Animation.Infinite
+
+        PauseAnimation { duration: 2500 }
+        NumberAnimation {
+            target: root
+            property: "marqueeOffset"
+            from: 0
+            to: -root.marqueeStride
+            duration: Math.max(1500, Math.round(root.marqueeStride * 14))
+            easing.type: Easing.Linear
+        }
+        onRunningChanged: {
+            if (!running) root.marqueeOffset = 0
+        }
+    }
+
+    onDisplayStringChanged: {
+        if (root.isMediaTrackInfo) {
+            root.marqueeOffset = 0
+            if (trackMarqueeAnim.running) {
+                trackMarqueeAnim.restart()
+            }
+        }
+    }
+
+    function getTrackTextX(implicitW) {
+        if (root.trackTextOverflows) return root.marqueeOffset
+        if (root.objTextAlign === "left") return 0
+        if (root.objTextAlign === "right") return Math.max(0, root.contentW - implicitW)
+        return Math.max(0, Math.round((root.contentW - implicitW) / 2))
+    }
 
     readonly property bool isSelected: root.clockData ? (root.stateRef && root.stateRef.selectedObjectId === root.clockData.id && root.visible) : true
 
@@ -477,6 +527,7 @@ Item {
             rotation: root.objRotation
             transformOrigin: Item.Center
             opacity: root.objOpacity
+            clip: root.isMediaTrackInfo
 
             Item {
                 id: shadowInner
@@ -511,24 +562,37 @@ Item {
 
                 Text {
                     id: shadowText
-                    anchors.fill: parent
-                    horizontalAlignment: root.effectiveHAlign
+                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
+                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
+                    x: root.isMediaTrackInfo ? root.getTrackTextX(shadowText.implicitWidth) : 0
+                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: root.objShadowColor
                     renderType: Text.CurveRendering
 
-                font {
-                    family: root.objFontFamily
-                    pixelSize: root.renderedFontSize
-                    weight: root.objFontWeight
-                    styleName: root.objStyleName
-                    italic: root.objFontItalic
-                    letterSpacing: root.objLetterSpacing
+                    font {
+                        family: root.objFontFamily
+                        pixelSize: root.renderedFontSize
+                        weight: root.objFontWeight
+                        styleName: root.objStyleName
+                        italic: root.objFontItalic
+                        letterSpacing: root.objLetterSpacing
+                    }
+                }
+
+                Text {
+                    id: shadowTextRepeat
+                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.marqueeOffset + root.marqueeStride
+                    text: root.displayString
+                    color: root.objShadowColor
+                    renderType: Text.CurveRendering
+                    font: shadowText.font
                 }
             }
         }
-    }
 }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -578,6 +642,7 @@ Item {
             height: root.contentH
             rotation: root.objRotation
             transformOrigin: Item.Center
+            clip: root.isMediaTrackInfo
 
             Item {
                 id: maskInner
@@ -603,8 +668,11 @@ Item {
                 ]
 
                 Text {
-                    anchors.fill: parent
-                    horizontalAlignment: root.effectiveHAlign
+                    id: maskText
+                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
+                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
+                    x: root.isMediaTrackInfo ? root.getTrackTextX(maskText.implicitWidth) : 0
+                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: "#ffffff"
@@ -617,6 +685,17 @@ Item {
                         styleName: root.objStyleName
                         italic: root.objFontItalic
                     }
+                }
+
+                Text {
+                    id: maskTextRepeat
+                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.marqueeOffset + root.marqueeStride
+                    text: root.displayString
+                    color: "#ffffff"
+                    renderType: Text.CurveRendering
+                    font: maskText.font
                 }
             }
         }
@@ -645,6 +724,7 @@ Item {
             height: root.contentH
             rotation: root.objRotation
             transformOrigin: Item.Center
+            clip: root.isMediaTrackInfo
 
             Item {
                 id: timeTextItem
@@ -676,8 +756,10 @@ Item {
 
                 Text {
                     id: timeText
-                    anchors.fill: parent
-                    horizontalAlignment: root.effectiveHAlign
+                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
+                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
+                    x: root.isMediaTrackInfo ? root.getTrackTextX(timeText.implicitWidth) : 0
+                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: root.objBlurEnabled
@@ -700,6 +782,20 @@ Item {
                         italic: root.objFontItalic
                     }
                 }
+
+                Text {
+                    id: timeTextRepeat
+                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    anchors.verticalCenter: parent.verticalCenter
+                    x: root.marqueeOffset + root.marqueeStride
+                    text: root.displayString
+                    color: timeText.color
+                    renderType: Text.CurveRendering
+
+                    style: timeText.style
+                    styleColor: timeText.styleColor
+                    font: timeText.font
+                }
             }
         }
     }
@@ -709,10 +805,10 @@ Item {
     // ─────────────────────────────────────────────────────────────────────────
     Item {
         id: clockTouchArea
-        x: Math.round(root.objPosX - (root.contentW * (root.effScaleX / root.effScaleY)) / 2)
+        x: Math.round(root.objPosX - (root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))) / 2)
         y: Math.round(root.objPosY - root.contentH / 2)
-        width: Math.max(40, Math.round(root.contentW * (root.effScaleX / root.effScaleY)))
-        height: Math.max(20, Math.round(root.contentH))
+        width: Math.max(20, Math.round(root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
+        height: Math.max(14, Math.round(root.contentH))
         rotation: root.objRotation
         transformOrigin: Item.Center
 
@@ -750,7 +846,7 @@ Item {
             Text {
                 id: clockNameTxt
                 anchors.centerIn: parent
-                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : "Reloj")))
+                text: root.clockData.name || (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))
                 color: Theme.surface
                 font { family: Theme.fontFamily; pixelSize: 9; bold: true }
             }
