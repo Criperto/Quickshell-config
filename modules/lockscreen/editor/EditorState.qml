@@ -3149,9 +3149,9 @@ Item {
         if (obj.type === "shape" || obj.type === "media_art") {
             activeContentWidth = obj.baseWidth ?? (shapeType === "circle" || shapeType === "star" ? 160 : (obj.type === "media_art" ? 160 : 240))
             activeContentHeight = obj.baseHeight ?? 160
-        } else if (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration") {
-            activeContentWidth = obj.baseWidth ?? (obj.type === "media_position" || obj.type === "media_duration" ? 60 : 218)
-            activeContentHeight = obj.baseHeight ?? (obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" ? 18 : 20)
+        } else if (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" || obj.type === "date") {
+            activeContentWidth = obj.baseWidth ?? (obj.type === "date" ? 260 : (obj.type === "media_position" || obj.type === "media_duration" ? 60 : 218))
+            activeContentHeight = obj.baseHeight ?? (obj.type === "date" ? 36 : (obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" ? 18 : 20))
         }
         scaleX = obj.scaleX ?? 1.0
         scaleY = obj.scaleY ?? 1.0

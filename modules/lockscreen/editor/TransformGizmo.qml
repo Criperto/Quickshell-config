@@ -33,7 +33,7 @@ Item {
     property alias blCornerHandle: blCornerHandle
 
     readonly property bool isWallpaperMaskSelected: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "wallpaper_mask")
-    readonly property bool isMediaTrackInfo: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && (stateRef.selectedObject.type === "media_title" || stateRef.selectedObject.type === "media_artist" || stateRef.selectedObject.type === "media_position" || stateRef.selectedObject.type === "media_duration"))
+    readonly property bool isMediaTrackInfo: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && (stateRef.selectedObject.type === "media_title" || stateRef.selectedObject.type === "media_artist" || stateRef.selectedObject.type === "media_position" || stateRef.selectedObject.type === "media_duration" || stateRef.selectedObject.type === "date"))
 
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false

@@ -199,22 +199,23 @@ WidgetWrapper {
 
     readonly property bool hasPerspective: Math.abs(objPerspX) > 0.01 || Math.abs(objPerspY) > 0.01
     readonly property bool isMediaTrackInfo: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
+    readonly property bool isViewportConstrainedText: root.isMediaTrackInfo || objType === "date"
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale)
     readonly property int renderedFontSize: Math.max(8, Math.round((effectiveData ? (effectiveData.baseFontSize ?? ((objType === "date" || objType === "weather_temp") ? 32 : (root.isMediaTrackInfo ? (objType === "media_title" ? 13 : 11) : (root.isMediaText ? 18 : 110)))) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
-    readonly property real unscaledContentW: isMediaTrackInfo
-        ? Math.max(20, effectiveData ? (effectiveData.baseWidth ?? (objType === "media_position" || objType === "media_duration" ? 60 : 218)) : (objType === "media_position" || objType === "media_duration" ? 60 : 218))
+    readonly property real unscaledContentW: isViewportConstrainedText
+        ? Math.max(20, effectiveData ? (effectiveData.baseWidth ?? (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218))) : (objType === "date" ? 260 : (objType === "media_position" || objType === "media_duration" ? 60 : 218)))
         : Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
-    readonly property real unscaledContentH: isMediaTrackInfo
-        ? Math.max(14, effectiveData ? (effectiveData.baseHeight ?? (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20)) : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20))
+    readonly property real unscaledContentH: isViewportConstrainedText
+        ? Math.max(14, effectiveData ? (effectiveData.baseHeight ?? (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20))) : (objType === "date" ? 36 : (objType === "media_artist" || objType === "media_position" || objType === "media_duration" ? 18 : 20)))
         : Math.max(20, Math.ceil((timeText.implicitHeight / (effScaleY * effectiveMonitorScale)) + 14))
 
-    readonly property real contentW: isMediaTrackInfo
+    readonly property real contentW: isViewportConstrainedText
         ? Math.max(20, Math.round(unscaledContentW * effScaleX * effectiveMonitorScale))
         : Math.max(40, Math.ceil(timeText.implicitWidth + (24 * effScaleY * effectiveMonitorScale)))
-    readonly property real contentH: isMediaTrackInfo
+    readonly property real contentH: isViewportConstrainedText
         ? Math.max(14, Math.round(unscaledContentH * effScaleY * effectiveMonitorScale))
         : Math.max(20, Math.ceil(timeText.implicitHeight + (14 * effScaleY * effectiveMonitorScale)))
 
@@ -222,13 +223,13 @@ WidgetWrapper {
     contentHeight: contentH
     unscaledContentWidth: unscaledContentW
     unscaledContentHeight: unscaledContentH
-    touchWidth: Math.max(20, Math.round(root.isMediaTrackInfo ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
+    touchWidth: Math.max(20, Math.round(root.isViewportConstrainedText ? root.contentW : (root.contentW * (root.effScaleX / root.effScaleY))))
     touchHeight: Math.max(14, Math.round(root.contentH))
     objectDisplayName: (root.clockData && root.clockData.name) ? root.clockData.name : (root.clockData ? (root.clockData.type === "date" ? "Fecha" : (root.clockData.type === "custom_text" ? "Texto" : (root.clockData.type === "weather_temp" ? "Temperatura" : (root.clockData.type === "auth_feedback" ? "Mensaje de Autenticación" : (root.clockData.type === "media_title" ? "Título de Canción" : (root.clockData.type === "media_artist" ? "Artista" : (root.clockData.type === "media_position" ? "Tiempo Actual" : (root.clockData.type === "media_duration" ? "Duración" : "Reloj")))))))) : "Reloj")
 
 
-    // ── Marquee para Título y Artista cuando el texto desborda el viewport ──
-    readonly property bool trackTextOverflows: isMediaTrackInfo && (timeText.implicitWidth > (root.contentW - 4))
+    // ── Marquee para Título, Artista y Fecha cuando el texto desborda el viewport ──
+    readonly property bool trackTextOverflows: isViewportConstrainedText && (timeText.implicitWidth > (root.contentW - 4))
     readonly property real marqueeGap: 36
     readonly property real marqueeStride: timeText.implicitWidth + marqueeGap
     property real marqueeOffset: 0
@@ -253,7 +254,7 @@ WidgetWrapper {
     }
 
     onDisplayStringChanged: {
-        if (root.isMediaTrackInfo) {
+        if (root.isViewportConstrainedText) {
             root.marqueeOffset = 0
             if (trackMarqueeAnim.running) {
                 trackMarqueeAnim.restart()
@@ -385,7 +386,7 @@ WidgetWrapper {
             rotation: root.objRotation
             transformOrigin: Item.Center
             opacity: root.objOpacity
-            clip: root.isMediaTrackInfo
+            clip: root.isViewportConstrainedText
 
             Item {
                 id: shadowInner
@@ -420,10 +421,10 @@ WidgetWrapper {
 
                 Text {
                     id: shadowText
-                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
-                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
-                    x: root.isMediaTrackInfo ? root.getTrackTextX(shadowText.implicitWidth) : 0
-                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
+                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                    x: root.isViewportConstrainedText ? root.getTrackTextX(shadowText.implicitWidth) : 0
+                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: root.objShadowColor
@@ -441,7 +442,7 @@ WidgetWrapper {
 
                 Text {
                     id: shadowTextRepeat
-                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    visible: root.isViewportConstrainedText && root.trackTextOverflows
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.marqueeOffset + root.marqueeStride
                     text: root.displayString
@@ -500,7 +501,7 @@ WidgetWrapper {
             height: root.contentH
             rotation: root.objRotation
             transformOrigin: Item.Center
-            clip: root.isMediaTrackInfo
+            clip: root.isViewportConstrainedText
 
             Item {
                 id: maskInner
@@ -527,10 +528,10 @@ WidgetWrapper {
 
                 Text {
                     id: maskText
-                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
-                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
-                    x: root.isMediaTrackInfo ? root.getTrackTextX(maskText.implicitWidth) : 0
-                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
+                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                    x: root.isViewportConstrainedText ? root.getTrackTextX(maskText.implicitWidth) : 0
+                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: "#ffffff"
@@ -547,7 +548,7 @@ WidgetWrapper {
 
                 Text {
                     id: maskTextRepeat
-                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    visible: root.isViewportConstrainedText && root.trackTextOverflows
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.marqueeOffset + root.marqueeStride
                     text: root.displayString
@@ -582,7 +583,7 @@ WidgetWrapper {
             height: root.contentH
             rotation: root.objRotation
             transformOrigin: Item.Center
-            clip: root.isMediaTrackInfo
+            clip: root.isViewportConstrainedText
 
             Item {
                 id: timeTextItem
@@ -614,10 +615,10 @@ WidgetWrapper {
 
                 Text {
                     id: timeText
-                    anchors.fill: root.isMediaTrackInfo ? undefined : parent
-                    anchors.verticalCenter: root.isMediaTrackInfo ? parent.verticalCenter : undefined
-                    x: root.isMediaTrackInfo ? root.getTrackTextX(timeText.implicitWidth) : 0
-                    horizontalAlignment: root.isMediaTrackInfo ? Text.AlignLeft : root.effectiveHAlign
+                    anchors.fill: root.isViewportConstrainedText ? undefined : parent
+                    anchors.verticalCenter: root.isViewportConstrainedText ? parent.verticalCenter : undefined
+                    x: root.isViewportConstrainedText ? root.getTrackTextX(timeText.implicitWidth) : 0
+                    horizontalAlignment: root.isViewportConstrainedText ? Text.AlignLeft : root.effectiveHAlign
                     verticalAlignment: Text.AlignVCenter
                     text: root.displayString
                     color: root.objBlurEnabled
@@ -643,7 +644,7 @@ WidgetWrapper {
 
                 Text {
                     id: timeTextRepeat
-                    visible: root.isMediaTrackInfo && root.trackTextOverflows
+                    visible: root.isViewportConstrainedText && root.trackTextOverflows
                     anchors.verticalCenter: parent.verticalCenter
                     x: root.marqueeOffset + root.marqueeStride
                     text: root.displayString
