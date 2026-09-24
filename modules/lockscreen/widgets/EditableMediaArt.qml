@@ -19,19 +19,6 @@ WidgetWrapper {
     property alias mediaArtData: root.shapeData
     objectData: shapeData
 
-    property var wallpaperItem: null
-    property string wallpaperPath: ""
-    property real screenWidth: 1920
-    property real screenHeight: 1080
-    property real monitorScaleFactor: 1.0
-    property var screen: null
-
-    // Parallax del fondo de pantalla
-    property real wallpaperParallaxX: 0
-    property real wallpaperParallaxY: 0
-    property real wallpaperZoomFactor: 1.0
-    property bool parallaxEnabled: true
-    property bool isEditMode: false
 
     // Override para pruebas unitarias
     property var playerOverride: undefined

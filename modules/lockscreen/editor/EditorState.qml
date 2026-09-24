@@ -3144,9 +3144,9 @@ Item {
         baseHeight = obj.baseHeight ?? 130
         shapeType = obj.shapeType ?? "rectangle"
 
-        if (obj.type === "shape") {
-            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" || shapeType === "star" ? 160 : 240)
-            activeContentHeight = obj.baseHeight ?? (shapeType === "circle" || shapeType === "star" ? 160 : 160)
+        if (obj.type === "shape" || obj.type === "media_art") {
+            activeContentWidth = obj.baseWidth ?? (shapeType === "circle" || shapeType === "star" ? 160 : (obj.type === "media_art" ? 160 : 240))
+            activeContentHeight = obj.baseHeight ?? 160
         }
         scaleX = obj.scaleX ?? 1.0
         scaleY = obj.scaleY ?? 1.0
