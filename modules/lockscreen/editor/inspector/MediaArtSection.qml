@@ -15,6 +15,24 @@ ColumnLayout {
     SectionDivider { label: "Comportamiento de Portada" }
 
     SquishySwitch {
+        label: "Ocultar si no hay reproducción"
+        checked: root.stateRef ? root.stateRef.hideWhenNoMedia : false
+        onToggled: val => {
+            if (root.stateRef) {
+                root.stateRef.setHideWhenNoMedia(val)
+            }
+        }
+    }
+
+    Text {
+        text: "Si está activo, este elemento se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+        color: Theme.muted
+        font { family: Theme.fontFamily; pixelSize: 10 }
+        wrapMode: Text.WordWrap
+        Layout.fillWidth: true
+    }
+
+    SquishySwitch {
         label: "Ocultar si no hay portada"
         checked: root.stateRef ? root.stateRef.hideWhenNoCover : false
         onToggled: val => {
