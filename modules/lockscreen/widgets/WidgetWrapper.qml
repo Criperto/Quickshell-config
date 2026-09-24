@@ -173,6 +173,10 @@ Item {
     onVisibleChanged: syncDimensionsToState()
     Component.onCompleted: syncDimensionsToState()
 
+    property string objectDisplayName: (wrapper.objectData && wrapper.objectData.name) ? wrapper.objectData.name : "Elemento"
+    property real touchWidth: Math.max(20, Math.round(wrapper.contentWidth))
+    property real touchHeight: Math.max(14, Math.round(wrapper.contentHeight))
+
     // Slot de contenido hijo
     default property alias content: innerContainer.data
 
@@ -183,23 +187,59 @@ Item {
 
     // Área táctil local de selección en modo edición
     Item {
-        x: Math.round(wrapper.objPosX - wrapper.contentWidth / 2)
-        y: Math.round(wrapper.objPosY - wrapper.contentHeight / 2)
-        width: Math.max(20, Math.round(wrapper.contentWidth))
-        height: Math.max(20, Math.round(wrapper.contentHeight))
+        id: touchAreaItem
+        x: Math.round(wrapper.objPosX - wrapper.touchWidth / 2)
+        y: Math.round(wrapper.objPosY - wrapper.touchHeight / 2)
+        width: wrapper.touchWidth
+        height: wrapper.touchHeight
         rotation: wrapper.objRotation
         transformOrigin: Item.Center
 
         transform: PerspectiveTransform {
-            originX: Math.max(20, Math.round(wrapper.contentWidth)) / 2
-            originY: Math.max(20, Math.round(wrapper.contentHeight)) / 2
+            originX: touchAreaItem.width / 2
+            originY: touchAreaItem.height / 2
             perspX: wrapper.objPerspX
             perspY: wrapper.objPerspY
             focalDistance: wrapper.objPerspDist
         }
 
-        MouseArea {
+        readonly property bool isObjectSelected: (wrapper.stateRef && wrapper.objectData && wrapper.objectData.id) ? wrapper.stateRef.isObjectSelected(wrapper.objectData.id) : false
+
+        // Contorno sutil al pasar el cursor (Hover Figma Style)
+        Rectangle {
             anchors.fill: parent
+            color: "transparent"
+            border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+            border.width: 1
+            radius: 4
+            visible: touchMA.containsMouse && !touchAreaItem.isObjectSelected && wrapper.isEditMode && wrapper.stateRef && wrapper.stateRef.hudVisible
+        }
+
+        // Etiqueta flotante con el nombre de la capa
+        Rectangle {
+            visible: touchMA.containsMouse && !touchAreaItem.isObjectSelected && wrapper.isEditMode && wrapper.stateRef && wrapper.stateRef.hudVisible
+            anchors.bottom: parent.top
+            anchors.bottomMargin: 4
+            anchors.left: parent.left
+            height: 18
+            implicitWidth: touchNameTxt.implicitWidth + 10
+            radius: 4
+            color: Theme.accent
+
+            Text {
+                id: touchNameTxt
+                anchors.centerIn: parent
+                text: wrapper.objectDisplayName
+                color: Theme.surface
+                font { family: Theme.fontFamily; pixelSize: 9; bold: true }
+            }
+        }
+
+        MouseArea {
+            id: touchMA
+            anchors.fill: parent
+            hoverEnabled: true
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
             enabled: wrapper.isEditMode && wrapper.objectData !== null && wrapper.stateRef && wrapper.stateRef.hudVisible && !wrapper.isEffectivelyLocked && !(wrapper.stateRef && wrapper.stateRef.spacePressed)
             cursorShape: Qt.PointingHandCursor
             onPressed: mouse => {
@@ -207,13 +247,40 @@ Item {
                     wrapper.stateRef.setActiveScreenDirectly(wrapper.screen)
                 }
                 if (wrapper.objectData && wrapper.stateRef) {
+                    if (mouse.button === Qt.RightButton) {
+                        if (!wrapper.stateRef.isObjectSelected(wrapper.objectData.id)) {
+                            wrapper.stateRef.selectObject(wrapper.objectData.id, false)
+                        }
+                        var gPos = mapToItem(null, mouse.x, mouse.y)
+                        wrapper.stateRef.showContextMenu(gPos.x, gPos.y, wrapper.objectData.id)
+                        mouse.accepted = true
+                        return
+                    }
                     var isMulti = !!((mouse.modifiers & Qt.ShiftModifier) || (wrapper.stateRef && wrapper.stateRef.shiftPressed))
-                    wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
-                }
-                if (wrapper.stateRef) {
+                    if (!isMulti && wrapper.objectData.groupId && (!wrapper.stateRef.selectedObjectId || (wrapper.stateRef.selectedObjectId !== wrapper.objectData.groupId && wrapper.stateRef.selectedObjectId !== wrapper.objectData.id))) {
+                        wrapper.stateRef.selectObject(wrapper.objectData.groupId, false)
+                    } else {
+                        wrapper.stateRef.selectObject(wrapper.objectData.id, isMulti)
+                    }
                     wrapper.stateRef.requestEditorFocus()
                 }
                 mouse.accepted = true
+            }
+            onDoubleClicked: mouse => {
+                if (wrapper.objectData && wrapper.stateRef) {
+                    wrapper.stateRef.selectObject(wrapper.objectData.id, false)
+                }
+                mouse.accepted = true
+            }
+            onPositionChanged: {
+                if (wrapper.stateRef && wrapper.stateRef.altPressed && wrapper.objectData) {
+                    wrapper.stateRef.computeAltMeasure(wrapper.objectData.id, wrapper.screenWidth, wrapper.screenHeight)
+                }
+            }
+            onExited: {
+                if (wrapper.stateRef) {
+                    wrapper.stateRef.clearAltMeasure()
+                }
             }
         }
     }
