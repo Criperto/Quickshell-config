@@ -409,7 +409,7 @@ ColumnLayout {
         KitchenSinkSlider {
             label: "Tamaño Base de Fuente"
             value: root.stateRef.baseFontSize
-            from: 14; to: 300; stepSize: 1; suffix: " pt"
+            from: 8; to: 300; stepSize: 1; suffix: " pt"
             onValueModified: val => root.stateRef.baseFontSize = val
         }
 
