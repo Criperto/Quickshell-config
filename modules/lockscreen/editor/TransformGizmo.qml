@@ -33,6 +33,7 @@ Item {
     property alias blCornerHandle: blCornerHandle
 
     readonly property bool isWallpaperMaskSelected: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && stateRef.selectedObject.type === "wallpaper_mask")
+    readonly property bool isMediaTrackInfo: !hasMultiSelection && !!(stateRef && stateRef.selectedObject && (stateRef.selectedObject.type === "media_title" || stateRef.selectedObject.type === "media_artist" || stateRef.selectedObject.type === "media_position" || stateRef.selectedObject.type === "media_duration"))
 
     readonly property bool isObjectVisibleHere: {
         if (!root.stateRef || !root.stateRef.selectedObject) return false
@@ -1173,6 +1174,27 @@ Item {
                 var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
                 var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
 
+                if (root.isMediaTrackInfo) {
+                    var unitBaseY = (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleY ?? 1.0)
+                    if (unitBaseY <= 0.0001) unitBaseY = 1.0
+                    var targetDim = effectiveShift
+                        ? Math.max(14, Math.round(startDim + Math.round(rawDeltaPx)))
+                        : Math.max(14, startDim + rawDeltaPx)
+                    var deltaH = targetDim - startDim
+                    var newBaseH = Math.max(14, Math.round(targetDim / unitBaseY))
+                    root.stateRef.baseHeight = newBaseH
+                    root.stateRef.activeContentHeight = newBaseH
+
+                    if (effectiveCtrl) {
+                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
+                    } else {
+                        var localShiftX = 0.0
+                        var localShiftY = -deltaH / 2.0
+                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
+                    }
+                    return
+                }
+
                 if (effectiveCtrl) {
                     // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
                     root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
@@ -1285,6 +1307,27 @@ Item {
 
                 var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
                 var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
+
+                if (root.isMediaTrackInfo) {
+                    var unitBaseY = (root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleY ?? 1.0)
+                    if (unitBaseY <= 0.0001) unitBaseY = 1.0
+                    var targetDim = effectiveShift
+                        ? Math.max(14, Math.round(startDim + Math.round(rawDeltaPx)))
+                        : Math.max(14, startDim + rawDeltaPx)
+                    var deltaH = targetDim - startDim
+                    var newBaseH = Math.max(14, Math.round(targetDim / unitBaseY))
+                    root.stateRef.baseHeight = newBaseH
+                    root.stateRef.activeContentHeight = newBaseH
+
+                    if (effectiveCtrl) {
+                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
+                    } else {
+                        var localShiftX = 0.0
+                        var localShiftY = +deltaH / 2.0
+                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
+                    }
+                    return
+                }
 
                 if (effectiveCtrl) {
                     // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
@@ -1399,6 +1442,27 @@ Item {
                 var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
                 var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
 
+                if (root.isMediaTrackInfo) {
+                    var unitBaseX = (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleX ?? 1.0)
+                    if (unitBaseX <= 0.0001) unitBaseX = 1.0
+                    var targetDim = effectiveShift
+                        ? Math.max(20, Math.round(startDim + Math.round(rawDeltaPx)))
+                        : Math.max(20, startDim + rawDeltaPx)
+                    var deltaW = targetDim - startDim
+                    var newBaseW = Math.max(20, Math.round(targetDim / unitBaseX))
+                    root.stateRef.baseWidth = newBaseW
+                    root.stateRef.activeContentWidth = newBaseW
+
+                    if (effectiveCtrl) {
+                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
+                    } else {
+                        var localShiftX = -deltaW / 2.0
+                        var localShiftY = 0.0
+                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
+                    }
+                    return
+                }
+
                 if (effectiveCtrl) {
                     // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
                     root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
@@ -1511,6 +1575,27 @@ Item {
 
                 var effectiveShift = !!(isShift || (root.stateRef && root.stateRef.shiftPressed))
                 var effectiveCtrl = !!(isCtrl || (root.stateRef && root.stateRef.ctrlPressed))
+
+                if (root.isMediaTrackInfo) {
+                    var unitBaseX = (root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleX ?? 1.0)
+                    if (unitBaseX <= 0.0001) unitBaseX = 1.0
+                    var targetDim = effectiveShift
+                        ? Math.max(20, Math.round(startDim + Math.round(rawDeltaPx)))
+                        : Math.max(20, startDim + rawDeltaPx)
+                    var deltaW = targetDim - startDim
+                    var newBaseW = Math.max(20, Math.round(targetDim / unitBaseX))
+                    root.stateRef.baseWidth = newBaseW
+                    root.stateRef.activeContentWidth = newBaseW
+
+                    if (effectiveCtrl) {
+                        root.restoreEdgeCenterPosition(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY)
+                    } else {
+                        var localShiftX = +deltaW / 2.0
+                        var localShiftY = 0.0
+                        root.applyEdgeCenterShift(origPosXRatio, origPosYRatio, origGroupOffX, origGroupOffY, localShiftX, localShiftY, rotRad)
+                    }
+                    return
+                }
 
                 if (effectiveCtrl) {
                     // Modo anterior: simétrico desde el centro (manteniendo Ctrl)
@@ -1648,6 +1733,29 @@ Item {
 
                 var rx = deltaW / (denomW > 0 ? denomW : 1.0)
                 var ry = deltaH / (denomH > 0 ? denomH : 1.0)
+
+                if (root.isMediaTrackInfo) {
+                    var unitBaseX = ((root.isGroupChild ? root.effGroupScaleX : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleX ?? 1.0))
+                    var unitBaseY = ((root.isGroupChild ? root.effGroupScaleY : 1.0) * (root.stateRef.uniformScale ?? 1.0) * root.pScale * root.effMonitorScale * (root.stateRef.scaleY ?? 1.0))
+                    if (unitBaseX <= 0.0001) unitBaseX = 1.0
+                    if (unitBaseY <= 0.0001) unitBaseY = 1.0
+
+                    var targetW = Math.max(20, startCurW + deltaW * 2)
+                    var targetH = Math.max(14, startCurH + deltaH * 2)
+                    if (isShift) {
+                        var r = (startCurW > 0 && startCurH > 0) ? (startCurW / startCurH) : 1.0
+                        if (Math.abs(deltaW) >= Math.abs(deltaH)) {
+                            targetH = targetW / r
+                        } else {
+                            targetW = targetH * r
+                        }
+                    }
+                    root.stateRef.baseWidth = Math.max(20, Math.round(targetW / unitBaseX))
+                    root.stateRef.baseHeight = Math.max(14, Math.round(targetH / unitBaseY))
+                    root.stateRef.activeContentWidth = root.stateRef.baseWidth
+                    root.stateRef.activeContentHeight = root.stateRef.baseHeight
+                    return
+                }
 
                 if (isShift) {
                     // Modo Proporcional Figma: bloquea relación de aspecto (ej. cuadrado perfecto)
