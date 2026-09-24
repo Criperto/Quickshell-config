@@ -269,7 +269,7 @@ ColumnLayout {
 
         // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback / multimedia) ──
         TypographySection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isWeatherIcon(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
