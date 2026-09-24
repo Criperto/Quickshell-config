@@ -30,6 +30,7 @@ EditablePasswordSubmit 1.0 widgets/EditablePasswordSubmit.qml
 EditablePowerButton 1.0 widgets/EditablePowerButton.qml
 EditableMediaArt 1.0 widgets/EditableMediaArt.qml
 EditableMediaButton 1.0 widgets/EditableMediaButton.qml
+EditableWeatherIcon 1.0 widgets/EditableWeatherIcon.qml
 MicroShapeRenderer 1.0 widgets/MicroShapeRenderer.qml
 CompositeGlyphRenderer 1.0 widgets/CompositeGlyphRenderer.qml
 singleton WallpaperMaskService 1.0 WallpaperMaskService.qml
