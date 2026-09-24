@@ -166,7 +166,7 @@ WidgetWrapper {
             focalDistance: root.objPerspDist
         }
 
-        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.enabled: (root.hasPerspective || root.objShadowEnabled) && root.visible
         layer.effect: MultiEffect {
             shadowEnabled: root.objShadowEnabled
             shadowColor: ColorUtils.resolveColorWithAlpha(root.objShadowColor, root.objShadowAlpha)
@@ -194,7 +194,7 @@ WidgetWrapper {
                 sourceSize: Qt.size(width, height)
                 fillMode: Image.PreserveAspectFit
 
-                layer.enabled: true
+                layer.enabled: root.visible
                 layer.effect: MultiEffect {
                     colorization: 1.0
                     colorizationColor: root.effectiveColor
