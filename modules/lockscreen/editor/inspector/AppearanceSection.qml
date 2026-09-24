@@ -13,21 +13,66 @@ ColumnLayout {
 
     SectionDivider { label: "Color del Elemento" }
 
-    RowLayout {
+    readonly property bool isWeatherIcon: root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "weather_icon"
+    readonly property bool isWeatherColorLocked: isWeatherIcon && WeatherConfig.useColoredIcons
+
+    // ── Aviso de Iconos a Color (weather.conf) ──
+    Rectangle {
         Layout.fillWidth: true
-        Text {
-            text: "Muestra de Color Actual"
-            color: Theme.muted
-            font { family: Theme.fontFamily; pixelSize: 11; bold: true }
-            Layout.fillWidth: true
-        }
-        Rectangle {
-            width: 24; height: 24; radius: 12
-            color: root.stateRef.resolvedTextColor
-            border.color: "#ffffff"
-            border.width: 1.5
+        implicitHeight: lockCol.implicitHeight + 16
+        radius: 8
+        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+        border.color: Theme.accent
+        border.width: 1
+        visible: root.isWeatherColorLocked
+
+        ColumnLayout {
+            id: lockCol
+            anchors.fill: parent
+            anchors.margins: 8
+            spacing: 4
+
+            RowLayout {
+                spacing: 6
+                Text { text: "🎨"; font.pixelSize: 13 }
+                Text {
+                    text: "Modo Color Activo"
+                    color: Theme.accent
+                    font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                }
+            }
+            Text {
+                text: "Los iconos meteorológicos se muestran a todo color según weather.conf. Para personalizar el color, desactiva 'Iconos meteorológicos en color' en la configuración del clima."
+                color: Theme.text
+                font { family: Theme.fontFamily; pixelSize: 10 }
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
         }
     }
+
+    ColumnLayout {
+        id: colorControlsCol
+        Layout.fillWidth: true
+        spacing: 8
+        enabled: !root.isWeatherColorLocked
+        opacity: root.isWeatherColorLocked ? 0.45 : 1.0
+
+        RowLayout {
+            Layout.fillWidth: true
+            Text {
+                text: "Muestra de Color Actual"
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 11; bold: true }
+                Layout.fillWidth: true
+            }
+            Rectangle {
+                width: 24; height: 24; radius: 12
+                color: root.stateRef.resolvedTextColor
+                border.color: "#ffffff"
+                border.width: 1.5
+            }
+        }
 
     // Paleta Dinámica Theme.qml
     ColumnLayout {
@@ -142,4 +187,5 @@ ColumnLayout {
             onValueModified: val => { root.stateRef.customVal = val / 100.0; root.stateRef.updateHexFromHsv() }
         }
     }
+}
 }

@@ -399,6 +399,8 @@ Item {
         if (type === "media_next") return "Pista Siguiente" + suffix
         if (type === "media_shuffle") return "Modo Aleatorio" + suffix
         if (type === "media_loop") return "Modo Repetir" + suffix
+        if (type === "weather_temp") return "Temperatura " + num
+        if (type === "weather_icon") return "Icono de Clima " + num
         return "Elemento " + num
     }
 
@@ -482,9 +484,9 @@ Item {
             fontChoice: 0,
             useSystemFont: false,
             customFontFamily: "",
-            fontWeight: (t === "date" || t === "auth_feedback" || t === "media_artist") ? Font.Medium : ((t === "password_input" || t === "media_position" || t === "media_duration") ? Font.Normal : Font.Bold),
+            fontWeight: (t === "date" || t === "weather_temp" || t === "auth_feedback" || t === "media_artist") ? Font.Medium : ((t === "password_input" || t === "media_position" || t === "media_duration") ? Font.Normal : Font.Bold),
             fontItalic: false,
-            baseFontSize: t === "password_input" ? 20 : (t === "date" ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : 110)))))),
+            baseFontSize: t === "password_input" ? 20 : ((t === "date" || t === "weather_temp") ? 32 : (t === "custom_text" ? 24 : (t === "auth_feedback" ? 16 : (t === "media_title" ? 20 : (t === "media_artist" ? 16 : (t === "media_position" || t === "media_duration" ? 14 : 110)))))),
             timeFormat: 0,
             dateFormat: 0,
             customContent: "Quickshell Lockscreen",
@@ -3200,7 +3202,7 @@ Item {
         customFontFamily = obj.customFontFamily ?? ""
         fontWeight = obj.fontWeight ?? Font.Bold
         fontItalic = obj.fontItalic ?? false
-        baseFontSize = obj.baseFontSize ?? (obj.type === "password_input" ? 20 : (obj.type === "date" ? 32 : (obj.type === "custom_text" ? 24 : 110)))
+        baseFontSize = obj.baseFontSize ?? (obj.type === "password_input" ? 20 : ((obj.type === "date" || obj.type === "weather_temp") ? 32 : (obj.type === "custom_text" ? 24 : 110)))
         timeFormat = obj.timeFormat ?? 0
         letterSpacing = obj.letterSpacing ?? (obj.type === "password_input" ? 3.0 : 0.0)
         textAlign = obj.textAlign ?? "center"
