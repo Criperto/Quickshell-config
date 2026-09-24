@@ -93,32 +93,21 @@ WidgetWrapper {
             shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
         }
 
-        // ── Icono SVG con Súper-Resolución y Mipmapping ──
-        Item {
-            id: iconBuffer
-            readonly property real baseSize: Math.max(256, Math.min(parent.width, parent.height))
-            width: baseSize
-            height: baseSize
-            anchors.centerIn: parent
-            scale: Math.min(parent.width, parent.height) / baseSize
-            transformOrigin: Item.Center
+        Image {
+            id: iconImage
+            anchors.fill: parent
+            source: WeatherService.iconPath
+            sourceSize: Qt.size(Math.max(32, Math.round(visualContainer.width * 2)), Math.max(32, Math.round(visualContainer.height * 2)))
+            fillMode: Image.PreserveAspectFit
+            smooth: true
+            mipmap: true
 
-            Image {
-                id: iconImage
-                anchors.fill: parent
-                source: WeatherService.iconPath
-                sourceSize: Qt.size(iconBuffer.baseSize, iconBuffer.baseSize)
-                fillMode: Image.PreserveAspectFit
-                smooth: true
-                mipmap: true
-
-                layer.enabled: (!root.isColorMode) && root.visible
-                layer.smooth: true
-                layer.mipmap: true
-                layer.effect: MultiEffect {
-                    colorization: 1.0
-                    colorizationColor: root.effectiveColor
-                }
+            layer.enabled: (!root.isColorMode) && root.visible
+            layer.smooth: true
+            layer.mipmap: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.effectiveColor
             }
         }
     }

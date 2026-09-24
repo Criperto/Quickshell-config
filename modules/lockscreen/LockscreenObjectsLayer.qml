@@ -1015,6 +1015,8 @@ Item {
                     screen: layerRoot.screen
                     iconData: itemContainer.modelData
                     stateRef: layerRoot.editorState
+                    wallpaperItem: layerRoot.wallpaperItem
+                    wallpaperPath: layerRoot.wallpaperPath
                     screenWidth: layerRoot.sWidth
                     screenHeight: layerRoot.sHeight
                     monitorScaleFactor: layerRoot.monitorScaleFactor
