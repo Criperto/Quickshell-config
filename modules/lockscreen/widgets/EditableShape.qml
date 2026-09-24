@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Shapes
 import QtQuick.Effects
+import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
 
@@ -29,6 +30,12 @@ Item {
     readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (shapeData ? shapeData : null)
     readonly property bool isMask: effectiveData ? (effectiveData.isMask ?? false) : false
     readonly property string maskTargetId: effectiveData ? (effectiveData.maskTargetId ?? "") : ""
+
+    // ── MPRIS & Reproductor Multimedia ──
+    property var playerOverride: undefined
+    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool hasPlayer: player !== null
+    readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
     // ── Propiedades de Forma ──
     readonly property string shapeType: effectiveData ? (effectiveData.shapeType ?? "rectangle") : "rectangle"
@@ -250,7 +257,15 @@ Item {
     readonly property real objBlurMax: effectiveData ? (effectiveData.blurMax ?? 48.0) : 48.0
     readonly property real objGlassTintOpacity: effectiveData ? (effectiveData.glassTintOpacity ?? 0.35) : 0.35
 
-    visible: shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
+    visible: {
+        var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
+        if (!baseVis) return false
+        if (root.isEditMode) return true
+        if (root.hideWhenNoMedia) {
+            if (!root.hasPlayer || !root.player.trackTitle) return false
+        }
+        return true
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     // 1. CAPA DE SOMBRA EXTERIOR

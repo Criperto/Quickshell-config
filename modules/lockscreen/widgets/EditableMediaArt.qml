@@ -30,6 +30,7 @@ WidgetWrapper {
     readonly property bool hasCover: coverUrl !== ""
 
     readonly property bool hideWhenNoCover: effectiveData ? (effectiveData.hideWhenNoCover ?? false) : false
+    readonly property bool hideWhenNoMedia: effectiveData ? (effectiveData.hideWhenNoMedia ?? false) : false
 
     // Dimensiones
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 160) : 160
@@ -100,6 +101,7 @@ WidgetWrapper {
         var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
         if (!baseVis) return false
         if (root.isEditMode) return true
+        if (root.hideWhenNoMedia && (!root.hasPlayer || !root.player.trackTitle)) return false
         if (root.hideWhenNoCover && !root.hasCover) return false
         return true
     }

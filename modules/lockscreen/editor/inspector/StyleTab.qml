@@ -273,11 +273,18 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 3b. Comportamiento de Textos Multimedia ──────────────
+        // ── 3b. Comportamiento Multimedia ──────────────
         ColumnLayout {
             Layout.fillWidth: true
             spacing: 6
-            visible: root.stateRef.selectedObject && (root.stateRef.selectedObject.type === "media_title" || root.stateRef.selectedObject.type === "media_artist" || root.stateRef.selectedObject.type === "media_position" || root.stateRef.selectedObject.type === "media_duration")
+            visible: root.stateRef.selectedObject && (
+                root.stateRef.selectedObject.type === "shape" ||
+                root.stateRef.selectedObject.type === "media_title" ||
+                root.stateRef.selectedObject.type === "media_artist" ||
+                root.stateRef.selectedObject.type === "media_position" ||
+                root.stateRef.selectedObject.type === "media_duration" ||
+                WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
+            )
 
             SectionDivider { label: "Comportamiento Multimedia" }
 
@@ -292,7 +299,9 @@ ColumnLayout {
             }
 
             Text {
-                text: "Si está activo, este texto se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+                text: (root.stateRef && root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape")
+                    ? "Si está activo, esta figura se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+                    : "Si está activo, este elemento se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
                 color: Theme.muted
                 font { family: Theme.fontFamily; pixelSize: 10 }
                 wrapMode: Text.WordWrap
