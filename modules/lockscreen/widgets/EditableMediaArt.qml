@@ -8,6 +8,7 @@
 import QtQuick
 import QtQuick.Effects
 import Quickshell
+import Quickshell.Widgets
 import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
@@ -17,6 +18,7 @@ WidgetWrapper {
 
     property var shapeData: null
     property alias mediaArtData: root.shapeData
+    property alias innerCard: innerCard
     objectData: shapeData
 
 
@@ -47,6 +49,13 @@ WidgetWrapper {
     readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? radiusUniform) : radiusUniform
     readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? radiusUniform) : radiusUniform
     readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? radiusUniform) : radiusUniform
+
+    readonly property real radiusScaleFactor: Math.min(root.effScaleX, root.effScaleY)
+    readonly property real effRadiusUniform: Math.max(0, Math.round(root.radiusUniform * radiusScaleFactor))
+    readonly property real effRadiusTopLeft: Math.max(0, Math.round((root.radiusIndependent ? root.radiusTopLeft : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusTopRight: Math.max(0, Math.round((root.radiusIndependent ? root.radiusTopRight : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusBottomRight: Math.max(0, Math.round((root.radiusIndependent ? root.radiusBottomRight : root.radiusUniform) * radiusScaleFactor))
+    readonly property real effRadiusBottomLeft: Math.max(0, Math.round((root.radiusIndependent ? root.radiusBottomLeft : root.radiusUniform) * radiusScaleFactor))
 
     // Colores del placeholder
     readonly property color coverPlaceholderColor: {
@@ -123,15 +132,18 @@ WidgetWrapper {
             shadowVerticalOffset: root.objShadowOffsetY
         }
 
-        // Rectángulo con clipping y esquinas redondeadas
-        Rectangle {
+        // Contenedor con clipping real a radio de esquinas para portada y placeholder
+        ClippingRectangle {
             id: innerCard
             anchors.fill: parent
-            radius: Math.max(0, Math.round(root.radiusUniform * Math.min(root.effScaleX, root.effScaleY)))
+            radius: root.radiusIndependent ? 0 : root.effRadiusUniform
+            topLeftRadius: root.effRadiusTopLeft
+            topRightRadius: root.effRadiusTopRight
+            bottomRightRadius: root.effRadiusBottomRight
+            bottomLeftRadius: root.effRadiusBottomLeft
             color: root.hasCover ? "transparent" : root.coverPlaceholderColor
             border.color: root.strokeColor
             border.width: root.strokeEnabled ? Math.max(1, Math.round(root.strokeWidth)) : 0
-            clip: true
 
             // 1. Imagen de Portada activa
             Image {
