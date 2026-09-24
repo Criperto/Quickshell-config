@@ -1,0 +1,204 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// EditableMediaButton.qml — Botón Modular de Control MPRIS para el Lockscreen.
+//
+// Soporta 5 acciones multimedia: "prev", "play_pause", "next", "shuffle" y "loop".
+// Presenta iconos dinámicos (play/pause, repeat/repeat-one), estado activo resaltado
+// para shuffle/loop, feedback táctil/hover y compatibilidad con transformaciones 3D.
+// ─────────────────────────────────────────────────────────────────────────────
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Services.Mpris
+import quickshell 1.0
+import ".."
+
+WidgetWrapper {
+    id: root
+
+    property var buttonData: null
+    property alias mediaButtonData: root.buttonData
+    objectData: buttonData
+
+    property real monitorScaleFactor: 1.0
+    property bool isEditMode: false
+
+    // Override para pruebas unitarias
+    property var playerOverride: undefined
+    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool hasPlayer: player !== null
+    readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
+
+    signal actionTriggered(string action)
+
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 44) : 44
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 44) : 44
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+
+    contentWidth: Math.max(16, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(16, Math.round(baseH * effScaleY))
+    unscaledContentWidth: baseW
+    unscaledContentHeight: baseH
+
+    readonly property string mediaAction: {
+        if (effectiveData && effectiveData.mediaAction) return effectiveData.mediaAction
+        var t = effectiveData ? effectiveData.type : ""
+        if (t === "media_prev") return "prev"
+        if (t === "media_next") return "next"
+        if (t === "media_shuffle") return "shuffle"
+        if (t === "media_loop") return "loop"
+        return "play_pause"
+    }
+
+    readonly property string currentIconName: {
+        if (mediaAction === "play_pause") return isPlaying ? "pause.svg" : "play.svg"
+        if (mediaAction === "loop") {
+            var isTrack = hasPlayer && (player.loopState === 2 || player.loopState === MprisLoopState.Track)
+            return isTrack ? "repeat-one.svg" : "repeat.svg"
+        }
+        if (mediaAction === "shuffle") return "shuffle.svg"
+        if (mediaAction === "prev") return "skip-back.svg"
+        if (mediaAction === "next") return "skip-forward.svg"
+        return (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "play.svg"
+    }
+
+    readonly property bool isActive: {
+        if (!hasPlayer) return false
+        if (mediaAction === "shuffle") return player.shuffle === true
+        if (mediaAction === "loop") return (player.loopState !== 0 && player.loopState !== MprisLoopState.None)
+        return false
+    }
+
+    readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true
+
+    readonly property color effectiveColor: {
+        if (isActive) return Theme.accent
+        if (!effectiveData) return Theme.text
+        if (effectiveData.isCustomColor) {
+            return ColorUtils.resolveCustomColor(effectiveData.customHex, effectiveData.customHue, effectiveData.customSat, effectiveData.customVal)
+        }
+        return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "text")
+    }
+
+    readonly property real effectiveOpacity: {
+        var baseOp = effectiveData ? (effectiveData.elementOpacity ?? 1.0) : 1.0
+        if (!root.isEditMode && hasPlayer) {
+            if (mediaAction === "prev" && player.canGoPrevious === false) return baseOp * 0.40
+            if (mediaAction === "next" && player.canGoNext === false) return baseOp * 0.40
+            if (mediaAction === "shuffle" && player.shuffleSupported === false) return baseOp * 0.40
+            if (mediaAction === "loop" && player.loopSupported === false) return baseOp * 0.40
+        }
+        return baseOp
+    }
+
+    // ── Sombras ──
+    readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
+    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
+    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+    readonly property color objShadowColor: {
+        if (!effectiveData) return "#000000"
+        if (effectiveData.isCustomShadowColor) return effectiveData.customShadowHex || "#000000"
+        return ColorUtils.resolveColor(effectiveData.shadowColorChoice ?? "black")
+    }
+    readonly property real objShadowAlpha: effectiveData ? (effectiveData.customShadowAlpha ?? 0.85) : 0.85
+
+    function triggerAction() {
+        root.actionTriggered(root.mediaAction)
+        if (!hasPlayer) return
+
+        if (mediaAction === "play_pause") {
+            if (player.canTogglePlaying !== false && typeof player.togglePlaying === "function") {
+                player.togglePlaying()
+            }
+        } else if (mediaAction === "prev") {
+            if (player.canGoPrevious !== false && typeof player.previous === "function") {
+                player.previous()
+            }
+        } else if (mediaAction === "next") {
+            if (player.canGoNext !== false && typeof player.next === "function") {
+                player.next()
+            }
+        } else if (mediaAction === "shuffle") {
+            if (player.shuffleSupported !== false) {
+                player.shuffle = !player.shuffle
+            }
+        } else if (mediaAction === "loop") {
+            if (player.loopSupported !== false) {
+                if (player.loopState === 0 || player.loopState === MprisLoopState.None) {
+                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Playlist : 1)
+                } else if (player.loopState === 1 || player.loopState === MprisLoopState.Playlist) {
+                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.Track : 2)
+                } else {
+                    player.loopState = (typeof MprisLoopState !== "undefined" ? MprisLoopState.None : 0)
+                }
+            }
+        }
+    }
+
+    // ── Visual Container ──
+    Item {
+        id: visualContainer
+        x: Math.round(root.objPosX - root.contentWidth / 2)
+        y: Math.round(root.objPosY - root.contentHeight / 2)
+        width: root.contentWidth
+        height: root.contentHeight
+        rotation: root.objRotation
+        transformOrigin: Item.Center
+        opacity: root.effectiveOpacity
+
+        transform: PerspectiveTransform {
+            originX: root.contentWidth / 2
+            originY: root.contentHeight / 2
+            perspX: root.objPerspX
+            perspY: root.objPerspY
+            focalDistance: root.objPerspDist
+        }
+
+        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.effect: MultiEffect {
+            shadowEnabled: root.objShadowEnabled
+            shadowColor: ColorUtils.resolveColorWithAlpha(root.objShadowColor, root.objShadowAlpha)
+            shadowBlur: root.objShadowBlur
+            shadowHorizontalOffset: root.objShadowOffsetX
+            shadowVerticalOffset: root.objShadowOffsetY
+        }
+
+        Item {
+            id: buttonBody
+            anchors.fill: parent
+
+            scale: (root.hoverPressEffects && btnMouse.pressed && !root.isEditMode) ? 0.90 : ((root.hoverPressEffects && btnMouse.containsMouse && !root.isEditMode) ? 1.08 : 1.0)
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+            }
+
+            Image {
+                id: buttonIcon
+                anchors.centerIn: parent
+                width: Math.max(12, Math.round(root.contentWidth * 0.55))
+                height: Math.max(12, Math.round(root.contentHeight * 0.55))
+                source: Theme.iconsPath + root.currentIconName
+                sourceSize: Qt.size(width, height)
+                fillMode: Image.PreserveAspectFit
+
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    colorization: 1.0
+                    colorizationColor: root.effectiveColor
+                }
+            }
+
+            MouseArea {
+                id: btnMouse
+                anchors.fill: parent
+                hoverEnabled: true
+                cursorShape: Qt.PointingHandCursor
+                enabled: !root.isEditMode
+
+                onClicked: root.triggerAction()
+            }
+        }
+    }
+}

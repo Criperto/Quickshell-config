@@ -1,0 +1,183 @@
+// ─────────────────────────────────────────────────────────────────────────────
+// EditableMediaArt.qml — Portada / Carátula de Álbum MPRIS para el Lockscreen.
+//
+// Muestra la imagen de portada activa de MPRIS con soporte para esquinas redondeadas,
+// bordes, sombras, desenfoque y perspectiva 3D. Si no hay portada activa, muestra un
+// placeholder personalizable o se auto-oculta según la opción hideWhenNoCover.
+// ─────────────────────────────────────────────────────────────────────────────
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Services.Mpris
+import quickshell 1.0
+import ".."
+
+WidgetWrapper {
+    id: root
+
+    property var shapeData: null
+    property alias mediaArtData: root.shapeData
+    objectData: shapeData
+
+    property var wallpaperItem: null
+    property string wallpaperPath: ""
+    property real screenWidth: 1920
+    property real screenHeight: 1080
+    property real monitorScaleFactor: 1.0
+    property var screen: null
+
+    // Parallax del fondo de pantalla
+    property real wallpaperParallaxX: 0
+    property real wallpaperParallaxY: 0
+    property real wallpaperZoomFactor: 1.0
+    property bool parallaxEnabled: true
+    property bool isEditMode: false
+
+    // Override para pruebas unitarias
+    property var playerOverride: undefined
+    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool hasPlayer: player !== null
+    readonly property string coverUrl: (hasPlayer && player.trackArtUrl) ? player.trackArtUrl : ""
+    readonly property bool hasCover: coverUrl !== ""
+
+    readonly property bool hideWhenNoCover: effectiveData ? (effectiveData.hideWhenNoCover ?? false) : false
+
+    // Dimensiones
+    readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 160) : 160
+    readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 160) : 160
+    readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+    readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
+
+    contentWidth: Math.max(20, Math.round(baseW * effScaleX))
+    contentHeight: Math.max(20, Math.round(baseH * effScaleY))
+    unscaledContentWidth: baseW
+    unscaledContentHeight: baseH
+
+    // Esquinas redondeadas
+    readonly property real radiusUniform: effectiveData ? (effectiveData.radiusUniform ?? 16.0) : 16.0
+    readonly property bool radiusIndependent: effectiveData ? (effectiveData.radiusIndependent ?? false) : false
+    readonly property real radiusTopLeft: effectiveData ? (effectiveData.radiusTopLeft ?? radiusUniform) : radiusUniform
+    readonly property real radiusTopRight: effectiveData ? (effectiveData.radiusTopRight ?? radiusUniform) : radiusUniform
+    readonly property real radiusBottomRight: effectiveData ? (effectiveData.radiusBottomRight ?? radiusUniform) : radiusUniform
+    readonly property real radiusBottomLeft: effectiveData ? (effectiveData.radiusBottomLeft ?? radiusUniform) : radiusUniform
+
+    // Colores del placeholder
+    readonly property color coverPlaceholderColor: {
+        if (!effectiveData) return Theme.surface
+        if (effectiveData.isCustomColor || effectiveData.isCustomCoverColor) {
+            return ColorUtils.resolveCustomColor(effectiveData.customHex, effectiveData.customHue, effectiveData.customSat, effectiveData.customVal)
+        }
+        return ColorUtils.resolveColor(effectiveData.textColorChoice ?? "surface")
+    }
+
+    readonly property color placeholderIconColor: {
+        if (!effectiveData) return Theme.text
+        return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "text")
+    }
+
+    // Bordes y Trazo
+    readonly property bool strokeEnabled: effectiveData ? (effectiveData.strokeEnabled ?? false) : false
+    readonly property real strokeWidth: effectiveData ? (effectiveData.strokeWidth ?? 1.5) : 1.5
+    readonly property color strokeColor: {
+        if (!effectiveData) return Theme.accent
+        if (effectiveData.isCustomStrokeColor) {
+            return Qt.hsva(effectiveData.customStrokeHue ?? 0, effectiveData.customStrokeSat ?? 0, effectiveData.customStrokeVal ?? 1, 1.0)
+        }
+        return ColorUtils.resolveColor(effectiveData.strokeColorChoice ?? "accent")
+    }
+
+    // Sombras
+    readonly property bool objShadowEnabled: effectiveData ? (effectiveData.shadowEnabled ?? false) : false
+    readonly property real objShadowOffsetX: effectiveData ? (effectiveData.shadowOffsetX ?? 4.0) : 4.0
+    readonly property real objShadowOffsetY: effectiveData ? (effectiveData.shadowOffsetY ?? 6.0) : 6.0
+    readonly property real objShadowBlur: effectiveData ? (effectiveData.shadowBlur ?? 0.5) : 0.5
+    readonly property color objShadowColor: {
+        if (!effectiveData) return "#000000"
+        var a = effectiveData.customShadowAlpha ?? 0.85
+        if (effectiveData.isCustomShadowColor) {
+            return Qt.hsva(effectiveData.customShadowHue ?? 0, effectiveData.customShadowSat ?? 0, effectiveData.customShadowVal ?? 0, a)
+        }
+        return ColorUtils.resolveColorWithAlpha(effectiveData.shadowColorChoice ?? "black", a)
+    }
+
+    visible: {
+        var baseVis = shapeData ? (shapeData.visible !== false) : (effectiveData ? (effectiveData.visible !== false) : true)
+        if (!baseVis) return false
+        if (root.isEditMode) return true
+        if (root.hideWhenNoCover && !root.hasCover) return false
+        return true
+    }
+
+    // ── Contenedor Visual Principal ──
+    Item {
+        id: visualContainer
+        x: Math.round(root.objPosX - root.contentWidth / 2)
+        y: Math.round(root.objPosY - root.contentHeight / 2)
+        width: root.contentWidth
+        height: root.contentHeight
+        rotation: root.objRotation
+        opacity: root.objOpacity
+        transformOrigin: Item.Center
+
+        transform: PerspectiveTransform {
+            originX: root.contentWidth / 2
+            originY: root.contentHeight / 2
+            perspX: root.objPerspX
+            perspY: root.objPerspY
+            focalDistance: root.objPerspDist
+        }
+
+        layer.enabled: root.hasPerspective || root.objShadowEnabled
+        layer.effect: MultiEffect {
+            shadowEnabled: root.objShadowEnabled
+            shadowColor: root.objShadowColor
+            shadowBlur: root.objShadowBlur
+            shadowHorizontalOffset: root.objShadowOffsetX
+            shadowVerticalOffset: root.objShadowOffsetY
+        }
+
+        // Rectángulo con clipping y esquinas redondeadas
+        Rectangle {
+            id: innerCard
+            anchors.fill: parent
+            radius: Math.max(0, Math.round(root.radiusUniform * Math.min(root.effScaleX, root.effScaleY)))
+            color: root.hasCover ? "transparent" : root.coverPlaceholderColor
+            border.color: root.strokeColor
+            border.width: root.strokeEnabled ? Math.max(1, Math.round(root.strokeWidth)) : 0
+            clip: true
+
+            // 1. Imagen de Portada activa
+            Image {
+                id: coverImage
+                anchors.fill: parent
+                visible: root.hasCover
+                source: root.coverUrl
+                fillMode: Image.PreserveAspectCrop
+                smooth: true
+                asynchronous: true
+                cache: true
+            }
+
+            // 2. Placeholder cuando no hay carátula disponible
+            Item {
+                id: placeholderContainer
+                anchors.fill: parent
+                visible: !root.hasCover
+
+                Image {
+                    anchors.centerIn: parent
+                    width: Math.max(16, Math.round(parent.width * 0.40))
+                    height: width
+                    source: Theme.iconsPath + (effectiveData && effectiveData.iconName ? effectiveData.iconName : "music-note.svg")
+                    sourceSize: Qt.size(width, height)
+                    fillMode: Image.PreserveAspectFit
+                    layer.enabled: true
+                    layer.effect: MultiEffect {
+                        colorization: 1.0
+                        colorizationColor: root.placeholderIconColor
+                    }
+                }
+            }
+        }
+    }
+}

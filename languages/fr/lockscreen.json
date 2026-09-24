@@ -98,7 +98,11 @@
       "custom_caps_text": "Custom Caps Lock text",
       "placeholder_fail": "Default: Incorrect password",
       "placeholder_caps": "Default: ⇪ Caps Lock active"
-    }
+    },
+    "new_media_art": "Pochette musicale",
+    "new_media_title": "Titre de la chanson",
+    "new_media_play_pause": "Bouton Lecture / Pause"
   },
-  "wrong_password": "Incorrect password"
+  "wrong_password": "Incorrect password",
+  "media_no_playback": "Aucune lecture"
 }

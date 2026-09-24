@@ -4,6 +4,8 @@ DepthCutoutModeSection 1.0 DepthCutoutModeSection.qml
 EffectsSection 1.0 EffectsSection.qml
 GuidesTab 1.0 GuidesTab.qml
 MaskingSection 1.0 MaskingSection.qml
+MediaArtSection 1.0 MediaArtSection.qml
+MediaButtonSection 1.0 MediaButtonSection.qml
 PasswordGlyphAlignmentSection 1.0 PasswordGlyphAlignmentSection.qml
 PasswordShapesSection 1.0 PasswordShapesSection.qml
 PasswordSubmitSection 1.0 PasswordSubmitSection.qml

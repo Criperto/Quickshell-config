@@ -1,5 +1,7 @@
 import QtQuick
 import QtQuick.Effects
+import Quickshell
+import Quickshell.Services.Mpris
 import quickshell 1.0
 import ".."
 
@@ -51,6 +53,34 @@ Item {
     }
 
     readonly property var effectiveData: (root.isSelected && root.stateRef) ? root.stateRef : (clockData ? clockData : null)
+
+    // ── MPRIS & Reproductor Multimedia ──
+    property var playerOverride: undefined
+    readonly property var player: playerOverride !== undefined ? playerOverride : (typeof MediaPrefs !== "undefined" ? MediaPrefs.pick(Mpris.players.values) : null)
+    readonly property bool hasPlayer: player !== null
+    readonly property bool isPlaying: hasPlayer && (player.playbackState === 1 || player.playbackState === MprisPlaybackState.Playing)
+    readonly property bool isMediaText: objType === "media_title" || objType === "media_artist" || objType === "media_position" || objType === "media_duration"
+
+    property int _posTick: 0
+    Timer {
+        id: positionTimer
+        interval: 1000
+        running: root.visible && root.objType === "media_position" && root.isPlaying
+        repeat: true
+        onTriggered: root._posTick++
+    }
+
+    function formatSeconds(totalSec) {
+        if (isNaN(totalSec) || totalSec <= 0) return "00:00"
+        var s = Math.floor(totalSec)
+        var hrs = Math.floor(s / 3600)
+        var mins = Math.floor((s % 3600) / 60)
+        var secs = s % 60
+        if (hrs > 0) {
+            return hrs + ":" + String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0')
+        }
+        return String(mins).padStart(2, '0') + ":" + String(secs).padStart(2, '0')
+    }
 
     readonly property var currentDate: TimeProvider.currentDate
 
@@ -121,6 +151,37 @@ Item {
                     : I18n.t("lockscreen.capslock_on", "⇪ Bloq Mayús activado")
             }
             return ""
+        }
+        if (objType === "media_title") {
+            if (root.hasPlayer) {
+                return (root.player.trackTitle && root.player.trackTitle !== "") ? root.player.trackTitle : I18n.t("lockscreen.media_no_playback", "Sin Reproducción")
+            }
+            if (root.isEditMode) return "Never Gonna Give You Up"
+            return I18n.t("lockscreen.media_no_playback", "Sin Reproducción")
+        }
+        if (objType === "media_artist") {
+            if (root.hasPlayer) {
+                return root.player.trackArtist ?? ""
+            }
+            if (root.isEditMode) return "Rick Astley"
+            return ""
+        }
+        if (objType === "media_position") {
+            var _tick = root._posTick
+            if (root.hasPlayer) {
+                var p = (root.player.position !== undefined) ? root.player.position : 0
+                return root.formatSeconds(p)
+            }
+            if (root.isEditMode) return "01:15"
+            return "00:00"
+        }
+        if (objType === "media_duration") {
+            if (root.hasPlayer) {
+                var l = (root.player.length !== undefined && root.player.length > 0) ? root.player.length : 0
+                return root.formatSeconds(l)
+            }
+            if (root.isEditMode) return "03:32"
+            return "00:00"
         }
         // Clock por defecto
         var tf = effectiveData ? (effectiveData.timeFormat ?? 0) : 0
@@ -266,7 +327,7 @@ Item {
     readonly property real effectiveMonitorScale: responsiveScale ? root.monitorScaleFactor : 1.0
     readonly property real effScaleY: Math.max(0.1, objScaleY * objUniformScale * effGroupScaleY * effectiveParallaxScale)
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effGroupScaleX * effectiveParallaxScale)
-    readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : 110)) : 110) * effScaleY * effectiveMonitorScale))
+    readonly property int renderedFontSize: Math.max(12, Math.round((effectiveData ? (effectiveData.baseFontSize ?? (objType === "date" ? 32 : (root.isMediaText ? 18 : 110))) : 110) * effScaleY * effectiveMonitorScale))
 
     // ── Dimensiones del Contenido (Base Desacoplada & Renderizada) ──
     readonly property real unscaledContentW: Math.max(40, Math.ceil((timeText.implicitWidth / (effScaleY * effectiveMonitorScale)) + 24))
@@ -393,6 +454,9 @@ Item {
         if (!baseVis) return false
         if (root.isEditMode) return true
         if (root.isAuthFeedback) return (root.isWrongPassword || root.isCapsLockOn)
+        if (root.isMediaText && effectiveData && effectiveData.hideWhenNoMedia) {
+            if (!root.hasPlayer || !root.player.trackTitle) return false
+        }
         return true
     }
 

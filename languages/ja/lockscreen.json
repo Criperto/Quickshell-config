@@ -98,7 +98,11 @@
       "custom_caps_text": "Custom Caps Lock text",
       "placeholder_fail": "Default: Incorrect password",
       "placeholder_caps": "Default: ⇪ Caps Lock active"
-    }
+    },
+    "new_media_art": "音楽カバー",
+    "new_media_title": "曲名",
+    "new_media_play_pause": "再生 / 一時停止ボタン"
   },
-  "wrong_password": "Incorrect password"
+  "wrong_password": "Incorrect password",
+  "media_no_playback": "再生停止中"
 }

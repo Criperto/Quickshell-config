@@ -247,6 +247,12 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
+        // ── 1b. Controles exclusivos de Portada Multimedia ────────
+        MediaArtSection {
+            visible: root.stateRef.selectedObject && WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type)
+            stateRef: root.stateRef
+        }
+
         // ── 2. Controles exclusivos de Recorte de Fondo (rembg) ───
         WallpaperMaskSection {
             visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "wallpaper_mask"
@@ -261,15 +267,42 @@ ColumnLayout {
             stateRef: root.stateRef
         }
 
-        // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback) ──
+        // ── 3. Tipografía y Formato (para texto / reloj / fecha / password_input / auth_feedback / multimedia) ──
         TypographySection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "password_submit" && !WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type) && !WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
+        }
+
+        // ── 3b. Comportamiento de Textos Multimedia ──────────────
+        ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 6
+            visible: root.stateRef.selectedObject && (root.stateRef.selectedObject.type === "media_title" || root.stateRef.selectedObject.type === "media_artist" || root.stateRef.selectedObject.type === "media_position" || root.stateRef.selectedObject.type === "media_duration")
+
+            SectionDivider { label: "Comportamiento Multimedia" }
+
+            SquishySwitch {
+                label: "Ocultar si no hay reproducción"
+                checked: root.stateRef ? root.stateRef.hideWhenNoMedia : false
+                onToggled: val => {
+                    if (root.stateRef) {
+                        root.stateRef.setHideWhenNoMedia(val)
+                    }
+                }
+            }
+
+            Text {
+                text: "Si está activo, este texto se ocultará en la pantalla de bloqueo cuando no haya ningún reproductor de música activo."
+                color: Theme.muted
+                font { family: Theme.fontFamily; pixelSize: 10 }
+                wrapMode: Text.WordWrap
+                Layout.fillWidth: true
+            }
         }
 
         // ── 4. Color del Elemento (para texto / reloj / fecha / botones) ────
         AppearanceSection {
-            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "auth_feedback"
+            visible: root.stateRef.selectedObject && root.stateRef.selectedObject.type !== "shape" && root.stateRef.selectedObject.type !== "wallpaper_mask" && root.stateRef.selectedObject.type !== "auth_feedback" && !WidgetRegistry.isMediaArt(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 
@@ -282,6 +315,12 @@ ColumnLayout {
         // ── 4c. Configuración e Interacción de Botones de Energía ───────────────
         PowerButtonSection {
             visible: root.stateRef.selectedObject && WidgetRegistry.isPowerButton(root.stateRef.selectedObject.type)
+            stateRef: root.stateRef
+        }
+
+        // ── 4d. Configuración e Interacción de Botones Multimedia ─────────────
+        MediaButtonSection {
+            visible: root.stateRef.selectedObject && WidgetRegistry.isMediaButton(root.stateRef.selectedObject.type)
             stateRef: root.stateRef
         }
 

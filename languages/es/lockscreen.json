@@ -99,6 +99,10 @@
       "status_active": "Oclusión: %1%",
       "status_disabled": "Oclusión: %1% (Recorte desactivado por superar %2%)",
       "threshold_label": "Umbral de Oclusión Máxima"
-    }
-  }
+    },
+    "new_media_art": "Portada de Música",
+    "new_media_title": "Título de Canción",
+    "new_media_play_pause": "Botón Play / Pausa"
+  },
+  "media_no_playback": "Sin Reproducción"
 }
