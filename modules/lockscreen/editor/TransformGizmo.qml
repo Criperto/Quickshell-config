@@ -1705,7 +1705,7 @@ Item {
     readonly property bool isCircleShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "circle" || root.stateRef.selectedObject.shapeType === "circle")
     readonly property bool isPolygonShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "triangle" || root.stateRef.shapeType === "polygon" || root.stateRef.selectedObject.shapeType === "triangle" || root.stateRef.selectedObject.shapeType === "polygon")
     readonly property bool isStarShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && (root.stateRef.shapeType === "star" || root.stateRef.selectedObject.shapeType === "star")
-    readonly property bool isRectShape: root.stateRef.selectedObject && root.stateRef.selectedObject.type === "shape" && !root.isCircleShape && !root.isPolygonShape && !root.isStarShape
+    readonly property bool isRectShape: root.stateRef.selectedObject && (root.stateRef.selectedObject.type === "shape" || root.stateRef.selectedObject.type === "media_art") && !root.isCircleShape && !root.isPolygonShape && !root.isStarShape
 
     readonly property real gizmoCenterX: root.width / 2.0
     readonly property real gizmoCenterY: root.height / 2.0
