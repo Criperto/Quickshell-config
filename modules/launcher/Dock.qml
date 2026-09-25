@@ -1230,8 +1230,8 @@ Scope {
                     anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
                     anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
 
-                    width:  screenScope.isHorizontal ? card.width : dockWin._thick
-                    height: screenScope.isHorizontal ? dockWin._thick : card.height
+                    width:  card.width
+                    height: card.height
 
                     HoverHandler {
                         id: dockHoverHandler
@@ -1298,8 +1298,8 @@ Scope {
                         anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
                         anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
 
-                        width:  screenScope.isHorizontal ? card.width : dockWin._thick
-                        height: screenScope.isHorizontal ? dockWin._thick : card.height
+                        width:  card.width
+                        height: card.height
 
                         GridLayout {
                             id: itemsLayout
