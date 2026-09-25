@@ -818,9 +818,8 @@ Scope {
                 var radius = spread * pitch
                 var deltaMax = (maxScale - 1.0) * prog
 
-                var cardLen = (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen)
-                var startOffset = Math.max(screenScope._pad, (cardLen - totalRestLen) / 2)
-                var u = screenScope._mouseCoord - startOffset
+                var cardDim = screenScope.isHorizontal ? card.width : card.height
+                var u = (screenScope._mouseCoord - cardDim / 2) + totalRestLen / 2
 
                 var scales = new Array(n)
                 var deltaW = new Array(n)
@@ -1137,7 +1136,7 @@ Scope {
                 WlrLayershell.exclusiveZone: {
                     if (DockConfig.autoHide) return 0
                     if (!screenScope.isHorizontal) return 0
-                    return _thick + DockConfig.effectiveEdgeGap
+                    return _baseThick + DockConfig.effectiveEdgeGap
                 }
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
 
@@ -1147,7 +1146,7 @@ Scope {
                 readonly property int _sideReserve: {
                     if (DockConfig.autoHide) return 0
                     if (screenScope.isHorizontal) return 0
-                    return _thick + DockConfig.effectiveEdgeGap
+                    return _baseThick + DockConfig.effectiveEdgeGap
                 }
                 readonly property string _sideMonName: screenScope.modelData?.name ?? ""
                 readonly property string _sidePos: screenScope.effectivePosition
@@ -1190,15 +1189,20 @@ Scope {
                 anchors.left:   screenScope.effectivePosition === "left"  || screenScope.isHorizontal
                 anchors.right:  screenScope.effectivePosition === "right" || screenScope.isHorizontal
 
-                // Tamaño total del PanelWindow: extendido para slide-out
-                readonly property int _thick: screenScope._itemH + 6
-                implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData?.width ?? 1920)  : _thick
-                implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData?.height ?? 1080)
+                // Tamaño total del PanelWindow: base + headroom si la animación macOS está activa
+                readonly property int _baseThick: screenScope._itemH + 6
+                readonly property int _thick: _baseThick + (DockConfig.macosAnimation ? screenScope._extraHeadroom : 0)
+                implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : _thick
+                implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
+
+                mask: Region {
+                    item: dockHitArea
+                }
 
                 // Slide-out interruptible: usar real (no int) para que los valores
                 // intermedios de la animacion no se trunquen. El Behavior en QML
                 // anima desde el valor actual incluso si el binding cambia a mitad.
-                readonly property real _hideTarget: -(_thick + DockConfig.effectiveEdgeGap + 8)
+                readonly property real _hideTarget: -(_baseThick + DockConfig.effectiveEdgeGap + 8)
                 property real _slide: screenScope._shouldShow ? 0 : _hideTarget
                 Behavior on _slide {
                     enabled: Theme.animationsEnabled
@@ -1214,47 +1218,36 @@ Scope {
                 WlrLayershell.margins.left:   screenScope.effectivePosition === "left"   ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
                 WlrLayershell.margins.right:  screenScope.effectivePosition === "right"  ? Math.round(DockConfig.effectiveEdgeGap + _slide) : 0
 
-                readonly property bool isHoveredNow: cardHoverHandler.hovered
+                readonly property bool isHoveredNow: dockHoverHandler.hovered
 
-                // ─ Contenedor visual ────────────────────────────────────
-                // Sin layer.enabled ni shadow → permite que el compositor
-                // (Hyprland) aplique blur sobre toda el área translúcida.
-                Rectangle {
-                    id: card
-                    radius: DockConfig.radius
-                    // clip:true → animación spawn bounce queda contenida en el
-                    // card (delegate items emergen desde el borde interior).
-                    clip: true
-                    color: Qt.hsva(Theme.surface.hsvHue,
-                                   Math.min(1, Theme.surface.hsvSaturation * 1.05),
-                                   Math.min(1, Theme.surface.hsvValue + 0.1),
-                                   DockConfig.effectiveBgOpacity)
-                    border.width: 0
-                    Behavior on color {
-                        enabled: Theme.animationsEnabled
-                         ColorAnimation { duration: screenScope._animDragHoverDuration } }
+                // ── Contenedor interactivo unificado (base + headroom de magnificación) ──
+                Item {
+                    id: dockHitArea
+                    anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
+                    anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
+                    anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
+                    anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
+                    anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
+                    anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
 
-                    readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0
-                    width:  screenScope.isHorizontal ? Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen) : dockWin._thick
-                    height: screenScope.isHorizontal ? dockWin._thick : Math.max(dockWin._thick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)
+                    width:  screenScope.isHorizontal ? card.width : dockWin._thick
+                    height: screenScope.isHorizontal ? dockWin._thick : card.height
 
-                    // Centrado en pantalla via anchors.centerIn en lugar de x/y calculados:
-                    // evita drift de sub-pixel que ocurría cuando _animLen animaba como `real`
-                    // y Qt redondeaba x y width de forma independiente cada frame.
-                    // Como en el eje fijo card == parent (ancho o alto), centerIn = y:0 / x:0.
-                    anchors.centerIn: parent
-
-                    // El HoverHandler va dentro de card para que la detección cubra
-                    // card y todos sus hijos (iconos, delegates, layout).
                     HoverHandler {
-                        id: cardHoverHandler
+                        id: dockHoverHandler
+                        onPointChanged: {
+                            screenScope._mouseCoord = screenScope.isHorizontal ? point.position.x : point.position.y
+                        }
                         onHoveredChanged: {
                             if (hovered) {
                                 edgeDwellTimer.stop()
                                 hideDebounce.stop()
                                 revealGuard.stop()
                                 screenScope._hovered = true
+                                screenScope._isHoveringDock = true
+                                screenScope._mouseCoord = screenScope.isHorizontal ? point.position.x : point.position.y
                             } else {
+                                screenScope._isHoveringDock = false
                                 if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
                                     hideDebounce.restart()
 
@@ -1264,29 +1257,59 @@ Scope {
                         }
                     }
 
-                    // Tracking continuo de posición para la magnificación estilo macOS
-                    MouseArea {
-                        id: cardTrackingArea
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        acceptedButtons: Qt.NoButton
-                        onPositionChanged: (mouse) => {
-                            screenScope._mouseCoord = screenScope.isHorizontal ? mouse.x : mouse.y
-                            screenScope._isHoveringDock = true
+                    // ─ Fondo visual de la barra (tarjeta translúcida con blur) ───
+                    Rectangle {
+                        id: card
+                        radius: DockConfig.radius
+                        clip: !DockConfig.macosAnimation
+                        color: Qt.hsva(Theme.surface.hsvHue,
+                                       Math.min(1, Theme.surface.hsvSaturation * 1.05),
+                                       Math.min(1, Theme.surface.hsvValue + 0.1),
+                                       DockConfig.effectiveBgOpacity)
+                        border.width: 0
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled
+                            ColorAnimation { duration: screenScope._animDragHoverDuration }
                         }
-                        onEntered: screenScope._isHoveringDock = true
-                        onExited: screenScope._isHoveringDock = false
+
+                        readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0
+                        width:  screenScope.isHorizontal ? Math.max(dockWin._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen) : dockWin._baseThick
+                        height: screenScope.isHorizontal ? dockWin._baseThick : Math.max(dockWin._baseThick, (screenScope._animLen > 0 ? screenScope._animLen : screenScope._dynLen) + _extraCardLen)
+
+                        anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
+                        anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
+                        anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
+                        anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
+                        anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
+                        anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
                     }
 
-                    // ── Layout dinámico (Row o Column según orientación) ──
-                    // INVISIBLE: solo define celdas para posicionar iconos visuales.
-                    GridLayout {
-                        id: itemsLayout
-                        anchors.centerIn: parent
-                         rows:    screenScope.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
-                         columns: screenScope.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
-                        rowSpacing:    screenScope.isHorizontal ? 0 : DockConfig.iconSpacing
-                        columnSpacing: screenScope.isHorizontal ? DockConfig.iconSpacing : 0
+                    // ── Layout dinámico para los slots de los iconos ───
+                    Item {
+                        id: itemsArea
+                        anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
+                        anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
+                        anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
+                        anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
+                        anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
+                        anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
+
+                        width:  screenScope.isHorizontal ? card.width : dockWin._thick
+                        height: screenScope.isHorizontal ? dockWin._thick : card.height
+
+                        GridLayout {
+                            id: itemsLayout
+                            anchors.horizontalCenter: screenScope.isHorizontal ? parent.horizontalCenter : undefined
+                            anchors.verticalCenter:   !screenScope.isHorizontal ? parent.verticalCenter : undefined
+                            anchors.bottom: screenScope.effectivePosition === "bottom" ? parent.bottom : undefined
+                            anchors.top:    screenScope.effectivePosition === "top"    ? parent.top    : undefined
+                            anchors.left:   screenScope.effectivePosition === "left"   ? parent.left   : undefined
+                            anchors.right:  screenScope.effectivePosition === "right"  ? parent.right  : undefined
+
+                            rows:    screenScope.isHorizontal ? 1 : Math.max(1, screenScope.visibleItems.length)
+                            columns: screenScope.isHorizontal ? Math.max(1, screenScope.visibleItems.length) : 1
+                            rowSpacing:    screenScope.isHorizontal ? 0 : DockConfig.iconSpacing
+                            columnSpacing: screenScope.isHorizontal ? DockConfig.iconSpacing : 0
 
                         Repeater {
                             model: screenScope.visibleItems
@@ -1348,6 +1371,15 @@ Scope {
 
                                 Layout.preferredWidth:  (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimW
                                 Layout.preferredHeight: (DockConfig.macosAnimation && !isSeparator) ? Math.round((DockConfig.iconSize + 8) * _scaleVal) : _sepAnimH
+                                Layout.alignment: {
+                                    switch (screenScope.effectivePosition) {
+                                        case "bottom": return Qt.AlignBottom
+                                        case "top":    return Qt.AlignTop
+                                        case "left":   return Qt.AlignLeft
+                                        case "right":  return Qt.AlignRight
+                                        default:       return Qt.AlignBottom
+                                    }
+                                }
                                 // Cuando el separador colapsa a 0, sacarlo del layout
                                 // completamente. Si solo ponemos preferredWidth=0, el
                                 // GridLayout sigue aplicando columnSpacing a ambos lados
@@ -1664,7 +1696,7 @@ Scope {
                                             }
                                         } else if (mouse.button === Qt.RightButton) {
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                            var off = dockWin._thick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                            var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
                                             previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)
@@ -1685,7 +1717,7 @@ Scope {
                                         if (modelData.closing) return
                                         if (previewMenu.isMenuMode) return
                                         var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                        var off = dockWin._thick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                        var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
                                         previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                             pos.x, pos.y, screenScope.effectivePosition,
                                                             off)
@@ -1707,7 +1739,7 @@ Scope {
                                                 previewMenu.cancelClose()
                                                 previewOpenTimer.stop()
                                                 var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                                var off = dockWin._thick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                                var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
                                                 previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)
@@ -1745,6 +1777,7 @@ Scope {
                     }
                 }
             }
+            }
 
             // ── Capa Wayland de Render Independiente (qs-dock-icons) ───────────
             // Capa dedicada al renderizado de iconos con magnificación macOS.
@@ -1757,7 +1790,7 @@ Scope {
                          && screenScope.visibleItems.length > 0 && dockWin.visible
                 color: "transparent"
                 WlrLayershell.namespace: "qs-dock-icons"
-                WlrLayershell.layer: WlrLayer.Overlay
+                WlrLayershell.layer: WlrLayer.Top
                 exclusionMode: ExclusionMode.Ignore
                 WlrLayershell.exclusiveZone: 0
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
@@ -1770,7 +1803,7 @@ Scope {
                 anchors.left:   screenScope.effectivePosition === "left"  || screenScope.isHorizontal
                 anchors.right:  screenScope.effectivePosition === "right" || screenScope.isHorizontal
 
-                readonly property int _thick: dockWin._thick + screenScope._extraHeadroom
+                readonly property int _thick: dockWin._thick
                 implicitWidth:  screenScope.isHorizontal ? (screenScope.modelData ? screenScope.modelData.width : 1920) : _thick
                 implicitHeight: screenScope.isHorizontal ? _thick : (screenScope.modelData ? screenScope.modelData.height : 1080)
 
@@ -1846,9 +1879,13 @@ Scope {
 
                                 x: screenScope.isHorizontal
                                    ? Math.round(_startOff + currentCenter - width / 2)
-                                   : Math.round((parent.width - width) / 2)
+                                   : (screenScope.effectivePosition === "right"
+                                      ? (parent.width - Math.round((dockWin._baseThick + width) / 2))
+                                      : Math.round((dockWin._baseThick - width) / 2))
                                 y: screenScope.isHorizontal
-                                   ? Math.round((parent.height - height) / 2)
+                                   ? (screenScope.effectivePosition === "top"
+                                      ? Math.round((dockWin._baseThick - height) / 2)
+                                      : (parent.height - Math.round((dockWin._baseThick + height) / 2)))
                                    : Math.round(_startOff + currentCenter - height / 2)
 
                                 transformOrigin: {
