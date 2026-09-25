@@ -128,6 +128,11 @@ ShellRoot {
         interval: 35
         repeat: false
         onTriggered: {
+            if (resultsList) {
+                resultsList.mouseNavActive = false;
+                resultsList.lastGlobalX = -1;
+                resultsList.lastGlobalY = -1;
+            }
             win.visible = true;
             root.monitorOpacity = 1.0;
             Qt.callLater(function() {
@@ -694,6 +699,11 @@ ShellRoot {
 
     // ── Filtrar ítems ────────────────────────────────────────────────────────
     function filterItems(query) {
+        if (resultsList) {
+            resultsList.mouseNavActive = false
+            resultsList.lastGlobalX = -1
+            resultsList.lastGlobalY = -1
+        }
         // Modo exec-search: relanzar proceso con query como $1
         if (execSearchCmd !== "") {
             if (searchProc.running) searchProc.running = false
@@ -834,6 +844,11 @@ ShellRoot {
 
     function _doClose() {
         _isClosing = false
+        if (resultsList) {
+            resultsList.mouseNavActive = false
+            resultsList.lastGlobalX = -1
+            resultsList.lastGlobalY = -1
+        }
         lockWatcher.running = false
         lockRemove.running  = true
     }
@@ -1658,8 +1673,32 @@ ShellRoot {
                         property bool _rapidScrolling: false
                         property real _lastWheelTime: 0
                         property int  _wheelBurstCount: 0
+                        property real lastGlobalX: -1
+                        property real lastGlobalY: -1
+                        property bool mouseNavActive: false
+
+                        function handleItemHover(idx, mouse, mouseAreaItem) {
+                            if (idx < 0 || idx >= resultsList.count) return
+                            var pt = mouseAreaItem.mapToItem(resultsClipping, mouse.x, mouse.y)
+                            if (lastGlobalX < 0 || lastGlobalY < 0) {
+                                lastGlobalX = pt.x
+                                lastGlobalY = pt.y
+                                return
+                            }
+                            var dx = Math.abs(pt.x - lastGlobalX)
+                            var dy = Math.abs(pt.y - lastGlobalY)
+                            if (dx > 1 || dy > 1) {
+                                lastGlobalX = pt.x
+                                lastGlobalY = pt.y
+                                mouseNavActive = true
+                                selectedIndex = idx
+                            }
+                        }
 
                         function registerNavKey() {
+                            resultsList.mouseNavActive = false
+                            resultsList.lastGlobalX = -1
+                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1772,6 +1811,9 @@ ShellRoot {
                             anchors.fill:            parent
                             propagateComposedEvents: true
                             onWheel: wheel => {
+                                resultsList.mouseNavActive = false
+                                resultsList.lastGlobalX = -1
+                                resultsList.lastGlobalY = -1
                                 const now = Date.now()
                                 const dt = now - resultsList._lastWheelTime
                                 resultsList._lastWheelTime = now
@@ -1819,7 +1861,7 @@ ShellRoot {
                                 ? root.effectiveExpandedRadius
                                 : root.effectiveHighlightRadius
 
-                            color: rowHov.containsMouse
+                            color: (!isSel && rowHov.containsMouse)
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
@@ -1983,6 +2025,8 @@ ShellRoot {
                             MouseArea {
                                 anchors.fill: parent
                                 cursorShape:  Qt.PointingHandCursor
+                                hoverEnabled: true
+                                onPositionChanged: (mouse) => resultsList.handleItemHover(index, mouse, this)
                                 onClicked: {
                                     selectedIndex = index
                                     launchSelected()
