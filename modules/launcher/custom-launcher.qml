@@ -1728,6 +1728,17 @@ ShellRoot {
                             return card.itemH
                         }
 
+                        function getItemIndexAt(absY) {
+                            if (resultsList.count <= 0) return -1
+                            var top = 0
+                            for (var i = 0; i < resultsList.count; i++) {
+                                var h = getItemHeight(i)
+                                if (absY >= top && absY < top + h) return i
+                                top += h
+                            }
+                            return Math.max(0, resultsList.count - 1)
+                        }
+
                         function ensureIndexVisible(idx, immediate) {
                             if (count <= 0 || idx < 0) {
                                 targetContentY = 0
@@ -1811,9 +1822,6 @@ ShellRoot {
                             anchors.fill:            parent
                             propagateComposedEvents: true
                             onWheel: wheel => {
-                                resultsList.mouseNavActive = false
-                                resultsList.lastGlobalX = -1
-                                resultsList.lastGlobalY = -1
                                 const now = Date.now()
                                 const dt = now - resultsList._lastWheelTime
                                 resultsList._lastWheelTime = now
@@ -1829,11 +1837,52 @@ ShellRoot {
                                     resultsList._rapidScrolling = false
                                 }
 
-                                if (filteredItems.length === 0) return
-                                if (wheel.angleDelta.y < 0)
-                                    selectedIndex = selectedIndex >= filteredItems.length - 1 ? 0 : selectedIndex + 1
-                                else if (wheel.angleDelta.y > 0)
-                                    selectedIndex = selectedIndex <= 0 ? filteredItems.length - 1 : selectedIndex - 1
+                                if (resultsList.count <= 0) return
+
+                                if (wheel.angleDelta.y !== 0) {
+                                    const viewH = resultsList.height
+                                    const maxScroll = Math.max(0, resultsList.contentHeight - viewH)
+                                    const curIdx = selectedIndex
+
+                                    const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
+                                    resultsList.lastGlobalX = wheel.x
+                                    resultsList.lastGlobalY = cursorY
+                                    resultsList.mouseNavActive = true
+
+                                    if (maxScroll > 0) {
+                                        const defaultH = card.itemH
+                                        const steps = Math.max(1, Math.round(Math.abs(wheel.angleDelta.y) / 120))
+                                        const scrollDelta = steps * defaultH
+
+                                        if (wheel.angleDelta.y < 0) {
+                                            const oldTarget = resultsList.targetContentY
+                                            const newTarget = Math.min(maxScroll, oldTarget + scrollDelta)
+                                            if (newTarget !== oldTarget) {
+                                                resultsList.targetContentY = newTarget
+                                                resultsList.contentY = newTarget
+                                                selectedIndex = resultsList.getItemIndexAt(newTarget + cursorY)
+                                            } else {
+                                                selectedIndex = Math.min(resultsList.count - 1, curIdx + 1)
+                                            }
+                                        } else {
+                                            const oldTarget = resultsList.targetContentY
+                                            const newTarget = Math.max(0, oldTarget - scrollDelta)
+                                            if (newTarget !== oldTarget) {
+                                                resultsList.targetContentY = newTarget
+                                                resultsList.contentY = newTarget
+                                                selectedIndex = resultsList.getItemIndexAt(newTarget + cursorY)
+                                            } else {
+                                                selectedIndex = Math.max(0, curIdx - 1)
+                                            }
+                                        }
+                                    } else {
+                                        if (wheel.angleDelta.y < 0) {
+                                            selectedIndex = curIdx >= resultsList.count - 1 ? 0 : curIdx + 1
+                                        } else {
+                                            selectedIndex = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
+                                        }
+                                    }
+                                }
                             }
                             onClicked: mouse => mouse.accepted = false
                         }
