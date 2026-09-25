@@ -62,6 +62,123 @@ Cuando una IA esté desarrollando o modificando una aplicación o componente en 
 2. **Recordatorio de traducción final**: Cuando la IA considere que el desarrollo está completamente terminado y listo para producción, debe **recordar explícitamente al usuario en su respuesta final** que es necesario traducir las nuevas claves agregadas a los idiomas faltantes.
 3. **Ejecución y corrección mediante el script de comprobación**: Al realizar la traducción de los idiomas faltantes (o al finalizar cualquier tarea de traducción masiva), la IA debe **ejecutar obligatoriamente el script de comprobación `./languages/check_translations.py`**. Si este script detecta que falta algún idioma, archivo o clave de traducción, la IA debe generar y aplicar inmediatamente esas traducciones faltantes hasta que la comprobación sea 100% exitosa.
 
+### 2.2 Automatización para IA: Actualización masiva atómica con Python inline (Ahorro de Tokens y Tool Calls)
+
+> [!TIP]
+> **Para agentes e IAs (Antigravity, Claude, ChatGPT, Cursor, etc.):**
+> **NUNCA** uses llamadas de herramientas archivo por archivo (`replace_file_content`, `edit_file`, o lecturas individuales) para actualizar los 9 idiomas (`es`, `en`, `de`, `fr`, `ja`, `pt`, `ru`, `zh` y `_template`). Hacer 9 a 18 tool calls individuales consume decenas de miles de tokens de contexto, agota los límites de llamadas y puede provocar desincronizaciones o errores de formato.
+> 
+> En su lugar, ejecutá un **único comando de terminal en Bash** con un script Python inline (`python3 -c "..."`) que cargue, aplique `.update()` y guarde atómicamente todos los archivos JSON correspondientes de una sola vez.
+
+#### Plantilla / Ejemplo ejecutable: Inserción de claves en una sección (ej. `dock` dentro de `config.json`)
+
+```bash
+python3 -c "
+import json
+
+translations = {
+    'en': {
+        'macos_animation': 'macOS style animation',
+        'macos_animation_comment': 'Dynamic parabolic magnification effect when hovering over icons.',
+        'macos_scale': 'Maximum scale',
+        'macos_scale_comment': 'Maximum magnification scale for the icon under the cursor.',
+        'macos_spread': 'Wave spread',
+        'macos_spread_comment': 'Number of neighboring icons affected by the magnification wave.'
+    },
+    'es': {
+        'macos_animation': 'Animación estilo macOS',
+        'macos_animation_comment': 'Efecto dinámico de magnificación parabólica al pasar el cursor sobre los iconos.',
+        'macos_scale': 'Escala máxima',
+        'macos_scale_comment': 'Nivel máximo de ampliación del icono bajo el cursor.',
+        'macos_spread': 'Amplitud de la onda',
+        'macos_spread_comment': 'Cantidad de iconos vecinos afectados por la onda de magnificación.'
+    },
+    'de': {
+        'macos_animation': 'macOS-Stil Animation',
+        'macos_animation_comment': 'Dynamischer parabolischer Vergrößerungseffekt beim Bewegen des Zeigers über Symbole.',
+        'macos_scale': 'Maximale Skalierung',
+        'macos_scale_comment': 'Maximale Vergrößerungsstufe des Symbols unter dem Zeiger.',
+        'macos_spread': 'Wellenbreite',
+        'macos_spread_comment': 'Anzahl der benachbarten Symbole, die von der Vergrößerungswelle beeinflusst werden.'
+    },
+    'fr': {
+        'macos_animation': 'Animation style macOS',
+        'macos_animation_comment': \"Effet d'agrandissement parabolique dynamique au survol des icônes.\",
+        'macos_scale': 'Échelle maximale',
+        'macos_scale_comment': \"Niveau maximal d'agrandissement de l'icône sous le curseur.\",
+        'macos_spread': \"Étendue de l'onde\",
+        'macos_spread_comment': \"Nombre d'icônes voisines affectées par l'onde d'agrandissement.\"
+    },
+    'ja': {
+        'macos_animation': 'macOS風アニメーション',
+        'macos_animation_comment': 'カーソルをアイコンに合わせたときの動的な放物線拡大効果。',
+        'macos_scale': '最大拡大率',
+        'macos_scale_comment': 'カーソル直下のアイコンの最大拡大倍率。',
+        'macos_spread': '波の広がり',
+        'macos_spread_comment': '拡大の波の影響を受ける隣接アイコンの数。'
+    },
+    'pt': {
+        'macos_animation': 'Animação estilo macOS',
+        'macos_animation_comment': 'Efeito dinâmico de ampliação parabólica ao passar o cursor sobre os ícones.',
+        'macos_scale': 'Escala máxima',
+        'macos_scale_comment': 'Nivel máximo de ampliação do ícone sob o cursor.',
+        'macos_spread': 'Propagação da onda',
+        'macos_spread_comment': 'Número de ícones vizinhos afetados pela onda de ampliação.'
+    },
+    'ru': {
+        'macos_animation': 'Анимация в стиле macOS',
+        'macos_animation_comment': 'Динамический параболический эффект увеличения при наведении курсора на значки.',
+        'macos_scale': 'Максимальный масштаб',
+        'macos_scale_comment': 'Максимальный уровень увеличения значка под курсором.',
+        'macos_spread': 'Радиус волны',
+        'macos_spread_comment': 'Количество соседних значков, затрагиваемых волной увеличения.'
+    },
+    'zh': {
+        'macos_animation': 'macOS 风格动画',
+        'macos_animation_comment': '鼠标悬停在图标上时的动态抛物线放大效果。',
+        'macos_scale': '最大缩放比例',
+        'macos_scale_comment': '光标下方图标的最大放大倍率。',
+        'macos_spread': '波浪扩散范围',
+        'macos_spread_comment': '受放大波浪影响的相邻图标数量。'
+    },
+    '_template': {
+        'macos_animation': 'macOS style animation',
+        'macos_animation_comment': 'Dynamic parabolic magnification effect when hovering over icons.',
+        'macos_scale': 'Maximum scale',
+        'macos_scale_comment': 'Maximum magnification scale for the icon under the cursor.',
+        'macos_spread': 'Wave spread',
+        'macos_spread_comment': 'Number of neighboring icons affected by the magnification wave.'
+    }
+}
+
+target_file = 'config.json'
+target_section = 'dock'  # o None si las claves van en la raíz del json
+
+for lang, data in translations.items():
+    path = f'languages/{lang}/{target_file}'
+    with open(path, 'r', encoding='utf-8') as f:
+        content = json.load(f)
+    if target_section:
+        if target_section not in content:
+            content[target_section] = {}
+        content[target_section].update(data)
+    else:
+        content.update(data)
+    with open(path, 'w', encoding='utf-8') as f:
+        json.dump(content, f, ensure_ascii=False, indent=2)
+        f.write('\n')
+print('✓ Todas las traducciones han sido actualizadas atómicamente.')
+"
+```
+
+#### Validación inmediata posterior
+
+Inmediatamente después de ejecutar el comando inline, correr:
+```bash
+python3 languages/check_translations.py
+```
+Si el script reporta `VALIDATION SUCCESSFUL: All languages are 100% OK!`, el proceso finalizó exitosamente en 1 solo paso y con mínimo consumo de tokens.
+
 ---
 
 ## 3. Estructura y categorización
