@@ -33,6 +33,13 @@ Scope {
     property ShellScreen pendingTargetScreen: null
     property real monitorOpacity: 1.0
     property bool _windowVisible: false
+    readonly property bool hasFullscreenWindow: (Hyprland.focusedWorkspace && Hyprland.focusedWorkspace.hasFullscreen) ? true : false
+
+    onHasFullscreenWindowChanged: {
+        if (_windowVisible && searchInput) {
+            searchInput.forceActiveFocus();
+        }
+    }
 
     function resolveFocusedScreen(): ShellScreen {
         var scrs = Quickshell.screens;
@@ -292,6 +299,7 @@ Scope {
         Qt.callLater(function() {
             _popScale = 1.0;
             _popOpacity = 1.0;
+            if (searchInput) searchInput.forceActiveFocus();
         });
         if (resultsList) {
             resultsList.mouseNavActive = false;
@@ -695,7 +703,7 @@ done
         visible: root._windowVisible
         // Overlay: siempre encima de todo, visible en todos los workspaces
         WlrLayershell.layer: WlrLayer.Overlay
-        WlrLayershell.keyboardFocus: root._windowVisible ? WlrKeyboardFocus.OnDemand : WlrKeyboardFocus.None
+        WlrLayershell.keyboardFocus: (root._windowVisible && !root._isClosing) ? (root.hasFullscreenWindow ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.OnDemand) : WlrKeyboardFocus.None
         WlrLayershell.namespace: AppService.effectiveBgOpacity < 0.49 ? "qsf-app-launcher" : "qs-app-launcher"
         exclusionMode: ExclusionMode.Ignore
         color: "transparent"
@@ -703,6 +711,9 @@ done
         onVisibleChanged: {
             if (visible) {
                 searchInput.forceActiveFocus();
+                Qt.callLater(function() {
+                    if (searchInput) searchInput.forceActiveFocus();
+                });
             } else {
                 if (win.activeFocusItem) {
                     win.activeFocusItem.focus = false;
