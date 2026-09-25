@@ -1162,6 +1162,12 @@ done
                             }
                         }
 
+                        function getItemIndexAt(absY) {
+                            if (count <= 0) return -1
+                            const rowH = clipMode ? clipRowH : card.itemH
+                            return Math.max(0, Math.min(count - 1, Math.floor(absY / rowH)))
+                        }
+
                         function ensureIndexVisible(idx, immediate) {
                             if (count <= 0 || idx < 0) {
                                 targetContentY = 0
@@ -1230,9 +1236,6 @@ done
                         anchors.fill: parent
                         propagateComposedEvents: true
                         onWheel: (wheel) => {
-                            resultsList.mouseNavActive = false
-                            resultsList.lastGlobalX = -1
-                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1248,16 +1251,91 @@ done
                                 resultsList._rapidScrolling = false
                             }
 
+                            if (resultsList.count <= 0) return
+
                             if (wheel.angleDelta.y !== 0) {
-                                if (clipMode) {
-                                    if (clipFilteredItems.length === 0) return
-                                    if (wheel.angleDelta.y < 0) clipSelectedIndex = clipSelectedIndex >= clipFilteredItems.length - 1 ? 0 : clipSelectedIndex + 1
-                                    else clipSelectedIndex = clipSelectedIndex <= 0 ? clipFilteredItems.length - 1 : clipSelectedIndex - 1
+                                const rowH = clipMode ? clipRowH : card.itemH
+                                const maxScroll = Math.max(0, resultsList.count * rowH - resultsList.height)
+                                const curIdx = clipMode ? clipSelectedIndex : selectedIndex
+
+                                const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
+                                resultsList.lastGlobalX = wheel.x
+                                resultsList.lastGlobalY = cursorY
+                                resultsList.mouseNavActive = true
+
+                                if (maxScroll > 0) {
+                                    const steps = Math.max(1, Math.round(Math.abs(wheel.angleDelta.y) / 120))
+                                    const scrollDelta = steps * rowH
+
+                                    if (wheel.angleDelta.y < 0) {
+                                        const oldTarget = resultsList.targetContentY
+                                        const newTarget = Math.min(maxScroll, oldTarget + scrollDelta)
+                                        if (newTarget !== oldTarget) {
+                                            resultsList.targetContentY = newTarget
+                                            resultsList.contentY = newTarget
+                                            const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
+                                            if (clipMode) {
+                                                clipSelectedIndex = newIdx
+                                                clipHoveredIndex = newIdx
+                                            } else {
+                                                selectedIndex = newIdx
+                                                selectedActionIndex = 0
+                                            }
+                                        } else {
+                                            const nextIdx = Math.min(resultsList.count - 1, curIdx + 1)
+                                            if (clipMode) {
+                                                clipSelectedIndex = nextIdx
+                                                clipHoveredIndex = nextIdx
+                                            } else {
+                                                selectedIndex = nextIdx
+                                                selectedActionIndex = 0
+                                            }
+                                        }
+                                    } else {
+                                        const oldTarget = resultsList.targetContentY
+                                        const newTarget = Math.max(0, oldTarget - scrollDelta)
+                                        if (newTarget !== oldTarget) {
+                                            resultsList.targetContentY = newTarget
+                                            resultsList.contentY = newTarget
+                                            const newIdx = resultsList.getItemIndexAt(newTarget + cursorY)
+                                            if (clipMode) {
+                                                clipSelectedIndex = newIdx
+                                                clipHoveredIndex = newIdx
+                                            } else {
+                                                selectedIndex = newIdx
+                                                selectedActionIndex = 0
+                                            }
+                                        } else {
+                                            const prevIdx = Math.max(0, curIdx - 1)
+                                            if (clipMode) {
+                                                clipSelectedIndex = prevIdx
+                                                clipHoveredIndex = prevIdx
+                                            } else {
+                                                selectedIndex = prevIdx
+                                                selectedActionIndex = 0
+                                            }
+                                        }
+                                    }
                                 } else {
-                                    if (filteredApps.length === 0) return
-                                    selectedActionIndex = 0
-                                    if (wheel.angleDelta.y < 0) selectedIndex = selectedIndex >= filteredApps.length - 1 ? 0 : selectedIndex + 1
-                                    else selectedIndex = selectedIndex <= 0 ? filteredApps.length - 1 : selectedIndex - 1
+                                    if (wheel.angleDelta.y < 0) {
+                                        const nextIdx = curIdx >= resultsList.count - 1 ? 0 : curIdx + 1
+                                        if (clipMode) {
+                                            clipSelectedIndex = nextIdx
+                                            clipHoveredIndex = nextIdx
+                                        } else {
+                                            selectedIndex = nextIdx
+                                            selectedActionIndex = 0
+                                        }
+                                    } else {
+                                        const prevIdx = curIdx <= 0 ? resultsList.count - 1 : curIdx - 1
+                                        if (clipMode) {
+                                            clipSelectedIndex = prevIdx
+                                            clipHoveredIndex = prevIdx
+                                        } else {
+                                            selectedIndex = prevIdx
+                                            selectedActionIndex = 0
+                                        }
+                                    }
                                 }
                             } else if (wheel.angleDelta.x !== 0) {
                                 if (!clipMode && filteredApps.length > 0) {
