@@ -16,18 +16,21 @@ Item {
     property bool showIndicators: true
     property string effectivePosition: "bottom"
     property bool isHorizontal: true
+    property real renderScale: 1.0
 
     readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
 
-    width: DockConfig.iconSize + 8
-    height: DockConfig.iconSize + 8
+    width: Math.round((DockConfig.iconSize + 8) * root.renderScale)
+    height: Math.round((DockConfig.iconSize + 8) * root.renderScale)
+    scale: 1.0 / root.renderScale
+    transformOrigin: Item.Center
 
     Rectangle {
         id: itemBg
         anchors.centerIn: parent
-        width: DockConfig.iconSize + 8
-        height: DockConfig.iconSize + 8
-        radius: 12
+        width: root.width
+        height: root.height
+        radius: Math.round(12 * root.renderScale)
 
         color: root.isPressed
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
@@ -55,25 +58,21 @@ Item {
         ClippingRectangle {
             id: iconClip
             anchors.centerIn: parent
-            width:  DockConfig.iconSize
-            height: DockConfig.iconSize
-            radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
+            width:  Math.round(DockConfig.iconSize * root.renderScale)
+            height: Math.round(DockConfig.iconSize * root.renderScale)
+            radius: GeneralConfig.iconRadius * (DockConfig.iconSize * root.renderScale) / 200
             color: "transparent"
 
             Image {
                 id: appIco
                 property int _tryIdx: 0
-                readonly property var _sizes: [
-                    Qt.size(256,256), Qt.size(128,128), Qt.size(64,64),
-                    Qt.size(48,48), Qt.size(32,32), Qt.size(22,22), Qt.size(16,16)
-                ]
                 anchors.fill: parent
                 asynchronous: false
                 cache: true
                 smooth: true
-                mipmap: false
+                mipmap: true
                 fillMode: Image.PreserveAspectFit
-                sourceSize: _sizes[_tryIdx]
+                sourceSize: Qt.size(256, 256)
 
                 function _resolveCandidates() {
                     if (!root.item) return []
@@ -140,9 +139,9 @@ Item {
                 || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0))
                     && appIco._tryIdx >= appIco._srcs.length - 1)
             anchors.centerIn: parent
-            width: DockConfig.iconSize
-            height: DockConfig.iconSize
-            radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
+            width: Math.round(DockConfig.iconSize * root.renderScale)
+            height: Math.round(DockConfig.iconSize * root.renderScale)
+            radius: GeneralConfig.iconRadius * (DockConfig.iconSize * root.renderScale) / 200
             color: Qt.hsva(Theme.accent.hsvHue,
                            Math.min(1, Theme.accent.hsvSaturation * 0.55),
                            Math.min(1, Theme.accent.hsvValue), 0.24)
@@ -153,7 +152,7 @@ Item {
                     return n ? n.charAt(0).toUpperCase() : "?"
                 }
                 color: Theme.accent
-                font { pixelSize: Math.round(DockConfig.iconSize * 0.4); bold: true; family: Theme.fontFamily }
+                font { pixelSize: Math.round(DockConfig.iconSize * root.renderScale * 0.4); bold: true; family: Theme.fontFamily }
             }
         }
     }
@@ -161,38 +160,44 @@ Item {
     // ── Indicadores de instancias de ventana ──────────────────────────────
     Row {
         visible: root.showIndicators && DockConfig.indicators !== "none" && root.isHorizontal && root.hasInstance
-        spacing: 3
+        spacing: Math.round(3 * root.renderScale)
         anchors.horizontalCenter: parent.horizontalCenter
-        height: 4
+        height: Math.round(4 * root.renderScale)
         y: root.effectivePosition === "top"
-           ? Math.round((itemBg.y + (itemBg.height - DockConfig.iconSize) / 2) / 2 - height / 2)
-           : Math.round(((itemBg.y + (itemBg.height + DockConfig.iconSize) / 2) + root.height) / 2 - height / 2)
+           ? Math.round((itemBg.y + (itemBg.height - Math.round(DockConfig.iconSize * root.renderScale)) / 2) / 2 - height / 2)
+           : Math.round(((itemBg.y + (itemBg.height + Math.round(DockConfig.iconSize * root.renderScale)) / 2) + root.height) / 2 - height / 2)
 
         Repeater {
             model: DockConfig.indicators === "single"
                 ? 1
                 : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
             delegate: Rectangle {
-                width: 4; height: 4; radius: 2; color: Theme.accent
+                width: Math.round(4 * root.renderScale)
+                height: Math.round(4 * root.renderScale)
+                radius: Math.round(2 * root.renderScale)
+                color: Theme.accent
             }
         }
     }
 
     Column {
         visible: root.showIndicators && DockConfig.indicators !== "none" && !root.isHorizontal && root.hasInstance
-        spacing: 3
+        spacing: Math.round(3 * root.renderScale)
         anchors.verticalCenter: parent.verticalCenter
-        width: 4
+        width: Math.round(4 * root.renderScale)
         x: root.effectivePosition === "right"
-           ? Math.round(((itemBg.x + (itemBg.width + DockConfig.iconSize) / 2) + root.width) / 2 - width / 2)
-           : Math.round((itemBg.x + (itemBg.width - DockConfig.iconSize) / 2) / 2 - width / 2)
+           ? Math.round(((itemBg.x + (itemBg.width + Math.round(DockConfig.iconSize * root.renderScale)) / 2) + root.width) / 2 - width / 2)
+           : Math.round((itemBg.x + (itemBg.width - Math.round(DockConfig.iconSize * root.renderScale)) / 2) / 2 - width / 2)
 
         Repeater {
             model: DockConfig.indicators === "single"
                 ? 1
                 : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
             delegate: Rectangle {
-                width: 4; height: 4; radius: 2; color: Theme.accent
+                width: Math.round(4 * root.renderScale)
+                height: Math.round(4 * root.renderScale)
+                radius: Math.round(2 * root.renderScale)
+                color: Theme.accent
             }
         }
     }

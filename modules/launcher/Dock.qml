@@ -766,10 +766,11 @@ Scope {
                 : Math.min(_contentLen, isHorizontal ? (modelData?.width ?? 1920) - 40 : (modelData?.height ?? 1080) - 40)
 
             // ── Magnificación macOS (efecto onda parabólica) ──────────────
-            property real _mouseCoord: 0
+            property real _mouseCoordFromCenter: 0
             property bool _isHoveringDock: false
             property int pressedIndex: -1
             readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 32
+            readonly property int _previewOffset: dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? (Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 14) : 0)
 
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && _isHoveringDock && !dragActive && !previewMenu.isMenuMode) ? 1.0 : 0.0
             property real _magHoverProgress: _magHoverTarget
@@ -818,8 +819,7 @@ Scope {
                 var radius = spread * pitch
                 var deltaMax = (maxScale - 1.0) * prog
 
-                var cardDim = screenScope.isHorizontal ? card.width : card.height
-                var u = (screenScope._mouseCoord - cardDim / 2) + totalRestLen / 2
+                var u = screenScope._mouseCoordFromCenter + totalRestLen / 2
 
                 var scales = new Array(n)
                 var deltaW = new Array(n)
@@ -1236,7 +1236,9 @@ Scope {
                     HoverHandler {
                         id: dockHoverHandler
                         onPointChanged: {
-                            screenScope._mouseCoord = screenScope.isHorizontal ? point.position.x : point.position.y
+                            screenScope._mouseCoordFromCenter = screenScope.isHorizontal
+                                ? (point.position.x - dockHitArea.width / 2)
+                                : (point.position.y - dockHitArea.height / 2)
                         }
                         onHoveredChanged: {
                             if (hovered) {
@@ -1245,7 +1247,9 @@ Scope {
                                 revealGuard.stop()
                                 screenScope._hovered = true
                                 screenScope._isHoveringDock = true
-                                screenScope._mouseCoord = screenScope.isHorizontal ? point.position.x : point.position.y
+                                screenScope._mouseCoordFromCenter = screenScope.isHorizontal
+                                    ? (point.position.x - dockHitArea.width / 2)
+                                    : (point.position.y - dockHitArea.height / 2)
                             } else {
                                 screenScope._isHoveringDock = false
                                 if (!edgeSensor.isHoveredNow && !revealGuard.running && !previewMenu.active)
@@ -1696,7 +1700,7 @@ Scope {
                                             }
                                         } else if (mouse.button === Qt.RightButton) {
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                            var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                            var off = screenScope._previewOffset
                                             previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)
@@ -1717,7 +1721,7 @@ Scope {
                                         if (modelData.closing) return
                                         if (previewMenu.isMenuMode) return
                                         var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                        var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                        var off = screenScope._previewOffset
                                         previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                             pos.x, pos.y, screenScope.effectivePosition,
                                                             off)
@@ -1739,7 +1743,7 @@ Scope {
                                                 previewMenu.cancelClose()
                                                 previewOpenTimer.stop()
                                                 var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
-                                                var off = dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? Math.round((DockConfig.iconSize + 8) * (dockItem._scaleVal - 1.0)) : 0)
+                                                var off = screenScope._previewOffset
                                                 previewMenu.openFor(dockItem.item, screenScope.modelData,
                                                                     pos.x, pos.y, screenScope.effectivePosition,
                                                                     off)
@@ -1920,6 +1924,7 @@ Scope {
                                     visible: !overlayItem.isSeparator
                                     anchors.centerIn: parent
                                     item: overlayItem.item
+                                    renderScale: Math.max(2.0, DockConfig.macosScale)
                                     isPressed: screenScope.pressedIndex === index
                                     closeScale: 1.0
                                     closeOpacity: 1.0
