@@ -3152,6 +3152,15 @@ Item {
         } else if (obj.type === "media_title" || obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" || obj.type === "date") {
             activeContentWidth = obj.baseWidth ?? (obj.type === "date" ? 260 : (obj.type === "media_position" || obj.type === "media_duration" ? 60 : 218))
             activeContentHeight = obj.baseHeight ?? (obj.type === "date" ? 36 : (obj.type === "media_artist" || obj.type === "media_position" || obj.type === "media_duration" ? 18 : 20))
+        } else if (obj.type === "weather_icon") {
+            activeContentWidth = obj.baseWidth ?? 36
+            activeContentHeight = obj.baseHeight ?? 36
+        } else if (obj.type === "weather_temp") {
+            activeContentWidth = obj.baseWidth ?? 80
+            activeContentHeight = obj.baseHeight ?? 40
+        } else {
+            activeContentWidth = 0
+            activeContentHeight = 0
         }
         scaleX = obj.scaleX ?? 1.0
         scaleY = obj.scaleY ?? 1.0

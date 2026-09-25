@@ -19,12 +19,6 @@ WidgetWrapper {
     property alias weatherIconData: root.iconData
     objectData: iconData
 
-    property var screen: null
-    property real screenWidth: 1920
-    property real screenHeight: 1080
-    property real monitorScaleFactor: 1.0
-    property bool isEditMode: false
-
     readonly property real baseW: effectiveData ? (effectiveData.baseWidth ?? 36) : 36
     readonly property real baseH: effectiveData ? (effectiveData.baseHeight ?? 36) : 36
     readonly property real effScaleX: Math.max(0.1, objScaleX * objUniformScale * effectiveParallaxScale * effectiveMonitorScale)
@@ -90,7 +84,7 @@ WidgetWrapper {
             shadowHorizontalOffset: root.objShadowOffsetX
             shadowVerticalOffset: root.objShadowOffsetY
             shadowBlur: root.objShadowBlur
-            shadowColor: Qt.hsva(root.objShadowColor.hsvHue, root.objShadowColor.hsvSaturation, root.objShadowColor.hsvValue, root.objShadowAlpha)
+            shadowColor: ColorUtils.resolveColorWithAlpha(root.objShadowColor, root.objShadowAlpha)
         }
 
         Image {
