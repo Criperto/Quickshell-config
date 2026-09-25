@@ -10,6 +10,7 @@ Item {
     property string appClass: ""
     property color fallbackBg: Qt.rgba(0, 0, 0, 0.55)
     property color fallbackFg: Theme.text
+    property real renderScale: 1.0
 
     property var _srcs: []
     property int _tryIdx: 0
@@ -78,7 +79,11 @@ Item {
 
     ClippingRectangle {
         id: clipRect
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: Math.round(root.width * root.renderScale)
+        height: Math.round(root.height * root.renderScale)
+        scale: 1.0 / root.renderScale
+        transformOrigin: Item.Center
         radius: GeneralConfig.iconRadius * Math.min(width, height) / 200
         color: "transparent"
         visible: !root._allFailed
@@ -86,10 +91,10 @@ Item {
         Image {
             id: img
             anchors.fill: parent
-            sourceSize: Qt.size(width, height)
+            sourceSize: Qt.size(256, 256)
             fillMode: Image.PreserveAspectFit
             smooth: true
-            mipmap: false
+            mipmap: true
             asynchronous: true
             cache: true  // FIX: Cache ACTIVADO para compartir entre instancias
             visible: true
@@ -139,7 +144,11 @@ Item {
     // Fallback visual
     Rectangle {
         visible: root._allFailed
-        anchors.fill: parent
+        anchors.centerIn: parent
+        width: Math.round(root.width * root.renderScale)
+        height: Math.round(root.height * root.renderScale)
+        scale: 1.0 / root.renderScale
+        transformOrigin: Item.Center
         radius: GeneralConfig.iconRadius * Math.min(width, height) / 200
         color: root.fallbackBg
         border.color: Qt.lighter(root.fallbackBg, 1.2)
