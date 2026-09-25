@@ -203,6 +203,11 @@ Scope {
 
     function clipFilterItems(query) {
         clipHoveredIndex = -1
+        if (resultsList) {
+            resultsList.mouseNavActive = false
+            resultsList.lastGlobalX = -1
+            resultsList.lastGlobalY = -1
+        }
         if (query.trim() === "") {
             clipFilteredItems = clipAllItems.slice()
             clipSelectedIndex = 0
@@ -288,6 +293,11 @@ Scope {
             _popScale = 1.0;
             _popOpacity = 1.0;
         });
+        if (resultsList) {
+            resultsList.mouseNavActive = false;
+            resultsList.lastGlobalX = -1;
+            resultsList.lastGlobalY = -1;
+        }
         lockCheck.running = false;
         lockCheck.running = true;
         if (typeof prefill === "string" && prefill !== "")
@@ -330,6 +340,11 @@ Scope {
         clipHoveredIndex  = -1;
         clipAllItems      = [];
         clipFilteredItems = [];
+        if (resultsList) {
+            resultsList.mouseNavActive = false;
+            resultsList.lastGlobalX = -1;
+            resultsList.lastGlobalY = -1;
+        }
         lockWatcher.running = false;
         Quickshell.execDetached(["rm", "-f", lockFile]);
     }
@@ -400,6 +415,11 @@ Scope {
     function filterApps(query) {
         calcResult = "";
         calcDebounce.stop();
+        if (resultsList) {
+            resultsList.mouseNavActive = false;
+            resultsList.lastGlobalX = -1;
+            resultsList.lastGlobalY = -1;
+        }
         if (query === "") {
             baseFiltered = [];
             filteredApps = [];
@@ -1096,8 +1116,38 @@ done
                         property bool _rapidScrolling: false
                         property real _lastWheelTime: 0
                         property int  _wheelBurstCount: 0
+                        property real lastGlobalX: -1
+                        property real lastGlobalY: -1
+                        property bool mouseNavActive: false
+
+                        function handleItemHover(idx, mouse, mouseAreaItem) {
+                            if (idx < 0 || idx >= resultsList.count) return
+                            var pt = mouseAreaItem.mapToItem(resultsContainer, mouse.x, mouse.y)
+                            if (lastGlobalX < 0 || lastGlobalY < 0) {
+                                lastGlobalX = pt.x
+                                lastGlobalY = pt.y
+                                return
+                            }
+                            var dx = Math.abs(pt.x - lastGlobalX)
+                            var dy = Math.abs(pt.y - lastGlobalY)
+                            if (dx > 1 || dy > 1) {
+                                lastGlobalX = pt.x
+                                lastGlobalY = pt.y
+                                mouseNavActive = true
+                                if (clipMode) {
+                                    clipSelectedIndex = idx
+                                    clipHoveredIndex = idx
+                                } else {
+                                    selectedIndex = idx
+                                    selectedActionIndex = 0
+                                }
+                            }
+                        }
 
                         function registerNavKey() {
+                            resultsList.mouseNavActive = false
+                            resultsList.lastGlobalX = -1
+                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1180,6 +1230,9 @@ done
                         anchors.fill: parent
                         propagateComposedEvents: true
                         onWheel: (wheel) => {
+                            resultsList.mouseNavActive = false
+                            resultsList.lastGlobalX = -1
+                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1249,7 +1302,7 @@ done
                         bottomRightRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
                             ? AppService.effectiveExpandedRadius
                             : AppService.effectiveHighlightRadius
-                        color: rowHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
+                        color: (!isSel && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }
@@ -1264,6 +1317,11 @@ done
                         }
                         MouseArea {
                             anchors.fill: parent; cursorShape: Qt.PointingHandCursor
+                            hoverEnabled: true
+                            onPositionChanged: (mouse) => resultsList.handleItemHover(index, mouse, this)
+                            onExited: {
+                                if (clipMode && clipHoveredIndex === index) clipHoveredIndex = -1
+                            }
                             onClicked: {
                                 if (clipMode) { clipSelectedIndex = index; clipLaunchSelected() }
                                 else { selectedIndex = index; launchSelected() }
