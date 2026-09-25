@@ -1,0 +1,199 @@
+import quickshell 1.0
+import QtQuick
+import QtQuick.Effects
+import Quickshell
+import Quickshell.Widgets
+
+Item {
+    id: root
+
+    required property var item
+    property bool isPressed: false
+    property real closeScale: 1.0
+    property real closeOpacity: 1.0
+    property string fallbackIcon: (item && !item.isSeparator && item.windowClass) ? item.windowClass : ""
+    property bool hovered: false
+    property bool showIndicators: true
+    property string effectivePosition: "bottom"
+    property bool isHorizontal: true
+
+    readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
+
+    width: DockConfig.iconSize + 8
+    height: DockConfig.iconSize + 8
+
+    Rectangle {
+        id: itemBg
+        anchors.centerIn: parent
+        width: DockConfig.iconSize + 8
+        height: DockConfig.iconSize + 8
+        radius: 12
+
+        color: root.isPressed
+            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+            : "transparent"
+        Behavior on color {
+            enabled: Theme.animationsEnabled
+            ColorAnimation { duration: DockConfig.animDragHoverDuration }
+        }
+
+        scale: root.hovered ? 1.10 : 1.0
+        Behavior on scale {
+            enabled: Theme.animationsEnabled
+            NumberAnimation { duration: DockConfig.animDragHoverDuration; easing.type: Easing.OutCubic }
+        }
+
+        opacity: root.closeOpacity
+
+        transform: Scale {
+            xScale: root.closeScale
+            yScale: root.closeScale
+            origin.x: itemBg.width / 2
+            origin.y: itemBg.height
+        }
+
+        ClippingRectangle {
+            id: iconClip
+            anchors.centerIn: parent
+            width:  DockConfig.iconSize
+            height: DockConfig.iconSize
+            radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
+            color: "transparent"
+
+            Image {
+                id: appIco
+                property int _tryIdx: 0
+                readonly property var _sizes: [
+                    Qt.size(256,256), Qt.size(128,128), Qt.size(64,64),
+                    Qt.size(48,48), Qt.size(32,32), Qt.size(22,22), Qt.size(16,16)
+                ]
+                anchors.fill: parent
+                asynchronous: false
+                cache: true
+                smooth: true
+                mipmap: false
+                fillMode: Image.PreserveAspectFit
+                sourceSize: _sizes[_tryIdx]
+
+                function _resolveCandidates() {
+                    if (!root.item) return []
+                    var rawId = root.item.appId || root.item.windowClass || ""
+                    var cleanId = rawId.replace(/^__cls:/, "")
+
+                    var candidates = cleanId ? AppService.iconCandidates(cleanId) : []
+                    if (candidates.length === 0 && rawId && rawId !== cleanId) {
+                        candidates = AppService.iconCandidates(rawId)
+                    }
+                    if (candidates.length === 0 && root.fallbackIcon) {
+                        candidates = AppService.iconCandidates(root.fallbackIcon)
+                    }
+
+                    if (candidates.length === 0) {
+                        var genericFallbacks = [
+                            "application-x-executable",
+                            "application-x-generic",
+                            "application-default-icon",
+                            "system-run",
+                            "exec"
+                        ]
+                        for (var f = 0; f < genericFallbacks.length; f++) {
+                            var gName = genericFallbacks[f]
+                            if (typeof IconResolver !== "undefined" && IconResolver.ready && IconResolver.hasIcon(gName)) {
+                                candidates.push("image://icon/" + gName)
+                            }
+                        }
+                    }
+                    return candidates
+                }
+
+                property var _srcs: _resolveCandidates()
+                source: _srcs.length > 0 ? _srcs[_tryIdx] : ""
+
+                Connections {
+                    target: AppService
+                    function onAppsReady() { appIco.reloadIcon() }
+                }
+
+                function reloadIcon() {
+                    var cands = _resolveCandidates()
+                    var target = cands.length > 0 ? cands[0] : ""
+                    if (source === target && status === Image.Ready) return
+                    _srcs = cands
+                    _tryIdx = 0
+                    source = target
+                }
+
+                visible: status === Image.Ready && paintedWidth > 0
+                onStatusChanged: {
+                    if (status !== Image.Error) return
+                    var next = _tryIdx + 1
+                    if (next < _srcs.length) {
+                        _tryIdx = next
+                        source = _srcs[next]
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            visible: appIco.source === "" || appIco.status === Image.Null
+                || ((appIco.status === Image.Error || (appIco.status === Image.Ready && appIco.paintedWidth === 0))
+                    && appIco._tryIdx >= appIco._srcs.length - 1)
+            anchors.centerIn: parent
+            width: DockConfig.iconSize
+            height: DockConfig.iconSize
+            radius: GeneralConfig.iconRadius * DockConfig.iconSize / 200
+            color: Qt.hsva(Theme.accent.hsvHue,
+                           Math.min(1, Theme.accent.hsvSaturation * 0.55),
+                           Math.min(1, Theme.accent.hsvValue), 0.24)
+            Text {
+                anchors.centerIn: parent
+                text: {
+                    var n = (root.item && root.item.app && root.item.app.name) ? root.item.app.name : (root.fallbackIcon || "?")
+                    return n ? n.charAt(0).toUpperCase() : "?"
+                }
+                color: Theme.accent
+                font { pixelSize: Math.round(DockConfig.iconSize * 0.4); bold: true; family: Theme.fontFamily }
+            }
+        }
+    }
+
+    // ── Indicadores de instancias de ventana ──────────────────────────────
+    Row {
+        visible: root.showIndicators && DockConfig.indicators !== "none" && root.isHorizontal && root.hasInstance
+        spacing: 3
+        anchors.horizontalCenter: parent.horizontalCenter
+        height: 4
+        y: root.effectivePosition === "top"
+           ? Math.round((itemBg.y + (itemBg.height - DockConfig.iconSize) / 2) / 2 - height / 2)
+           : Math.round(((itemBg.y + (itemBg.height + DockConfig.iconSize) / 2) + root.height) / 2 - height / 2)
+
+        Repeater {
+            model: DockConfig.indicators === "single"
+                ? 1
+                : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
+            delegate: Rectangle {
+                width: 4; height: 4; radius: 2; color: Theme.accent
+            }
+        }
+    }
+
+    Column {
+        visible: root.showIndicators && DockConfig.indicators !== "none" && !root.isHorizontal && root.hasInstance
+        spacing: 3
+        anchors.verticalCenter: parent.verticalCenter
+        width: 4
+        x: root.effectivePosition === "right"
+           ? Math.round(((itemBg.x + (itemBg.width + DockConfig.iconSize) / 2) + root.width) / 2 - width / 2)
+           : Math.round((itemBg.x + (itemBg.width - DockConfig.iconSize) / 2) / 2 - width / 2)
+
+        Repeater {
+            model: DockConfig.indicators === "single"
+                ? 1
+                : Math.min(5, (root.item && root.item.toplevels ? root.item.toplevels.length : 0))
+            delegate: Rectangle {
+                width: 4; height: 4; radius: 2; color: Theme.accent
+            }
+        }
+    }
+}

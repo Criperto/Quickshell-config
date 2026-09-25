@@ -330,7 +330,13 @@
     "invert_order_comment": "将固定应用放置在右侧（或侧边栏时的底部），打开的应用放置在左侧（或顶部）。",
     "pinned_apps": "已固定应用 (.desktop ID)",
     "pinned_apps_comment": "通过右键点击每个图标进行管理。你可以手动编辑，用「;」分隔。也可以在 dock 中拖动图标重新排列。",
-    "config_header": "Dock — 持久化配置"
+    "config_header": "Dock — 持久化配置",
+    "macos_animation": "macOS 风格动画",
+    "macos_animation_comment": "鼠标悬停在图标上时的动态抛物线放大效果。",
+    "macos_scale": "最大缩放比例",
+    "macos_scale_comment": "光标下方图标的最大放大倍率。",
+    "macos_spread": "波浪扩散范围",
+    "macos_spread_comment": "受放大波浪影响的相邻图标数量。"
   },
   "icontheme": {
     "header_icons": "图标主题",

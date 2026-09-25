@@ -330,7 +330,13 @@
     "invert_order_comment": "Place les applications épinglées à droite (ou en bas pour les positions latérales) et les applications ouvertes à gauche (ou en haut).",
     "pinned_apps": "Apps épinglées (IDs .desktop)",
     "pinned_apps_comment": "Géré via un clic droit sur chaque icône. Vous pouvez modifier manuellement en séparant avec ';'. Réorganisables aussi par glisser-déposer dans le dock.",
-    "config_header": "Dock — Configuration persistante"
+    "config_header": "Dock — Configuration persistante",
+    "macos_animation": "Animation style macOS",
+    "macos_animation_comment": "Effet d'agrandissement parabolique dynamique au survol des icônes.",
+    "macos_scale": "Échelle maximale",
+    "macos_scale_comment": "Niveau maximal d'agrandissement de l'icône sous le curseur.",
+    "macos_spread": "Étendue de l'onde",
+    "macos_spread_comment": "Nombre d'icônes voisines affectées par l'onde d'agrandissement."
   },
   "icontheme": {
     "header_icons": "Icônes",
