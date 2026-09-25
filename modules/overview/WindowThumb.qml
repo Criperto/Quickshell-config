@@ -452,6 +452,7 @@ Item {
                 Math.min(parent.width, parent.height) * 0.45
             width:  Math.max(20, Math.min(96, iconSize))
             height: width
+            renderScale: 2.0
             appClass: root.windowClass
             visible: root.visible && root.inThisTile && width >= 20
         }
