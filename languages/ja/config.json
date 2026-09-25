@@ -330,7 +330,13 @@
     "invert_order_comment": "固定されたアプリを右側（縦向きの場合は下部）に、開いているアプリを左側（上部）に配置します。",
     "pinned_apps": "固定アプリ (.desktop ID)",
     "pinned_apps_comment": "各アイコンの右クリックで管理されます。「;」で区切って手動編集できます。ドック内でアイコンをドラッグして並べ替えることもできます。",
-    "config_header": "ドック — 永続構成"
+    "config_header": "ドック — 永続構成",
+    "macos_animation": "macOS風アニメーション",
+    "macos_animation_comment": "カーソルをアイコンに合わせたときの動的な放物線拡大効果。",
+    "macos_scale": "最大拡大率",
+    "macos_scale_comment": "カーソル直下のアイコンの最大拡大倍率。",
+    "macos_spread": "波の広がり",
+    "macos_spread_comment": "拡大の波の影響を受ける隣接アイコンの数。"
   },
   "icontheme": {
     "header_icons": "アイコン",

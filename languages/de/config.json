@@ -330,7 +330,13 @@
     "invert_order_comment": "Platziert angeheftete Apps rechts (oder unten in seitlichen Positionen) und offene Apps links (oder oben).",
     "pinned_apps": "Angeheftete Apps (.desktop-IDs)",
     "pinned_apps_comment": "Wird über Rechtsklick auf jedes Symbol verwaltet. Du kannst manuell bearbeiten, getrennt mit ';'. Außerdem per Drag-and-Drop im Dock neu anordnen.",
-    "config_header": "Dock — dauerhafte Konfiguration"
+    "config_header": "Dock — dauerhafte Konfiguration",
+    "macos_animation": "macOS-Stil Animation",
+    "macos_animation_comment": "Dynamischer parabolischer Vergrößerungseffekt beim Bewegen des Zeigers über Symbole.",
+    "macos_scale": "Maximale Skalierung",
+    "macos_scale_comment": "Maximale Vergrößerungsstufe des Symbols unter dem Zeiger.",
+    "macos_spread": "Wellenbreite",
+    "macos_spread_comment": "Anzahl der benachbarten Symbole, die von der Vergrößerungswelle beeinflusst werden."
   },
   "icontheme": {
     "header_icons": "Symbole",

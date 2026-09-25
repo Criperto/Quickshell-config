@@ -82,6 +82,17 @@ Singleton {
           label: I18n.t("config.dock.indicators") },
 
         { header: I18n.t("config.dock.header_animations") },
+        { key: "macosAnimation", type: "bool", default: true,
+          label: I18n.t("config.dock.macos_animation"),
+          comment: I18n.t("config.dock.macos_animation_comment") },
+        { key: "macosScale", type: "real", min: 1.2, max: 2.5, default: 1.75,
+          label: I18n.t("config.dock.macos_scale"),
+          comment: I18n.t("config.dock.macos_scale_comment"),
+          disabledWhen: { key: "macosAnimation", equals: false } },
+        { key: "macosSpread", type: "real", min: 1.2, max: 3.5, default: 2.2,
+          label: I18n.t("config.dock.macos_spread"),
+          comment: I18n.t("config.dock.macos_spread_comment"),
+          disabledWhen: { key: "macosAnimation", equals: false } },
         { key: "animSpawnCloseDuration", type: "int", min: 0, max: 1000, default: 420,
           label: I18n.t("config.dock.anim_spawn_close"),
           comment: I18n.t("config.dock.anim_spawn_close_comment") },
@@ -136,6 +147,9 @@ Singleton {
     property string widthMode: "dynamic"
     property int fixedSize: 2000
     property string indicators: "single"
+    property bool macosAnimation: true
+    property real macosScale: 1.75
+    property real macosSpread: 2.2
     property int animSpawnCloseDuration: 420
     property int animSlideResizeDuration: 280
     property int animDragHoverDuration: 180

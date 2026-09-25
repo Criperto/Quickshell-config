@@ -330,7 +330,13 @@
     "invert_order_comment": "",
     "pinned_apps": "",
     "pinned_apps_comment": "",
-    "config_header": ""
+    "config_header": "",
+    "macos_animation": "macOS style animation",
+    "macos_animation_comment": "Dynamic parabolic magnification effect when hovering over icons.",
+    "macos_scale": "Maximum scale",
+    "macos_scale_comment": "Maximum magnification scale for the icon under the cursor.",
+    "macos_spread": "Wave spread",
+    "macos_spread_comment": "Number of neighboring icons affected by the magnification wave."
   },
   "icontheme": {
     "header_icons": "",

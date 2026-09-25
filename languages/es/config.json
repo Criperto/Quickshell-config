@@ -330,7 +330,13 @@
     "invert_order_comment": "Coloca las apps fijadas a la derecha (o abajo en posiciones laterales) y las apps abiertas a la izquierda (o arriba).",
     "pinned_apps": "Apps fijadas (IDs .desktop)",
     "pinned_apps_comment": "Se gestionan con el clic derecho sobre cada icono. Podés editar manualmente separando por ';'. También se reordenan arrastrando los iconos en el dock.",
-    "config_header": "Dock — Configuración Persistente"
+    "config_header": "Dock — Configuración Persistente",
+    "macos_animation": "Animación estilo macOS",
+    "macos_animation_comment": "Efecto dinámico de magnificación parabólica al pasar el cursor sobre los iconos.",
+    "macos_scale": "Escala máxima",
+    "macos_scale_comment": "Nivel máximo de ampliación del icono bajo el cursor.",
+    "macos_spread": "Amplitud de la onda",
+    "macos_spread_comment": "Cantidad de iconos vecinos afectados por la onda de magnificación."
   },
   "icontheme": {
     "header_icons": "Iconos",
