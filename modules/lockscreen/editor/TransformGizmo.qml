@@ -271,6 +271,10 @@ Item {
                 if (o.type === "group") {
                     baseW = (o.groupWidth > 0 ? o.groupWidth : 100) * oScaleX
                     baseH = (o.groupHeight > 0 ? o.groupHeight : 100) * oScaleY
+                } else if (o.type === "clock") {
+                    var fs = (o.baseFontSize || 110) * oScaleY
+                    baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : Math.round(fs * 2.8)) * (o.scaleX ?? 1.0)
+                    baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : Math.round(fs * 1.05))
                 } else {
                     baseW = (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * oScaleX
                     baseH = (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * oScaleY
@@ -354,15 +358,12 @@ Item {
             if (stateRef.selectedObjectIds.indexOf(o.id) === -1) continue
             if (o.type === "wallpaper_mask") continue
 
-            var ox = Math.round((o.posX_ratio ?? 0.5) * sW)
-            var oy = Math.round((o.posY_ratio ?? 0.5) * sH)
-            var ow = o.type === "group" ? (o.groupWidth || 200) : Math.max(30, (o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 320)) * (o.scaleX || 1.0) * (o.uniformScale || 1.0))
-            var oh = o.type === "group" ? (o.groupHeight || 200) : Math.max(30, (o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 130)) * (o.scaleY || 1.0) * (o.uniformScale || 1.0))
+            var b = _getObjectBounds(o, sW, sH)
 
-            minL = Math.min(minL, ox - ow / 2)
-            maxR = Math.max(maxR, ox + ow / 2)
-            minT = Math.min(minT, oy - oh / 2)
-            maxB = Math.max(maxB, oy + oh / 2)
+            minL = Math.min(minL, b.left)
+            maxR = Math.max(maxR, b.right)
+            minT = Math.min(minT, b.top)
+            maxB = Math.max(maxB, b.bottom)
             count++
         }
 
@@ -433,8 +434,21 @@ Item {
                 cy = wc.y
             }
         }
-        var w = obj.type === "group" ? (obj.groupWidth || 200) : Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * (obj.scaleX || 1.0) * (obj.uniformScale || 1.0))
-        var h = obj.type === "group" ? (obj.groupHeight || 200) : Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * (obj.scaleY || 1.0) * (obj.uniformScale || 1.0))
+        var oScaleX = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0)
+        var oScaleY = (obj.scaleY || 1.0) * (obj.uniformScale || 1.0)
+        var w = 0
+        var h = 0
+        if (obj.type === "group") {
+            w = (obj.groupWidth || 200) * oScaleX
+            h = (obj.groupHeight || 200) * oScaleY
+        } else if (obj.type === "clock") {
+            var fs = (obj.baseFontSize || 110) * oScaleY
+            w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : Math.round(fs * 2.8)) * (obj.scaleX || 1.0))
+            h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : Math.round(fs * 1.05)))
+        } else {
+            w = Math.max(30, (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 320)) * oScaleX)
+            h = Math.max(30, (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 130)) * oScaleY)
+        }
         return { cx: cx, cy: cy, w: w, h: h, left: cx - w / 2, right: cx + w / 2, top: cy - h / 2, bottom: cy + h / 2 }
     }
 
