@@ -55,7 +55,7 @@ KEY_TRANSLATIONS = {
     "mouse_up": "SCROLL 🠕"
 }
 
-def find_desktop_name(cmd, lang="es"):
+def find_desktop_name(cmd, lang="es_ar"):
     # Limpiamos el comando para obtener solo el ejecutable
     # Ej: 'zen-browser "mail.proton.me/u/0/inbox"' -> 'zen-browser'
     # Ej: 'pcmanfm-qt ~/' -> 'pcmanfm-qt'
@@ -139,6 +139,8 @@ def find_desktop_name(cmd, lang="es"):
                 
             if in_desktop_entry:
                 if line.startswith(f"Name[{lang}]="):
+                    name_lang = line.split("=", 1)[1].strip()
+                elif lang.startswith("es") and not name_lang and (line.startswith("Name[es]=") or line.startswith("Name[es_ES]=") or line.startswith("Name[es_AR]=")):
                     name_lang = line.split("=", 1)[1].strip()
                 elif line.startswith("Name="):
                     name_default = line.split("=", 1)[1].strip()
@@ -495,7 +497,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
             if current_category == "common.categories.apps" and not last_custom_name:
                 app_name = find_desktop_name(command_clean, lang)
                 if app_name:
-                    prefix = "Abrir " if lang == "es" else "Open "
+                    prefix = "Abrir " if lang.startswith("es") else "Open "
                     description = f"{prefix}{app_name}."
 
             binds.append({
@@ -511,7 +513,7 @@ def parse_keybinds(filepath, programs, system_programs, default_category="common
     return binds
 
 def main():
-    lang = "es"
+    lang = "es_ar"
     if len(sys.argv) > 1:
         lang = sys.argv[1].lower()
 

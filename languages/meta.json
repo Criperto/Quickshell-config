@@ -1,9 +1,15 @@
 {
   "languages": [
     {
-      "code": "es",
-      "name": "Español",
-      "nameEn": "Spanish",
+      "code": "es_es",
+      "name": "Español (España)",
+      "nameEn": "Spanish (Spain)",
+      "author": "Tomas"
+    },
+    {
+      "code": "es_ar",
+      "name": "Español (Argentina)",
+      "nameEn": "Spanish (Argentina)",
       "author": "Criperto"
     },
     {

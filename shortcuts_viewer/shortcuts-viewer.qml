@@ -357,7 +357,7 @@ ShellRoot {
             // LECTURA DE CACHÉ INSTANTÁNEA (0ms startup latency)
             FileView {
                 id: cacheView
-                path: Quickshell.env("HOME") + "/.cache/qs_shortcuts_" + (I18n.currentLanguage || "es") + ".json"
+                path: Quickshell.env("HOME") + "/.cache/qs_shortcuts_" + (I18n.currentLanguage || "es_ar") + ".json"
                 onFileChanged: mainContainer.loadCache()
             }
 
