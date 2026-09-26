@@ -348,7 +348,9 @@
     "border_mode_glass": "Белое стекло",
     "border_mode_custom": "Пользовательский",
     "custom_border_color": "Пользовательский цвет рамки",
-    "custom_border_color_comment": "Пользовательский цвет внешней рамки дока."
+    "custom_border_color_comment": "Пользовательский цвет внешней рамки дока.",
+    "macos_bounce": "Подпрыгивание при открытии приложений",
+    "macos_bounce_comment": "Значок приложения подпрыгивает с физикой пружины во время открытия окна (стиль macOS)."
   },
   "icontheme": {
     "header_icons": "Иконки",

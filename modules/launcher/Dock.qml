@@ -1842,11 +1842,18 @@ Scope {
                                     }
                                 }
 
+                                onHasInstanceChanged: {
+                                    if (hasInstance && item && item.appId) {
+                                        AppService.markFinished(item.appId)
+                                    }
+                                }
+
                                 // ── Renderizado visual (modo normal sin magnificación macOS) ──
                                 DockIconVisual {
                                     visible: !dockItem.isSeparator && !DockConfig.macosAnimation
                                     anchors.centerIn: parent
                                     item: dockItem.item
+                                    isLaunching: AppService.isAppLaunching(dockItem.item.appId, dockItem.fallbackIcon)
                                     isPressed: itemMa.containsPress
                                     closeScale: dockItem._closeScale
                                     closeOpacity: dockItem._closeOpacity
@@ -2004,6 +2011,7 @@ Scope {
                                     visible: !overlayItem.isSeparator
                                     anchors.centerIn: parent
                                     item: overlayItem.item
+                                    isLaunching: AppService.isAppLaunching(overlayItem.item.appId, overlayItem.fallbackIcon)
                                     renderScale: Math.max(2.0, DockConfig.macosScale)
                                     isPressed: screenScope.pressedIndex === index
                                     closeScale: 1.0

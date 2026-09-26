@@ -348,7 +348,9 @@
     "border_mode_glass": "Weißes Glas",
     "border_mode_custom": "Benutzerdefiniert",
     "custom_border_color": "Benutzerdefinierte Randfarbe",
-    "custom_border_color_comment": "Manuelle Farbe für den Dock-Rand."
+    "custom_border_color_comment": "Manuelle Farbe für den Dock-Rand.",
+    "macos_bounce": "Hüpfen beim Öffnen von Apps",
+    "macos_bounce_comment": "Das App-Symbol hüpft mit Federphysik, während sich das Fenster öffnet (macOS-Stil)."
   },
   "icontheme": {
     "header_icons": "Symbole",

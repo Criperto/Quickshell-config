@@ -348,7 +348,9 @@
     "border_mode_glass": "White glass",
     "border_mode_custom": "Custom",
     "custom_border_color": "Custom border color",
-    "custom_border_color_comment": "Manual color applied to the dock border."
+    "custom_border_color_comment": "Manual color applied to the dock border.",
+    "macos_bounce": "Bounce when opening apps",
+    "macos_bounce_comment": "The app icon bounces with spring physics while the window is opening (macOS style)."
   },
   "icontheme": {
     "header_icons": "Icons",

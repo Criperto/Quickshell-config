@@ -115,6 +115,10 @@ Singleton {
           label: I18n.t("config.dock.macos_spread"),
           comment: I18n.t("config.dock.macos_spread_comment"),
           disabledWhen: { key: "macosAnimation", equals: false } },
+        { key: "macosBounce", type: "bool", default: true,
+          label: I18n.t("config.dock.macos_bounce"),
+          comment: I18n.t("config.dock.macos_bounce_comment"),
+          disabledWhen: { key: "macosAnimation", equals: false } },
         { key: "animSpawnCloseDuration", type: "int", min: 0, max: 1000, default: 420,
           label: I18n.t("config.dock.anim_spawn_close"),
           comment: I18n.t("config.dock.anim_spawn_close_comment") },
@@ -176,6 +180,8 @@ Singleton {
     property bool macosAnimation: true
     property real macosScale: 1.75
     property real macosSpread: 2.2
+    property bool macosBounce: true
+    readonly property bool effectiveMacosBounce: macosAnimation && macosBounce && !GamemodeService.gamemodeActive
     property int animSpawnCloseDuration: 420
     property int animSlideResizeDuration: 280
     property int animDragHoverDuration: 180

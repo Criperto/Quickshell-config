@@ -348,7 +348,9 @@
     "border_mode_glass": "Verre blanc",
     "border_mode_custom": "Personnalisé",
     "custom_border_color": "Couleur de bordure personnalisée",
-    "custom_border_color_comment": "Couleur manuelle appliquée à la bordure du dock."
+    "custom_border_color_comment": "Couleur manuelle appliquée à la bordure du dock.",
+    "macos_bounce": "Rebond à l'ouverture d'applications",
+    "macos_bounce_comment": "L'icône de l'application rebondit avec une physique de ressort pendant l'ouverture de la fenêtre (style macOS)."
   },
   "icontheme": {
     "header_icons": "Icônes",

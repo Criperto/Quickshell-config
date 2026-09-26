@@ -40,6 +40,7 @@ Singleton {
     signal monitorChanged()
     signal configReloaded()
     signal windowChanged()
+    signal windowOpened(string address, string workspace, string windowClass, string title)
     signal activelayout(string keyboard, string layout)
 
     // ── Contadores reactivos para bindings de QML ───────────────────────────
@@ -245,7 +246,19 @@ Singleton {
                 root.configReloaded()
                 root.saveState()
             }
-            else if (name === "activewindow" || name === "activewindowv2" || name === "openwindow" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
+            else if (name === "openwindow") {
+                root.windowChanged()
+                var d = event.data || ""
+                var parts = d.split(",")
+                if (parts.length >= 3) {
+                    var wAddr = parts[0]
+                    var wWs = parts[1]
+                    var wCls = parts[2]
+                    var wTitle = parts.slice(3).join(",")
+                    root.windowOpened(wAddr, wWs, wCls, wTitle)
+                }
+            }
+            else if (name === "activewindow" || name === "activewindowv2" || name === "closewindow" || name === "movewindow" || name === "movewindowv2") root.windowChanged()
             else if (name === "activelayout") {
                 // data: "keyboard_name,layout_name" (coma como separador)
                 var data = event.data || ""

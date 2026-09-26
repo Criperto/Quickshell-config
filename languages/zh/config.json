@@ -348,7 +348,9 @@
     "border_mode_glass": "白玻璃",
     "border_mode_custom": "自定义",
     "custom_border_color": "自定义边框颜色",
-    "custom_border_color_comment": "应用到程序坞边框的自定义颜色。"
+    "custom_border_color_comment": "应用到程序坞边框的自定义颜色。",
+    "macos_bounce": "打开应用时跳动",
+    "macos_bounce_comment": "在窗口打开过程中，应用图标会使用弹簧物理效果跳动（macOS 风格）。"
   },
   "icontheme": {
     "header_icons": "图标主题",
