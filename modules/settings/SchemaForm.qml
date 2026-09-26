@@ -705,6 +705,19 @@ Item {
             property var entry
             property string moduleId
             readonly property bool val: bf.entry ? ConfigRegistry.getValue(bf.moduleId, bf.entry.key) === true : false
+            readonly property bool isDisabled: {
+                if (!bf.entry || !bf.entry.disabledWhen)
+                    return false;
+                var dw = bf.entry.disabledWhen;
+                var otherVal = ConfigRegistry.getValue(bf.moduleId, dw.key);
+                return otherVal === dw.equals;
+            }
+
+            opacity: isDisabled ? 0.45 : 1.0
+            Behavior on opacity {
+                enabled: Theme.animationsEnabled
+                NumberAnimation { duration: 150 }
+            }
 
             width: parent ? parent.width : 0
             implicitHeight: 48
@@ -712,6 +725,16 @@ Item {
             color: "transparent"
             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
             border.width: 1
+
+            MouseArea {
+                id: rowMouse
+                anchors.fill: parent
+                cursorShape: bf.isDisabled ? Qt.ArrowCursor : Qt.PointingHandCursor
+                onClicked: {
+                    if (bf.entry && !bf.isDisabled)
+                        ConfigRegistry.setValue(bf.moduleId, bf.entry.key, !bf.val);
+                }
+            }
 
             RowLayout {
                 anchors.fill: parent
@@ -736,7 +759,7 @@ Item {
 
                     Text {
                         visible: text !== ""
-                        text: bf.entry ? (bf.entry.help || "") : ""
+                        text: bf.entry ? (bf.entry.help || bf.entry.comment || "") : ""
                         color: Theme.muted
                         elide: Text.ElideRight
                         Layout.fillWidth: true
@@ -763,7 +786,7 @@ Item {
                     Rectangle {
                         id: swThumb
 
-                        width: swMouse.pressed ? 19 : 14
+                        width: (rowMouse.pressed || swMouse.pressed) ? 19 : 14
                         height: 14
                         radius: 7
                         color: Theme.text
@@ -793,9 +816,9 @@ Item {
                         id: swMouse
 
                         anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
+                        cursorShape: bf.isDisabled ? Qt.ArrowCursor : Qt.PointingHandCursor
                         onClicked: {
-                            if (bf.entry)
+                            if (bf.entry && !bf.isDisabled)
                                 ConfigRegistry.setValue(bf.moduleId, bf.entry.key, !bf.val);
 
                         }

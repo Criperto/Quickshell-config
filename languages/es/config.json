@@ -349,8 +349,8 @@
     "border_mode_custom": "Personalizado",
     "custom_border_color": "Color de borde personalizado",
     "custom_border_color_comment": "Color manual aplicado al borde del dock.",
-    "macos_bounce": "Rebote al abrir aplicaciones",
-    "macos_bounce_comment": "El icono de la aplicación salta con física elástica mientras la ventana se está abriendo (estilo macOS)."
+    "macos_bounce": "Salto de icono al abrir aplicaciones",
+    "macos_bounce_comment": "El icono salta en el dock con física elástica mientras la aplicación se abre (estilo macOS)."
   },
   "icontheme": {
     "header_icons": "Iconos",
