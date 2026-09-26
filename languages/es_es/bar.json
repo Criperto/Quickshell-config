@@ -1,0 +1,64 @@
+{
+  "style": {
+    "title": "Estilo de barra",
+    "comment": "Estilo visual de la barra de estado (bar | bar-curved | floating)",
+    "label_bar": "Barra",
+    "label_curved": "Barra con curvas",
+    "label_floating": "Barra flotante"
+  },
+  "floating_radius": {
+    "title": "Radio de esquinas flotantes",
+    "comment": "Radio de redondeado de las esquinas en modo barra flotante (0-30 px)"
+  },
+  "floating_margin": {
+    "title": "Margen de separación flotante",
+    "comment": "Margen de separación entre la barra flotante y los bordes de la pantalla/ventanas (0-40 px)"
+  },
+  "workspace_hide": {
+    "title": "Ocultar workspaces",
+    "comment": "Desactiva y oculta por completo los workspaces de la barra"
+  },
+  "workspace_label": {
+    "title": "Estilo de workspaces",
+    "comment": "Representación de números en las píldoras de workspaces (arábigos | romanos | japoneses)",
+    "label_numbers": "Números",
+    "label_roman": "Romanos",
+    "label_japanese": "Japonés"
+  },
+  "workspace_hide_labels": {
+    "title": "Ocultar números de workspaces",
+    "comment": "Oculta los números en las píldoras de workspaces para mostrarlos como círculos"
+  },
+  "workspace_show_labels_on_super": {
+    "title": "Mostrar números al mantener SUPER",
+    "comment": "Muestra los números de los workspaces mientras se mantiene presionada la tecla Super"
+  },
+  "autohide": {
+    "title": "Ocultar automáticamente",
+    "comment": "La barra se oculta y reaparece al pasar el ratón por encima"
+  },
+  "position": {
+    "title": "Posición de la barra",
+    "comment": "Posición vertical de la barra de estado (top | bottom)",
+    "label_top": "Arriba",
+    "label_bottom": "Abajo"
+  },
+  "header_appearance": "Apariencia",
+  "bg_opacity": "Transparencia del fondo",
+  "applet_opacity": "Transparencia de applets",
+  "bar_height": "Altura de la barra",
+  "bar_height_comment": "Altura de la barra de estado en píxeles (5–50).",
+  "privacy_dot": {
+    "title": "Punto de privacidad",
+    "comment": "Mostrar un punto indicador de privacidad cuando la barra de estado está oculta o tapada"
+  },
+  "privacy_dot_animation": {
+    "title": "Animación del punto de privacidad",
+    "comment": "Expande el punto a una píldora detallada al activarse un sensor"
+  },
+  "notch_space": {
+    "title": "Espacio del notch",
+    "comment": "Espacio de separación en píxeles (0-500) para un notch (ej. tipo MacBook)"
+  },
+  "config_header": "Barra de estado — Configuración Persistente"
+}

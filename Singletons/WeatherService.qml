@@ -261,7 +261,7 @@ Singleton {
 
         var url = "https://geocoding-api.open-meteo.com/v1/search?name=" +
                   encodeURIComponent(query.trim()) +
-                  "&count=6&language=" + (I18n.currentLanguage || "es") + "&format=json";
+                  "&count=6&language=" + (I18n.currentLanguage ? I18n.currentLanguage.split('_')[0] : "es") + "&format=json";
 
         var xhr = new XMLHttpRequest();
         xhr.open("GET", url);
