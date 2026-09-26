@@ -348,7 +348,9 @@
     "border_mode_glass": "ホワイトガラス",
     "border_mode_custom": "カスタム",
     "custom_border_color": "カスタム枠線色",
-    "custom_border_color_comment": "Dock枠線に適用する手動設定カラー。"
+    "custom_border_color_comment": "Dock枠線に適用する手動設定カラー。",
+    "macos_bounce": "アプリ起動時のバウンド",
+    "macos_bounce_comment": "ウィンドウが開くまでの間、アプリのアイコンがバネの物理演算で跳ねます（macOS風）。"
   },
   "icontheme": {
     "header_icons": "アイコン",

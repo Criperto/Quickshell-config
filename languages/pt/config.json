@@ -348,7 +348,9 @@
     "border_mode_glass": "Vidrio branco",
     "border_mode_custom": "Personalizado",
     "custom_border_color": "Cor de borda personalizada",
-    "custom_border_color_comment": "Cor manual aplicada à borda do dock."
+    "custom_border_color_comment": "Cor manual aplicada à borda do dock.",
+    "macos_bounce": "Pulo ao abrir aplicativos",
+    "macos_bounce_comment": "O ícone do aplicativo pula com física de mola enquanto a janela está abrindo (estilo macOS)."
   },
   "icontheme": {
     "header_icons": "Ícones",
