@@ -23,51 +23,200 @@ Item {
     readonly property bool shouldBounce: root.isLaunching && DockConfig.macosAnimation && DockConfig.macosBounce && !GamemodeService.gamemodeActive && Theme.animationsEnabled
 
     // Altura del salto en píxeles (escalada con renderScale)
-    readonly property real _maxBounceHop: Math.round(22 * root.renderScale)
-    property real _bounceTarget: 0
-    property real bounceOffset: _bounceTarget
+    readonly property real _maxBounceHop: Math.round(34 * root.renderScale)
+    property real _bouncePos: 0
+    property real _squashX: 1.0
+    property real _squashY: 1.0
 
-    Behavior on bounceOffset {
-        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-        SpringAnimation {
-            spring: 4.5
-            damping: 0.38
-            mass: 0.75
-            epsilon: 0.25
+    // Animación de asentamiento suave al finalizar o cancelar mid-air
+    ParallelAnimation {
+        id: bounceSettleAnim
+        NumberAnimation {
+            target: root
+            property: "_bouncePos"
+            to: 0
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "_squashX"
+            to: 1.0
+            duration: 160
+            easing.type: Easing.OutCubic
+        }
+        NumberAnimation {
+            target: root
+            property: "_squashY"
+            to: 1.0
+            duration: 160
+            easing.type: Easing.OutCubic
         }
     }
 
-    Timer {
-        id: hopPulseTimer
-        interval: 180
-        repeat: false
-        onTriggered: {
-            root._bounceTarget = 0
-        }
-    }
-
-    Timer {
-        id: hopCycleTimer
-        interval: 440
-        repeat: true
+    SequentialAnimation {
+        id: bounceAnim
+        loops: Animation.Infinite
         running: root.shouldBounce
-        onTriggered: {
-            if (root.shouldBounce) {
-                root._bounceTarget = root._maxBounceHop
-                hopPulseTimer.restart()
+
+        // 1. Anticipación: micro-compresión contra el suelo antes del despegue (50ms)
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 1.0
+                to: 0.88
+                duration: 50
+                easing.type: Easing.OutQuad
             }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.0
+                to: 1.10
+                duration: 50
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 2. Despegue explosivo y vuelo al ápice (180ms): aceleración balística con estiramiento elástico
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: 0
+                to: root._maxBounceHop
+                duration: 180
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 0.88
+                to: 1.14
+                duration: 120
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.10
+                to: 0.90
+                duration: 120
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 3. Caída libre acelerada por gravedad (170ms): gana velocidad hacia el suelo
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: root._maxBounceHop
+                to: 0
+                duration: 170
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                to: 1.0
+                duration: 130
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                to: 1.0
+                duration: 130
+                easing.type: Easing.InQuad
+            }
+        }
+
+        // 4. Impacto elástico en el dock: compresión máxima de goma (45ms)
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 1.0
+                to: 0.82
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.0
+                to: 1.18
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 5. Rebote elástico secundario (90ms): micro-hop con energía cinética residual
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: 0
+                to: Math.round(root._maxBounceHop * 0.32)
+                duration: 90
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 0.82
+                to: 1.05
+                duration: 90
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.18
+                to: 0.96
+                duration: 90
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 6. Aterrizaje del rebote secundario (90ms)
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: Math.round(root._maxBounceHop * 0.32)
+                to: 0
+                duration: 90
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                to: 1.0
+                duration: 90
+                easing.type: Easing.OutCubic
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                to: 1.0
+                duration: 90
+                easing.type: Easing.OutCubic
+            }
+        }
+
+        // 7. Pausa rítmica entre saltos (85ms): latido característico de macOS
+        PauseAnimation {
+            duration: 85
         }
     }
 
     onShouldBounceChanged: {
-        if (shouldBounce) {
-            root._bounceTarget = root._maxBounceHop
-            hopPulseTimer.restart()
-            hopCycleTimer.restart()
-        } else {
-            hopPulseTimer.stop()
-            hopCycleTimer.stop()
-            root._bounceTarget = 0
+        if (!shouldBounce) {
+            bounceAnim.stop()
+            bounceSettleAnim.restart()
         }
     }
 
@@ -103,14 +252,14 @@ Item {
 
         transform: [
             Translate {
-                x: (root.effectivePosition === "left" ? root.bounceOffset : (root.effectivePosition === "right" ? -root.bounceOffset : 0))
-                y: (root.effectivePosition === "bottom" ? -root.bounceOffset : (root.effectivePosition === "top" ? root.bounceOffset : 0))
+                x: (root.effectivePosition === "left" ? root._bouncePos : (root.effectivePosition === "right" ? -root._bouncePos : 0))
+                y: (root.effectivePosition === "bottom" ? -root._bouncePos : (root.effectivePosition === "top" ? root._bouncePos : 0))
             },
             Scale {
-                xScale: root.closeScale
-                yScale: root.closeScale
-                origin.x: itemBg.width / 2
-                origin.y: itemBg.height
+                xScale: root.closeScale * (root.isHorizontal ? root._squashX : root._squashY)
+                yScale: root.closeScale * (root.isHorizontal ? root._squashY : root._squashX)
+                origin.x: root.effectivePosition === "left" ? 0 : (root.effectivePosition === "right" ? itemBg.width : itemBg.width / 2)
+                origin.y: root.effectivePosition === "top" ? 0 : (root.effectivePosition === "bottom" ? itemBg.height : itemBg.height / 2)
             }
         ]
 
