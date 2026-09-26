@@ -20,7 +20,7 @@ Item {
 
     property bool isLaunching: false
 
-    readonly property bool shouldBounce: root.isLaunching && DockConfig.macosAnimation && DockConfig.macosBounce && !GamemodeService.gamemodeActive && Theme.animationsEnabled
+    readonly property bool shouldBounce: root.isLaunching && DockConfig.effectiveMacosBounce && Theme.animationsEnabled
 
     // Altura del salto en píxeles (calibrada para no desbordar la superficie Wayland)
     readonly property real _maxBounceHop: Math.round(14 * root.renderScale)
