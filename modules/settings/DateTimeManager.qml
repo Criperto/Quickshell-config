@@ -202,440 +202,458 @@ Item {
             // Tab 0 — Fecha y hora
             // ═══════════════════════════════════════════════════════
             RowLayout {
-                spacing: 14
+                spacing: 20
 
-                // ── Calendario ────────────────────────────────────
-                Rectangle {
+                // ── Calendario (suelto) ───────────────────────────
+                ColumnLayout {
                     Layout.preferredWidth: 340
                     Layout.fillHeight: true
-                    radius: 14
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.width: 1
+                    spacing: 8
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 8
+                    // Cabecera mes
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.bottomMargin: 4
 
-                        // Cabecera mes
-                        RowLayout {
-                            Layout.fillWidth: true
-                            Layout.bottomMargin: 4
-
-                            Item {
-                                width: 22; height: 22
-                                Image {
-                                    id: chevL
-                                    anchors.fill: parent
-                                    source: Theme.iconsPath + "chevron-left.svg"
-                                    sourceSize: Qt.size(22, 22)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                                }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (root.displayMonth === 0) {
-                                            root.displayMonth = 11
-                                            root.displayYear  -= 1
-                                        } else {
-                                            root.displayMonth -= 1
-                                        }
-                                    }
-                                }
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                horizontalAlignment: Text.AlignHCenter
-                                text: root.monthNames[root.displayMonth] + "  " + root.displayYear
-                                color: Theme.text
-                                font { family: Theme.fontFamily; pixelSize: 14; bold: true }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        var n = new Date()
-                                        root.displayMonth = n.getMonth()
-                                        root.displayYear  = n.getFullYear()
-                                    }
-                                }
-                            }
-
-                            Item {
-                                width: 22; height: 22
-                                Image {
-                                    id: chevR
-                                    anchors.fill: parent
-                                    source: Theme.iconsPath + "chevron-right.svg"
-                                    sourceSize: Qt.size(22, 22)
-                                    layer.enabled: true
-                                    layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.accent }
-                                }
-                                MouseArea {
-                                    anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: {
-                                        if (root.displayMonth === 11) {
-                                            root.displayMonth = 0
-                                            root.displayYear  += 1
-                                        } else {
-                                            root.displayMonth += 1
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // Nombres de días
-                        Row {
-                            Layout.fillWidth: true
-                            spacing: 0
-                            property real cellW: width / 7
-                            Repeater {
-                                model: root.dayNames
-                                Text {
-                                    required property var modelData
-                                    width: parent.cellW
-                                    horizontalAlignment: Text.AlignHCenter
-                                    text: modelData
-                                    color: Theme.muted
-                                    font { family: Theme.fontFamily; pixelSize: 10; bold: true; letterSpacing: 1.0 }
-                                }
-                            }
-                        }
-
-                        // Grid 42 celdas
-                        Grid {
-                            id: dayGrid
-                            Layout.fillWidth: true
-                            columns: 7
-                            spacing: 0
-
-                            property real cellW: width / 7
-                            property int offset:   root.firstWeekday(root.displayYear, root.displayMonth)
-                            property int numDays:  root.daysInMonth(root.displayYear, root.displayMonth)
-                            property int prevDays: root.daysInPrevMonth(root.displayYear, root.displayMonth)
-
-                            Repeater {
-                                model: 42
-                                Item {
-                                    id: cell
-                                    required property int index
-                                    width:  dayGrid.cellW
-                                    height: 32
-
-                                    property bool isPrev: index < dayGrid.offset
-                                    property bool isNext: index >= dayGrid.offset + dayGrid.numDays
-                                    property bool isCurrent: !isPrev && !isNext
-
-                                    property int dayNum: {
-                                        if (isPrev) return dayGrid.prevDays - dayGrid.offset + 1 + index
-                                        if (isNext) return index - dayGrid.offset - dayGrid.numDays + 1
-                                        return index - dayGrid.offset + 1
-                                    }
-
-                                    property bool isToday: isCurrent
-                                        && dayNum === root.systemNow.getDate()
-                                        && root.displayMonth === root.systemNow.getMonth()
-                                        && root.displayYear  === root.systemNow.getFullYear()
-
-                                    property bool isPicked: !root.pendingNtp
-                                        && isCurrent
-                                        && dayNum === root.pendingMoment.getDate()
-                                        && root.displayMonth === root.pendingMoment.getMonth()
-                                        && root.displayYear  === root.pendingMoment.getFullYear()
-
-                                    Rectangle {
-                                        anchors.centerIn: parent
-                                        width: 28; height: 28
-                                        radius: 8
-                                        visible: cell.isToday || cell.isPicked
-                                        color: cell.isToday ? Theme.accent : "transparent"
-                                        border.color: cell.isPicked && !cell.isToday ? Theme.accent : "transparent"
-                                        border.width: 1.5
-                                    }
-
-                                    Text {
-                                        anchors.centerIn: parent
-                                        text: cell.dayNum
-                                        color: cell.isToday   ? Theme.color0
-                                             : cell.isPicked  ? Theme.accent
-                                             : cell.isCurrent ? Theme.text
-                                             : Theme.muted
-                                        font { family: Theme.fontFamily; pixelSize: 12; bold: cell.isToday || cell.isPicked }
-                                    }
-
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: !root.pendingNtp && cell.isCurrent ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        enabled: !root.pendingNtp && cell.isCurrent
-                                        onClicked: {
-                                            var p = new Date(root.pendingMoment)
-                                            p.setFullYear(root.displayYear)
-                                            p.setMonth(root.displayMonth)
-                                            p.setDate(cell.dayNum)
-                                            root.pendingMoment = p
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillHeight: true }
-
-                        // Pie: fecha como texto o TextField
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-
-                            Image {
-                                width: 12; height: 12
-                                sourceSize: Qt.size(12, 12)
-                                source: Theme.iconsPath + "calendar.svg"
-                                layer.enabled: true
-                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
-                            }
-
-                            // Texto muted (NTP on)
-                            Text {
-                                visible: root.pendingNtp
-                                text: root.displayMoment.getDate() + "/" + (root.displayMoment.getMonth() + 1) + "/" + root.displayMoment.getFullYear()
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 12 }
-                                Layout.fillWidth: true
-                            }
-
-                            // TextField editable (NTP off)
+                        Item {
+                            width: 26; height: 26
                             Rectangle {
-                                visible: !root.pendingNtp
-                                Layout.fillWidth: true
-                                implicitHeight: 28
+                                anchors.fill: parent
                                 radius: 6
-                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-                                border.color: dateInput.activeFocus
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                border.width: 1
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
-                                     ColorAnimation { duration: 120 } }
+                                color: prevHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent"
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 80 }
+                                }
+                            }
+                            HoverHandler { id: prevHov }
+                            Image {
+                                id: chevL
+                                anchors.centerIn: parent
+                                width: 18; height: 18
+                                source: Theme.iconsPath + "chevron-left.svg"
+                                sourceSize: Qt.size(18, 18)
+                                layer.enabled: true
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: prevHov.hovered ? Theme.accent : Theme.muted }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.displayMonth === 0) {
+                                        root.displayMonth = 11
+                                        root.displayYear  -= 1
+                                    } else {
+                                        root.displayMonth -= 1
+                                    }
+                                }
+                            }
+                        }
 
-                                TextInput {
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        acceptedButtons: Qt.RightButton
-                                        onClicked: (mouse) => {
-                                            if (mouse.button === Qt.RightButton) {
-                                                sharedContextMenu.open(parent)
-                                            }
-                                        }
+                        Text {
+                            Layout.fillWidth: true
+                            horizontalAlignment: Text.AlignHCenter
+                            text: root.monthNames[root.displayMonth] + "  " + root.displayYear
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 14; bold: true }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    var n = new Date()
+                                    root.displayMonth = n.getMonth()
+                                    root.displayYear  = n.getFullYear()
+                                }
+                            }
+                        }
+
+                        Item {
+                            width: 26; height: 26
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 6
+                                color: nextHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08) : "transparent"
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 80 }
+                                }
+                            }
+                            HoverHandler { id: nextHov }
+                            Image {
+                                id: chevR
+                                anchors.centerIn: parent
+                                width: 18; height: 18
+                                source: Theme.iconsPath + "chevron-right.svg"
+                                sourceSize: Qt.size(18, 18)
+                                layer.enabled: true
+                                layer.effect: MultiEffect { colorization: 1.0; colorizationColor: nextHov.hovered ? Theme.accent : Theme.muted }
+                            }
+                            MouseArea {
+                                anchors.fill: parent
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.displayMonth === 11) {
+                                        root.displayMonth = 0
+                                        root.displayYear  += 1
+                                    } else {
+                                        root.displayMonth += 1
                                     }
-                                    id: dateInput
-                                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.text
-                                    font { pixelSize: 12; family: Theme.fontFamily }
-                                    clip: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3; radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-                                    }
-                                    text: root.pendingMoment.getDate() + "/" + (root.pendingMoment.getMonth() + 1) + "/" + root.pendingMoment.getFullYear()
-                                    onEditingFinished: {
-                                        var m = text.match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})\s*$/)
-                                        if (!m) { text = Qt.binding(function(){ return root.pendingMoment.getDate() + "/" + (root.pendingMoment.getMonth() + 1) + "/" + root.pendingMoment.getFullYear() }); return }
-                                        var d = parseInt(m[1], 10), mo = parseInt(m[2], 10) - 1, y = parseInt(m[3], 10)
-                                        if (y < 100) y += 2000
+                                }
+                            }
+                        }
+                    }
+
+                    // Nombres de días
+                    Row {
+                        Layout.fillWidth: true
+                        spacing: 0
+                        property real cellW: width / 7
+                        Repeater {
+                            model: root.dayNames
+                            Text {
+                                required property var modelData
+                                width: parent.cellW
+                                horizontalAlignment: Text.AlignHCenter
+                                text: modelData
+                                color: Theme.muted
+                                font { family: Theme.fontFamily; pixelSize: 10; bold: true; letterSpacing: 1.0 }
+                            }
+                        }
+                    }
+
+                    // Grid 42 celdas
+                    Grid {
+                        id: dayGrid
+                        Layout.fillWidth: true
+                        columns: 7
+                        spacing: 0
+
+                        property real cellW: width / 7
+                        property int offset:   root.firstWeekday(root.displayYear, root.displayMonth)
+                        property int numDays:  root.daysInMonth(root.displayYear, root.displayMonth)
+                        property int prevDays: root.daysInPrevMonth(root.displayYear, root.displayMonth)
+
+                        Repeater {
+                            model: 42
+                            Item {
+                                id: cell
+                                required property int index
+                                width:  dayGrid.cellW
+                                height: 32
+
+                                property bool isPrev: index < dayGrid.offset
+                                property bool isNext: index >= dayGrid.offset + dayGrid.numDays
+                                property bool isCurrent: !isPrev && !isNext
+
+                                property int dayNum: {
+                                    if (isPrev) return dayGrid.prevDays - dayGrid.offset + 1 + index
+                                    if (isNext) return index - dayGrid.offset - dayGrid.numDays + 1
+                                    return index - dayGrid.offset + 1
+                                }
+
+                                property bool isToday: isCurrent
+                                    && dayNum === root.systemNow.getDate()
+                                    && root.displayMonth === root.systemNow.getMonth()
+                                    && root.displayYear  === root.systemNow.getFullYear()
+
+                                property bool isPicked: !root.pendingNtp
+                                    && isCurrent
+                                    && dayNum === root.pendingMoment.getDate()
+                                    && root.displayMonth === root.pendingMoment.getMonth()
+                                    && root.displayYear  === root.pendingMoment.getFullYear()
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 28; height: 28
+                                    radius: 8
+                                    visible: cellHov.hovered && !cell.isToday && !cell.isPicked && !root.pendingNtp && cell.isCurrent
+                                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
+                                }
+
+                                Rectangle {
+                                    anchors.centerIn: parent
+                                    width: 28; height: 28
+                                    radius: 8
+                                    visible: cell.isToday || cell.isPicked
+                                    color: cell.isToday ? Theme.accent : "transparent"
+                                    border.color: cell.isPicked && !cell.isToday ? Theme.accent : "transparent"
+                                    border.width: 1.5
+                                }
+
+                                HoverHandler { id: cellHov }
+
+                                Text {
+                                    anchors.centerIn: parent
+                                    text: cell.dayNum
+                                    color: cell.isToday   ? Theme.color0
+                                         : cell.isPicked  ? Theme.accent
+                                         : cell.isCurrent ? Theme.text
+                                         : Theme.muted
+                                    opacity: cell.isCurrent ? 1.0 : 0.35
+                                    font { family: Theme.fontFamily; pixelSize: 12; bold: cell.isToday || cell.isPicked }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    cursorShape: !root.pendingNtp && cell.isCurrent ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    enabled: !root.pendingNtp && cell.isCurrent
+                                    onClicked: {
                                         var p = new Date(root.pendingMoment)
-                                        p.setFullYear(y); p.setMonth(mo); p.setDate(d)
+                                        p.setFullYear(root.displayYear)
+                                        p.setMonth(root.displayMonth)
+                                        p.setDate(cell.dayNum)
                                         root.pendingMoment = p
-                                        root.displayYear = y
-                                        root.displayMonth = mo
                                     }
+                                }
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillHeight: true }
+
+                    // Pie: fecha como texto o TextField
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 6
+
+                        Image {
+                            width: 12; height: 12
+                            sourceSize: Qt.size(12, 12)
+                            source: Theme.iconsPath + "calendar.svg"
+                            layer.enabled: true
+                            layer.effect: MultiEffect { colorization: 1.0; colorizationColor: Theme.muted }
+                        }
+
+                        // Texto muted (NTP on)
+                        Text {
+                            visible: root.pendingNtp
+                            text: root.displayMoment.getDate() + "/" + (root.displayMoment.getMonth() + 1) + "/" + root.displayMoment.getFullYear()
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 12 }
+                            Layout.fillWidth: true
+                        }
+
+                        // TextField editable (NTP off)
+                        Rectangle {
+                            visible: !root.pendingNtp
+                            Layout.fillWidth: true
+                            implicitHeight: 28
+                            radius: 8
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.9)
+                            border.color: dateInput.activeFocus
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            border.width: 1
+                            Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 120 }
+                            }
+
+                            TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
+                                id: dateInput
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                font { pixelSize: 12; family: Theme.fontFamily }
+                                clip: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                selectedTextColor: Theme.text
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 3; radius: 1.5
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    }
+                                }
+                                text: root.pendingMoment.getDate() + "/" + (root.pendingMoment.getMonth() + 1) + "/" + root.pendingMoment.getFullYear()
+                                onEditingFinished: {
+                                    var m = text.match(/^\s*(\d{1,2})\s*\/\s*(\d{1,2})\s*\/\s*(\d{2,4})\s*$/)
+                                    if (!m) { text = Qt.binding(function(){ return root.pendingMoment.getDate() + "/" + (root.pendingMoment.getMonth() + 1) + "/" + root.pendingMoment.getFullYear() }); return }
+                                    var d = parseInt(m[1], 10), mo = parseInt(m[2], 10) - 1, y = parseInt(m[3], 10)
+                                    if (y < 100) y += 2000
+                                    var p = new Date(root.pendingMoment)
+                                    p.setFullYear(y); p.setMonth(mo); p.setDate(d)
+                                    root.pendingMoment = p
+                                    root.displayYear = y
+                                    root.displayMonth = mo
                                 }
                             }
                         }
                     }
                 }
 
-                // ── Reloj ─────────────────────────────────────────
+                // Separador vertical
                 Rectangle {
+                    Layout.fillHeight: true
+                    Layout.topMargin: 8
+                    Layout.bottomMargin: 8
+                    implicitWidth: 1
+                    color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                }
+
+                // ── Reloj (suelto) ────────────────────────────────
+                ColumnLayout {
                     Layout.fillWidth: true
                     Layout.fillHeight: true
-                    radius: 14
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.width: 1
+                    spacing: 10
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 16
+                    Item { Layout.fillHeight: true }
+
+                    // Reloj grande
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 0
+
+                        Text {
+                            text: root.pad2(root.displayMoment.getHours()) + ":" + root.pad2(root.displayMoment.getMinutes())
+                            color: Theme.text
+                            font { family: Theme.fontFamilyDisplay; pixelSize: 64; bold: true }
+                            Layout.alignment: Qt.AlignVCenter
+                        }
+                        Text {
+                            text: ":" + root.pad2(root.systemNow.getSeconds())
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 22 }
+                            Layout.alignment: Qt.AlignVCenter
+                            bottomPadding: 8
+                        }
+                    }
+
+                    // Hora como texto o editable
+                    RowLayout {
+                        Layout.alignment: Qt.AlignHCenter
+                        spacing: 8
+
+                        // Solo lectura (NTP on)
+                        Text {
+                            visible: root.pendingNtp
+                            text: root.pad2(root.displayMoment.getHours()) + ":" + root.pad2(root.displayMoment.getMinutes())
+                            color: Theme.muted
+                            font { family: Theme.fontFamily; pixelSize: 13 }
+                        }
+
+                        // Editor (NTP off)
+                        StepBtn {
+                            visible: !root.pendingNtp
+                            label: "−"
+                            onClicked: {
+                                var p = new Date(root.pendingMoment)
+                                p.setMinutes(p.getMinutes() - 1)
+                                root.pendingMoment = p
+                            }
+                        }
+                        Rectangle {
+                            visible: !root.pendingNtp
+                            Layout.preferredWidth: 84
+                            Layout.preferredHeight: 30
+                            radius: 8
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.9)
+                            border.color: timeInput.activeFocus
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            border.width: 1
+                            Behavior on border.color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 120 }
+                            }
+
+                            TextInput {
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
+                                id: timeInput
+                                anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
+                                horizontalAlignment: TextInput.AlignHCenter
+                                verticalAlignment: TextInput.AlignVCenter
+                                color: Theme.text
+                                font { pixelSize: 13; family: Theme.fontFamily }
+                                clip: true
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                selectedTextColor: Theme.text
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 3; radius: 1.5
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                    }
+                                }
+                                text: root.pad2(root.pendingMoment.getHours()) + ":" + root.pad2(root.pendingMoment.getMinutes())
+                                onEditingFinished: {
+                                    var m = text.match(/^\s*(\d{1,2})\s*:\s*(\d{1,2})\s*$/)
+                                    if (!m) { text = Qt.binding(function(){ return root.pad2(root.pendingMoment.getHours()) + ":" + root.pad2(root.pendingMoment.getMinutes()) }); return }
+                                    var h = Math.max(0, Math.min(23, parseInt(m[1], 10)))
+                                    var mi = Math.max(0, Math.min(59, parseInt(m[2], 10)))
+                                    var p = new Date(root.pendingMoment)
+                                    p.setHours(h); p.setMinutes(mi); p.setSeconds(0)
+                                    root.pendingMoment = p
+                                }
+                            }
+                        }
+                        StepBtn {
+                            visible: !root.pendingNtp
+                            label: "+"
+                            onClicked: {
+                                var p = new Date(root.pendingMoment)
+                                p.setMinutes(p.getMinutes() + 1)
+                                root.pendingMoment = p
+                            }
+                        }
+                    }
+
+                    Item { Layout.fillHeight: true }
+
+                    // Switch NTP (suelto)
+                    RowLayout {
+                        Layout.fillWidth: true
+                        Layout.topMargin: 8
                         spacing: 10
 
-                        Item { Layout.fillHeight: true }
-
-                        // Reloj grande
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            spacing: 0
-
-                            Text {
-                                text: root.pad2(root.displayMoment.getHours()) + ":" + root.pad2(root.displayMoment.getMinutes())
-                                color: Theme.text
-                                font { family: Theme.fontFamilyDisplay; pixelSize: 64; bold: true }
-                                Layout.alignment: Qt.AlignVCenter
-                            }
-                            Text {
-                                text: ":" + root.pad2(root.systemNow.getSeconds())
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 22 }
-                                Layout.alignment: Qt.AlignVCenter
-                                bottomPadding: 8
-                            }
+                        Text {
+                            Layout.fillWidth: true
+                            text: I18n.t("config.datetime.sync_auto")
+                            color: Theme.text
+                            font { family: Theme.fontFamily; pixelSize: 12 }
+                            wrapMode: Text.WordWrap
                         }
 
-                        // Hora como texto o editable
-                        RowLayout {
-                            Layout.alignment: Qt.AlignHCenter
-                            spacing: 8
-
-                            // Solo lectura (NTP on)
-                            Text {
-                                visible: root.pendingNtp
-                                text: root.pad2(root.displayMoment.getHours()) + ":" + root.pad2(root.displayMoment.getMinutes())
-                                color: Theme.muted
-                                font { family: Theme.fontFamily; pixelSize: 13 }
-                            }
-
-                            // Editor (NTP off)
-                            StepBtn {
-                                visible: !root.pendingNtp
-                                label: "−"
-                                onClicked: {
-                                    var p = new Date(root.pendingMoment)
-                                    p.setMinutes(p.getMinutes() - 1)
-                                    root.pendingMoment = p
-                                }
+                        Rectangle {
+                            width: 38; height: 20; radius: 10
+                            color: root.pendingNtp
+                                ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
+                                : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 180 }
                             }
                             Rectangle {
-                                visible: !root.pendingNtp
-                                Layout.preferredWidth: 84
-                                Layout.preferredHeight: 30
-                                radius: 8
-                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 1)
-                                border.color: timeInput.activeFocus
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                                    : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-                                border.width: 1
-                                Behavior on border.color {
-                                    enabled: Theme.animationsEnabled
-                                     ColorAnimation { duration: 120 } }
-
-                                TextInput {
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        acceptedButtons: Qt.RightButton
-                                        onClicked: (mouse) => {
-                                            if (mouse.button === Qt.RightButton) {
-                                                sharedContextMenu.open(parent)
-                                            }
-                                        }
-                                    }
-                                    id: timeInput
-                                    anchors { fill: parent; leftMargin: 8; rightMargin: 8 }
-                                    horizontalAlignment: TextInput.AlignHCenter
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    color: Theme.text
-                                    font { pixelSize: 13; family: Theme.fontFamily }
-                                    clip: true
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3; radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-                                    }
-                                    text: root.pad2(root.pendingMoment.getHours()) + ":" + root.pad2(root.pendingMoment.getMinutes())
-                                    onEditingFinished: {
-                                        var m = text.match(/^\s*(\d{1,2})\s*:\s*(\d{1,2})\s*$/)
-                                        if (!m) { text = Qt.binding(function(){ return root.pad2(root.pendingMoment.getHours()) + ":" + root.pad2(root.pendingMoment.getMinutes()) }); return }
-                                        var h = Math.max(0, Math.min(23, parseInt(m[1], 10)))
-                                        var mi = Math.max(0, Math.min(59, parseInt(m[2], 10)))
-                                        var p = new Date(root.pendingMoment)
-                                        p.setHours(h); p.setMinutes(mi); p.setSeconds(0)
-                                        root.pendingMoment = p
-                                    }
+                                width: 14; height: 14; radius: 7; color: Theme.text
+                                anchors.verticalCenter: parent.verticalCenter
+                                x: root.pendingNtp ? parent.width - width - 3 : 3
+                                Behavior on x {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
                                 }
                             }
-                            StepBtn {
-                                visible: !root.pendingNtp
-                                label: "+"
-                                onClicked: {
-                                    var p = new Date(root.pendingMoment)
-                                    p.setMinutes(p.getMinutes() + 1)
-                                    root.pendingMoment = p
-                                }
-                            }
-                        }
-
-                        Item { Layout.fillHeight: true }
-
-                        // Switch NTP
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: 56
-                            radius: 10
-                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.04)
-                            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                            border.width: 1
-
-                            RowLayout {
+                            MouseArea {
                                 anchors.fill: parent
-                                anchors.leftMargin: 12
-                                anchors.rightMargin: 12
-                                spacing: 10
-
-                                Text {
-                                    Layout.fillWidth: true
-                                    text: I18n.t("config.datetime.sync_auto")
-                                    color: Theme.text
-                                    font { family: Theme.fontFamily; pixelSize: 12 }
-                                    wrapMode: Text.WordWrap
-                                }
-
-                                Rectangle {
-                                    width: 38; height: 20; radius: 10
-                                    color: root.pendingNtp
-                                        ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.75)
-                                        : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.4)
-                                    Behavior on color {
-                                        enabled: Theme.animationsEnabled
-                                         ColorAnimation { duration: 200 } }
-                                    Rectangle {
-                                        width: 14; height: 14; radius: 7; color: Theme.text
-                                        anchors.verticalCenter: parent.verticalCenter
-                                        x: root.pendingNtp ? parent.width - width - 3 : 3
-                                        Behavior on x {
-                                            enabled: Theme.animationsEnabled
-                                             NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
-                                    }
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        cursorShape: Qt.PointingHandCursor
-                                        onClicked: {
-                                            if (root.pendingNtp) root.pendingMoment = new Date(root.systemNow)
-                                            root.pendingNtp = !root.pendingNtp
-                                            root._ntpWasToggled = true
-                                        }
-                                    }
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    if (root.pendingNtp) root.pendingMoment = new Date(root.systemNow)
+                                    root.pendingNtp = !root.pendingNtp
+                                    root._ntpWasToggled = true
                                 }
                             }
                         }
@@ -1179,15 +1197,22 @@ Item {
         radius: 8
         color: stpMA.pressed
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-            : stpHov.containsMouse
+            : stpHov.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
-        border.width: 1
+        scale: stpMA.pressed ? 0.94 : 1.0
+
         HoverHandler { id: stpHov }
+
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+        }
         Behavior on color {
-            enabled: Theme.animationsEnabled
-             ColorAnimation { duration: 80 } }
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 80 }
+        }
 
         Timer {
             id: holdDelayTimer
