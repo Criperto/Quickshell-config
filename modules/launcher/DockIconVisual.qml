@@ -20,7 +20,7 @@ Item {
 
     property bool isLaunching: false
 
-    readonly property bool shouldBounce: root.isLaunching && DockConfig.effectiveMacosBounce && Theme.animationsEnabled
+    readonly property bool shouldBounce: root.isLaunching && root.closeScale > 0.7 && DockConfig.effectiveMacosBounce && Theme.animationsEnabled
 
     // Altura del salto en píxeles (calibrada para no desbordar la superficie Wayland)
     readonly property real _maxBounceHop: Math.round(14 * root.renderScale)
@@ -368,6 +368,7 @@ Item {
     // ── Indicadores de instancias de ventana ──────────────────────────────
     Row {
         visible: root.showIndicators && DockConfig.indicators !== "none" && root.isHorizontal && root.hasInstance
+        opacity: root.closeOpacity
         spacing: Math.round(3 * root.renderScale)
         anchors.horizontalCenter: parent.horizontalCenter
         height: Math.round(4 * root.renderScale)
@@ -390,6 +391,7 @@ Item {
 
     Column {
         visible: root.showIndicators && DockConfig.indicators !== "none" && !root.isHorizontal && root.hasInstance
+        opacity: root.closeOpacity
         spacing: Math.round(3 * root.renderScale)
         anchors.verticalCenter: parent.verticalCenter
         width: Math.round(4 * root.renderScale)
