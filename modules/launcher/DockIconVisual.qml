@@ -22,8 +22,8 @@ Item {
 
     readonly property bool shouldBounce: root.isLaunching && DockConfig.macosAnimation && DockConfig.macosBounce && !GamemodeService.gamemodeActive && Theme.animationsEnabled
 
-    // Altura del salto en píxeles (escalada con renderScale)
-    readonly property real _maxBounceHop: Math.round(34 * root.renderScale)
+    // Altura del salto en píxeles (calibrada para no desbordar la superficie Wayland)
+    readonly property real _maxBounceHop: Math.round(14 * root.renderScale)
     property real _bouncePos: 0
     property real _squashX: 1.0
     property real _squashY: 1.0
@@ -35,21 +35,21 @@ Item {
             target: root
             property: "_bouncePos"
             to: 0
-            duration: 160
+            duration: 140
             easing.type: Easing.OutCubic
         }
         NumberAnimation {
             target: root
             property: "_squashX"
             to: 1.0
-            duration: 160
+            duration: 140
             easing.type: Easing.OutCubic
         }
         NumberAnimation {
             target: root
             property: "_squashY"
             to: 1.0
-            duration: 160
+            duration: 140
             easing.type: Easing.OutCubic
         }
     }
@@ -59,14 +59,88 @@ Item {
         loops: Animation.Infinite
         running: root.shouldBounce
 
-        // 1. Anticipación: micro-compresión contra el suelo antes del despegue (50ms)
+        // 1. Anticipación: micro-compresión elástica antes del despegue (45ms)
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 1.0
+                to: 0.92
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.0
+                to: 1.06
+                duration: 45
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 2. Despegue explosivo y vuelo al ápice (160ms): aceleración balística con estiramiento elástico
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: 0
+                to: root._maxBounceHop
+                duration: 160
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                from: 0.92
+                to: 1.08
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                from: 1.06
+                to: 0.94
+                duration: 110
+                easing.type: Easing.OutQuad
+            }
+        }
+
+        // 3. Caída libre acelerada por gravedad (150ms): gana velocidad hacia el suelo
+        ParallelAnimation {
+            NumberAnimation {
+                target: root
+                property: "_bouncePos"
+                from: root._maxBounceHop
+                to: 0
+                duration: 150
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashY"
+                to: 1.0
+                duration: 110
+                easing.type: Easing.InQuad
+            }
+            NumberAnimation {
+                target: root
+                property: "_squashX"
+                to: 1.0
+                duration: 110
+                easing.type: Easing.InQuad
+            }
+        }
+
+        // 4. Impacto elástico en el dock: compresión de rebote (40ms)
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "_squashY"
                 from: 1.0
                 to: 0.88
-                duration: 50
+                duration: 40
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
@@ -74,135 +148,61 @@ Item {
                 property: "_squashX"
                 from: 1.0
                 to: 1.10
-                duration: 50
+                duration: 40
                 easing.type: Easing.OutQuad
             }
         }
 
-        // 2. Despegue explosivo y vuelo al ápice (180ms): aceleración balística con estiramiento elástico
+        // 5. Rebote elástico secundario (75ms): micro-hop con energía cinética residual
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "_bouncePos"
                 from: 0
-                to: root._maxBounceHop
-                duration: 180
+                to: Math.round(root._maxBounceHop * 0.30)
+                duration: 75
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
                 target: root
                 property: "_squashY"
                 from: 0.88
-                to: 1.14
-                duration: 120
+                to: 1.03
+                duration: 75
                 easing.type: Easing.OutQuad
             }
             NumberAnimation {
                 target: root
                 property: "_squashX"
                 from: 1.10
-                to: 0.90
-                duration: 120
+                to: 0.98
+                duration: 75
                 easing.type: Easing.OutQuad
             }
         }
 
-        // 3. Caída libre acelerada por gravedad (170ms): gana velocidad hacia el suelo
+        // 6. Aterrizaje del rebote secundario (75ms)
         ParallelAnimation {
             NumberAnimation {
                 target: root
                 property: "_bouncePos"
-                from: root._maxBounceHop
+                from: Math.round(root._maxBounceHop * 0.30)
                 to: 0
-                duration: 170
+                duration: 75
                 easing.type: Easing.InQuad
             }
             NumberAnimation {
                 target: root
                 property: "_squashY"
                 to: 1.0
-                duration: 130
-                easing.type: Easing.InQuad
-            }
-            NumberAnimation {
-                target: root
-                property: "_squashX"
-                to: 1.0
-                duration: 130
-                easing.type: Easing.InQuad
-            }
-        }
-
-        // 4. Impacto elástico en el dock: compresión máxima de goma (45ms)
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "_squashY"
-                from: 1.0
-                to: 0.82
-                duration: 45
-                easing.type: Easing.OutQuad
-            }
-            NumberAnimation {
-                target: root
-                property: "_squashX"
-                from: 1.0
-                to: 1.18
-                duration: 45
-                easing.type: Easing.OutQuad
-            }
-        }
-
-        // 5. Rebote elástico secundario (90ms): micro-hop con energía cinética residual
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "_bouncePos"
-                from: 0
-                to: Math.round(root._maxBounceHop * 0.32)
-                duration: 90
-                easing.type: Easing.OutQuad
-            }
-            NumberAnimation {
-                target: root
-                property: "_squashY"
-                from: 0.82
-                to: 1.05
-                duration: 90
-                easing.type: Easing.OutQuad
-            }
-            NumberAnimation {
-                target: root
-                property: "_squashX"
-                from: 1.18
-                to: 0.96
-                duration: 90
-                easing.type: Easing.OutQuad
-            }
-        }
-
-        // 6. Aterrizaje del rebote secundario (90ms)
-        ParallelAnimation {
-            NumberAnimation {
-                target: root
-                property: "_bouncePos"
-                from: Math.round(root._maxBounceHop * 0.32)
-                to: 0
-                duration: 90
-                easing.type: Easing.InQuad
-            }
-            NumberAnimation {
-                target: root
-                property: "_squashY"
-                to: 1.0
-                duration: 90
+                duration: 75
                 easing.type: Easing.OutCubic
             }
             NumberAnimation {
                 target: root
                 property: "_squashX"
                 to: 1.0
-                duration: 90
+                duration: 75
                 easing.type: Easing.OutCubic
             }
         }
