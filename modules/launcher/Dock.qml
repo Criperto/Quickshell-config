@@ -241,10 +241,6 @@ Scope {
             // ── Parámetros de física derivados analíticamente de la configuración ─
             // omega = 5.0 / T_seconds => k = mass * (omega^2) con mass = 0.05
             // Garantiza que la transición se complete en los milisegundos exactos configurados.
-            readonly property real _slideSpringK: {
-                var d = Math.max(30, _animSlideResizeDuration)
-                return Math.max(2.5, Math.min(6.5, 4.0 * (180 / d)))
-            }
             readonly property real _dragSpringK: {
                 var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
                 var omega = 5.0 / tSec
@@ -254,10 +250,6 @@ Scope {
                 var tSec = Math.max(0.035, _animDragHoverDuration / 1000.0)
                 var omega = 5.0 / tSec
                 return Math.max(2.0, Math.min(800.0, 0.05 * (omega * omega)))
-            }
-
-            on_AnimSlideResizeDurationChanged: {
-                _animLen = _dynLen
             }
 
             // Set de appIds que ya ejecutaron spawn anim. Repeater recrea
@@ -906,10 +898,10 @@ Scope {
             Behavior on _animLen {
                 enabled: Theme.animationsEnabled && screenScope._settled
                 SpringAnimation {
-                    spring: screenScope._slideSpringK
-                    damping: 0.85
-                    mass: 0.75
-                    epsilon: 0.25
+                    spring:  10.00
+                    damping: 0.50
+                    mass:    1.00
+                    epsilon: 1.00
                 }
             }
 
@@ -1527,7 +1519,7 @@ Scope {
                                     target: dockItem
                                     property: "_closeScale"
                                     to: 1.0
-                                    duration: Math.max(160, Math.round(screenScope._animSpawnCloseDuration * 0.55))
+                                    duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
                                     easing.type: Easing.OutBack
                                 }
                                 NumberAnimation {
@@ -1535,13 +1527,13 @@ Scope {
                                     target: dockItem
                                     property: "_closeOpacity"
                                     to: 1.0
-                                    duration: Math.max(130, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                    duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
                                     easing.type: Easing.OutCubic
                                 }
 
                                 Timer {
                                     id: _spawnDelayTimer
-                                    interval: Math.max(35, Math.round(screenScope._animSlideResizeDuration * 0.45))
+                                    interval: 50
                                     repeat: false
                                     onTriggered: {
                                         _spawnScaleAnim.restart()
@@ -1969,7 +1961,7 @@ Scope {
                                     target: overlayItem
                                     property: "_animScale"
                                     to: 1.0
-                                    duration: Math.max(160, Math.round(screenScope._animSpawnCloseDuration * 0.55))
+                                    duration: Math.max(60, Math.round(screenScope._animSpawnCloseDuration * 0.60))
                                     easing.type: Easing.OutBack
                                 }
                                 NumberAnimation {
@@ -1977,12 +1969,12 @@ Scope {
                                     target: overlayItem
                                     property: "_animOpacity"
                                     to: 1.0
-                                    duration: Math.max(130, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                    duration: Math.max(40, Math.round(screenScope._animSpawnCloseDuration * 0.45))
                                     easing.type: Easing.OutCubic
                                 }
                                 Timer {
                                     id: _overlaySpawnDelayTimer
-                                    interval: Math.max(35, Math.round(screenScope._animSlideResizeDuration * 0.45))
+                                    interval: 50
                                     repeat: false
                                     onTriggered: {
                                         _overlaySpawnScaleAnim.restart()
