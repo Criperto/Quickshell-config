@@ -53,6 +53,28 @@ Singleton {
           label: I18n.t("config.dock.bg_opacity") },
         { key: "radius", type: "int", min: 0, max: 40, default: 20,
           label: I18n.t("config.dock.radius") },
+        { key: "borderEnabled", type: "bool", default: true,
+          label: I18n.t("config.dock.border_enabled"),
+          comment: I18n.t("config.dock.border_enabled_comment") },
+        { key: "borderWidth", type: "int", min: 1, max: 6, default: 1, suffix: " px",
+          label: I18n.t("config.dock.border_width"),
+          comment: I18n.t("config.dock.border_width_comment"),
+          disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "borderColorMode", type: "enum",
+          values: ["ambient", "accent", "glass", "custom"],
+          default: "ambient",
+          labels: [I18n.t("config.dock.border_mode_ambient"),
+                   I18n.t("config.dock.border_mode_accent"),
+                   I18n.t("config.dock.border_mode_glass"),
+                   I18n.t("config.dock.border_mode_custom")],
+          label: I18n.t("config.dock.border_color_mode"),
+          comment: I18n.t("config.dock.border_color_mode_comment"),
+          disabledWhen: { key: "borderEnabled", equals: false } },
+        { key: "customBorderColor", type: "color", default: "#ffffff",
+          label: I18n.t("config.dock.custom_border_color"),
+          comment: I18n.t("config.dock.custom_border_color_comment"),
+          showIf: ["borderEnabled", "borderColorMode:custom"],
+          disabledWhen: { key: "borderEnabled", equals: false } },
 
         { header: I18n.t("config.dock.header_layout"),
           key: "iconSize", type: "int", min: 24, max: 80, default: 40,
@@ -135,6 +157,10 @@ Singleton {
     property real bgOpacity: 0.25
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     property int radius: 20
+    property bool borderEnabled: true
+    property int borderWidth: 1
+    property string borderColorMode: "ambient"
+    property color customBorderColor: "#ffffff"
     property int iconSize: 40
     property int iconSpacing: 10
     property int edgeGap: 8

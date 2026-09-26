@@ -932,6 +932,81 @@ Scope {
                 return Qt.rect(0,0,0,0)
             }
 
+            // ── Proximidad de ventanas y rebote de luz ambiental (macOS) ──
+            readonly property real _windowProximityRaw: {
+                if (!DockConfig.borderEnabled || DockConfig.borderColorMode === "custom") return 0.0
+                var tls = screenScope._currentWsToplevels
+                if (!tls || tls.length === 0) return 0.0
+                var _map = root._clientsMap
+                var dr = screenScope._dockRect
+                var maxSenseDist = 180.0
+                var minDistance = maxSenseDist
+
+                for (var i = 0; i < tls.length; i++) {
+                    var t = tls[i]
+                    var addr = t.address || ""
+                    if (addr && !addr.startsWith("0x")) addr = "0x" + addr
+                    var c = _map[addr] || t.lastIpcObject
+                    if (!c || !c.at || !c.size || c.at.length < 2 || c.size.length < 2) continue
+
+                    var wx = c.at[0]
+                    var wy = c.at[1]
+                    var ww = c.size[0]
+                    var wh = c.size[1]
+
+                    var dx = 0
+                    if (dr.x > wx + ww) dx = dr.x - (wx + ww)
+                    else if (wx > dr.x + dr.width) dx = wx - (dr.x + dr.width)
+
+                    var dy = 0
+                    if (dr.y > wy + wh) dy = dr.y - (wy + wh)
+                    else if (wy > dr.y + dr.height) dy = wy - (dr.y + dr.height)
+
+                    var dist = Math.sqrt(dx * dx + dy * dy)
+                    if (dist < minDistance) {
+                        minDistance = dist
+                        if (minDistance <= 0) break
+                    }
+                }
+
+                if (minDistance >= maxSenseDist) return 0.0
+                return Math.max(0.0, Math.min(1.0, 1.0 - (minDistance / maxSenseDist)))
+            }
+
+            property real _windowProximity: _windowProximityRaw
+            Behavior on _windowProximity {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
+            }
+
+            readonly property color _dockBorderColor: {
+                if (!DockConfig.borderEnabled) return "transparent"
+                var mode = DockConfig.borderColorMode || "ambient"
+                var prox = screenScope._windowProximity
+
+                if (mode === "custom") {
+                    return DockConfig.customBorderColor
+                }
+
+                if (mode === "accent") {
+                    var acc = Theme.accent
+                    var a = Math.min(1.0, (Theme.isDark ? 0.35 : 0.45) + 0.30 * prox)
+                    return Qt.rgba(acc.r, acc.g, acc.b, a)
+                }
+
+                if (mode === "glass") {
+                    var glassAlpha = Math.min(1.0, (Theme.isDark ? 0.22 : 0.40) + 0.25 * prox)
+                    return Qt.rgba(1.0, 1.0, 1.0, glassAlpha)
+                }
+
+                // Modo "ambient" (macOS Sonoma / Sequoia light bounce)
+                var baseH = Math.max(0, Theme.accent.hsvHue)
+                var baseS = Math.max(0.08, Math.min(0.35, Theme.accent.hsvSaturation))
+                var baseV = Math.min(1.0, (Theme.isDark ? 0.85 : 0.92) + 0.15 * prox)
+                var baseA = Math.min(1.0, (Theme.isDark ? 0.22 : 0.35) + 0.28 * prox)
+                return Qt.hsva(baseH, baseS, baseV, baseA)
+            }
+
             // ── Auto-hide inteligente ────────────────────────────────────
             property bool _hovered: false
             // Hide condicional al workspace ACTIVO solamente, usando datos
@@ -1270,10 +1345,15 @@ Scope {
                                        Math.min(1, Theme.surface.hsvSaturation * 1.05),
                                        Math.min(1, Theme.surface.hsvValue + 0.1),
                                        DockConfig.effectiveBgOpacity)
-                        border.width: 0
+                        border.width: DockConfig.borderEnabled ? DockConfig.borderWidth : 0
+                        border.color: screenScope._dockBorderColor
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                             ColorAnimation { duration: screenScope._animDragHoverDuration }
+                        }
+                        Behavior on border.color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 220 }
                         }
 
                         readonly property real _extraCardLen: (DockConfig.macosAnimation && screenScope._magData) ? Math.round(screenScope._magData.totalExpansion) : 0

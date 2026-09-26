@@ -336,7 +336,19 @@
     "macos_scale": "最大缩放比例",
     "macos_scale_comment": "光标下方图标的最大放大倍率。",
     "macos_spread": "波浪扩散范围",
-    "macos_spread_comment": "受放大波浪影响的相邻图标数量。"
+    "macos_spread_comment": "受放大波浪影响的相邻图标数量。",
+    "border_enabled": "程序坞边框",
+    "border_enabled_comment": "在程序坞周围启用反光玻璃质感的外边框。",
+    "border_width": "边框粗细",
+    "border_width_comment": "程序坞外边框的像素宽度。",
+    "border_color_mode": "边框颜色模式",
+    "border_color_mode_comment": "环境光模式模拟 macOS 玻璃反射屏幕和邻近窗口光线；强调色使用主题色彩；玻璃使用纯半透明白；自定义可自由选择色彩。",
+    "border_mode_ambient": "环境光 (macOS)",
+    "border_mode_accent": "主题强调色",
+    "border_mode_glass": "白玻璃",
+    "border_mode_custom": "自定义",
+    "custom_border_color": "自定义边框颜色",
+    "custom_border_color_comment": "应用到程序坞边框的自定义颜色。"
   },
   "icontheme": {
     "header_icons": "图标主题",
