@@ -83,6 +83,122 @@ done
     property var appActions: ({})
     property var appMeta: ({})
 
+    // ── Apps en proceso de lanzamiento (launching / macOS bounce) ─────────
+    property var _launchingApps: ({})
+    property int _launchVersion: 0
+
+    Timer {
+        id: _launchCleanupTimer
+        interval: 1000
+        repeat: true
+        running: Object.keys(root._launchingApps).length > 0
+        onTriggered: {
+            var now = Date.now()
+            var modified = false
+            var map = Object.assign({}, root._launchingApps)
+            for (var key in map) {
+                if (now - map[key].time > 10000) {
+                    delete map[key]
+                    modified = true
+                }
+            }
+            if (modified) {
+                root._launchingApps = map
+                root._launchVersion++
+            }
+        }
+    }
+
+    function markLaunching(appId, appObj) {
+        if (!appId) return
+        var cleanId = appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "")
+        var map = Object.assign({}, root._launchingApps)
+        var sc = appObj && appObj.startupClass ? appObj.startupClass.toLowerCase().replace(/\.desktop$/i, "") : ""
+        var cmd = appObj && appObj.command && appObj.command.length > 0 ? appObj.command[0].toLowerCase() : ""
+        var entry = {
+            id: appId,
+            cleanId: cleanId,
+            startupClass: sc,
+            command: cmd,
+            time: Date.now()
+        }
+        map[cleanId] = entry
+        if (sc && sc !== cleanId) map[sc] = entry
+        if (appId.toLowerCase() !== cleanId) map[appId.toLowerCase()] = entry
+        root._launchingApps = map
+        root._launchVersion++
+    }
+
+    function markFinished(appId) {
+        if (!appId) return
+        var cleanId = appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "")
+        var map = Object.assign({}, root._launchingApps)
+        var found = false
+        if (map[cleanId]) {
+            var entry = map[cleanId]
+            delete map[cleanId]
+            if (entry.startupClass && map[entry.startupClass]) delete map[entry.startupClass]
+            if (entry.id && map[entry.id.toLowerCase()]) delete map[entry.id.toLowerCase()]
+            found = true
+        } else {
+            for (var k in map) {
+                var it = map[k]
+                if (k === cleanId || it.cleanId === cleanId || (it.startupClass && it.startupClass === cleanId)) {
+                    delete map[k]
+                    found = true
+                }
+            }
+        }
+        if (found) {
+            root._launchingApps = map
+            root._launchVersion++
+        }
+    }
+
+    function isAppLaunching(appId, windowClass) {
+        var _v = root._launchVersion
+        if (!appId && !windowClass) return false
+        var map = root._launchingApps
+        if (Object.keys(map).length === 0) return false
+
+        var cleanId = appId ? appId.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "") : ""
+        if (cleanId && map[cleanId]) return true
+
+        var cleanCls = windowClass ? windowClass.toLowerCase().replace(/\.desktop$/i, "").replace(/^__cls:/, "") : ""
+        if (cleanCls && map[cleanCls]) return true
+
+        for (var k in map) {
+            var item = map[k]
+            if (cleanId && (k === cleanId || item.cleanId === cleanId || item.startupClass === cleanId)) return true
+            if (cleanCls && (k === cleanCls || item.cleanId === cleanCls || item.startupClass === cleanCls)) return true
+        }
+        return false
+    }
+
+    function _checkWindowOpened(cls, title) {
+        if (!cls) return
+        var clsClean = cls.toLowerCase().replace(/\.desktop$/i, "")
+        markFinished(clsClean)
+        var matched = appByWindowClass(cls)
+        if (matched && matched.id) markFinished(matched.id)
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onWindowOpened(addr, ws, cls, title) {
+            root._checkWindowOpened(cls, title)
+        }
+        function onWindowChanged() {
+            if (!Hyprland.toplevels || !Hyprland.toplevels.values) return
+            var tls = Hyprland.toplevels.values
+            for (var i = 0; i < tls.length; i++) {
+                var ipc = tls[i].lastIpcObject
+                var c = (ipc && ipc["class"]) ? ipc["class"].toString() : ""
+                if (c) root._checkWindowOpened(c, "")
+            }
+        }
+    }
+
     Process {
         id: xdgFilterProc
         property var _tmpHidden:  ({})
@@ -412,6 +528,7 @@ done
     }
 
     function launchAction(appId, actionIndex) {
+        markLaunching(appId, appById(appId))
         var uiActions = getActions(appId)
         if (!uiActions || actionIndex < 0 || actionIndex >= uiActions.length) return
         var uiAction = uiActions[actionIndex]
@@ -1060,6 +1177,7 @@ done
 
     function launch(app) {
         if (!app) return
+        markLaunching(app.id, app)
 
         if (root.isHyprland) {
             var fullCmd = ""

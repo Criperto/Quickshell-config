@@ -18,6 +18,59 @@ Item {
     property bool isHorizontal: true
     property real renderScale: 1.0
 
+    property bool isLaunching: false
+
+    readonly property bool shouldBounce: root.isLaunching && DockConfig.macosAnimation && DockConfig.macosBounce && !GamemodeService.gamemodeActive && Theme.animationsEnabled
+
+    // Altura del salto en píxeles (escalada con renderScale)
+    readonly property real _maxBounceHop: Math.round(22 * root.renderScale)
+    property real _bounceTarget: 0
+    property real bounceOffset: _bounceTarget
+
+    Behavior on bounceOffset {
+        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        SpringAnimation {
+            spring: 4.5
+            damping: 0.38
+            mass: 0.75
+            epsilon: 0.25
+        }
+    }
+
+    Timer {
+        id: hopPulseTimer
+        interval: 180
+        repeat: false
+        onTriggered: {
+            root._bounceTarget = 0
+        }
+    }
+
+    Timer {
+        id: hopCycleTimer
+        interval: 440
+        repeat: true
+        running: root.shouldBounce
+        onTriggered: {
+            if (root.shouldBounce) {
+                root._bounceTarget = root._maxBounceHop
+                hopPulseTimer.restart()
+            }
+        }
+    }
+
+    onShouldBounceChanged: {
+        if (shouldBounce) {
+            root._bounceTarget = root._maxBounceHop
+            hopPulseTimer.restart()
+            hopCycleTimer.restart()
+        } else {
+            hopPulseTimer.stop()
+            hopCycleTimer.stop()
+            root._bounceTarget = 0
+        }
+    }
+
     readonly property bool hasInstance: !!(item && !item.isSeparator && item.toplevels && item.toplevels.length > 0)
 
     width: Math.round((DockConfig.iconSize + 8) * root.renderScale)
@@ -48,12 +101,18 @@ Item {
 
         opacity: root.closeOpacity
 
-        transform: Scale {
-            xScale: root.closeScale
-            yScale: root.closeScale
-            origin.x: itemBg.width / 2
-            origin.y: itemBg.height
-        }
+        transform: [
+            Translate {
+                x: (root.effectivePosition === "left" ? root.bounceOffset : (root.effectivePosition === "right" ? -root.bounceOffset : 0))
+                y: (root.effectivePosition === "bottom" ? -root.bounceOffset : (root.effectivePosition === "top" ? root.bounceOffset : 0))
+            },
+            Scale {
+                xScale: root.closeScale
+                yScale: root.closeScale
+                origin.x: itemBg.width / 2
+                origin.y: itemBg.height
+            }
+        ]
 
         ClippingRectangle {
             id: iconClip
