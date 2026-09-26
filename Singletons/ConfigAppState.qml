@@ -97,12 +97,100 @@ Singleton {
         _hsFile.setText(JSON.stringify({ ssid: root.hotspotEditSsid, pass: valToSave }))
     }
 
+    // ── Historial de los últimos 8 módulos abiertos (MRU) ───────────────────
+    readonly property var defaultModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
+    property var recentModuleIds: ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
+    property bool _recentReady: false
+
+    FileView {
+        id: _recentFile
+        path: Quickshell.dataPath("config_recent_modules.json")
+        preload: true
+        watchChanges: false
+        printErrors: false
+        onLoaded: {
+            try {
+                var d = JSON.parse(text())
+                if (Array.isArray(d)) {
+                    var merged = []
+                    var seen = ({})
+                    for (var i = 0; i < d.length; i++) {
+                        var id = d[i]
+                        if (typeof id === "string" && id !== "" && !seen[id]) {
+                            seen[id] = true
+                            merged.push(id)
+                        }
+                    }
+                    for (var j = 0; j < root.defaultModuleIds.length; j++) {
+                        var defId = root.defaultModuleIds[j]
+                        if (!seen[defId]) {
+                            seen[defId] = true
+                            merged.push(defId)
+                        }
+                    }
+                    root.recentModuleIds = merged.slice(0, 8)
+                } else {
+                    root.recentModuleIds = root.defaultModuleIds.slice()
+                    _saveRecentModules()
+                }
+            } catch(e) {
+                root.recentModuleIds = root.defaultModuleIds.slice()
+                _saveRecentModules()
+            }
+            root._recentReady = true
+        }
+        onLoadFailed: {
+            root.recentModuleIds = root.defaultModuleIds.slice()
+            root._recentReady = true
+            _saveRecentModules()
+        }
+    }
+
+    function _saveRecentModules() {
+        if (!_recentReady) return
+        _recentFile.setText(JSON.stringify(root.recentModuleIds))
+    }
+
+    function recordRecentModule(moduleId) {
+        if (!moduleId || moduleId === "test") return
+        var list = root.recentModuleIds.slice()
+        var idx = list.indexOf(moduleId)
+        if (idx !== -1) {
+            list.splice(idx, 1)
+        }
+        list.unshift(moduleId)
+        var seen = ({})
+        for (var i = 0; i < list.length; i++) seen[list[i]] = true
+        for (var j = 0; j < root.defaultModuleIds.length; j++) {
+            var defId = root.defaultModuleIds[j]
+            if (!seen[defId] && list.length < 8) {
+                seen[defId] = true
+                list.push(defId)
+            }
+        }
+        root.recentModuleIds = list.slice(0, 8)
+        _saveRecentModules()
+    }
+
+    onActiveModuleIdChanged: {
+        if (visible && activeModuleId) {
+            recordRecentModule(activeModuleId)
+        }
+    }
+
+    onVisibleChanged: {
+        if (visible && activeModuleId) {
+            recordRecentModule(activeModuleId)
+        }
+    }
+
     function open()   { visible = true }
     function close()  { visible = false }
     function toggle() { visible = !visible }
 
     function select(moduleId) {
         activeModuleId = moduleId
+        recordRecentModule(moduleId)
         if (!visible) open()
     }
 

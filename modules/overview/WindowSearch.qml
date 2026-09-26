@@ -56,7 +56,11 @@ Rectangle {
             var t = ts[i]
             var title = (t?.title ?? "").toLowerCase()
             var cls = (t?.lastIpcObject?.class ?? "").toString().toLowerCase()
-            if (OverviewState.matchTokens(title + " " + cls, q)) {
+            var matchHay = title + " " + cls
+            if (title === "qs-config" || cls === "qs-config") {
+                matchHay += " configuracion settings config ajustes preferencias"
+            }
+            if (OverviewState.matchTokens(matchHay, q)) {
                 var a = t.address
                 if (a && !a.startsWith("0x")) a = "0x" + a
                 Hyprland.dispatch("hl.dsp.focus({window=\"address:" + a + "\"})")

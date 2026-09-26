@@ -490,6 +490,9 @@ Scope {
                     var appName = cleanText(app.name || "");
                     var appComment = cleanText(app.comment || "");
                     var appExec = cleanText(app.exec || "");
+                    var meta = (app && app.id && AppService.appMeta) ? (AppService.appMeta[app.id] || {}) : {};
+                    var appGeneric = cleanText(meta.generic || app.generic || "");
+                    var appKw = cleanText((meta.kw || []).join(" "));
                     
                     var match = true;
                     for (var t = 0; t < tokens.length; t++) {
@@ -498,6 +501,10 @@ Scope {
                         if (nameIdx !== -1) {
                             if (nameIdx === 0) score += 1000; // Coincidencia al inicio
                             else score += 500;                 // Subcadena
+                        } else if (appGeneric.indexOf(token) !== -1) {
+                            score += 300;
+                        } else if (appKw.indexOf(token) !== -1) {
+                            score += 200;
                         } else if (appComment.indexOf(token) !== -1) {
                             score += 100;
                         } else if (appExec.indexOf(token) !== -1) {

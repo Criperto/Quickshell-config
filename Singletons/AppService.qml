@@ -534,6 +534,12 @@ done
         var uiAction = uiActions[actionIndex]
         if (!uiAction || !uiAction.id) return
 
+        var app = appById(appId)
+        if (app && app.isVirtual && typeof uiAction.execute === "function") {
+            uiAction.execute()
+            return
+        }
+
         if (root.isHyprland) {
             if (uiAction.exec) {
                 var cleanCmd = uiAction.exec.replace(/%[fFuUiIckK]/g, "").trim()
@@ -698,9 +704,9 @@ done
         if (!appObj) return false
         var p = (appObj.path || appObj.file || appObj.entryPath || appObj.fileName || appObj.url || "").toString()
         if (p.indexOf(".local/share") !== -1 || (root.homeDir && p.indexOf(root.homeDir) !== -1)) return true
-        if (appObj.id && root.appMeta[appObj.id]?.is_local) return true
+        if (appObj.id && root.appMeta[appObj.id] && root.appMeta[appObj.id].is_local) return true
         var cleanId = (appObj.id || "").replace(/\.desktop$/i, "")
-        if (cleanId && root.appMeta[cleanId]?.is_local) return true
+        if (cleanId && root.appMeta[cleanId] && root.appMeta[cleanId].is_local) return true
         return false
     }
 
@@ -713,6 +719,92 @@ done
     property var startupWmClassMap: ({})
     property var appNameMap: ({})
     property var appLowerMap: ({})
+
+    function _buildConfigAppActions() {
+        var actions = []
+        var recents = (typeof ConfigAppState !== "undefined" && ConfigAppState.recentModuleIds) ? ConfigAppState.recentModuleIds : []
+        if (!recents || recents.length === 0) {
+            recents = (typeof ConfigAppState !== "undefined" && ConfigAppState.defaultModuleIds)
+                ? ConfigAppState.defaultModuleIds
+                : ["audio", "wifi", "bluetooth", "displays", "theme", "wallpaper", "shortcuts", "thispc"]
+        }
+
+        for (var i = 0; i < recents.length; i++) {
+            var mid = recents[i]
+            var mod = (typeof ConfigRegistry !== "undefined") ? ConfigRegistry.findModule(mid) : null
+            var title = mod ? (mod.title || mid) : mid
+            actions.push({
+                id: mid,
+                name: title,
+                exec: "qs ipc call configApp select " + mid,
+                execute: (function(targetId) {
+                    return function() { ConfigAppState.select(targetId) }
+                })(mid)
+            })
+        }
+        return actions
+    }
+
+    function _updateConfigAppActions() {
+        var newActions = _buildConfigAppActions()
+        var targets = ["quickshell-config.desktop", "quickshell-config", "qs-config.desktop", "qs-config"]
+        for (var i = 0; i < targets.length; i++) {
+            var t = targets[i]
+            root.appActions[t] = newActions
+            if (root.appMap && root.appMap[t]) {
+                root.appMap[t].actions = newActions
+            }
+        }
+    }
+
+    function _getVirtualDesktopEntries() {
+        var vEntries = []
+
+        // ── ConfigApp Virtual Desktop Entry ──
+        var configName = I18n.t("config.schema.title", "Configuración")
+        var configGeneric = I18n.t("config.schema.subtitle", "Ajustes del sistema")
+        var configComment = "Configuración y ajustes del sistema de Quickshell"
+        var configActions = _buildConfigAppActions()
+
+        var configEntry = {
+            id: "quickshell-config.desktop",
+            name: configName,
+            generic: configGeneric,
+            comment: configComment,
+            icon: "preferences-system",
+            command: ["qs", "ipc", "call", "configApp", "open"],
+            exec: "qs ipc call configApp open",
+            startupClass: "qs-config",
+            noDisplay: false,
+            runInTerminal: false,
+            isVirtual: true,
+            execute: function() {
+                ConfigAppState.open()
+            },
+            actions: configActions
+        }
+
+        var configMeta = {
+            id: "quickshell-config.desktop",
+            name: configName,
+            generic: configGeneric,
+            cats: ["Settings", "DesktopSettings", "System"],
+            kw: ["config", "configuracion", "settings", "ajustes", "preferencias", "opciones",
+                 "audio", "wifi", "bluetooth", "pantallas", "monitores", "tema", "wallpaper",
+                 "fondos", "atajos", "teclado", "bateria", "energia", "almacenamiento", "quickshell", "qs-config"],
+            icon: "preferences-system",
+            startup_class: "qs-config",
+            is_local: true
+        }
+
+        vEntries.push({
+            entry: configEntry,
+            meta: configMeta,
+            aliases: ["qs-config.desktop", "quickshell-config", "qs-config"]
+        })
+
+        return vEntries
+    }
 
     function _buildAppList() {
         var all = DesktopEntries.applications.values
@@ -762,9 +854,58 @@ done
             }
         }
 
+        // Inyectar entradas .desktop virtuales
+        var vEntries = root._getVirtualDesktopEntries()
+        for (var vi = 0; vi < vEntries.length; vi++) {
+            var vItem = vEntries[vi]
+            var vApp = vItem.entry
+            var vId = vApp.id
+            var vIdLower = vId.toLowerCase()
+
+            map[vId] = vApp
+            lowerMap[vIdLower] = vApp
+            if (vIdLower.endsWith(".desktop")) {
+                var vWithout = vIdLower.substring(0, vIdLower.length - 8)
+                lowerMap[vWithout] = vApp
+                map[vWithout] = vApp
+            }
+
+            if (vApp.name) {
+                nameMap[vApp.name.toLowerCase()] = vApp
+            }
+
+            if (vApp.startupClass) {
+                var vSc = vApp.startupClass.trim()
+                wmMap[vSc] = vApp
+                wmMap[vSc.toLowerCase()] = vApp
+            }
+
+            root.appActions[vId] = vApp.actions || []
+            root.appMeta[vId] = vItem.meta || {}
+            root.appMeta[vIdLower] = vItem.meta || {}
+
+            for (var ai = 0; ai < vItem.aliases.length; ai++) {
+                var alias = vItem.aliases[ai]
+                var aliasLower = alias.toLowerCase()
+                map[alias] = vApp
+                lowerMap[aliasLower] = vApp
+                wmMap[alias] = vApp
+                wmMap[aliasLower] = vApp
+                root.appActions[alias] = vApp.actions || []
+                root.appMeta[alias] = vItem.meta || {}
+                root.appMeta[aliasLower] = vItem.meta || {}
+            }
+        }
+
         var list = []
+        var seenInList = ({})
         for (var k in map) {
-            list.push(map[k])
+            var mItem = map[k]
+            var primaryId = mItem.id || k
+            if (!seenInList[primaryId]) {
+                seenInList[primaryId] = true
+                list.push(mItem)
+            }
         }
         list.sort((a, b) => (a.name || "").toLowerCase().localeCompare((b.name || "").toLowerCase()))
         root.apps   = list
@@ -781,6 +922,28 @@ done
     Connections {
         target: DesktopEntries.applications
         function onValuesChanged() { xdgRefreshTimer.restart() }
+    }
+
+    Connections {
+        target: I18n
+        function onCurrentLanguageChanged() {
+            root._buildAppList()
+        }
+    }
+
+    Connections {
+        target: ConfigAppState
+        function onRecentModuleIdsChanged() {
+            root._updateConfigAppActions()
+        }
+        function onVisibleChanged() {
+            if (ConfigAppState.visible) {
+                root.markFinished("quickshell-config.desktop")
+                root.markFinished("quickshell-config")
+                root.markFinished("qs-config.desktop")
+                root.markFinished("qs-config")
+            }
+        }
     }
 
     // Instalar/desinstalar apps dispara varios valuesChanged seguidos.
@@ -910,9 +1073,14 @@ done
     property var _windowClassCache: ({})
     property var _iconCandidatesCache: ({})
 
-    function appByWindowClass(cls) {
-        if (!cls) return null
-        var clsLower = cls.toLowerCase()
+    function appByWindowClass(cls, title) {
+        if (!cls && !title) return null
+        var tStr = (title || "").toString()
+        var cStr = (cls || "").toString()
+        if (tStr === "qs-config" || cStr === "qs-config" || (cStr === "org.quickshell" && tStr === "qs-config")) {
+            return root.appById("quickshell-config.desktop")
+        }
+        var clsLower = cStr.toLowerCase()
 
         if (clsLower in root._windowClassCache) {
             return root._windowClassCache[clsLower]
@@ -922,13 +1090,17 @@ done
             root._windowClassCache = ({})
         }
 
-        var result = _resolveAppByWindowClass(clsLower, cls)
+        var result = _resolveAppByWindowClass(clsLower, cStr)
         root._windowClassCache[clsLower] = result
         return result
     }
 
     function _resolveAppByWindowClass(clsLower, cls) {
         if (!cls) return null
+
+        if (clsLower === "qs-config" || clsLower === "quickshell-config") {
+            return root.appById("quickshell-config.desktop")
+        }
 
         var isSteamApp = /^steam[-_]app[-_]\d+$/i.test(clsLower)
 
@@ -1037,6 +1209,15 @@ done
         var seen = ({})
         function add(url) {
             if (url && !seen[url]) { seen[url] = true; srcs.push(url) }
+        }
+
+        var cidLower = classOrId.toLowerCase()
+        if (cidLower === "qs-config" || cidLower === "quickshell-config" || cidLower === "quickshell-config.desktop" || cidLower === "qs-config.desktop") {
+            var prefCands = iconNameCandidates("preferences-system")
+            for (var pi = 0; pi < prefCands.length; pi++) add(prefCands[pi])
+            var fallbackSvg = Theme.iconsPath.startsWith("file://") ? (Theme.iconsPath + "settings.svg") : ("file://" + Theme.iconsPath + "settings.svg")
+            add(fallbackSvg)
+            return srcs
         }
 
         // 0. Metadata autoritativo de XDG (override estricto de ~/.local/share)
@@ -1178,6 +1359,11 @@ done
     function launch(app) {
         if (!app) return
         markLaunching(app.id, app)
+
+        if (app.isVirtual && typeof app.execute === "function") {
+            app.execute()
+            return
+        }
 
         if (root.isHyprland) {
             var fullCmd = ""
