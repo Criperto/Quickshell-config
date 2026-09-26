@@ -492,38 +492,49 @@ Item {
                 }
             }
 
-            Rectangle {
-                Layout.fillWidth: true; Layout.preferredHeight: 1
-                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-            }
+            Separator {}
 
-                // CARD 1: Idioma de la interfaz (Quickshell)
-                Rectangle {
+            // ── SECCIÓN 1: Idioma de la interfaz (Quickshell) ─────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                // Header de sección
+                RowLayout {
                     Layout.fillWidth: true
-                    implicitHeight: uiCardLayout.implicitHeight + 24
-                    radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.width: 1
+                    spacing: 8
 
-                    ColumnLayout {
-                        id: uiCardLayout
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 10
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "language.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
 
-                        Text {
-                            text: I18n.t("config.language.ui_title")
-                            color: Theme.text
-                            font { pixelSize: 14; bold: true; family: Theme.fontFamily }
+                    Text {
+                        text: I18n.t("config.language.ui_title", "Idioma de la interfaz").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
                         }
-                        Text {
-                            text: I18n.t("config.language.ui_subtitle")
-                            color: Theme.muted
-                            font { pixelSize: 11; family: Theme.fontFamily }
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                        }
+                    }
+                }
+
+                Text {
+                    text: I18n.t("config.language.ui_subtitle")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
+                    Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
+                }
 
                         // Custom Dropdown Button
                         Rectangle {
@@ -675,35 +686,50 @@ Item {
                             }
                         }
                     }
+
+            Separator {}
+
+            // ── SECCIÓN 2: Idioma del sistema (OS) ───────────────────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                // Header de sección
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "terminal.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.language.system_title", "Idioma del sistema (OS)").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
                 }
 
-                // CARD 2: Idioma del sistema
-                Rectangle {
+                Text {
+                    text: I18n.t("config.language.system_subtitle")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
                     Layout.fillWidth: true
-                    implicitHeight: sysCardLayout.implicitHeight + 24
-                    radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.width: 1
-
-                    ColumnLayout {
-                        id: sysCardLayout
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 10
-
-                        Text {
-                            text: I18n.t("config.language.system_title")
-                            color: Theme.text
-                            font { pixelSize: 14; bold: true; family: Theme.fontFamily }
-                        }
-                        Text {
-                            text: I18n.t("config.language.system_subtitle")
-                            color: Theme.muted
-                            font { pixelSize: 11; family: Theme.fontFamily }
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                        }
+                    wrapMode: Text.WordWrap
+                }
 
                         // Current active system language display
                         RowLayout {
@@ -933,35 +959,50 @@ Item {
                             }
                         }
                     }
+
+            Separator {}
+
+            // ── SECCIÓN 3: Distribución del teclado (Hyprland) ───────────────
+            ColumnLayout {
+                Layout.fillWidth: true
+                spacing: 8
+
+                // Header de sección
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "keyboard.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.language.keyboard_title", "Distribución del teclado").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
                 }
 
-                // CARD 3: Distribución del teclado (Hyprland)
-                Rectangle {
+                Text {
+                    text: I18n.t("config.language.keyboard_subtitle")
+                    color: Theme.muted
+                    font { pixelSize: 11; family: Theme.fontFamily }
                     Layout.fillWidth: true
-                    implicitHeight: kbdCardLayout.implicitHeight + 24
-                    radius: 12
-                    color: Qt.hsva(Theme.surface.hsvHue < 0 ? 0 : Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.02), 1)
-                    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                    border.width: 1
-
-                    ColumnLayout {
-                        id: kbdCardLayout
-                        anchors.fill: parent
-                        anchors.margins: 12
-                        spacing: 10
-
-                        Text {
-                            text: I18n.t("config.language.keyboard_title")
-                            color: Theme.text
-                            font { pixelSize: 14; bold: true; family: Theme.fontFamily }
-                        }
-                        Text {
-                            text: I18n.t("config.language.keyboard_subtitle")
-                            color: Theme.muted
-                            font { pixelSize: 11; family: Theme.fontFamily }
-                            Layout.fillWidth: true
-                            wrapMode: Text.WordWrap
-                        }
+                    wrapMode: Text.WordWrap
+                }
 
                         // List of current pending keyboard layouts
                         ColumnLayout {
@@ -1307,12 +1348,16 @@ Item {
 
                             // Add button
                             Rectangle {
+                                id: addKbdBtn
                                 implicitWidth: 80
                                 implicitHeight: 36
                                 radius: 8
                                 readonly property bool canAdd: kbdCustomInput.text.trim() !== "" || root.selectedCommonKbdCode !== ""
+                                scale: addKbdMa.pressed ? 0.94 : (addKbdHov.hovered && canAdd ? 1.02 : 1.0)
                                 color: canAdd
-                                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                                    ? (addKbdHov.hovered
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.3)
+                                        : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22))
                                     : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.02)
                                 border.color: canAdd
                                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.4)
@@ -1320,13 +1365,24 @@ Item {
                                 border.width: 1
                                 opacity: canAdd ? 1.0 : 0.4
 
+                                Behavior on scale {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
+                                }
+                                Behavior on color {
+                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                    ColorAnimation { duration: 120 }
+                                }
+
                                 Text {
                                     anchors.centerIn: parent
                                     text: I18n.t("config.language.keyboard_add")
                                     color: parent.canAdd ? Theme.accent : Theme.muted
                                     font { family: Theme.fontFamily; pixelSize: 12; bold: true }
                                 }
+                                HoverHandler { id: addKbdHov }
                                 MouseArea {
+                                    id: addKbdMa
                                     anchors.fill: parent
                                     enabled: parent.canAdd
                                     cursorShape: Qt.PointingHandCursor
@@ -1438,18 +1494,18 @@ Item {
                             }
                         }
 
-                        // Separador
-                        Rectangle {
-                            Layout.fillWidth: true; Layout.preferredHeight: 1
-                            Layout.topMargin: 4; Layout.bottomMargin: 4
-                            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                        }
+                        Separator {}
 
                         // Keyboard Model Section
                         Text {
-                            text: I18n.t("config.language.keyboard_model_title")
-                            color: Theme.text
-                            font { pixelSize: 13; bold: true; family: Theme.fontFamily }
+                            text: I18n.t("config.language.keyboard_model_title", "Modelo de teclado").toUpperCase()
+                            color: Theme.muted
+                            font {
+                                pixelSize: 10
+                                bold: true
+                                letterSpacing: 1.2
+                                family: Theme.fontFamily
+                            }
                         }
 
                         Rectangle {
@@ -1727,7 +1783,8 @@ Item {
                             }
                         }
                     }
-                }
+
+            Separator {}
 
         // ── Footer / Status / Acciones ─────────────────────────────────────
         ColumnLayout {
@@ -1965,6 +2022,14 @@ Item {
                 }
             }
         }
+    }
+
+    component Separator: Rectangle {
+        Layout.fillWidth: true
+        height: 1
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
     }
 
     ContextMenu {

@@ -174,20 +174,15 @@ Item {
             Layout.fillHeight: true
             spacing: 12
 
-            // ── ListPanel ────────────────────────────────────────────────
-            Rectangle {
+            // ── ListPanel (suelto) ───────────────────────────────────────
+            Item {
                 id: listPanel
 
                 Layout.preferredWidth: 260
                 Layout.fillHeight: true
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 10
                     spacing: 8
 
                     // Botón "Añadir nuevo usuario"
@@ -197,7 +192,8 @@ Item {
                         Layout.fillWidth: true
                         implicitHeight: 36
                         radius: 8
-                        color: addBtnMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : addBtnHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
+                        scale: addBtnMA.pressed ? 0.94 : (addBtnHov.hovered ? 1.02 : 1.0)
+                        color: addBtnMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22) : addBtnHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.12) : "transparent"
                         border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                         border.width: 1
 
@@ -238,8 +234,18 @@ Item {
                             }
                         }
 
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                            NumberAnimation {
+                                duration: 120
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                             ColorAnimation {
                                 duration: 100
@@ -455,18 +461,23 @@ Item {
 
             }
 
-            // ── EditPanel ────────────────────────────────────────────────
+            // Separador vertical
             Rectangle {
+                Layout.fillHeight: true
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                implicitWidth: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            }
+
+            // ── EditPanel (suelto) ───────────────────────────────────────
+            Item {
                 id: editPanel
 
                 readonly property bool hasContent: UsersState.createMode || UsersState.selectedUser !== null
 
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
 
                 // Estado 1: placeholder vacío
                 Text {
@@ -528,7 +539,8 @@ Item {
                         implicitWidth: unlockTxt.implicitWidth + 28
                         implicitHeight: 36
                         radius: 8
-                        color: unlockMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : unlockHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
+                        scale: unlockMA.pressed ? 0.94 : (unlockHov.hovered ? 1.02 : 1.0)
+                        color: unlockMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : unlockHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.32) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
                         border.color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
                         border.width: 1
 
@@ -555,8 +567,18 @@ Item {
                             onClicked: UsersState.unlockRoot()
                         }
 
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                            NumberAnimation {
+                                duration: 120
+                                easing.type: Easing.OutCubic
+                            }
+
+                        }
+
                         Behavior on color {
-                            enabled: Theme.animationsEnabled
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                             ColorAnimation {
                                 duration: 100
@@ -571,7 +593,10 @@ Item {
                 // Estado 2: form
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
+                    anchors.leftMargin: 12
+                    anchors.rightMargin: 8
+                    anchors.topMargin: 4
+                    anchors.bottomMargin: 4
                     spacing: 14
                     visible: editPanel.hasContent && !root._rootLocked
 
@@ -1398,7 +1423,8 @@ Item {
                             implicitWidth: deleteTxt.implicitWidth + 24
                             implicitHeight: 36
                             radius: 8
-                            color: deleteMA.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28) : deleteHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.16) : "transparent"
+                            scale: deleteMA.pressed ? 0.94 : (deleteHov.hovered ? 1.02 : 1.0)
+                            color: deleteMA.pressed ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28) : deleteHov.hovered ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.16) : "transparent"
                             border.color: Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.55)
                             border.width: 1
 
@@ -1430,13 +1456,21 @@ Item {
                                 }
                             }
 
+                            Behavior on scale {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                                 ColorAnimation {
                                     duration: 100
                                 }
-
                             }
 
                         }
@@ -1454,7 +1488,8 @@ Item {
                             implicitWidth: cancelTxt.implicitWidth + 28
                             implicitHeight: 36
                             radius: 8
-                            color: cancelMA.pressed ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16) : cancelHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
+                            scale: cancelMA.pressed ? 0.94 : (cancelHov.hovered ? 1.02 : 1.0)
+                            color: cancelMA.pressed ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16) : cancelHov.hovered ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) : "transparent"
                             border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
                             border.width: 1
 
@@ -1485,13 +1520,21 @@ Item {
                                 }
                             }
 
+                            Behavior on scale {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                                 ColorAnimation {
                                     duration: 100
                                 }
-
                             }
 
                         }
@@ -1512,7 +1555,8 @@ Item {
                             implicitHeight: 36
                             radius: 8
                             opacity: _enabled ? 1 : 0.45
-                            color: primaryMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55) : primaryHov.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                            scale: primaryMA.pressed ? 0.94 : (primaryHov.hovered && _enabled ? 1.02 : 1.0)
+                            color: primaryMA.pressed ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55) : primaryHov.hovered ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
 
                             HoverHandler {
                                 id: primaryHov
@@ -1543,13 +1587,21 @@ Item {
                                 }
                             }
 
+                            Behavior on scale {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+
+                                NumberAnimation {
+                                    duration: 120
+                                    easing.type: Easing.OutCubic
+                                }
+                            }
+
                             Behavior on color {
-                                enabled: Theme.animationsEnabled
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
 
                                 ColorAnimation {
                                     duration: 100
                                 }
-
                             }
 
                         }
