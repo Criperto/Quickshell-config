@@ -79,12 +79,27 @@ Item {
         var a = addr.startsWith("0x") ? addr : "0x" + addr
         return OverviewState.clientsByAddr[a] ?? null
     }
-    readonly property string windowClass: (freshInfo?.class ?? ipc.class ?? "").toString()
+    readonly property string windowClass: {
+        var cls = (freshInfo?.class ?? ipc.class ?? "").toString()
+        var ttl = (toplevel?.title ?? "").toString()
+        if (ttl === "qs-config" || cls === "qs-config") return "qs-config"
+        return cls
+    }
 
     readonly property string lowerTitle: (toplevel?.title ?? "").toLowerCase()
     readonly property string lowerClass: windowClass.toLowerCase()
-    readonly property bool matchesQuery:
-        OverviewState.matchTokens(lowerTitle + " " + lowerClass, OverviewState.searchQuery)
+    readonly property bool matchesQuery: {
+        var base = lowerTitle + " " + lowerClass
+        if (root.windowClass === "qs-config") {
+            var cfgApp = AppService.appById("quickshell-config.desktop")
+            var meta = AppService.appMeta["quickshell-config.desktop"] || {}
+            var cName = (cfgApp && cfgApp.name) ? cfgApp.name.toLowerCase() : ""
+            var cGen = (meta && meta.generic) ? meta.generic.toLowerCase() : ""
+            var cKw = (meta && meta.kw) ? meta.kw.join(" ").toLowerCase() : ""
+            base += " " + cName + " " + cGen + " " + cKw
+        }
+        return OverviewState.matchTokens(base, OverviewState.searchQuery)
+    }
 
     opacity: matchesQuery ? 1.0 : 0.25
     Behavior on opacity {
@@ -547,7 +562,14 @@ Item {
     }
 
     // ── TOOLTIP ──────────────────────────────────────────────────────────────
-    readonly property string tooltipContent: root.toplevel?.title || root.windowClass
+    readonly property string tooltipContent: {
+        var topTtl = (root.toplevel && root.toplevel.title) ? root.toplevel.title : ""
+        if (topTtl === "qs-config" || root.windowClass === "qs-config") {
+            var cfgApp = AppService.appById("quickshell-config.desktop")
+            return cfgApp ? cfgApp.name : I18n.t("config.schema.title", "Configuración")
+        }
+        return topTtl || root.windowClass
+    }
 
     Timer {
         id: tooltipTimer

@@ -580,7 +580,7 @@ Scope {
 
                     var matched = localClassCache[ident.cls]
                     if (typeof matched === "undefined") {
-                        matched = AppService.appByWindowClass(ident.cls)
+                        matched = AppService.appByWindowClass(ident.cls, ident.title)
                         localClassCache[ident.cls] = matched
                     }
                     var key = matched?.id ?? ("__cls:" + ident.cls.toLowerCase())
@@ -684,6 +684,9 @@ Scope {
                     var cls = fresh["class"] ? fresh["class"].toString() : ""
                     var initCls = fresh["initialClass"] ? fresh["initialClass"].toString() : ""
                     var title = fresh["title"] ? fresh["title"].toString() : ""
+                    if (title === "qs-config" || cls === "qs-config" || initCls === "qs-config") {
+                        return { cls: "qs-config", title: "qs-config" }
+                    }
                     // Prioridad: class → initialClass → título (apps Java/Minecraft
                     // con mods no setean class ni initialClass).
                     var best = cls || initCls || title
@@ -697,6 +700,9 @@ Scope {
                 var iCls = (ipc && ipc["class"]) ? ipc["class"].toString() : ""
                 var iInitCls = (ipc && ipc["initialClass"]) ? ipc["initialClass"].toString() : ""
                 var iTitle = (ipc && ipc["title"]) ? ipc["title"].toString() : (tl.title || "")
+                if (iTitle === "qs-config" || iCls === "qs-config" || iInitCls === "qs-config") {
+                    return { cls: "qs-config", title: "qs-config" }
+                }
                 return { cls: iCls || iInitCls || iTitle, title: iTitle }
             }
 
