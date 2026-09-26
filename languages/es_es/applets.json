@@ -1,0 +1,93 @@
+{
+  "privacy": {
+    "camera": "Cámara",
+    "microphone": "Micrófono",
+    "title": "En uso ahora",
+    "screen_share": "Pantalla compartida",
+    "ssh_access": "Acceso SSH",
+    "no_activity": "Sin actividad detectada"
+  },
+  "recording": {
+    "start": "Iniciar grabación",
+    "stop": "Detener",
+    "paused": "PAUSA",
+    "recording_label": "REC",
+    "ready_to_record": "Listo para grabar",
+    "app_name": "Sistema",
+    "saved_title": "Grabación guardada",
+    "saved_body": "Grabación de pantalla guardada exitosamente"
+  },
+  "bluetooth": {
+    "no_adapter": "No se encontró un adaptador Bluetooth.",
+    "turn_on_hint": "Enciende el Bluetooth para ver\nlos dispositivos guardados.",
+    "title": "Bluetooth",
+    "state_unavailable": "· no disponible",
+    "state_on": "· encendido",
+    "state_off": "· apagado",
+    "devices_saved": "Dispositivos guardados",
+    "no_saved_devices": "No hay dispositivos guardados.",
+    "battery_suffix": "%",
+    "manage": "Gestionar Bluetooth",
+    "error_toggle": "No se pudo cambiar el estado del Bluetooth.",
+    "error_connect": "No se pudo conectar al dispositivo.",
+    "error_disconnect": "No se pudo desconectar el dispositivo."
+  },
+  "tray": {
+    "title": "Bandeja de sistema",
+    "submenu": "Submenú",
+    "menu": "Menú"
+  },
+  "notifications": {
+    "title": "Notificaciones",
+    "dnd": "DND",
+    "empty": "Sin notificaciones",
+    "hidden_recording": "Notificaciones ocultas",
+    "urgent": "urgente",
+    "dnd_disabled_title": "DND desactivado",
+    "dnd_disabled_body_singular": "1 notificación llegó mientras DND estaba activo.",
+    "dnd_disabled_body_plural": "%1 notificaciones llegaron mientras DND estaba activo."
+  },
+  "quicksettings": {
+    "title": "Ajustes Rápidos",
+    "nightlight": "Luz nocturna",
+    "recording": "Grabación",
+    "at_time": "A las %1",
+    "until_time": "Hasta las %1"
+  },
+  "volume": {
+    "manage": "Gestionar volumen"
+  },
+  "wifi": {
+    "ethernet": "Ethernet",
+    "title": "Wi-Fi",
+    "no_adapter": "No hay adaptador WiFi disponible",
+    "disabled": "WiFi desactivado",
+    "scanning": "Buscando redes…",
+    "no_networks": "No se encontraron redes",
+    "connected_no_internet": "Conectado sin internet",
+    "saved": "Guardada",
+    "manage": "Gestionar WiFi"
+  },
+  "calendar": {
+    "today_label": "HOY:",
+    "date_copied": "Fecha copiada",
+    "time_copied": "Hora copiada"
+  },
+  "battery": {
+    "charging_at": "Cargando a",
+    "charging": "Cargando",
+    "full": "Completa",
+    "discharging": "Descargando",
+    "to_full": "para completar",
+    "remaining": "restantes"
+  },
+  "screenshot": {
+    "app_name": "Sistema",
+    "saved_title": "Captura guardada",
+    "saved_body": "Captura de pantalla guardada en ~/Imágenes/Capturas de pantalla",
+    "area_title": "Captura de área guardada",
+    "area_body": "Selección guardada en ~/Imágenes/Capturas de pantalla",
+    "cancelled": "Captura cancelada",
+    "error": "Error al capturar pantalla"
+  }
+}

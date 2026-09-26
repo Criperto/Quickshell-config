@@ -55,7 +55,8 @@ Pasale a la IA esta carpeta entera (o al menos `languages/en/` + `meta.json`
 Cuando una IA esté desarrollando o modificando una aplicación o componente en este repositorio, debe seguir estas instrucciones estrictamente:
 
 1. **Traducciones mínimas en desarrollo activo**: Durante la fase de desarrollo e iteración, la IA **solo** debe generar o actualizar las traducciones en:
-   - `languages/es/` (Español)
+   - `languages/es_es/` (Español de España)
+   - `languages/es_ar/` (Español de Argentina / Latinoamérica)
    - `languages/en/` (Inglés)
    - `languages/_template/` (Plantilla de referencia)
    No debe modificar ni generar traducciones para los demás idiomas (`pt`, `de`, `fr`, `ja`, `it`, `zh`, etc.) en esta etapa. Esto evita generar commits ruidosos y traducciones incompletas o incorrectas antes de que el diseño esté consolidado.
@@ -66,7 +67,7 @@ Cuando una IA esté desarrollando o modificando una aplicación o componente en 
 
 > [!TIP]
 > **Para agentes e IAs (Antigravity, Claude, ChatGPT, Cursor, etc.):**
-> **NUNCA** uses llamadas de herramientas archivo por archivo (`replace_file_content`, `edit_file`, o lecturas individuales) para actualizar los 9 idiomas (`es`, `en`, `de`, `fr`, `ja`, `pt`, `ru`, `zh` y `_template`). Hacer 9 a 18 tool calls individuales consume decenas de miles de tokens de contexto, agota los límites de llamadas y puede provocar desincronizaciones o errores de formato.
+> **NUNCA** uses llamadas de herramientas archivo por archivo (`replace_file_content`, `edit_file`, o lecturas individuales) para actualizar los idiomas (`es_es`, `es_ar`, `en`, `de`, `fr`, `ja`, `pt`, `ru`, `zh` y `_template`). Hacer llamadas individuales consume decenas de miles de tokens de contexto, agota los límites de llamadas y puede provocar desincronizaciones o errores de formato.
 > 
 > En su lugar, ejecutá un **único comando de terminal en Bash** con un script Python inline (`python3 -c "..."`) que cargue, aplique `.update()` y guarde atómicamente todos los archivos JSON correspondientes de una sola vez.
 
@@ -185,7 +186,8 @@ Si el script reporta `VALIDATION SUCCESSFUL: All languages are 100% OK!`, el pro
 
 ```
 languages/
-├── es/                  ← idioma base (español)
+├── es_es/               ← Español (España)
+├── es_ar/               ← Español (Argentina / Latinoamérica)
 ├── en/                  ← fallback obligatorio (NO borrar nunca)
 ├── pt/                  ← nuevos idiomas agregados acá
 ├── _template/           ← plantilla en blanco para copiar

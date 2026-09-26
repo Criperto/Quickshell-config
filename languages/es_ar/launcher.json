@@ -1,0 +1,59 @@
+{
+  "search_placeholder": "Buscar aplicación…",
+  "clip_placeholder": "Seleccioná para copiar…",
+  "apps": "aplicaciones",
+  "dock": {
+    "pin": "Fijar al dock",
+    "unpin": "Desfijar del dock",
+    "actions_header": "Acciones",
+    "force_close": "Forzar cierre"
+  },
+  "file_explorer": {
+    "open_folder": " Abrir Carpeta",
+    "navigation_hint": "Enter: abrir  ·  ..: volver"
+  },
+  "general_menu": {
+    "placeholder_main": "Menú General — Seleccioná una opción...",
+    "applications": "Aplicaciones",
+    "file_explorer": "Explorador de archivos",
+    "wallpaper_selector": "Fondo de pantalla",
+    "packages": "Paquetes",
+    "notifications": "Notificaciones",
+    "energy_modes": "Modos de energía",
+    "emoji_picker": "Selector de emojis",
+    "shortcuts": "Atajos",
+    "configuration": "Configuración",
+    "config_quickshell": "Configuración de Quickshell",
+    "config_hyprland": "Configuración de Hyprland",
+    "system": "Sistema",
+    "qs_control": "Control de Quickshell",
+    "qs_soft_reload": "Recarga rápida",
+    "qs_hard_reload": "Recarga completa",
+    "qs_view_logs": "Ver logs (tiempo real)",
+    "back": "Volver",
+    "pacman_title": "Gestor Pacman",
+    "aur_yay_title": "AUR (yay)",
+    "aur_paru_title": "AUR (paru)",
+    "flatpak_title": "Gestor Flatpak",
+    "install_pkg": "Instalar paquete",
+    "remove_pkg": "Eliminar paquete",
+    "remove_pkg_deps": "Eliminar paquete y dependencias",
+    "update_system": "Actualizar sistema",
+    "repair_pm": "Reparar gestor",
+    "toggle_dnd": "No molestar (DND)",
+    "clear_history": "Limpiar todo el historial",
+    "power_save": "Ahorro de energía",
+    "balance": "Balanceado",
+    "performance": "Rendimiento",
+    "active": "Activo",
+    "inactive": "Inactivo",
+    "search_pkg_placeholder": "Buscar paquete en {pm}...",
+    "remove_pkg_placeholder": "Seleccioná paquete a eliminar de {pm}...",
+    "empty_search": "Escribí para buscar paquetes...",
+    "empty_search_installed": "Escribí para buscar paquetes instalados..."
+  },
+  "bang": {
+    "open_in": "Abrir en",
+    "placeholder": "!bang + término de búsqueda…"
+  }
+}

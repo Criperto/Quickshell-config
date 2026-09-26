@@ -6,7 +6,7 @@
     "suspend": "Suspender",
     "reboot": "Reiniciar",
     "shutdown": "Apagar",
-    "confirm_title": "¿Estás seguro de querer continuar?",
+    "confirm_title": "¿Estás seguro de que querés continuar?",
     "confirm_button": "Confirmar"
   },
   "editor": {

@@ -1,0 +1,83 @@
+{
+  "common": {
+    "adjust_hint": "↵ ajustar con ←→"
+  },
+  "audio": {
+    "title": "Audio",
+    "speakers_label": "ALTAVOCES",
+    "mic_label": "MICRÓFONO",
+    "apps_label": "APLICACIONES"
+  },
+  "multimedia": {
+    "title": "Multimedia",
+    "no_player": "Sin reproductor activo"
+  },
+  "lyrics": {
+    "disabled": "Letras desactivadas",
+    "loading": "Buscando letras…",
+    "notfound": "Sin letras disponibles",
+    "header": "Letras"
+  },
+  "power": {
+    "menu_label": "Energía",
+    "title": "Modo de energía",
+    "current": "Actual: %1",
+    "powersave": "Ahorro de energía",
+    "schedutil": "Estándar",
+    "performance": "Rendimiento",
+    "charging": "Cargando",
+    "charging_at": "Cargando a %1W",
+    "full": "Completa",
+    "discharging": "Descargando",
+    "time_hm": "%1 h %2 min",
+    "time_h": "%1 h",
+    "time_m": "%1 min",
+    "charging_time": "%1 · %2 para completar",
+    "discharging_time": "%1 · %2 restantes",
+    "tdp_title": "Límite de potencia",
+    "tdp_status": "STAPM %1W · Slow %2W · Fast %3W",
+    "tdp_preset_eco": "Eco",
+    "tdp_preset_balanced": "Balanceado",
+    "tdp_preset_turbo": "Turbo",
+    "tdp_custom": "Custom",
+    "tdp_slider_hint_active": "←→ ±1W · ↵ aplicar",
+    "other_devices": "Otros dispositivos",
+    "no_bt_devices": "Sin dispositivos conectados con batería",
+    "battery_status": "Batería: %1%",
+    "disconnect": "Desconectar"
+  },
+  "recording": {
+    "menu_label": "Grabación",
+    "title": "Grabación de pantalla",
+    "paused": "PAUSA",
+    "rec": "REC",
+    "ready": "Listo",
+    "stop_prefix": "Detener",
+    "start": "Iniciar grabación",
+    "recent": "Grabaciones recientes",
+    "none_in_prefix": "Sin grabaciones en"
+  },
+  "stats": {
+    "menu_label": "Estadísticas",
+    "title": "Estadísticas de uso",
+    "cpu": "CPU",
+    "gpu": "GPU",
+    "ram": "RAM",
+    "zram": "ZRAM",
+    "swap": "Swap",
+    "net": "RED"
+  },
+  "settings": {
+    "menu_label": "Configuración",
+    "title": "Configuración",
+    "subtitle": "Ajustes rápidos",
+    "wifi_label": "WiFi",
+    "bluetooth_label": "Bluetooth",
+    "blue_light_label": "Filtro de luz azul",
+    "blur_label": "Blur",
+    "animations_label": "Animaciones",
+    "side_left_label": "Posición: Izquierda",
+    "side_right_label": "Posición: Derecha",
+    "gamemode_label": "Modo Rendimiento"
+  }
+}

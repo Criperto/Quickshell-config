@@ -7,7 +7,7 @@ abajo es `Designs/kitchen-sink.qml`.
 > **TL;DR**
 > 1. Asegurate de que `I18n` esté disponible en tu proceso (symlink + `import "."`).
 > 2. Reemplazá cada string visible por `I18n.t("categoría.grupo.clave")`.
-> 3. Agregá la clave a `languages/es/<categoría>.json` y `languages/en/<categoría>.json`.
+> 3. Agregá la clave a `languages/es_es/<categoría>.json`, `languages/es_ar/<categoría>.json` y `languages/en/<categoría>.json`.
 > 4. Para data en modelos (Repeater, ListModel), usá `labelKey` (clave string)
 >    y resolvé con `I18n.t(modelData.labelKey)` en el delegate.
 
@@ -114,7 +114,7 @@ Solo agregá fuera de `common` si el string es realmente específico de tu área
 
 Por **cada string nuevo** que metas, agregalo al menos en:
 
-- `languages/es/<categoría>.json` (idioma base)
+- `languages/es_es/<categoría>.json` y `languages/es_ar/<categoría>.json` (español España y Argentina)
 - `languages/en/<categoría>.json` (fallback obligatorio)
 
 El resto de idiomas (`pt`, `de`, …) son opcionales — si faltan, el cascada
@@ -123,7 +123,7 @@ muestra el `en`.
 Estructura anidada según las partes de la clave:
 
 ```json
-// languages/es/common.json
+// languages/es_ar/common.json
 {
   "actions": { "apply": "Aplicar", "cancel": "Cancelar" },
   "states":  { "active": "Activo", "untitled": "Sin título" }

@@ -22,7 +22,7 @@ Singleton {
     readonly property string shellRoot: Quickshell.env("HOME") + "/.config/quickshell"
     readonly property string langDir: shellRoot + "/languages"
 
-    property string currentLanguage: "es"
+    property string currentLanguage: "es_ar"
 
     // Properties pobladas por onLoaded de cada FileView (set explícito en lugar
     // de binding sobre text() porque QML no rastrea funciones).

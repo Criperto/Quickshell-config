@@ -1,0 +1,138 @@
+{
+  "title": "Kitchen Sink",
+  "sections": {
+    "typography": "TIPOGRAFÍA",
+    "buttons": "BOTONES",
+    "inputs": "CAMPOS DE TEXTO",
+    "switches": "SWITCHES Y CHECKBOXES",
+    "sliders": "SLIDERS Y PROGRESO",
+    "pills": "PILLS Y BADGES",
+    "cards": "CARDS ANIDADAS",
+    "list": "LISTA DE ITEMS",
+    "palette": "PALETA DE COLORES",
+    "banners": "BANNERS DE ESTADO",
+    "icons": "ICONOS",
+    "empty": "ESTADO VACÍO",
+    "charts": "TELEMETRÍA EN TIEMPO REAL"
+  },
+  "title_subtitle": "Showcase Premium de Interacción y Telemetría UI",
+  "version_badge": "PRO",
+  "tabs": {
+    "controls": "Controles",
+    "visuals": "Visuales",
+    "feedback": "Feedback",
+    "analytics": "Analíticas"
+  },
+  "typography": {
+    "display": "Título Display — 22px Bold",
+    "heading": "Encabezado — 16px Bold",
+    "body": "Cuerpo de texto — 13px normal",
+    "secondary": "Texto secundario — 12px muted",
+    "caption": "CAPTION UPPERCASE · LETTER SPACING 1.5",
+    "code": "monospace · código · 11px",
+    "sample_display": "Encabezado Display Bold",
+    "sample_heading": "Encabezado de Categoría",
+    "sample_body": "Texto de cuerpo estándar para descripciones de usuario.",
+    "sample_caption": "Texto de ayuda con contraste suavizado.",
+    "sample_code": "qs-reload"
+  },
+  "buttons": {
+    "primary": "Primario",
+    "secondary": "Secundario",
+    "destructive": "Destructivo",
+    "action": "Acción"
+  },
+  "inputs": {
+    "search_placeholder": "Buscar algo...",
+    "search_placeholder_v2": "Buscar configuración del sistema...",
+    "name_label": "Nombre",
+    "name_sample": "Tomas",
+    "admin_label": "Identidad de Administrador",
+    "disabled_label": "Deshabilitado",
+    "readonly_sample": "Solo lectura"
+  },
+  "switches": {
+    "on": "Activado",
+    "off": "Desactivado",
+    "on_state": "Estado Activo",
+    "off_state": "Estado Inactivo",
+    "option_a": "Opción A",
+    "option_b": "Opción B",
+    "radio_a": "Radio A",
+    "radio_b": "Radio B",
+    "checkbox_a": "Opción Checkbox A",
+    "checkbox_b": "Opción Checkbox B",
+    "radio_x": "Elección Radio X",
+    "radio_y": "Elección Radio Y"
+  },
+  "sliders": {
+    "volume": "Volumen",
+    "download": "Descarga",
+    "volume_v2": "Volumen del Sistema",
+    "download_v2": "Descarga de Telemetría"
+  },
+  "pills": {
+    "active": "Activo",
+    "beta": "Beta",
+    "connected": "Conectado",
+    "warning": "Advertencia",
+    "archived": "Archivado",
+    "stable": "Estable",
+    "pending": "Pendiente",
+    "muted_lbl": "Silenciado"
+  },
+  "cards": {
+    "level_1": "Card nivel 1",
+    "level_2": "Card nivel 2 (anidada)",
+    "level_2_body": "Los bordes y fondos se profundizan progresivamente para crear jerarquía visual. Cada nivel reduce la luminosidad del fondo.",
+    "tier_1": "Card de Primer Nivel",
+    "tier_2": "Caja Embebida de Segundo Nivel",
+    "tier_2_body": "Demostración de capas físicas y jerarquía de elevación por sombra."
+  },
+  "list": {
+    "bluetooth_title": "Bluetooth",
+    "bluetooth_sub": "Conectado · Sony WH-1000XM5",
+    "wifi_title": "Wi-Fi",
+    "wifi_sub": "HomeNetwork · 72 Mbps",
+    "notifications_title": "Notificaciones",
+    "notifications_sub": "3 sin leer"
+  },
+  "banners": {
+    "success": "Operación completada exitosamente.",
+    "warning": "Atención: esta acción no se puede deshacer.",
+    "error": "Error: no se pudo conectar con el servidor.",
+    "success_v2": "Tarea completada. Todos los paquetes de telemetría verificados.",
+    "error_v2": "Falla de conexión: endpoint de telemetría del sistema inalcanzable."
+  },
+  "icons": {
+    "settings": "Ajustes",
+    "notifications": "Notificaciones",
+    "bluetooth": "Bluetooth",
+    "wifi": "Wi-Fi",
+    "music": "Música",
+    "search": "Buscar",
+    "action": "Acción",
+    "lock": "Bloquear",
+    "camera": "Cámara",
+    "keyboard": "Teclado",
+    "terminal": "Terminal",
+    "loading": "Cargando"
+  },
+  "empty": {
+    "title": "Sin resultados",
+    "hint": "Intenta con otro término de búsqueda.",
+    "title_v2": "Sin Ítems Registrados",
+    "hint_v2": "Ajusta los filtros de búsqueda para obtener entradas de la base de datos."
+  },
+  "charts": {
+    "cpu_label": "TELEMETRÍA CPU",
+    "cpu_unit": "carga",
+    "temp_label": "TEMPERATURA SYS",
+    "temp_unit": "estable",
+    "temp_value": "47.2°C",
+    "time_20s": "hace 20s",
+    "time_10s": "hace 10s",
+    "time_now": "Tiempo real",
+    "tooltip_load": "Carga"
+  }
+}
