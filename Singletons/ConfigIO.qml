@@ -443,6 +443,7 @@ QtObject {
         case "list":
             return toList(raw, entry.separator || ";", def);
         case "string":
+        case "color":
         case "file":
         case "directory":
             return toString_(raw, def);

@@ -336,7 +336,19 @@
     "macos_scale": "Maximale Skalierung",
     "macos_scale_comment": "Maximale Vergrößerungsstufe des Symbols unter dem Zeiger.",
     "macos_spread": "Wellenbreite",
-    "macos_spread_comment": "Anzahl der benachbarten Symbole, die von der Vergrößerungswelle beeinflusst werden."
+    "macos_spread_comment": "Anzahl der benachbarten Symbole, die von der Vergrößerungswelle beeinflusst werden.",
+    "border_enabled": "Dock-Rand",
+    "border_enabled_comment": "Aktiviert einen reflektierenden Glasrand um das Dock.",
+    "border_width": "Randbreite",
+    "border_width_comment": "Pixelbreite des äußeren Dock-Rands.",
+    "border_color_mode": "Rand-Farbmodus",
+    "border_color_mode_comment": "Ambient ahmt macOS-Glas nach, das Bildschirm- und Fensterlicht reflektiert; Akzent nutzt die Designfarbe; Glas nutzt durchscheinendes Weiß; Benutzerdefiniert erlaubt freie Farbwahl.",
+    "border_mode_ambient": "Ambient (macOS)",
+    "border_mode_accent": "Thema-Akzent",
+    "border_mode_glass": "Weißes Glas",
+    "border_mode_custom": "Benutzerdefiniert",
+    "custom_border_color": "Benutzerdefinierte Randfarbe",
+    "custom_border_color_comment": "Manuelle Farbe für den Dock-Rand."
   },
   "icontheme": {
     "header_icons": "Symbole",

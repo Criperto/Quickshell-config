@@ -336,7 +336,19 @@
     "macos_scale": "Maximum scale",
     "macos_scale_comment": "Maximum magnification scale for the icon under the cursor.",
     "macos_spread": "Wave spread",
-    "macos_spread_comment": "Number of neighboring icons affected by the magnification wave."
+    "macos_spread_comment": "Number of neighboring icons affected by the magnification wave.",
+    "border_enabled": "Dock border",
+    "border_enabled_comment": "Enables a reflective glass-style outer border around the dock.",
+    "border_width": "Border width",
+    "border_width_comment": "Pixel width of the dock outer border.",
+    "border_color_mode": "Border color mode",
+    "border_color_mode_comment": "Ambient mimics macOS glass reflecting screen light and nearby windows; Accent uses theme color; Glass uses pure translucent white; Custom allows choosing any color.",
+    "border_mode_ambient": "Ambient (macOS)",
+    "border_mode_accent": "Theme accent",
+    "border_mode_glass": "White glass",
+    "border_mode_custom": "Custom",
+    "custom_border_color": "Custom border color",
+    "custom_border_color_comment": "Manual color applied to the dock border."
   },
   "icontheme": {
     "header_icons": "",
