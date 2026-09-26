@@ -212,8 +212,6 @@ Scope {
         clipHoveredIndex = -1
         if (resultsList) {
             resultsList.mouseNavActive = false
-            resultsList.lastGlobalX = -1
-            resultsList.lastGlobalY = -1
         }
         if (query.trim() === "") {
             clipFilteredItems = clipAllItems.slice()
@@ -425,8 +423,6 @@ Scope {
         calcDebounce.stop();
         if (resultsList) {
             resultsList.mouseNavActive = false;
-            resultsList.lastGlobalX = -1;
-            resultsList.lastGlobalY = -1;
         }
         if (query === "") {
             baseFiltered = [];
@@ -1133,7 +1129,7 @@ done
 
                         function handleItemHover(idx, mouse, mouseAreaItem) {
                             if (idx < 0 || idx >= resultsList.count) return
-                            var pt = mouseAreaItem.mapToItem(resultsContainer, mouse.x, mouse.y)
+                            var pt = mouseAreaItem.mapToItem(null, mouse.x, mouse.y)
                             if (lastGlobalX < 0 || lastGlobalY < 0) {
                                 lastGlobalX = pt.x
                                 lastGlobalY = pt.y
@@ -1141,7 +1137,7 @@ done
                             }
                             var dx = Math.abs(pt.x - lastGlobalX)
                             var dy = Math.abs(pt.y - lastGlobalY)
-                            if (dx > 1 || dy > 1) {
+                            if (dx > 3 || dy > 3) {
                                 lastGlobalX = pt.x
                                 lastGlobalY = pt.y
                                 mouseNavActive = true
@@ -1157,8 +1153,6 @@ done
 
                         function registerNavKey() {
                             resultsList.mouseNavActive = false
-                            resultsList.lastGlobalX = -1
-                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1270,8 +1264,9 @@ done
                                 const curIdx = clipMode ? clipSelectedIndex : selectedIndex
 
                                 const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
-                                resultsList.lastGlobalX = wheel.x
-                                resultsList.lastGlobalY = cursorY
+                                var pt = resultsList.mapToItem(null, wheel.x, wheel.y)
+                                resultsList.lastGlobalX = pt.x
+                                resultsList.lastGlobalY = pt.y
                                 resultsList.mouseNavActive = true
 
                                 if (maxScroll > 0) {
@@ -1391,7 +1386,7 @@ done
                         bottomRightRadius: (isLastItem && AppService.effectiveHighlightRadius < AppService.effectiveExpandedRadius)
                             ? AppService.effectiveExpandedRadius
                             : AppService.effectiveHighlightRadius
-                        color: (!isSel && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
+                        color: (!isSel && resultsList.mouseNavActive && rowHov.containsMouse) ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07) : "transparent"
                         Behavior on color {
                             enabled: Theme.animationsEnabled
                              ColorAnimation { duration: 100 } }

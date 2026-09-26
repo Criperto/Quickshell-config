@@ -708,8 +708,6 @@ ShellRoot {
     function filterItems(query) {
         if (resultsList) {
             resultsList.mouseNavActive = false
-            resultsList.lastGlobalX = -1
-            resultsList.lastGlobalY = -1
         }
         // Modo exec-search: relanzar proceso con query como $1
         if (execSearchCmd !== "") {
@@ -1289,6 +1287,7 @@ ShellRoot {
                             }
                             // PageUp (Subir customLines)
                             if (event.key === Qt.Key_PageUp) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = Math.max(0, selectedIndex - customLines)
                                 }
@@ -1297,6 +1296,7 @@ ShellRoot {
                             }
                             // PageDown (Bajar customLines)
                             if (event.key === Qt.Key_PageDown) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = Math.min(filteredItems.length - 1, selectedIndex + customLines)
                                 }
@@ -1305,6 +1305,7 @@ ShellRoot {
                             }
                             // Home (Primer elemento)
                             if (event.key === Qt.Key_Home && !(event.modifiers & Qt.ControlModifier)) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = 0
                                     event.accepted = true
@@ -1313,6 +1314,7 @@ ShellRoot {
                             }
                             // End (Último elemento)
                             if (event.key === Qt.Key_End && !(event.modifiers & Qt.ControlModifier)) {
+                                resultsList.registerNavKey()
                                 if (filteredItems.length > 0) {
                                     selectedIndex = filteredItems.length - 1
                                     event.accepted = true
@@ -1689,7 +1691,7 @@ ShellRoot {
 
                         function handleItemHover(idx, mouse, mouseAreaItem) {
                             if (idx < 0 || idx >= resultsList.count) return
-                            var pt = mouseAreaItem.mapToItem(resultsClipping, mouse.x, mouse.y)
+                            var pt = mouseAreaItem.mapToItem(null, mouse.x, mouse.y)
                             if (lastGlobalX < 0 || lastGlobalY < 0) {
                                 lastGlobalX = pt.x
                                 lastGlobalY = pt.y
@@ -1697,7 +1699,7 @@ ShellRoot {
                             }
                             var dx = Math.abs(pt.x - lastGlobalX)
                             var dy = Math.abs(pt.y - lastGlobalY)
-                            if (dx > 1 || dy > 1) {
+                            if (dx > 3 || dy > 3) {
                                 lastGlobalX = pt.x
                                 lastGlobalY = pt.y
                                 mouseNavActive = true
@@ -1707,8 +1709,6 @@ ShellRoot {
 
                         function registerNavKey() {
                             resultsList.mouseNavActive = false
-                            resultsList.lastGlobalX = -1
-                            resultsList.lastGlobalY = -1
                             const now = Date.now()
                             const dt = now - resultsList._lastWheelTime
                             resultsList._lastWheelTime = now
@@ -1855,8 +1855,9 @@ ShellRoot {
                                     const curIdx = selectedIndex
 
                                     const cursorY = Math.max(0, Math.min(resultsList.height - 1, wheel.y))
-                                    resultsList.lastGlobalX = wheel.x
-                                    resultsList.lastGlobalY = cursorY
+                                    var pt = resultsList.mapToItem(null, wheel.x, wheel.y)
+                                    resultsList.lastGlobalX = pt.x
+                                    resultsList.lastGlobalY = pt.y
                                     resultsList.mouseNavActive = true
 
                                     if (maxScroll > 0) {
@@ -1920,7 +1921,7 @@ ShellRoot {
                                 ? root.effectiveExpandedRadius
                                 : root.effectiveHighlightRadius
 
-                            color: (!isSel && rowHov.containsMouse)
+                            color: (!isSel && resultsList.mouseNavActive && rowHov.containsMouse)
                                   ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation,
                                             Theme.text.hsvValue, 0.07)
                                   : "transparent"
