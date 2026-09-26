@@ -769,7 +769,7 @@ Scope {
             property real _mouseCoordFromCenter: 0
             property bool _isHoveringDock: false
             property int pressedIndex: -1
-            readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 32
+            readonly property int _extraHeadroom: Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 48
             readonly property int _previewOffset: dockWin._baseThick + DockConfig.effectiveEdgeGap + (DockConfig.macosAnimation ? (Math.round((DockConfig.iconSize + 8) * (DockConfig.macosScale - 1.0)) + 14) : 0)
 
             readonly property real _magHoverTarget: (DockConfig.macosAnimation && _isHoveringDock && !dragActive && !previewMenu.isMenuMode) ? 1.0 : 0.0
