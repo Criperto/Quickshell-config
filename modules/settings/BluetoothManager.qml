@@ -369,1057 +369,707 @@ Item {
 
             }
 
-            // ── Bento Card 1: Bluetooth Power Status ─────────────────────────
-            Rectangle {
+            // ── Sección 1: Estado de Bluetooth (Suelto) ──────────────────────
+            ColumnLayout {
                 Layout.fillWidth: true
-                implicitHeight: card1Col.implicitHeight + 24
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
+                spacing: 6
 
-                ColumnLayout {
-                    id: card1Col
-
+                RowLayout {
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    Layout.bottomMargin: 4
                     spacing: 12
 
-                    anchors {
-                        fill: parent
-                        margins: 12
+                    Image {
+                        Layout.alignment: Qt.AlignVCenter
+                        width: 20
+                        height: 20
+                        source: Theme.iconsPath + (root.btPowered ? "bluetooth.svg" : "bluetooth-off.svg")
+                        sourceSize: Qt.size(20, 20)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: root.btPowered ? Theme.accent : Theme.muted
+                        }
                     }
 
-                    // Card header
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Image {
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + (root.btPowered ? "bluetooth.svg" : "bluetooth-off.svg")
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: root.btPowered ? Theme.accent : Theme.muted
-                            }
-
-                        }
-
-                        Text {
-                            text: I18n.t("config.bluetooth.card_status", "Estado de Adaptador")
-                            color: Theme.text
-
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                    }
-
-                    // Power Toggle switch
-                    FormRow {
-                        title: I18n.t("config.bluetooth.title", "Bluetooth")
-                        comment: !root.btAvailable ? I18n.t("config.bluetooth.unavailable", "no disponible") : root.btPowered ? I18n.t("config.bluetooth.enabled", "encendido") : I18n.t("config.bluetooth.disabled", "apagado")
-
-                        FormSwitch {
-                            checked: root.btPowered
-                            enabled: root.btAvailable
-                            onToggled: {
-                                if (root.adapter)
-                                    root.adapter.enabled = !root.adapter.enabled;
-
-                            }
-                        }
-
-                    }
-
-                    // Nested Empty state (if off / unavailable)
-                    Rectangle {
-                        visible: !root.btPowered || !root.btAvailable
-                        Layout.fillWidth: true
-                        implicitHeight: emptyBtCol.implicitHeight + 20
-                        radius: 8
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.07), 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.width: 1
-
-                        ColumnLayout {
-                            id: emptyBtCol
-
-                            anchors.centerIn: parent
-                            spacing: 6
-
-                            Image {
-                                Layout.alignment: Qt.AlignHCenter
-                                width: 24
-                                height: 24
-                                source: Theme.iconsPath + "bluetooth-off.svg"
-                                sourceSize: Qt.size(24, 24)
-                                opacity: 0.3
-                                layer.enabled: true
-
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: Theme.muted
-                                }
-
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: !root.btAvailable ? I18n.t("config.bluetooth.no_adapter", "Sin adaptador Bluetooth") : I18n.t("config.bluetooth.power_off", "Bluetooth apagado")
-                                color: Theme.muted
-                                opacity: 0.85
-
-                                font {
-                                    pixelSize: 12
-                                    bold: true
-                                    family: Theme.fontFamily
-                                }
-
-                            }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: !root.btAvailable ? I18n.t("config.bluetooth.no_adapter_desc", "No se encontró ningún hardware compatible.") : I18n.t("config.bluetooth.power_off_desc", "Activá el switch para gestionar dispositivos.")
-                                color: Theme.muted
-                                opacity: 0.55
-                                wrapMode: Text.WordWrap
-                                horizontalAlignment: Text.AlignHCenter
-
-                                font {
-                                    pixelSize: 10
-                                    family: Theme.fontFamily
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                }
-
-            }
-
-            // ── Bento Card 2: Adapter Settings ───────────────────────────────
-            Rectangle {
-                visible: root.btAvailable && root.btPowered
-                Layout.fillWidth: true
-                implicitHeight: card2Col.implicitHeight + 24
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-
-                ColumnLayout {
-                    id: card2Col
-
-                    spacing: 12
-
-                    anchors {
-                        fill: parent
-                        margins: 12
-                    }
-
-                    // Card header
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Image {
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "settings.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: Theme.accent
-                            }
-
-                        }
-
-                        Text {
-                            text: I18n.t("config.bluetooth.adapter_section", "Adaptador")
-                            color: Theme.text
-
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                    }
-
-                    // Alias setting row
                     ColumnLayout {
                         Layout.fillWidth: true
-                        spacing: 4
+                        Layout.alignment: Qt.AlignVCenter
+                        spacing: 2
 
                         Text {
-                            text: I18n.t("config.bluetooth.alias_label", "Alias del dispositivo")
-                            color: Theme.muted
-
+                            Layout.fillWidth: true
+                            text: I18n.t("config.bluetooth.title", "Bluetooth")
+                            color: Theme.text
                             font {
-                                pixelSize: 11
+                                pixelSize: 13
                                 bold: true
                                 family: Theme.fontFamily
                             }
-
                         }
 
-                        RowLayout {
+                        Text {
                             Layout.fillWidth: true
-                            spacing: 8
-
-                            Rectangle {
-                                Layout.fillWidth: true
-                                implicitHeight: 32
-                                radius: 6
-                                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.95)
-                                border.color: aliasInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1)
-                                border.width: 1
-
-                                TextInput {
-                                    MouseArea {
-                                        anchors.fill: parent
-                                        acceptedButtons: Qt.RightButton
-                                        onClicked: (mouse) => {
-                                            if (mouse.button === Qt.RightButton) {
-                                                sharedContextMenu.open(parent)
-                                            }
-                                        }
-                                    }
-                                    id: aliasInput
-
-                                    anchors.fill: parent
-                                    anchors.leftMargin: 10
-                                    anchors.rightMargin: 10
-                                    verticalAlignment: TextInput.AlignVCenter
-                                    text: root.btAlias
-                                    color: Theme.text
-                                    selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
-                                    selectedTextColor: Theme.text
-                                    clip: true
-                                    onActiveFocusChanged: root.aliasEditing = activeFocus
-                                    onAccepted: {
-                                        if (text !== root.btAlias)
-                                            root.setAlias(text);
-
-                                        focus = false;
-                                    }
-                                    Keys.onEscapePressed: {
-                                        text = root.btAlias;
-                                        focus = false;
-                                    }
-
-                                    font {
-                                        pixelSize: 12
-                                        family: Theme.fontFamily
-                                    }
-
-                                    cursorDelegate: Component {
-                                        Rectangle {
-                                            width: 3
-                                            radius: 1.5
-                                            color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                                        }
-
-                                    }
-
-                                }
-
-                                Behavior on border.color {
-                                    ColorAnimation {
-                                        duration: 120
-                                    }
-
-                                }
-
+                            text: !root.btAvailable
+                                ? I18n.t("config.bluetooth.unavailable", "no disponible")
+                                : root.btPowered
+                                    ? I18n.t("config.bluetooth.enabled", "encendido")
+                                    : I18n.t("config.bluetooth.disabled", "apagado")
+                            color: root.btPowered ? Theme.accent : Theme.muted
+                            font {
+                                pixelSize: 11
+                                family: Theme.fontFamily
                             }
+                        }
+                    }
 
-                            Rectangle {
-                                visible: aliasInput.activeFocus && aliasInput.text !== root.btAlias
-                                implicitWidth: saveLbl.implicitWidth + 20
-                                implicitHeight: 32
-                                radius: 6
-                                color: saveMa.pressed ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Math.min(1, Theme.success.hsvValue + 0.18), 0.65) : saveHov.containsMouse ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.42) : Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.28)
-                                scale: saveMa.pressed ? 0.94 : 1
+                    FormSwitch {
+                        Layout.alignment: Qt.AlignVCenter
+                        checked: root.btPowered
+                        enabled: root.btAvailable
+                        onToggled: {
+                            if (root.adapter)
+                                root.adapter.enabled = !root.adapter.enabled;
+                        }
+                    }
+                }
 
-                                HoverHandler {
-                                    id: saveHov
+                // Mensaje informativo cuando Bluetooth está apagado
+                Text {
+                    visible: !root.btPowered || !root.btAvailable
+                    Layout.fillWidth: true
+                    Layout.topMargin: 2
+                    Layout.bottomMargin: 4
+                    text: !root.btAvailable
+                        ? I18n.t("config.bluetooth.no_adapter_desc", "No se encontró ningún hardware compatible.")
+                        : I18n.t("config.bluetooth.power_off_desc", "Activá el switch para gestionar dispositivos.")
+                    color: Theme.muted
+                    font {
+                        pixelSize: 11
+                        family: Theme.fontFamily
+                    }
+                }
+            }
+
+            Separator { visible: root.btAvailable && root.btPowered }
+
+            // ══════════════════════════════════════════════════════════════════
+            // SECCIÓN 2: CONFIGURACIÓN DEL ADAPTADOR (SUELTO)
+            // ══════════════════════════════════════════════════════════════════
+            ColumnLayout {
+                visible: root.btAvailable && root.btPowered
+                Layout.fillWidth: true
+                spacing: 8
+
+                // Cabecera de sección
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "settings.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.bluetooth.adapter_section", "Adaptador").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // Fila de Alias
+                ColumnLayout {
+                    Layout.fillWidth: true
+                    spacing: 4
+
+                    Text {
+                        text: I18n.t("config.bluetooth.alias_label", "Alias del dispositivo")
+                        color: Theme.muted
+                        font {
+                            pixelSize: 11
+                            bold: true
+                            family: Theme.fontFamily
+                        }
+                    }
+
+                    RowLayout {
+                        Layout.fillWidth: true
+                        spacing: 8
+
+                        Rectangle {
+                            Layout.fillWidth: true
+                            implicitHeight: 32
+                            radius: 8
+                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.06), 0.9)
+                            border.color: aliasInput.activeFocus ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                            border.width: 1
+
+                            TextInput {
+                                id: aliasInput
+                                anchors.fill: parent
+                                anchors.leftMargin: 10
+                                anchors.rightMargin: 10
+                                verticalAlignment: TextInput.AlignVCenter
+                                text: root.btAlias
+                                color: Theme.text
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.38)
+                                selectedTextColor: Theme.text
+                                clip: true
+                                onActiveFocusChanged: root.aliasEditing = activeFocus
+                                onAccepted: {
+                                    if (text !== root.btAlias)
+                                        root.setAlias(text);
+                                    focus = false;
                                 }
-
-                                Text {
-                                    id: saveLbl
-
-                                    anchors.centerIn: parent
-                                    text: I18n.t("config.bluetooth.save", "Guardar")
-                                    color: Theme.success
-
-                                    font {
-                                        pixelSize: 12
-                                        bold: true
-                                        family: Theme.fontFamily
+                                Keys.onEscapePressed: {
+                                    text = root.btAlias;
+                                    focus = false;
+                                }
+                                font {
+                                    pixelSize: 12
+                                    family: Theme.fontFamily
+                                }
+                                cursorDelegate: Component {
+                                    Rectangle {
+                                        width: 3
+                                        radius: 1.5
+                                        color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
                                     }
-
                                 }
 
                                 MouseArea {
-                                    id: saveMa
-
                                     anchors.fill: parent
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: root.setAlias(aliasInput.text)
-                                }
-
-                                Behavior on color {
-                                    ColorAnimation {
-                                        duration: 80
+                                    acceptedButtons: Qt.RightButton
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton) {
+                                            sharedContextMenu.open(parent);
+                                        }
                                     }
-
                                 }
-
-                                Behavior on scale {
-                                    NumberAnimation {
-                                        duration: 80
-                                        easing.type: Easing.OutCubic
-                                    }
-
-                                }
-
                             }
 
+                            Behavior on border.color {
+                                ColorAnimation { duration: 120 }
+                            }
                         }
 
-                    }
-
-                    // Toggles: Pairable & Discoverable
-                    FormRow {
-                        title: I18n.t("config.bluetooth.pairable", "Emparejable")
-                        comment: I18n.t("config.bluetooth.pairable_desc", "Permitir nuevos emparejamientos")
-
-                        FormSwitch {
-                            checked: root.btPairable
-                            onToggled: root.togglePairable()
+                        ActionButton {
+                            visible: aliasInput.activeFocus && aliasInput.text !== root.btAlias
+                            text: I18n.t("config.bluetooth.save", "Guardar")
+                            btnColor: Theme.success
+                            implicitHeight: 32
+                            fontSize: 11
+                            onClicked: root.setAlias(aliasInput.text)
                         }
-
                     }
-
-                    FormRow {
-                        title: I18n.t("config.bluetooth.visible", "Visible")
-                        comment: I18n.t("config.bluetooth.visible_desc", "Aparecer en la búsqueda de otros equipos")
-
-                        FormSwitch {
-                            checked: root.btDiscoverable
-                            onToggled: root.toggleDiscoverable()
-                        }
-
-                    }
-
                 }
 
+                // Toggles: Pairable & Discoverable
+                FormRow {
+                    title: I18n.t("config.bluetooth.pairable", "Emparejable")
+                    comment: I18n.t("config.bluetooth.pairable_desc", "Permitir nuevos emparejamientos")
+
+                    FormSwitch {
+                        checked: root.btPairable
+                        onToggled: root.togglePairable()
+                    }
+                }
+
+                FormRow {
+                    title: I18n.t("config.bluetooth.visible", "Visible")
+                    comment: I18n.t("config.bluetooth.visible_desc", "Aparecer en la búsqueda de otros equipos")
+
+                    FormSwitch {
+                        checked: root.btDiscoverable
+                        onToggled: root.toggleDiscoverable()
+                    }
+                }
             }
 
-            // ── Bento Card 3: Saved Devices (Paired) ─────────────────────────
-            Rectangle {
+            Separator { visible: root.btAvailable && root.btPowered }
+
+            // ══════════════════════════════════════════════════════════════════
+            // SECCIÓN 3: DISPOSITIVOS GUARDADOS (SUELTO)
+            // ══════════════════════════════════════════════════════════════════
+            ColumnLayout {
                 visible: root.btPowered && root.btAvailable
                 Layout.fillWidth: true
-                implicitHeight: card3Col.implicitHeight + 24
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
+                spacing: 6
 
+                // Cabecera de sección
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "folder.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
+                    }
+
+                    Text {
+                        text: I18n.t("config.bluetooth.paired_section", "Dispositivos guardados").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
+                }
+
+                // Estado vacío (sin rectángulos de fondo)
+                Text {
+                    visible: !root.isLoading && root.adapter && root.adapter.devices.count === 0
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    horizontalAlignment: Text.AlignHCenter
+                    text: I18n.t("config.bluetooth.no_paired", "Sin dispositivos guardados")
+                    color: Theme.muted
+                    font {
+                        pixelSize: 11
+                        family: Theme.fontFamily
+                    }
+                }
+
+                // Lista de dispositivos guardados
                 ColumnLayout {
-                    id: card3Col
+                    Layout.fillWidth: true
+                    spacing: 2
 
-                    spacing: 10
+                    Repeater {
+                        id: pairedRepeater
+                        model: root.adapter ? root.adapter.devices : null
 
-                    anchors {
-                        fill: parent
-                        margins: 12
+                        delegate: Loader {
+                            required property BluetoothDevice modelData
+                            readonly property BluetoothDevice device: modelData
+
+                            active: modelData.paired
+                            visible: active
+                            Layout.fillWidth: true
+                            Layout.preferredHeight: active ? 48 : 0
+
+                            sourceComponent: Component {
+                                Rectangle {
+                                    id: pairedItem
+
+                                    readonly property bool isThisConnecting: root.isConnecting && root.connectTarget === device.name
+
+                                    Layout.fillWidth: true
+                                    implicitHeight: 48
+                                    radius: 8
+                                    color: {
+                                        if (device.connected)
+                                            return Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.10);
+                                        if (isThisConnecting)
+                                            return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.10);
+                                        if (devHov.hovered)
+                                            return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05);
+                                        return "transparent";
+                                    }
+
+                                    HoverHandler {
+                                        id: devHov
+                                    }
+
+                                    Rectangle {
+                                        visible: device.connected || pairedItem.isThisConnecting
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: 4
+                                        anchors.topMargin: 8
+                                        anchors.bottomMargin: 8
+                                        width: 4
+                                        radius: 2
+                                        color: device.connected ? Theme.success : Theme.accent
+                                    }
+
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 8
+                                        anchors.topMargin: 6
+                                        anchors.bottomMargin: 6
+                                        spacing: 10
+
+                                        Image {
+                                            width: 18
+                                            height: 18
+                                            Layout.alignment: Qt.AlignVCenter
+                                            source: Theme.getBtDeviceIcon(device)
+                                            sourceSize: Qt.size(18, 18)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1
+                                                colorizationColor: device.connected ? Theme.success : Theme.muted
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: device.name
+                                                color: device.connected ? Theme.success : Theme.text
+                                                elide: Text.ElideRight
+                                                font {
+                                                    pixelSize: 13
+                                                    bold: device.connected
+                                                    family: Theme.fontFamily
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: device.connected || pairedItem.isThisConnecting
+                                                text: pairedItem.isThisConnecting
+                                                    ? I18n.t("config.bluetooth.connecting", "Conectando…")
+                                                    : device.batteryAvailable
+                                                        ? I18n.t("config.bluetooth.connected_with_battery", "Conectado · {battery}% batería").replace("{battery}", Math.round(device.battery * 100))
+                                                        : I18n.t("config.bluetooth.connected", "Conectado")
+                                                color: pairedItem.isThisConnecting ? Theme.warning : Theme.muted
+                                                font {
+                                                    pixelSize: 10
+                                                    family: Theme.fontFamily
+                                                }
+                                            }
+                                        }
+
+                                        // Botón Desconectar
+                                        ActionButton {
+                                            visible: device.connected
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: I18n.t("config.wifi.disconnect", "Desconectar")
+                                            btnColor: Theme.muted
+                                            implicitHeight: 26
+                                            fontSize: 10
+                                            onClicked: root.tryDisconnect(device)
+                                        }
+
+                                        // Botón Olvidar
+                                        ActionButton {
+                                            visible: !device.connected && !pairedItem.isThisConnecting
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: I18n.t("config.bluetooth.forget", "Olvidar")
+                                            btnColor: Theme.warning
+                                            implicitHeight: 26
+                                            fontSize: 10
+                                            onClicked: root.tryRemove(device)
+                                        }
+                                    }
+
+                                    MouseArea {
+                                        anchors.fill: parent
+                                        acceptedButtons: Qt.NoButton
+                                        cursorShape: !device.connected && !root.isConnecting ? Qt.PointingHandCursor : Qt.ArrowCursor
+                                    }
+
+                                    TapHandler {
+                                        onTapped: {
+                                            if (root.isConnecting || device.connected)
+                                                return;
+                                            root.tryConnect(device);
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 80 }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Separator { visible: root.btAvailable && root.btPowered }
+
+            // ══════════════════════════════════════════════════════════════════
+            // SECCIÓN 4: DISPOSITIVOS CERCANOS (SUELTO)
+            // ══════════════════════════════════════════════════════════════════
+            ColumnLayout {
+                visible: root.btPowered && root.btAvailable
+                Layout.fillWidth: true
+                spacing: 6
+
+                // Cabecera de sección
+                RowLayout {
+                    Layout.fillWidth: true
+                    spacing: 8
+
+                    Image {
+                        width: 14
+                        height: 14
+                        source: Theme.iconsPath + "refresh.svg"
+                        sourceSize: Qt.size(14, 14)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: Theme.muted
+                        }
                     }
 
-                    // Card header
-                    RowLayout {
+                    Text {
+                        text: I18n.t("config.bluetooth.nearby_section", "Dispositivos cercanos").toUpperCase()
+                        color: Theme.muted
+                        font {
+                            pixelSize: 10
+                            bold: true
+                            letterSpacing: 1.2
+                            family: Theme.fontFamily
+                        }
+                    }
+
+                    Item {
                         Layout.fillWidth: true
-                        spacing: 8
-
-                        Image {
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "folder.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: Theme.accent
-                            }
-
-                        }
-
-                        Text {
-                            text: I18n.t("config.bluetooth.paired_section", "Dispositivos guardados")
-                            color: Theme.text
-
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
                     }
 
-                    // Empty state (no paired devices)
+                    // Botón Buscar
                     Rectangle {
-                        visible: !root.isLoading && root.adapter && root.adapter.devices.count === 0
-                        Layout.fillWidth: true
-                        implicitHeight: emptySaveCol.implicitHeight + 16
+                        implicitWidth: scanRow.implicitWidth + 24
+                        implicitHeight: 28
                         radius: 8
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.07), 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.width: 1
+                        color: scanMa.pressed && !root.isScanning
+                            ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.15), 0.60)
+                            : scanHov.hovered && !root.isScanning
+                                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
+                                : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
+                        scale: scanMa.pressed && !root.isScanning ? 0.94 : 1.0
 
-                        ColumnLayout {
-                            id: emptySaveCol
+                        HoverHandler {
+                            id: scanHov
+                        }
 
+                        RowLayout {
+                            id: scanRow
                             anchors.centerIn: parent
-                            spacing: 4
+                            spacing: 5
+
+                            Image {
+                                id: scanIcon
+                                width: 11
+                                height: 11
+                                sourceSize: Qt.size(11, 11)
+                                source: Theme.iconsPath + "refresh.svg"
+                                layer.enabled: true
+
+                                NumberAnimation {
+                                    target: scanIcon
+                                    property: "rotation"
+                                    from: 0
+                                    to: 360
+                                    duration: 900
+                                    loops: (GamemodeService.gamemodeActive || !Theme.animationsEnabled) ? 0 : Animation.Infinite
+                                    running: root.isScanning
+                                    onStopped: scanIcon.rotation = 0
+                                }
+
+                                layer.effect: MultiEffect {
+                                    colorization: 1
+                                    colorizationColor: Theme.accent
+                                }
+                            }
 
                             Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: I18n.t("config.bluetooth.no_paired", "Sin dispositivos guardados")
-                                color: Theme.muted
-                                opacity: 0.75
-
+                                text: root.isScanning
+                                    ? I18n.t("config.bluetooth.searching", "Buscando…")
+                                    : I18n.t("config.bluetooth.search", "Buscar")
+                                color: Theme.accent
                                 font {
-                                    pixelSize: 12
+                                    pixelSize: 10
                                     bold: true
                                     family: Theme.fontFamily
                                 }
-
                             }
-
-                            Text {
-                                Layout.alignment: Qt.AlignHCenter
-                                text: I18n.t("config.bluetooth.no_paired_desc", "Buscá nuevos dispositivos abajo.")
-                                color: Theme.muted
-                                opacity: 0.55
-
-                                font {
-                                    pixelSize: 10
-                                    family: Theme.fontFamily
-                                }
-
-                            }
-
                         }
 
-                    }
-
-                    // Devices list
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Repeater {
-                            id: pairedRepeater
-
-                            model: root.adapter ? root.adapter.devices : null
-
-                            delegate: Loader {
-                                required property BluetoothDevice modelData
-                                readonly property BluetoothDevice device: modelData
-
-                                active: modelData.paired
-                                visible: active
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: active ? 52 : 0
-
-                                sourceComponent: Component {
-                                    Rectangle {
-                                        id: pairedItem
-
-                                        readonly property bool isThisConnecting: root.isConnecting && root.connectTarget === device.name
-
-                                        Layout.fillWidth: true
-                                        implicitHeight: 52
-                                        radius: 8
-                                        color: {
-                                            if (device.connected)
-                                                return Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.12);
-
-                                            if (isThisConnecting)
-                                                return Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.1);
-
-                                            if (devHov.containsMouse)
-                                                return Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05);
-
-                                            return "transparent";
-                                        }
-
-                                        HoverHandler {
-                                            id: devHov
-                                        }
-
-                                        Rectangle {
-                                            visible: device.connected || pairedItem.isThisConnecting
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            anchors.leftMargin: 4
-                                            anchors.topMargin: 8
-                                            anchors.bottomMargin: 8
-                                            width: 4
-                                            radius: 2
-                                            color: device.connected ? Theme.success : Theme.accent
-                                        }
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 12
-                                            anchors.rightMargin: 8
-                                            anchors.topMargin: 7
-                                            anchors.bottomMargin: 7
-                                            spacing: 10
-
-                                            Image {
-                                                width: 18
-                                                height: 18
-                                                Layout.alignment: Qt.AlignVCenter
-                                                source: Theme.getBtDeviceIcon(device)
-                                                sourceSize: Qt.size(18, 18)
-                                                layer.enabled: true
-
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1
-                                                    colorizationColor: device.connected ? Theme.success : Theme.muted
-                                                }
-
-                                            }
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: device.name
-                                                    color: device.connected ? Theme.success : Theme.text
-                                                    elide: Text.ElideRight
-
-                                                    font {
-                                                        pixelSize: 13
-                                                        bold: device.connected
-                                                        family: Theme.fontFamily
-                                                    }
-
-                                                }
-
-                                                Text {
-                                                    visible: device.connected || pairedItem.isThisConnecting
-                                                    text: pairedItem.isThisConnecting ? I18n.t("config.bluetooth.connecting", "Conectando…") : device.batteryAvailable ? I18n.t("config.bluetooth.connected_with_battery", "Conectado · {battery}% batería").replace("{battery}", Math.round(device.battery * 100)) : I18n.t("config.bluetooth.connected", "Conectado")
-                                                    color: pairedItem.isThisConnecting ? Theme.warning : Theme.muted
-
-                                                    font {
-                                                        pixelSize: 10
-                                                        family: Theme.fontFamily
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            // Disconnect button
-                                            Rectangle {
-                                                visible: device.connected
-                                                width: 26
-                                                height: 26
-                                                radius: 6
-                                                Layout.alignment: Qt.AlignVCenter
-                                                color: discHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28) : "transparent"
-
-                                                HoverHandler {
-                                                    id: discHov
-                                                }
-
-                                                Image {
-                                                    anchors.centerIn: parent
-                                                    source: Theme.iconsPath + "close.svg"
-                                                    width: 14
-                                                    height: 14
-                                                    sourceSize: Qt.size(14, 14)
-                                                    layer.enabled: true
-
-                                                    layer.effect: MultiEffect {
-                                                        colorization: 1
-                                                        colorizationColor: discHov.containsMouse ? Theme.warning : Theme.muted
-                                                    }
-
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    acceptedButtons: Qt.NoButton
-                                                    cursorShape: Qt.PointingHandCursor
-                                                }
-
-                                                TapHandler {
-                                                    onTapped: root.tryDisconnect(device)
-                                                }
-
-                                                Behavior on color {
-                                                    ColorAnimation {
-                                                        duration: 100
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            // Forget button
-                                            Rectangle {
-                                                visible: !device.connected && !pairedItem.isThisConnecting
-                                                Layout.alignment: Qt.AlignVCenter
-                                                implicitWidth: rmLabel.implicitWidth + 14
-                                                height: 24
-                                                radius: 6
-                                                color: rmHov.containsMouse ? Qt.hsva(Theme.warning.hsvHue, Theme.warning.hsvSaturation, Theme.warning.hsvValue, 0.28) : Qt.hsva(Theme.muted.hsvHue, Theme.muted.hsvSaturation, Theme.muted.hsvValue, 0.12)
-
-                                                HoverHandler {
-                                                    id: rmHov
-                                                }
-
-                                                Text {
-                                                    id: rmLabel
-
-                                                    anchors.centerIn: parent
-                                                    text: I18n.t("config.bluetooth.forget", "Olvidar")
-                                                    color: rmHov.containsMouse ? Theme.warning : Theme.muted
-
-                                                    font {
-                                                        pixelSize: 10
-                                                        bold: true
-                                                        family: Theme.fontFamily
-                                                    }
-
-                                                    Behavior on color {
-                                                        ColorAnimation {
-                                                            duration: 100
-                                                        }
-
-                                                    }
-
-                                                }
-
-                                                MouseArea {
-                                                    anchors.fill: parent
-                                                    acceptedButtons: Qt.NoButton
-                                                    cursorShape: Qt.PointingHandCursor
-                                                }
-
-                                                TapHandler {
-                                                    onTapped: root.tryRemove(device)
-                                                }
-
-                                                Behavior on color {
-                                                    ColorAnimation {
-                                                        duration: 100
-                                                    }
-
-                                                }
-
-                                            }
-
-                                        }
-
-                                        MouseArea {
-                                            anchors.fill: parent
-                                            acceptedButtons: Qt.NoButton
-                                            cursorShape: !device.connected && !root.isConnecting ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                        }
-
-                                        TapHandler {
-                                            onTapped: {
-                                                if (root.isConnecting || device.connected)
-                                                    return ;
-
-                                                root.tryConnect(device);
-                                            }
-                                        }
-
-                                        Behavior on color {
-                                            ColorAnimation {
-                                                duration: 100
-                                            }
-
-                                        }
-
-                                    }
-
-                                }
-
+                        MouseArea {
+                            id: scanMa
+                            anchors.fill: parent
+                            cursorShape: !root.isScanning ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                if (!root.isScanning && root.adapter && !root.adapter.discovering)
+                                    root.startScan();
                             }
-
                         }
 
+                        Behavior on color {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            ColorAnimation { duration: 80 }
+                        }
+                        Behavior on scale {
+                            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                        }
                     }
-
                 }
 
-            }
+                // Estado vacío de escaneo
+                Text {
+                    visible: !root.isScanning && (!root.adapter || root.adapter.devices.count === 0)
+                    Layout.fillWidth: true
+                    Layout.topMargin: 4
+                    Layout.bottomMargin: 4
+                    horizontalAlignment: Text.AlignHCenter
+                    text: I18n.t("config.bluetooth.no_paired_desc", "Buscá nuevos dispositivos cercanos.")
+                    color: Theme.muted
+                    font {
+                        pixelSize: 11
+                        family: Theme.fontFamily
+                    }
+                }
 
-            // ── Bento Card 4: Nearby Devices (Scanner) ───────────────────────
-            Rectangle {
-                visible: root.btPowered && root.btAvailable
-                Layout.fillWidth: true
-                implicitHeight: card4Col.implicitHeight + 24
-                radius: 12
-                color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
-
+                // Lista de dispositivos escaneados
                 ColumnLayout {
-                    id: card4Col
+                    Layout.fillWidth: true
+                    spacing: 2
 
-                    spacing: 12
+                    Repeater {
+                        model: root.adapter ? root.adapter.devices : null
 
-                    anchors {
-                        fill: parent
-                        margins: 12
-                    }
+                        delegate: Loader {
+                            required property BluetoothDevice modelData
+                            readonly property BluetoothDevice device: modelData
 
-                    // Card header
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 8
-
-                        Image {
-                            width: 16
-                            height: 16
-                            source: Theme.iconsPath + "refresh.svg"
-                            sourceSize: Qt.size(16, 16)
-                            layer.enabled: true
-
-                            layer.effect: MultiEffect {
-                                colorization: 1
-                                colorizationColor: Theme.accent
-                            }
-
-                        }
-
-                        Text {
-                            text: I18n.t("config.bluetooth.nearby_section", "Dispositivos cercanos")
-                            color: Theme.text
-
-                            font {
-                                pixelSize: 13
-                                bold: true
-                                family: Theme.fontFamily
-                            }
-
-                        }
-
-                        Item {
+                            active: !modelData.paired && root.isScanning
+                            visible: active
                             Layout.fillWidth: true
-                        }
+                            Layout.preferredHeight: active ? 46 : 0
 
-                        // Scan activation button
-                        Rectangle {
-                            implicitWidth: scanLabel.implicitWidth + 24
-                            implicitHeight: 26
-                            radius: 6
-                            color: scanMa.pressed && !root.isScanning ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65) : scanHov.containsMouse && !root.isScanning ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35) : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.16)
-                            scale: scanMa.pressed && !root.isScanning ? 0.96 : 1
+                            sourceComponent: Component {
+                                Rectangle {
+                                    id: nearbyItem
 
-                            HoverHandler {
-                                id: scanHov
-                            }
+                                    readonly property bool isThisPairing: device.pairing
 
-                            RowLayout {
-                                anchors.centerIn: parent
-                                spacing: 6
+                                    Layout.fillWidth: true
+                                    implicitHeight: 46
+                                    radius: 8
+                                    color: isThisPairing
+                                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.10)
+                                        : nearHov.hovered
+                                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
+                                            : "transparent"
 
-                                Image {
-                                    id: scanIcon
-
-                                    width: 12
-                                    height: 12
-                                    sourceSize: Qt.size(12, 12)
-                                    source: Theme.iconsPath + "refresh.svg"
-                                    layer.enabled: true
-
-                                    NumberAnimation {
-                                        target: scanIcon
-                                        property: "rotation"
-                                        from: 0
-                                        to: 360
-                                        duration: 900
-                                        loops: GamemodeService.gamemodeActive ? 0 : Animation.Infinite
-                                        running: root.isScanning
-                                        onStopped: scanIcon.rotation = 0
+                                    HoverHandler {
+                                        id: nearHov
                                     }
 
-                                    layer.effect: MultiEffect {
-                                        colorization: 1
-                                        colorizationColor: Theme.accent
-                                    }
-
-                                }
-
-                                Text {
-                                    id: scanLabel
-
-                                    text: root.isScanning ? I18n.t("config.bluetooth.searching", "Buscando…") : I18n.t("config.bluetooth.search", "Buscar")
-                                    color: Theme.accent
-
-                                    font {
-                                        pixelSize: 11
-                                        bold: true
-                                        family: Theme.fontFamily
-                                    }
-
-                                }
-
-                            }
-
-                            MouseArea {
-                                id: scanMa
-
-                                anchors.fill: parent
-                                cursorShape: !root.isScanning ? Qt.PointingHandCursor : Qt.ArrowCursor
-                                onClicked: {
-                                    if (!root.isScanning && root.adapter && !root.adapter.discovering)
-                                        root.startScan();
-
-                                }
-                            }
-
-                            Behavior on color {
-                                ColorAnimation {
-                                    duration: 80
-                                }
-
-                            }
-
-                            Behavior on scale {
-                                NumberAnimation {
-                                    duration: 80
-                                    easing.type: Easing.OutCubic
-                                }
-
-                            }
-
-                        }
-
-                    }
-
-                    // Empty scanned state
-                    Text {
-                        visible: !root.isScanning && (!root.adapter || root.adapter.devices.count === 0)
-                        Layout.fillWidth: true
-                        text: I18n.t("config.bluetooth.no_paired_desc", "Buscá nuevos dispositivos cercanos.")
-                        color: Theme.muted
-                        horizontalAlignment: Text.AlignHCenter
-
-                        font {
-                            pixelSize: 11
-                            family: Theme.fontFamily
-                        }
-
-                    }
-
-                    // Scanned devices list
-                    ColumnLayout {
-                        Layout.fillWidth: true
-                        spacing: 4
-
-                        Repeater {
-                            model: root.adapter ? root.adapter.devices : null
-
-                            delegate: Loader {
-                                required property BluetoothDevice modelData
-                                readonly property BluetoothDevice device: modelData
-
-                                active: !modelData.paired && root.isScanning
-                                visible: active
-                                Layout.fillWidth: true
-                                Layout.preferredHeight: active ? 48 : 0
-
-                                sourceComponent: Component {
                                     Rectangle {
-                                        id: nearbyItem
-
-                                        readonly property bool isThisPairing: device.pairing
-
-                                        Layout.fillWidth: true
-                                        implicitHeight: 48
-                                        radius: 8
-                                        color: isThisPairing ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.1) : nearHov.containsMouse ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05) : "transparent"
-
-                                        HoverHandler {
-                                            id: nearHov
-                                        }
-
-                                        Rectangle {
-                                            visible: nearbyItem.isThisPairing
-                                            anchors.left: parent.left
-                                            anchors.top: parent.top
-                                            anchors.bottom: parent.bottom
-                                            anchors.leftMargin: 4
-                                            anchors.topMargin: 8
-                                            anchors.bottomMargin: 8
-                                            width: 4
-                                            radius: 2
-                                            color: Theme.accent
-                                        }
-
-                                        RowLayout {
-                                            anchors.fill: parent
-                                            anchors.leftMargin: 12
-                                            anchors.rightMargin: 8
-                                            anchors.topMargin: 6
-                                            anchors.bottomMargin: 6
-                                            spacing: 10
-
-                                            Image {
-                                                width: 18
-                                                height: 18
-                                                Layout.alignment: Qt.AlignVCenter
-                                                source: Theme.getBtDeviceIcon(device)
-                                                sourceSize: Qt.size(18, 18)
-                                                layer.enabled: true
-
-                                                layer.effect: MultiEffect {
-                                                    colorization: 1
-                                                    colorizationColor: Theme.muted
-                                                }
-
-                                            }
-
-                                            ColumnLayout {
-                                                Layout.fillWidth: true
-                                                spacing: 2
-
-                                                Text {
-                                                    Layout.fillWidth: true
-                                                    text: device.name !== "" ? device.name : device.address
-                                                    color: Theme.text
-                                                    elide: Text.ElideRight
-
-                                                    font {
-                                                        pixelSize: 13
-                                                        family: Theme.fontFamily
-                                                    }
-
-                                                }
-
-                                                Text {
-                                                    visible: device.name === ""
-                                                    text: device.address
-                                                    color: Theme.muted
-                                                    elide: Text.ElideRight
-
-                                                    font {
-                                                        pixelSize: 10
-                                                        family: Theme.fontFamilyMonospace
-                                                    }
-
-                                                }
-
-                                            }
-
-                                            Rectangle {
-                                                Layout.alignment: Qt.AlignVCenter
-                                                implicitWidth: pairLabel.implicitWidth + 20
-                                                implicitHeight: 28
-                                                radius: 6
-                                                color: pairMa.pressed && !device.pairing ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Math.min(1, Theme.success.hsvValue + 0.18), 0.65) : pairHov.containsMouse && !device.pairing ? Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.42) : Qt.hsva(Theme.success.hsvHue, Theme.success.hsvSaturation, Theme.success.hsvValue, 0.28)
-                                                scale: pairMa.pressed && !device.pairing ? 0.94 : 1
-
-                                                HoverHandler {
-                                                    id: pairHov
-                                                }
-
-                                                Text {
-                                                    id: pairLabel
-
-                                                    anchors.centerIn: parent
-                                                    text: nearbyItem.isThisPairing ? I18n.t("config.bluetooth.pairing", "Pareando…") : device.pairing ? I18n.t("config.bluetooth.wait", "Esperá…") : I18n.t("config.bluetooth.pair", "Parear")
-                                                    color: Theme.success
-
-                                                    font {
-                                                        pixelSize: 11
-                                                        bold: true
-                                                        family: Theme.fontFamily
-                                                    }
-
-                                                }
-
-                                                MouseArea {
-                                                    id: pairMa
-
-                                                    anchors.fill: parent
-                                                    cursorShape: device.pairing ? Qt.ArrowCursor : Qt.PointingHandCursor
-                                                    onClicked: {
-                                                        if (device.pairing)
-                                                            return ;
-
-                                                        root.tryPair(device);
-                                                    }
-                                                }
-
-                                                Behavior on color {
-                                                    ColorAnimation {
-                                                        duration: 80
-                                                    }
-
-                                                }
-
-                                                Behavior on scale {
-                                                    NumberAnimation {
-                                                        duration: 80
-                                                        easing.type: Easing.OutCubic
-                                                    }
-
-                                                }
-
-                                            }
-
-                                        }
-
-                                        Behavior on color {
-                                            ColorAnimation {
-                                                duration: 100
-                                            }
-
-                                        }
-
+                                        visible: nearbyItem.isThisPairing
+                                        anchors.left: parent.left
+                                        anchors.top: parent.top
+                                        anchors.bottom: parent.bottom
+                                        anchors.leftMargin: 4
+                                        anchors.topMargin: 8
+                                        anchors.bottomMargin: 8
+                                        width: 4
+                                        radius: 2
+                                        color: Theme.accent
                                     }
 
+                                    RowLayout {
+                                        anchors.fill: parent
+                                        anchors.leftMargin: 12
+                                        anchors.rightMargin: 8
+                                        anchors.topMargin: 6
+                                        anchors.bottomMargin: 6
+                                        spacing: 10
+
+                                        Image {
+                                            width: 18
+                                            height: 18
+                                            Layout.alignment: Qt.AlignVCenter
+                                            source: Theme.getBtDeviceIcon(device)
+                                            sourceSize: Qt.size(18, 18)
+                                            layer.enabled: true
+                                            layer.effect: MultiEffect {
+                                                colorization: 1
+                                                colorizationColor: Theme.muted
+                                            }
+                                        }
+
+                                        ColumnLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 1
+
+                                            Text {
+                                                Layout.fillWidth: true
+                                                text: device.name !== "" ? device.name : device.address
+                                                color: Theme.text
+                                                elide: Text.ElideRight
+                                                font {
+                                                    pixelSize: 13
+                                                    family: Theme.fontFamily
+                                                }
+                                            }
+
+                                            Text {
+                                                visible: device.name === ""
+                                                text: device.address
+                                                color: Theme.muted
+                                                elide: Text.ElideRight
+                                                font {
+                                                    pixelSize: 10
+                                                    family: Theme.fontFamilyMonospace
+                                                }
+                                            }
+                                        }
+
+                                        // Botón Parear
+                                        ActionButton {
+                                            Layout.alignment: Qt.AlignVCenter
+                                            text: nearbyItem.isThisPairing
+                                                ? I18n.t("config.bluetooth.pairing", "Pareando…")
+                                                : device.pairing
+                                                    ? I18n.t("config.bluetooth.wait", "Esperá…")
+                                                    : I18n.t("config.bluetooth.pair", "Parear")
+                                            btnColor: Theme.success
+                                            implicitHeight: 28
+                                            fontSize: 10
+                                            active: !device.pairing && !nearbyItem.isThisPairing
+                                            onClicked: {
+                                                if (!device.pairing)
+                                                    root.tryPair(device);
+                                            }
+                                        }
+                                    }
+
+                                    Behavior on color {
+                                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                        ColorAnimation { duration: 80 }
+                                    }
                                 }
-
                             }
-
                         }
-
                     }
-
                 }
-
             }
 
             Item {
@@ -1761,47 +1411,93 @@ Item {
     }
 
     // ── Local Components ──────────────────────────────────────────────────
-    component SectionLabel: ColumnLayout {
-        id: secLbl
 
-        property string label: ""
 
+    component Separator: Rectangle {
         Layout.fillWidth: true
-        spacing: 0
-
-        Item {
-            Layout.fillWidth: true
-            height: 8
-        }
-
-        Text {
-            text: secLbl.label
-            color: Theme.accent
-
-            font {
-                pixelSize: 11
-                bold: true
-                family: Theme.fontFamily
-                capitalization: Font.AllUppercase
-                letterSpacing: 1.2
-            }
-
-        }
-
-        Rectangle {
-            Layout.fillWidth: true
-            height: 1
-            color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-        }
-
-        Item {
-            Layout.fillWidth: true
-            height: 4
-        }
-
+        height: 1
+        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.07)
+        Layout.topMargin: 4
+        Layout.bottomMargin: 4
     }
 
-    component FormRow: Rectangle {
+    component ActionButton: Rectangle {
+        id: btn
+        property string text: ""
+        property string iconSource: ""
+        property color btnColor: Theme.accent
+        property color textColor: btnColor
+        property int fontSize: 11
+        property bool active: true
+        signal clicked()
+
+        implicitWidth: btnRow.implicitWidth + (btn.implicitHeight >= 30 ? 24 : 18)
+        implicitHeight: 30
+        radius: 8
+        color: !btn.active
+            ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.12)
+            : btnMa.pressed
+                ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, Math.min(1, btnColor.hsvValue + 0.15), 0.60)
+                : btnHov.hovered
+                    ? Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.42)
+                    : Qt.hsva(btnColor.hsvHue, btnColor.hsvSaturation, btnColor.hsvValue, 0.28)
+        scale: (btn.active && btnMa.pressed) ? 0.94 : 1.0
+
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 80 }
+        }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+        }
+
+        HoverHandler { id: btnHov }
+
+        RowLayout {
+            id: btnRow
+            anchors.centerIn: parent
+            spacing: 5
+
+            Loader {
+                active: btn.iconSource !== ""
+                visible: active
+                sourceComponent: Component {
+                    Image {
+                        width: 13
+                        height: 13
+                        sourceSize: Qt.size(13, 13)
+                        source: btn.iconSource
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            colorization: 1
+                            colorizationColor: btn.textColor
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: btn.text
+                color: btn.textColor
+                font {
+                    pixelSize: btn.fontSize
+                    bold: true
+                    family: Theme.fontFamily
+                }
+            }
+        }
+
+        MouseArea {
+            id: btnMa
+            anchors.fill: parent
+            cursorShape: btn.active ? Qt.PointingHandCursor : Qt.ArrowCursor
+            enabled: btn.active
+            onClicked: btn.clicked()
+        }
+    }
+
+    component FormRow: Item {
         id: row
 
         property string title: ""
@@ -1810,32 +1506,24 @@ Item {
         default property alias content: rowContent.data
 
         Layout.fillWidth: true
-        implicitHeight: comment !== "" ? 54 : 44
-        radius: 8
-        color: "transparent"
-        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-        border.width: 1
+        implicitHeight: comment !== "" ? 44 : 36
         opacity: active ? 1 : 0.45
 
         RowLayout {
             anchors.fill: parent
-            anchors.leftMargin: 12
-            anchors.rightMargin: 12
             spacing: 10
 
             ColumnLayout {
                 Layout.fillWidth: true
-                spacing: 2
+                spacing: 1
 
                 Text {
                     text: row.title
                     color: Theme.text
-
                     font {
                         pixelSize: 13
                         family: Theme.fontFamily
                     }
-
                 }
 
                 Text {
@@ -1844,25 +1532,19 @@ Item {
                     color: Theme.muted
                     elide: Text.ElideRight
                     Layout.fillWidth: true
-
                     font {
                         pixelSize: 11
                         family: Theme.fontFamily
                     }
-
                 }
-
             }
 
             RowLayout {
                 id: rowContent
-
                 Layout.alignment: Qt.AlignRight | Qt.AlignVCenter
                 spacing: 8
             }
-
         }
-
     }
 
     component FormSwitch: Rectangle {
@@ -1870,7 +1552,6 @@ Item {
 
         property bool checked: false
         property bool enabled: true
-
         signal toggled()
 
         width: 38
@@ -1887,13 +1568,12 @@ Item {
             x: sw.checked ? parent.width - width - 3 : 3
 
             Behavior on x {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation {
-                    duration: 200
+                    duration: 180
                     easing.type: Easing.OutCubic
                 }
-
             }
-
         }
 
         MouseArea {
@@ -1904,12 +1584,9 @@ Item {
         }
 
         Behavior on color {
-            ColorAnimation {
-                duration: 200
-            }
-
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 180 }
         }
-
     }
 
     ContextMenu {
