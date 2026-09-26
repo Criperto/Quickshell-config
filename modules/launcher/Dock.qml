@@ -1407,16 +1407,8 @@ Scope {
                                 readonly property bool isSeparator: !!modelData.isSeparator
                                 readonly property bool hasInstance: !isSeparator && item.toplevels && item.toplevels.length > 0
                                 readonly property string fallbackIcon: (!isSeparator && item.windowClass) || ""
-                                // _closeScale: escala uniforme del itemBg hacia 0 (origin bottom-center).
-                                // _closeOpacity: fade del itemBg. Ambas sobre itemBg solamente,
-                                // sin tocar el dockItem → el slot del GridLayout no cambia de tamaño.
-                                property real _closeScale:   1.0
-                                property real _closeOpacity: 1.0
-
-                                // ── Propiedades de spawn delay ───────────────────────────
-                                // Almacenan dir/dist para el Timer de 50ms de retardo de apertura.
-                                property string _spawnDir:  ""
-                                property real   _spawnDist: 0
+                                property real _closeScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+                                property real _closeOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
 
                                 onModelDataChanged: {
                                     _snapping = false
@@ -1525,56 +1517,39 @@ Scope {
                                      enabled: Theme.animationsEnabled
                                       NumberAnimation { duration: screenScope._animDragHoverDuration; easing.type: Easing.OutCubic } }
 
-                                // ── Spawn anim (solo non-pinned) ─────────────────────────
-                                // Translación bounce desde el borde hacia el slot.
-                                // Se inicia 50ms después de que el background crece
-                                // (via _spawnDelayTimer) para que el fondo se expanda primero.
-                                property real _spawnTransX: 0
-                                property real _spawnTransY: 0
                                 transform: Translate {
-                                    x: dockItem._spawnTransX + dockItem._reflowOffX + dockItem._dragOffX
-                                    y: dockItem._spawnTransY + dockItem._reflowOffY + dockItem._dragOffY
-                                }
-                                NumberAnimation {
-                                    id: _spawnAnimY
-                                    target: dockItem
-                                    property: "_spawnTransY"
-                                    to: 0
-                                    duration: screenScope._animSpawnCloseDuration
-                                    easing.type: Easing.OutBounce
-                                }
-                                NumberAnimation {
-                                    id: _spawnAnimX
-                                    target: dockItem
-                                    property: "_spawnTransX"
-                                    to: 0
-                                    duration: screenScope._animSpawnCloseDuration
-                                    easing.type: Easing.OutBounce
+                                    x: dockItem._reflowOffX + dockItem._dragOffX
+                                    y: dockItem._reflowOffY + dockItem._dragOffY
                                 }
 
-                                // Timer de retardo de spawn: el fondo crece 50ms antes
-                                // de que el icono empiece a aparecer.
+                                NumberAnimation {
+                                    id: _spawnScaleAnim
+                                    target: dockItem
+                                    property: "_closeScale"
+                                    to: 1.0
+                                    duration: Math.max(160, Math.round(screenScope._animSpawnCloseDuration * 0.55))
+                                    easing.type: Easing.OutBack
+                                }
+                                NumberAnimation {
+                                    id: _spawnFadeAnim
+                                    target: dockItem
+                                    property: "_closeOpacity"
+                                    to: 1.0
+                                    duration: Math.max(130, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                    easing.type: Easing.OutCubic
+                                }
+
                                 Timer {
                                     id: _spawnDelayTimer
-                                    interval: 50
+                                    interval: Math.max(35, Math.round(screenScope._animSlideResizeDuration * 0.45))
                                     repeat: false
                                     onTriggered: {
-                                        var pos  = dockItem._spawnDir
-                                        var d    = dockItem._spawnDist
-                                        if      (pos === "bottom") { dockItem._spawnTransY =  d; _spawnAnimY.start() }
-                                        else if (pos === "top")    { dockItem._spawnTransY = -d; _spawnAnimY.start() }
-                                        else if (pos === "left")   { dockItem._spawnTransX = -d; _spawnAnimX.start() }
-                                        else if (pos === "right")  { dockItem._spawnTransX =  d; _spawnAnimX.start() }
+                                        _spawnScaleAnim.restart()
+                                        _spawnFadeAnim.restart()
                                     }
                                 }
 
                                 // ── Animación de cierre unificada ────────────────────────
-                                // Todos los ítems que cierran (edge o no) usan la misma anim:
-                                // el itemBg se encoge hacia el centro-inferior (transformOrigin
-                                // bottom-center) y se desvanece. El slot del GridLayout NO cambia
-                                // → sin reflow mientras dura la animación.
-                                // Al terminar, un timer de 50ms dispara la purga del ghost:
-                                // icons reflowan + _animLen empieza a encoger (con offset perceptible).
                                 NumberAnimation {
                                     id: _closeScaleAnim
                                     target: dockItem
@@ -1609,13 +1584,8 @@ Scope {
                                     }
                                 }
                                 Component.onCompleted: {
-                                    if (modelData.pinned) return
-                                    var d = DockConfig.iconSize + 16
-                                    var pos = screenScope.effectivePosition
+                                    if (modelData.pinned || isSeparator) return
                                     if (modelData.closing) {
-                                        // Animación de cierre unificada: encoge + desvanece
-                                        // el itemBg hacia el centro-inferior, sin distinción
-                                        // edge/non-edge. El purge llega 50ms después vía timer.
                                         _closeScaleAnim.start()
                                         _closeFadeAnim.start()
                                         return
@@ -1624,9 +1594,9 @@ Scope {
                                     screenScope._animatedIds[modelData.appId] = true
                                     // Durante settle inicial no animar: las ventanas ya existían.
                                     if (!screenScope._settled) return
-                                    // Guardar dir/dist y arrancar tras 50ms → el fondo crece primero.
-                                    dockItem._spawnDir  = pos
-                                    dockItem._spawnDist = d
+
+                                    dockItem._closeScale = 0.0
+                                    dockItem._closeOpacity = 0.0
                                     _spawnDelayTimer.restart()
                                 }
 
@@ -1991,6 +1961,75 @@ Scope {
 
                                 scale: isSeparator ? 1.0 : currentScale
 
+                                property real _animScale: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+                                property real _animOpacity: (modelData.pinned || isSeparator || !screenScope._settled || screenScope._animatedIds[modelData.appId]) ? 1.0 : 0.0
+
+                                NumberAnimation {
+                                    id: _overlaySpawnScaleAnim
+                                    target: overlayItem
+                                    property: "_animScale"
+                                    to: 1.0
+                                    duration: Math.max(160, Math.round(screenScope._animSpawnCloseDuration * 0.55))
+                                    easing.type: Easing.OutBack
+                                }
+                                NumberAnimation {
+                                    id: _overlaySpawnOpacityAnim
+                                    target: overlayItem
+                                    property: "_animOpacity"
+                                    to: 1.0
+                                    duration: Math.max(130, Math.round(screenScope._animSpawnCloseDuration * 0.45))
+                                    easing.type: Easing.OutCubic
+                                }
+                                Timer {
+                                    id: _overlaySpawnDelayTimer
+                                    interval: Math.max(35, Math.round(screenScope._animSlideResizeDuration * 0.45))
+                                    repeat: false
+                                    onTriggered: {
+                                        _overlaySpawnScaleAnim.restart()
+                                        _overlaySpawnOpacityAnim.restart()
+                                    }
+                                }
+
+                                NumberAnimation {
+                                    id: _overlayCloseScaleAnim
+                                    target: overlayItem
+                                    property: "_animScale"
+                                    to: 0
+                                    duration: screenScope._animSpawnCloseDuration
+                                    easing.type: Easing.InBack
+                                }
+                                NumberAnimation {
+                                    id: _overlayCloseFadeAnim
+                                    target: overlayItem
+                                    property: "_animOpacity"
+                                    to: 0
+                                    duration: Math.round(screenScope._animSpawnCloseDuration * 0.75)
+                                    easing.type: Easing.InCubic
+                                }
+
+                                onModelDataChanged: {
+                                    if (modelData && modelData.closing) {
+                                        _overlayCloseScaleAnim.restart()
+                                        _overlayCloseFadeAnim.restart()
+                                    }
+                                }
+
+                                Component.onCompleted: {
+                                    if (modelData.pinned || isSeparator) return
+                                    if (modelData.closing) {
+                                        _overlayCloseScaleAnim.start()
+                                        _overlayCloseFadeAnim.start()
+                                        return
+                                    }
+                                    if (screenScope._animatedIds[modelData.appId]) return
+                                    screenScope._animatedIds[modelData.appId] = true
+                                    if (!screenScope._settled) return
+
+                                    _animScale = 0.0
+                                    _animOpacity = 0.0
+                                    _overlaySpawnDelayTimer.restart()
+                                }
+
                                 // Separador visual en capa overlay
                                 Rectangle {
                                     visible: overlayItem.isSeparator
@@ -2014,8 +2053,8 @@ Scope {
                                     isLaunching: AppService.isAppLaunching(overlayItem.item.appId, overlayItem.fallbackIcon)
                                     renderScale: Math.max(2.0, DockConfig.macosScale)
                                     isPressed: screenScope.pressedIndex === index
-                                    closeScale: 1.0
-                                    closeOpacity: 1.0
+                                    closeScale: overlayItem._animScale
+                                    closeOpacity: overlayItem._animOpacity
                                     fallbackIcon: overlayItem.fallbackIcon
                                     hovered: false
                                     showIndicators: true
