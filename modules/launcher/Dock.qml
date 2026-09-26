@@ -1718,6 +1718,7 @@ Scope {
                                         if (screenScope.dragActive) return
                                         if (dockItem.isSeparator) return
                                         if (mouse.button === Qt.LeftButton) {
+                                            if (previewMenu.isMenuMode) previewMenu.close()
                                             if (dockItem.hasInstance) {
                                                 var addr = dockItem.item.toplevels[0].address || ""
                                                 if (addr) {
@@ -1747,6 +1748,12 @@ Scope {
                                                 }
                                             }
                                         } else if (mouse.button === Qt.RightButton) {
+                                            var curId = previewMenu.currentItem ? (previewMenu.currentItem.appId || previewMenu.currentItem.windowClass) : null
+                                            var thisId = dockItem.item ? (dockItem.item.appId || dockItem.item.windowClass) : null
+                                            if (previewMenu.isMenuMode && curId && thisId && curId === thisId) {
+                                                previewMenu.close()
+                                                return
+                                            }
                                             var pos = dockItem.mapToItem(null, dockItem.width/2, dockItem.height/2)
                                             var off = screenScope._previewOffset
                                             previewMenu.openMenuFor(dockItem.item, screenScope.modelData,
@@ -1781,10 +1788,10 @@ Scope {
                                     onHoveredChanged: {
                                         // FIX: No procesar hover si estamos en modo drag
                                         if (screenScope._dragMode) return
-                                        if (hovered) {
-                                             // Si el menú contextual de este mismo ícono ya está abierto, no hacer nada
-                                            if (previewMenu.isMenuMode && previewMenu.currentItem === dockItem.item) return
+                                        // Si el menú contextual está activo, IGNORAR hover para no reemplazarlo por preview
+                                        if (previewMenu.isMenuMode) return
 
+                                        if (hovered) {
                                             if (DockConfig.showWindowPreviews && dockItem.hasInstance && !modelData.closing) {
                                                 // Preview abierta: cambiar inmediatamente al nuevo ícono sin delay.
                                                 // El previewMenu.openFor() ya maneja el caso de transición animada internamente.

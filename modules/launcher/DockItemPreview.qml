@@ -176,6 +176,9 @@ Scope {
 
     // ── Funciones de Apertura / Cierre ──────────────────────────────────
     function openFor(item, screen, ax, ay, dpos, offset) {
+        // NUNCA sobreescribir el menú contextual con una vista previa
+        if (isMenuMode) return
+
         closeDebounce.stop()
         quickCloseTimer.stop()
         _exitTimer.stop()
