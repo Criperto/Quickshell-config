@@ -336,7 +336,19 @@
     "macos_scale": "Échelle maximale",
     "macos_scale_comment": "Niveau maximal d'agrandissement de l'icône sous le curseur.",
     "macos_spread": "Étendue de l'onde",
-    "macos_spread_comment": "Nombre d'icônes voisines affectées par l'onde d'agrandissement."
+    "macos_spread_comment": "Nombre d'icônes voisines affectées par l'onde d'agrandissement.",
+    "border_enabled": "Bordure du dock",
+    "border_enabled_comment": "Active une bordure extérieure en verre réfléchissant autour du dock.",
+    "border_width": "Épaisseur de la bordure",
+    "border_width_comment": "Épaisseur en pixels de la bordure extérieure du dock.",
+    "border_color_mode": "Mode de couleur de bordure",
+    "border_color_mode_comment": "Ambiant imite le verre de macOS reflétant la lumière de l'écran et des fenêtres; Accent utilise la couleur du thème; Verre utilise du blanc translucide; Personnalisé permet de choisir.",
+    "border_mode_ambient": "Ambiant (macOS)",
+    "border_mode_accent": "Accent du thème",
+    "border_mode_glass": "Verre blanc",
+    "border_mode_custom": "Personnalisé",
+    "custom_border_color": "Couleur de bordure personnalisée",
+    "custom_border_color_comment": "Couleur manuelle appliquée à la bordure du dock."
   },
   "icontheme": {
     "header_icons": "Icônes",

@@ -336,7 +336,19 @@
     "macos_scale": "Escala máxima",
     "macos_scale_comment": "Nivel máximo de ampliación del icono bajo el cursor.",
     "macos_spread": "Amplitud de la onda",
-    "macos_spread_comment": "Cantidad de iconos vecinos afectados por la onda de magnificación."
+    "macos_spread_comment": "Cantidad de iconos vecinos afectados por la onda de magnificación.",
+    "border_enabled": "Borde del dock",
+    "border_enabled_comment": "Activa un borde exterior con estilo de vidrio reflectivo alrededor del dock.",
+    "border_width": "Grosor del borde",
+    "border_width_comment": "Grosor en píxeles del borde exterior del dock.",
+    "border_color_mode": "Modo de color del borde",
+    "border_color_mode_comment": "Ambiental simula el vidrio de macOS reflejando luz de pantalla y ventanas cercanas; Acento usa el color del tema; Vidrio usa blanco translúcido puro; Personalizado permite elegir color.",
+    "border_mode_ambient": "Ambiental (macOS)",
+    "border_mode_accent": "Acento del tema",
+    "border_mode_glass": "Vidrio blanco",
+    "border_mode_custom": "Personalizado",
+    "custom_border_color": "Color de borde personalizado",
+    "custom_border_color_comment": "Color manual aplicado al borde del dock."
   },
   "icontheme": {
     "header_icons": "Iconos",
