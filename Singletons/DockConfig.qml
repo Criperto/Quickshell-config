@@ -53,7 +53,7 @@ Singleton {
           label: I18n.t("config.dock.bg_opacity") },
         { key: "radius", type: "int", min: 0, max: 40, default: 20,
           label: I18n.t("config.dock.radius") },
-        { key: "borderEnabled", type: "bool", default: true,
+        { key: "borderEnabled", type: "bool", default: false,
           label: I18n.t("config.dock.border_enabled"),
           comment: I18n.t("config.dock.border_enabled_comment") },
         { key: "borderWidth", type: "int", min: 1, max: 6, default: 1, suffix: " px",
@@ -157,7 +157,7 @@ Singleton {
     property real bgOpacity: 0.25
     readonly property real effectiveBgOpacity: GamemodeService.gamemodeActive ? 1.0 : bgOpacity
     property int radius: 20
-    property bool borderEnabled: true
+    property bool borderEnabled: false
     property int borderWidth: 1
     property string borderColorMode: "ambient"
     property color customBorderColor: "#ffffff"
