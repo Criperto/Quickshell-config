@@ -193,17 +193,30 @@ Item {
                     Layout.preferredHeight: 56
                     radius: 12
                     color: isActive
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.15)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.18)
                         : slotCardMA.containsMouse
                             ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                            : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
+                            : "transparent"
                     border.color: isActive
-                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
-                        : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+                        ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                        : slotCardMA.containsMouse
+                            ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
+                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
                     border.width: 1
+                    scale: slotCardMA.pressed ? 0.97 : (slotCardMA.containsMouse ? 1.01 : 1.0)
 
-                    Behavior on color { ColorAnimation { duration: 120 } }
-                    Behavior on border.color { ColorAnimation { duration: 120 } }
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+                    }
+                    Behavior on color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 120 }
+                    }
+                    Behavior on border.color {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        ColorAnimation { duration: 120 }
+                    }
 
                     ColumnLayout {
                         anchors.fill: parent
@@ -248,19 +261,14 @@ Item {
             Layout.fillHeight: true
             spacing: 12
 
-            // Lado Izquierdo: Buscador y Lista de fuentes
-            Rectangle {
+            // Lado Izquierdo: Buscador y Lista de fuentes (suelto)
+            Item {
                 Layout.preferredWidth: 280
                 Layout.fillHeight: true
-                radius: 14
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
                 clip: true
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 10
                     spacing: 8
 
                     // Campo de búsqueda
@@ -268,10 +276,10 @@ Item {
                         Layout.fillWidth: true
                         Layout.preferredHeight: 34
                         radius: 8
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.08), 1)
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
                         border.color: searchInput.activeFocus
                             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
-                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
+                            : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                         border.width: 1
 
                         RowLayout {
@@ -354,7 +362,7 @@ Item {
                             readonly property bool isSelected: modelData === root.currentSelectedFont
 
                             anchors.left: parent ? parent.left : undefined
-                            width: fontListView.width - 10
+                            width: fontListView.width - 6
                             height: 32
                             radius: 8
                             color: isSelected
@@ -363,7 +371,10 @@ Item {
                                     ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                                     : "transparent"
 
-                            Behavior on color { ColorAnimation { duration: 100 } }
+                            Behavior on color {
+                                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                ColorAnimation { duration: 100 }
+                            }
 
                             RowLayout {
                                 anchors.fill: parent
@@ -403,20 +414,26 @@ Item {
                 }
             }
 
-            // Lado Derecho: Previsualizador
+            // Separador vertical
             Rectangle {
+                Layout.fillHeight: true
+                Layout.topMargin: 4
+                Layout.bottomMargin: 4
+                implicitWidth: 1
+                color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
+            }
+
+            // Lado Derecho: Previsualizador (suelto)
+            Item {
                 Layout.fillWidth: true
                 Layout.fillHeight: true
-                radius: 14
-                color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 1)
-                border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-                border.width: 1
                 clip: true
 
                 ColumnLayout {
                     anchors.fill: parent
-                    anchors.margins: 16
-                    spacing: 12
+                    anchors.leftMargin: 8
+                    anchors.rightMargin: 4
+                    spacing: 10
 
                     // Cabecera Vista Previa
                     RowLayout {
@@ -471,26 +488,21 @@ Item {
                          }
                     }
 
-                    // Pizarra de texto previsualizado
-                    Rectangle {
+                    // Pizarra de texto previsualizado (suelto)
+                    Item {
                         Layout.fillWidth: true
                         Layout.fillHeight: true
-                        radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.01), 1)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-                        border.width: 1
                         clip: true
 
                         Flickable {
                             anchors.fill: parent
-                            anchors.margins: 12
                             contentHeight: previewContent.implicitHeight
                             clip: true
                             boundsBehavior: Flickable.StopAtBounds
 
                             ColumnLayout {
                                 id: previewContent
-                                width: parent.width - 10
+                                width: parent.width - 6
                                 spacing: 14
 
                                 ColumnLayout {
@@ -551,6 +563,15 @@ Item {
                                 }
                             }
                         }
+                    }
+
+                    // Separador horizontal antes del control de tamaño
+                    Rectangle {
+                        Layout.fillWidth: true
+                        Layout.preferredHeight: 1
+                        Layout.topMargin: 2
+                        Layout.bottomMargin: 2
+                        color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
                     }
 
                     // Ajustador de escala del shell (pestaña Quickshell)
@@ -755,13 +776,19 @@ Item {
                 opacity: enabledNow ? 1.0 : 0.5
                 color: applyMA.pressed
                     ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Math.min(1, Theme.accent.hsvValue + 0.18), 0.65)
-                    : applyHov.containsMouse && enabledNow
+                    : applyHov.hovered && enabledNow
                         ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.42)
                         : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.28)
-                scale: applyMA.pressed ? 0.94 : 1.0
+                scale: applyMA.pressed ? 0.94 : (applyHov.hovered && enabledNow ? 1.02 : 1.0)
 
-                Behavior on color { ColorAnimation { duration: 80 } }
-                Behavior on scale { NumberAnimation { duration: 80; easing.type: Easing.OutCubic } }
+                Behavior on color {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    ColorAnimation { duration: 80 }
+                }
+                Behavior on scale {
+                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                    NumberAnimation { duration: 80; easing.type: Easing.OutCubic }
+                }
 
                 HoverHandler { id: applyHov }
                 Text {
@@ -815,8 +842,16 @@ Item {
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
             : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
         border.width: 1
+        scale: tabMA.pressed ? 0.96 : (tabMA.containsMouse ? 1.02 : 1.0)
 
-        Behavior on color { ColorAnimation { duration: 100 } }
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+        }
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 100 }
+        }
 
         Text {
             anchors.centerIn: parent
@@ -845,14 +880,23 @@ Item {
         radius: 8
         color: stpMA.pressed
             ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-            : stpHov.containsMouse
+            : stpHov.hovered
                 ? Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.10)
         border.width: 1
+        scale: stpMA.pressed ? 0.92 : (stpHov.hovered ? 1.08 : 1.0)
+
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+        }
         HoverHandler { id: stpHov }
 
-        Behavior on color { ColorAnimation { duration: 80 } }
+        Behavior on color {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            ColorAnimation { duration: 80 }
+        }
 
         // Hold-repeat: 400ms pausa inicial → dispara cada 80ms mientras se mantiene
         Timer {
