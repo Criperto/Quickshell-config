@@ -13,6 +13,7 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Io
 import Quickshell.Hyprland
+import Quickshell.Widgets
 import quickshell 1.0
 
 Item {
@@ -541,22 +542,17 @@ Item {
                         border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.rgba(1, 1, 1, 0.15))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
-                        // Pantalla interior con biseles finos negros estrictamente simétricos
-                        Item {
+                        // Pantalla interior con biseles finos negros y esquinas redondeadas concéntricas
+                        ClippingRectangle {
                             id: monScreenArea
                             anchors.fill: parent
                             anchors.leftMargin: 3
                             anchors.rightMargin: 3
                             anchors.topMargin: 3
                             anchors.bottomMargin: 3
+                            radius: 3.5
                             clip: true
-
-                            // Panel LCD oscuro por defecto
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 3
-                                color: "#06070a"
-                            }
+                            color: "#06070a"
 
                             // Wallpaper del monitor actual en baja resolución
                             Image {
@@ -566,6 +562,8 @@ Item {
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
+                                smooth: true
+                                mipmap: true
                                 sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
                                 visible: status === Image.Ready
                             }
@@ -576,7 +574,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 height: parent.height * 0.45
-                                radius: 3
+                                radius: 3.5
                                 gradient: Gradient {
                                     GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, monMa.containsMouse ? 0.09 : 0.04) }
                                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
@@ -614,22 +612,17 @@ Item {
                             z: 2
                         }
 
-                        // Pantalla interior con bordes finos negros simétricos
-                        Item {
+                        // Pantalla interior con bordes finos negros y esquinas redondeadas concéntricas
+                        ClippingRectangle {
                             id: lapScreenArea
                             anchors.fill: parent
                             anchors.leftMargin: 3
                             anchors.rightMargin: 3
                             anchors.topMargin: 5
                             anchors.bottomMargin: 3
+                            radius: 3.5
                             clip: true
-
-                            // Panel LCD oscuro por defecto
-                            Rectangle {
-                                anchors.fill: parent
-                                radius: 3
-                                color: "#06070a"
-                            }
+                            color: "#06070a"
 
                             // Wallpaper del monitor actual en baja resolución
                             Image {
@@ -639,6 +632,8 @@ Item {
                                 fillMode: Image.PreserveAspectCrop
                                 asynchronous: true
                                 cache: true
+                                smooth: true
+                                mipmap: true
                                 sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
                                 visible: status === Image.Ready
                             }
@@ -649,7 +644,7 @@ Item {
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 height: parent.height * 0.45
-                                radius: 3
+                                radius: 3.5
                                 gradient: Gradient {
                                     GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, monMa.containsMouse ? 0.09 : 0.04) }
                                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
