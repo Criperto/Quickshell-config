@@ -19,17 +19,20 @@ Item {
     property string tokenSubtitle: ""
     property var    tokenRows: [] // [{ label, value }]
 
-    property real targetX: 0
-    property real targetY: 0
+    // Coordenadas normalizadas sobre la superficie del trapecio (0.0 a 1.0)
+    property real normU: 0.5
+    property real normV: 0.5
     property real targetRot: 0
     property int  tokenIndex: 0
     property bool tossTrigger: false
+    property bool tossFinished: false
 
-    // Referencias a los límites del trapecio de la mesa
+    // Referencias a la geometría y límites de la mesa
     property var  deskLeftFn: null
     property var  deskRightFn: null
     property real deskTopY: 0
     property real deskBotY: 0
+    property real tokenSize: 60
 
     property bool isHovered: dragArea.containsMouse
     property bool isDragging: dragArea.drag.active
@@ -50,8 +53,36 @@ Item {
         return 0.88 + 0.18 * t
     }
 
-    width: 60
-    height: 60
+    width: tokenSize
+    height: tokenSize
+
+    // Coordenadas calculadas paramétricamente dentro del trapecio
+    readonly property real calculatedY: {
+        if (!deskTopY || !deskBotY || deskBotY <= deskTopY) return 0
+        var minY = deskTopY + Math.max(10, Math.round((deskBotY - deskTopY) * 0.08))
+        var maxY = deskBotY - root.height - Math.max(8, Math.round((deskBotY - deskTopY) * 0.06))
+        if (maxY < minY) maxY = minY
+        return Math.round(minY + Math.max(0, Math.min(1, normV)) * (maxY - minY))
+    }
+
+    readonly property real calculatedX: {
+        if (!deskLeftFn || !deskRightFn) return 0
+        var curY = calculatedY
+        var minX = Math.round(deskLeftFn(curY) + 10)
+        var maxX = Math.round(deskRightFn(curY) - root.width - 10)
+        if (maxX < minX) maxX = minX
+        return Math.round(minX + Math.max(0, Math.min(1, normU)) * (maxX - minX))
+    }
+
+    // Sincronización instantánea ante redimensionamiento de ventana
+    function syncPositionToDesk() {
+        if (!tossFinished || isDragging) return
+        root.x = calculatedX
+        root.y = calculatedY
+    }
+
+    onCalculatedXChanged: syncPositionToDesk()
+    onCalculatedYChanged: syncPositionToDesk()
 
     // ESTADO INICIAL OCULTO: Evita flash en (0, 0) antes de la animación
     visible: root.opacity > 0.001
@@ -80,14 +111,14 @@ Item {
                 NumberAnimation {
                     target: root
                     property: "x"
-                    to: root.targetX
+                    to: root.calculatedX
                     duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 620 : 0
                     easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: root
                     property: "y"
-                    to: root.targetY
+                    to: root.calculatedY
                     duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 640 : 0
                     easing.type: Easing.OutBack
                     easing.overshoot: 1.35
@@ -117,10 +148,16 @@ Item {
                 }
             }
         }
+
+        onFinished: {
+            root.tossFinished = true
+            root.syncPositionToDesk()
+        }
     }
 
     onTossTriggerChanged: {
         if (tossTrigger) {
+            root.tossFinished = false
             // Origen conjunto: centro inferior del escritorio
             root.x = root.parent ? Math.round((root.parent.width - root.width) / 2) : 200
             root.y = root.parent ? Math.round(root.parent.height + 60) : 600
@@ -136,10 +173,10 @@ Item {
     Rectangle {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: -3
+        anchors.bottomMargin: -2
         width: parent.width * 0.72
-        height: 10
-        radius: 5
+        height: Math.max(5, Math.round(parent.height * 0.16))
+        radius: height / 2
         color: Qt.rgba(0, 0, 0, (root.isDragging || root.isRotating) ? 0.20 : 0.42)
         layer.enabled: true
         layer.effect: MultiEffect {
@@ -224,10 +261,16 @@ Item {
 
         drag.target: (pressedButtons & Qt.LeftButton) ? root : null
         drag.axis: Drag.XAndYAxis
-        drag.minimumY: root.deskTopY > 0 ? (root.deskTopY + 10) : 10
-        drag.maximumY: root.deskBotY > 0 ? (root.deskBotY - root.height - 10) : (root.parent ? root.parent.height - root.height - 10 : 800)
-        drag.minimumX: root.deskLeftFn ? Math.round(root.deskLeftFn(root.y) + 12) : 10
-        drag.maximumX: root.deskRightFn ? Math.round(root.deskRightFn(root.y) - root.width - 12) : (root.parent ? root.parent.width - root.width - 10 : 800)
+        drag.minimumY: {
+            if (!root.deskTopY || !root.deskBotY || root.deskBotY <= root.deskTopY) return 10
+            return Math.round(root.deskTopY + Math.max(10, (root.deskBotY - root.deskTopY) * 0.08))
+        }
+        drag.maximumY: {
+            if (!root.deskTopY || !root.deskBotY || root.deskBotY <= root.deskTopY) return (root.parent ? root.parent.height - root.height - 10 : 800)
+            return Math.round(root.deskBotY - root.height - Math.max(8, (root.deskBotY - root.deskTopY) * 0.06))
+        }
+        drag.minimumX: root.deskLeftFn ? Math.round(root.deskLeftFn(root.y) + 10) : 10
+        drag.maximumX: root.deskRightFn ? Math.round(root.deskRightFn(root.y) - root.width - 10) : (root.parent ? root.parent.width - root.width - 10 : 800)
 
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) {
@@ -249,8 +292,8 @@ Item {
             } else if (drag.active) {
                 // Confinamiento estricto en tiempo real dentro del trapecio
                 if (root.deskLeftFn && root.deskRightFn) {
-                    var minX = Math.round(root.deskLeftFn(root.y) + 12)
-                    var maxX = Math.round(root.deskRightFn(root.y) - root.width - 12)
+                    var minX = Math.round(root.deskLeftFn(root.y) + 10)
+                    var maxX = Math.round(root.deskRightFn(root.y) - root.width - 10)
                     if (root.x < minX) root.x = minX
                     else if (root.x > maxX) root.x = maxX
                 }
@@ -260,6 +303,22 @@ Item {
         onReleased: (mouse) => {
             if (mouse.button === Qt.RightButton) {
                 root.isRotating = false
+            } else if (mouse.button === Qt.LeftButton) {
+                // Actualizar normU y normV relativas a la superficie al soltar
+                if (root.deskTopY && root.deskBotY && root.deskBotY > root.deskTopY) {
+                    var minY = root.deskTopY + Math.max(10, Math.round((root.deskBotY - root.deskTopY) * 0.08))
+                    var maxY = root.deskBotY - root.height - Math.max(8, Math.round((root.deskBotY - root.deskTopY) * 0.06))
+                    if (maxY > minY) {
+                        root.normV = Math.max(0.02, Math.min(0.98, (root.y - minY) / (maxY - minY)))
+                    }
+                }
+                if (root.deskLeftFn && root.deskRightFn) {
+                    var curMinX = Math.round(root.deskLeftFn(root.y) + 10)
+                    var curMaxX = Math.round(root.deskRightFn(root.y) - root.width - 10)
+                    if (curMaxX > curMinX) {
+                        root.normU = Math.max(0.02, Math.min(0.98, (root.x - curMinX) / (curMaxX - curMinX)))
+                    }
+                }
             }
         }
 
@@ -292,13 +351,24 @@ Item {
             return ideal
         }
 
-        // Auto-flip vertical: si choca contra el tope o monitor, mostrar debajo
+        // Auto-flip vertical y clamp absoluto para no salirse jamás del contenedor
         readonly property bool showBelow: {
-            var topLimit = root.deskTopY > 0 ? (root.deskTopY - 10) : 30
-            return (root.y - height - 12) < topLimit
+            var spaceBelow = (root.parent ? root.parent.height : 600) - (root.y + root.height)
+            var spaceAbove = root.y - (root.deskTopY > 0 ? root.deskTopY : 20)
+            if (spaceBelow >= height + 14) return true
+            if (spaceAbove >= height + 14) return false
+            return spaceBelow >= spaceAbove
         }
 
-        y: showBelow ? (root.height + 10) : (-height - 10)
+        y: {
+            var idealY = showBelow ? (root.height + 8) : (-height - 8)
+            var absY = root.y + idealY
+            if (absY < 6) return 6 - root.y
+            if (root.parent && absY + height > root.parent.height - 6) {
+                return (root.parent.height - 6 - height) - root.y
+            }
+            return idealY
+        }
         transformOrigin: showBelow ? Item.Top : Item.Bottom
 
         opacity: visible ? 1.0 : 0.0

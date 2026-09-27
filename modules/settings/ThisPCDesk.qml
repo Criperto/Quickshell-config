@@ -151,6 +151,12 @@ Item {
     // Detección de laptop
     readonly property bool isLaptop: HardwareInfo.isLaptop || BatteryState.hasBattery
 
+    // Tamaño responsivo de los tokens (de 38px en alturas compactas a 58px en estándar)
+    readonly property real responsiveTokenSize: {
+        var h = deskContainer ? deskContainer.height : 500
+        return Math.round(Math.min(58, Math.max(38, h * 0.115)))
+    }
+
     // Distribución orgánica de tirada ("Handful Scatter")
     // Descentralizada y desordenada para simular que alguien arrojó los tokens sobre la mesa
     readonly property var scatterSlots: [
@@ -377,6 +383,7 @@ Item {
                 text: I18n.t("config.about.pc_desk_subtitle", "Mesa interactiva — arrastrá con clic izq., rotá con clic der., clic para fijar datos")
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily }
+                visible: root.height > 380
             }
         }
 
@@ -391,11 +398,11 @@ Item {
             opacity: root.deskOpacity
             y: root.deskOffsetY
 
-            // Geometría del trapecio en perspectiva
-            readonly property real topY: Math.round(height * 0.28)
-            readonly property real botY: Math.round(height * 0.88)
-            readonly property real bevelH: 18
-            readonly property real bevelTaper: 14
+            // Geometría adaptativa del trapecio en perspectiva
+            readonly property real topY: Math.round(Math.max(36, Math.min(height * 0.27, height - 130)))
+            readonly property real botY: Math.round(Math.max(topY + 95, height * 0.88))
+            readonly property real bevelH: Math.round(Math.min(18, Math.max(10, height * 0.045)))
+            readonly property real bevelTaper: Math.round(Math.min(14, Math.max(8, width * 0.025)))
             readonly property real topX1: Math.round(width * 0.15)
             readonly property real topX2: Math.round(width * 0.85)
             readonly property real botX1: Math.round(width * 0.03)
@@ -465,12 +472,12 @@ Item {
             // ── Estación al Fondo: Monitor o Laptop 2.5D ─────────────────
             Item {
                 id: stationContainer
-                readonly property real screenH: 84
+                readonly property real screenH: Math.round(Math.min(84, Math.max(44, deskContainer.height * 0.185)))
                 readonly property real screenW: Math.round(screenH * root.monitorAspect)
-                width: Math.max(140, screenW + 16)
-                height: root.isLaptop ? 120 : 115
+                width: Math.max(100, screenW + 16)
+                height: root.isLaptop ? Math.round(screenH * 1.35) : Math.round(screenH * 1.32)
                 x: (parent.width - width) / 2
-                y: Math.max(8, deskContainer.topY - (root.isLaptop ? 56 : (screenH + 4)))
+                y: Math.max(6, deskContainer.topY - (root.isLaptop ? Math.round(screenH * 0.62) : (screenH + 4)))
                 z: (monMa.containsMouse || stationContainer.stationPinned) ? 2500 : 60
 
                 property bool stationPinned: false
@@ -486,9 +493,9 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: -2
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(75, parent.width * 0.48)
-                        height: 7
-                        radius: 3.5
+                        width: Math.min(Math.round(stationContainer.screenW * 0.55), parent.width * 0.48)
+                        height: Math.round(Math.max(5, stationContainer.screenH * 0.08))
+                        radius: height / 2
                         color: Qt.rgba(0, 0, 0, 0.45)
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -501,9 +508,9 @@ Item {
                     Rectangle {
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.min(65, parent.width * 0.45)
-                        height: 9
-                        radius: 4.5
+                        width: Math.min(Math.round(stationContainer.screenW * 0.48), parent.width * 0.45)
+                        height: Math.round(Math.max(6, stationContainer.screenH * 0.10))
+                        radius: height / 2
                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.95)
                         border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
                         border.width: 1
@@ -511,10 +518,10 @@ Item {
                     // Cuello del pedestal
                     Rectangle {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 7
+                        anchors.bottomMargin: Math.round(Math.max(5, stationContainer.screenH * 0.08))
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 12
-                        height: 24
+                        width: Math.round(Math.max(8, stationContainer.screenH * 0.14))
+                        height: Math.round(Math.max(14, stationContainer.screenH * 0.28))
                         radius: 3
                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.95)
                     }
@@ -648,9 +655,9 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: -3
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: stationContainer.screenW + 18
-                        height: 10
-                        radius: 5
+                        width: stationContainer.screenW + 16
+                        height: Math.round(Math.max(6, stationContainer.screenH * 0.11))
+                        radius: height / 2
                         color: Qt.rgba(0, 0, 0, 0.45)
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -664,7 +671,7 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW + 14
-                        height: 32
+                        height: Math.round(Math.max(20, stationContainer.screenH * 0.36))
 
                         ShapePath {
                             strokeColor: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
@@ -683,10 +690,10 @@ Item {
                     // Receso de Teclado y Trackpad en la base
                     Rectangle {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 14
+                        anchors.bottomMargin: Math.round(Math.max(9, stationContainer.screenH * 0.16))
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW - 16
-                        height: 12
+                        height: Math.round(Math.max(8, stationContainer.screenH * 0.14))
                         radius: 2
                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.06), 0.85)
                     }
@@ -695,8 +702,8 @@ Item {
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: 3
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: 24
-                        height: 9
+                        width: Math.round(Math.max(18, stationContainer.screenW * 0.16))
+                        height: Math.round(Math.max(6, stationContainer.screenH * 0.10))
                         radius: 2
                         color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.6)
                         border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
@@ -796,24 +803,19 @@ Item {
                     deskRightFn:   root.deskRightAt
                     deskTopY:      deskContainer.topY
                     deskBotY:      deskContainer.botY
+                    tokenSize:     root.responsiveTokenSize
 
-                    // Distribución orgánica calculada dentro de los límites del trapecio
-                    targetY: {
+                    // Distribución orgánica normalizada sobre la superficie de la mesa
+                    normU: {
                         var slot = root.scatterSlots[index % root.scatterSlots.length]
-                        var minY = deskContainer.topY + 45
-                        var maxY = deskContainer.botY - 75
-                        var jitterY = Math.sin((index + 1) * 31.7) * 12
-                        return Math.round(Math.max(minY, Math.min(maxY, minY + slot.v * (maxY - minY) + jitterY)))
+                        var jitterU = Math.cos((index + 1) * 43.1) * 0.035
+                        return Math.max(0.04, Math.min(0.96, slot.u + jitterU))
                     }
 
-                    targetX: {
+                    normV: {
                         var slot = root.scatterSlots[index % root.scatterSlots.length]
-                        var curY = targetY
-                        var lX = root.deskLeftAt(curY) + 24
-                        var rX = root.deskRightAt(curY) - 84
-                        var span = Math.max(20, rX - lX)
-                        var jitterX = Math.cos((index + 1) * 43.1) * 14
-                        return Math.round(Math.max(lX, Math.min(rX, lX + slot.u * span + jitterX)))
+                        var jitterV = Math.sin((index + 1) * 31.7) * 0.035
+                        return Math.max(0.04, Math.min(0.96, slot.v + jitterV))
                     }
 
                     targetRot: {
