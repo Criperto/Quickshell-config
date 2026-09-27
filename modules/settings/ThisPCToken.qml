@@ -51,6 +51,31 @@ Item {
     property var contextMenu: null
     signal togglePin()
 
+    // ── Estado de física y lanzamiento interactivo ──────────────────────────
+    property real vx: 0
+    property real vy: 0
+    property real vRot: 0
+    property bool isPhysicsMoving: false
+    signal requestPhysics()
+
+    // Sincroniza normU y normV a la posición actual de reposo tras lanzamiento o arrastre
+    function updateNormalizedPos() {
+        if (root.deskTopY && root.deskBotY && root.deskBotY > root.deskTopY) {
+            var minY = root.deskTopY + Math.max(10, Math.round((root.deskBotY - root.deskTopY) * 0.08))
+            var maxY = root.deskBotY - root.height - Math.max(8, Math.round((root.deskBotY - root.deskTopY) * 0.06))
+            if (maxY > minY) {
+                root.normV = Math.max(0.02, Math.min(0.98, (root.y - minY) / (maxY - minY)))
+            }
+        }
+        if (root.deskLeftFn && root.deskRightFn) {
+            var curMinX = Math.round(root.deskLeftFn(root.y) + 10)
+            var curMaxX = Math.round(root.deskRightFn(root.y) - root.width - 10)
+            if (curMaxX > curMinX) {
+                root.normU = Math.max(0.02, Math.min(0.98, (root.x - curMinX) / (curMaxX - curMinX)))
+            }
+        }
+    }
+
     // Rotación del ícono sobre el plano de la mesa
     property real tokenRotation: 0
 
@@ -142,15 +167,12 @@ Item {
     readonly property real calculatedX: clampedTarget.x
     readonly property real calculatedY: clampedTarget.y
 
-    // Sincronización instantánea ante redimensionamiento de ventana
+    // Sincronización ante redimensionamiento de ventana (invocada exclusivamente desde el desk al cambiar tamaño)
     function syncPositionToDesk() {
-        if (!tossFinished || isDragging) return
+        if (!tossFinished || isDragging || isPhysicsMoving) return
         root.x = calculatedX
         root.y = calculatedY
     }
-
-    onCalculatedXChanged: syncPositionToDesk()
-    onCalculatedYChanged: syncPositionToDesk()
 
     // ESTADO INICIAL OCULTO: Evita flash en (0, 0) antes de la animación
     visible: root.opacity > 0.001
@@ -160,79 +182,43 @@ Item {
     scale: 0.35
     z: pinned ? 10000
        : ((isDragging || isRotating) ? 4000
+       : (isPhysicsMoving ? 3500
        : (isHovered ? 3000
-       : (10 + Math.round(root.y))))
+       : (10 + Math.round(root.y)))))
 
-    // ── Animación de tirada agrupada ("Handful Toss") ───────────────────────
-    ParallelAnimation {
-        id: tossAnim
-        running: false
-
-        SequentialAnimation {
-            PauseAnimation {
-                // Micro-dispersión simultánea (0 a 35ms), todos salen juntos
-                duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive)
-                    ? Math.round(Math.abs(Math.sin((root.tokenIndex + 1) * 14.7)) * 35)
-                    : 0
-            }
-            ParallelAnimation {
-                NumberAnimation {
-                    target: root
-                    property: "x"
-                    to: root.calculatedX
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 620 : 0
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: root
-                    property: "y"
-                    to: root.calculatedY
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 640 : 0
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.35
-                }
-                NumberAnimation {
-                    target: root
-                    property: "scale"
-                    from: 0.35
-                    to: 1.0
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 600 : 0
-                    easing.type: Easing.OutBack
-                    easing.overshoot: 1.25
-                }
-                NumberAnimation {
-                    target: root
-                    property: "tokenRotation"
-                    to: root.targetRot
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 640 : 0
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: root
-                    property: "opacity"
-                    to: 1.0
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 240 : 0
-                    easing.type: Easing.OutQuad
-                }
-            }
-        }
-
-        onFinished: {
-            root.tossFinished = true
-            root.syncPositionToDesk()
-        }
+    // ── Lanzamiento Físico Procedural ───────────────────────────────────────
+    function launch(startX, startY, initVx, initVy, initVRot) {
+        root.x = startX
+        root.y = startY
+        root.vx = initVx
+        root.vy = initVy
+        root.vRot = initVRot
+        root.isPhysicsMoving = true
+        root.tossFinished = true
+        root.opacity = 0.0
+        root.scale = 0.35
+        entranceAnim.restart()
     }
 
-    onTossTriggerChanged: {
-        if (tossTrigger) {
-            root.tossFinished = false
-            // Origen conjunto: centro inferior del escritorio
-            root.x = root.parent ? Math.round((root.parent.width - root.width) / 2) : 200
-            root.y = root.parent ? Math.round(root.parent.height + 60) : 600
-            root.scale = 0.35
-            root.tokenRotation = root.targetRot - 60
-            root.opacity = 0.0
-            tossAnim.restart()
+    // Animación de escala y opacidad durante el vuelo inicial
+    ParallelAnimation {
+        id: entranceAnim
+        NumberAnimation {
+            target: root
+            property: "scale"
+            from: 0.35
+            to: 1.0
+            duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 320 : 0
+            easing.type: Easing.OutBack
+            easing.overshoot: 1.25
+        }
+        NumberAnimation {
+            target: root
+            property: "opacity"
+            from: 0.0
+            to: 1.0
+            duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 0
+            easing.type: Easing.OutQuad
         }
     }
 
@@ -350,6 +336,12 @@ Item {
         drag.minimumX: root.deskLeftFn ? Math.round(root.deskLeftFn(root.y) + 10) : 10
         drag.maximumX: root.deskRightFn ? Math.round(root.deskRightFn(root.y) - root.width - 10) : (root.parent ? root.parent.width - root.width - 10 : 800)
 
+        property real _lastDragX: 0
+        property real _lastDragY: 0
+        property double _lastDragTime: 0
+        property real _smoothVx: 0
+        property real _smoothVy: 0
+
         onPressed: (mouse) => {
             if (mouse.button === Qt.RightButton) {
                 root.isRotating = true
@@ -357,6 +349,18 @@ Item {
                 var cx = root.width / 2
                 var cy = root.height / 2
                 root._mouseStartAngle = Math.atan2(mouse.y - cy, mouse.x - cx) * 180 / Math.PI
+            } else if (mouse.button === Qt.LeftButton) {
+                // Atrapa el token si estaba en movimiento
+                root.isPhysicsMoving = false
+                root.vx = 0
+                root.vy = 0
+                root.vRot = 0
+                _lastDragX = root.x
+                _lastDragY = root.y
+                _lastDragTime = Date.now()
+                _smoothVx = 0
+                _smoothVy = 0
+                root.requestPhysics()
             }
         }
 
@@ -368,10 +372,25 @@ Item {
                 var delta = curAngle - root._mouseStartAngle
                 root.tokenRotation = Math.round(root._rotStartAngle + delta)
             } else if (drag.active) {
+                var now = Date.now()
+                var dt = (now - _lastDragTime) / 1000.0
+                if (dt >= 0.008) {
+                    var instVx = (root.x - _lastDragX) / dt
+                    var instVy = (root.y - _lastDragY) / dt
+                    instVx = Math.max(-2500, Math.min(2500, instVx))
+                    instVy = Math.max(-2500, Math.min(2500, instVy))
+                    _smoothVx = _smoothVx * 0.35 + instVx * 0.65
+                    _smoothVy = _smoothVy * 0.35 + instVy * 0.65
+                    _lastDragX = root.x
+                    _lastDragY = root.y
+                    _lastDragTime = now
+                }
+
                 // Confinamiento estricto en tiempo real contra los límites de la mesa y la hitbox del teclado
                 var clamped = root.clampPosition(root.x, root.y)
                 root.x = clamped.x
                 root.y = clamped.y
+                root.requestPhysics()
             }
         }
 
@@ -384,20 +403,33 @@ Item {
                 root.x = finalClamped.x
                 root.y = finalClamped.y
 
-                // Actualizar normU y normV relativas a la superficie al soltar
-                if (root.deskTopY && root.deskBotY && root.deskBotY > root.deskTopY) {
-                    var minY = root.deskTopY + Math.max(10, Math.round((root.deskBotY - root.deskTopY) * 0.08))
-                    var maxY = root.deskBotY - root.height - Math.max(8, Math.round((root.deskBotY - root.deskTopY) * 0.06))
-                    if (maxY > minY) {
-                        root.normV = Math.max(0.02, Math.min(0.98, (root.y - minY) / (maxY - minY)))
-                    }
+                // Si estuvo detenido más de 80ms antes de soltar, se considera soltado en reposo (no tiro)
+                var dtSinceLastMove = (Date.now() - _lastDragTime) / 1000.0
+                if (dtSinceLastMove > 0.08) {
+                    _smoothVx = 0
+                    _smoothVy = 0
                 }
-                if (root.deskLeftFn && root.deskRightFn) {
-                    var curMinX = Math.round(root.deskLeftFn(root.y) + 10)
-                    var curMaxX = Math.round(root.deskRightFn(root.y) - root.width - 10)
-                    if (curMaxX > curMinX) {
-                        root.normU = Math.max(0.02, Math.min(0.98, (root.x - curMinX) / (curMaxX - curMinX)))
+
+                var flingSpeed = Math.hypot(_smoothVx, _smoothVy)
+                if (flingSpeed > 50) {
+                    root.vx = _smoothVx * 0.95
+                    root.vy = _smoothVy * 0.95
+                    var maxSpd = 1600
+                    var spd = Math.hypot(root.vx, root.vy)
+                    if (spd > maxSpd) {
+                        root.vx = (root.vx / spd) * maxSpd
+                        root.vy = (root.vy / spd) * maxSpd
                     }
+                    root.vRot = Math.max(-400, Math.min(400, (_smoothVx * 0.18 - _smoothVy * 0.12)))
+                    root.isPhysicsMoving = true
+                    root.requestPhysics()
+                } else {
+                    root.vx = 0
+                    root.vy = 0
+                    root.vRot = 0
+                    root.isPhysicsMoving = false
+                    root.updateNormalizedPos()
+                    root.requestPhysics()
                 }
             }
         }
@@ -414,7 +446,7 @@ Item {
     Item {
         id: tooltipContainer
 
-        property bool isExpanded: (root.isHovered || root.pinned) && !root.isDragging && !root.isRotating
+        property bool isExpanded: (root.isHovered || root.pinned) && !root.isDragging && !root.isRotating && !root.isPhysicsMoving
         visible: opacity > 0.001
         z: root.pinned ? 10000 : 500
 

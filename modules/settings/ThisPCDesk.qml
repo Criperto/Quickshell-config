@@ -38,6 +38,13 @@ Item {
         deskEntranceAnim.restart()
     }
 
+    onVisibleChanged: {
+        if (visible) {
+            root.tokensReady = false
+            deskEntranceAnim.restart()
+        }
+    }
+
     // ── Detección reactiva de la pantalla donde reside la ventana ────────
     readonly property var currentScreen: {
         var w = (root.Window && root.Window.window) || (typeof QsWindow !== "undefined" ? QsWindow.window : null)
@@ -405,6 +412,321 @@ Item {
 
         onFinished: {
             root.tokensReady = true
+            Qt.callLater(root.launchTokensPhysics)
+        }
+    }
+
+    // ── Motor de Física 2D Centralizado de Tokens ─────────────────────────
+    function startPhysics() {
+        if (!physicsLoop.running) {
+            physicsLoop.running = true
+        }
+    }
+
+    function getActiveTokens() {
+        var res = []
+        if (!tokensRepeater) return res
+        for (var i = 0; i < tokensRepeater.count; i++) {
+            var t = tokensRepeater.itemAt(i)
+            if (t) res.push(t)
+        }
+        return res
+    }
+
+    // Sincroniza tokens al tamaño de la mesa ÚNICAMENTE cuando la ventana cambia de resolución
+    function syncTokensToDeskSize() {
+        var tokens = root.getActiveTokens()
+        for (var i = 0; i < tokens.length; i++) {
+            var tk = tokens[i]
+            if (tk && tk.tossFinished && !tk.isDragging && !tk.isPhysicsMoving) {
+                tk.syncPositionToDesk()
+            }
+        }
+    }
+
+    function clampToken(token, restitution) {
+        if (!token) return
+        if (restitution === undefined) restitution = 0.55
+
+        // Límites verticales del trapecio de la mesa
+        var topY = deskContainer.topY
+        var botY = deskContainer.botY
+        if (topY && botY && botY > topY) {
+            var minY = topY + Math.max(10, Math.round((botY - topY) * 0.08))
+            var maxY = botY - token.height - Math.max(8, Math.round((botY - topY) * 0.06))
+            if (token.y < minY) {
+                token.y = minY
+                token.vy = Math.abs(token.vy) * restitution
+                token.vRot = -token.vRot * 0.4 + token.vx * 0.15
+            } else if (token.y > maxY) {
+                token.y = maxY
+                token.vy = -Math.abs(token.vy) * restitution
+                token.vRot = -token.vRot * 0.4 - token.vx * 0.15
+            }
+        }
+
+        // Colisión con hitbox del chasis/teclado de la estación
+        if (root.hasStationObstacle && root.obstacleLeftAt && root.obstacleRightAt && root.obstacleBotY > root.obstacleTopY) {
+            var obsT = root.obstacleTopY - root.obstacleMargin
+            var obsB = root.obstacleBotY + root.obstacleMargin
+            if (token.y < obsB && (token.y + token.height) > obsT) {
+                var checkY = Math.max(root.obstacleTopY, Math.min(root.obstacleBotY, token.y + token.height * 0.5))
+                var obsL = root.obstacleLeftAt(checkY) - root.obstacleMargin
+                var obsR = root.obstacleRightAt(checkY) + root.obstacleMargin
+                if ((token.x + token.width) > obsL && token.x < obsR) {
+                    var overlapL = (token.x + token.width) - obsL
+                    var overlapR = obsR - token.x
+                    var overlapT = (token.y + token.height) - obsT
+                    var overlapB = obsB - token.y
+                    var minOv = Math.min(overlapL, overlapR, overlapT, overlapB)
+                    if (minOv === overlapB) {
+                        token.y = obsB
+                        token.vy = Math.abs(token.vy) * restitution
+                        token.vRot += token.vx * 0.15
+                    } else if (minOv === overlapT) {
+                        token.y = obsT - token.height
+                        token.vy = -Math.abs(token.vy) * restitution
+                        token.vRot -= token.vx * 0.15
+                    } else if (minOv === overlapL) {
+                        token.x = obsL - token.width
+                        token.vx = -Math.abs(token.vx) * restitution
+                        token.vRot -= token.vy * 0.15
+                    } else {
+                        token.x = obsR
+                        token.vx = Math.abs(token.vx) * restitution
+                        token.vRot += token.vy * 0.15
+                    }
+                }
+            }
+        }
+
+        // Confinamiento horizontal contra los bordes laterales en perspectiva
+        if (root.deskLeftAt && root.deskRightAt) {
+            var curMinX = Math.round(root.deskLeftAt(token.y) + 10)
+            var curMaxX = Math.round(root.deskRightAt(token.y) - token.width - 10)
+            if (curMaxX > curMinX) {
+                if (token.x < curMinX) {
+                    token.x = curMinX
+                    token.vx = Math.abs(token.vx) * restitution
+                    token.vRot = -token.vRot * 0.4 + token.vy * 0.15
+                } else if (token.x > curMaxX) {
+                    token.x = curMaxX
+                    token.vx = -Math.abs(token.vx) * restitution
+                    token.vRot = -token.vRot * 0.4 - token.vy * 0.15
+                }
+            }
+        }
+    }
+
+    property real launchSeed: 1.0
+
+    // Tirada física procedural de fichas sobre la mesa
+    function launchTokensPhysics() {
+        var tokens = root.getActiveTokens()
+        if (tokens.length === 0) return
+
+        root.launchSeed = (Date.now() % 10000) + Math.random() * 50
+
+        var count = tokens.length
+        var centerX = deskContainer.width / 2
+        var deskH = Math.max(200, deskContainer.botY - deskContainer.topY)
+        var launchY = deskContainer.botY - 15
+
+        var anims = Theme.animationsEnabled && !GamemodeService.gamemodeActive
+        if (!anims) {
+            for (var k = 0; k < count; k++) {
+                var tk = tokens[k]
+                tk.x = tk.calculatedX
+                tk.y = tk.calculatedY
+                tk.tokenRotation = tk.targetRot
+                tk.scale = 1.0
+                tk.opacity = 1.0
+                tk.vx = 0
+                tk.vy = 0
+                tk.vRot = 0
+                tk.isPhysicsMoving = false
+                tk.tossFinished = true
+                tk.updateNormalizedPos()
+            }
+            return
+        }
+
+        for (var i = 0; i < count; i++) {
+            var token = tokens[i]
+            var normIdx = count > 1 ? (i / (count - 1.0)) : 0.5
+
+            // Variabilidad pseudo-aleatoria orgánica para cada ficha
+            var pseudoRand = Math.sin((i + 1) * 37.17 + root.launchSeed * 0.13)
+            var pseudoRand2 = Math.cos((i + 1) * 59.23 + root.launchSeed * 0.17)
+
+            var baseAngle = -130.0 + normIdx * 80.0 // Abanico de -130° a -50° hacia el interior de la mesa
+            var angleDeg = baseAngle + pseudoRand * 14.0
+            var rad = angleDeg * Math.PI / 180.0
+
+            var baseSpeed = deskH * (2.1 + (1.0 - Math.abs(normIdx - 0.5) * 0.8))
+            var speed = baseSpeed + pseudoRand2 * (deskH * 0.35)
+            speed = Math.max(550, Math.min(1400, speed))
+
+            var vx = speed * Math.cos(rad)
+            var vy = speed * Math.sin(rad)
+            var spin = (pseudoRand > 0 ? 1 : -1) * (180.0 + Math.abs(pseudoRand2) * 220.0)
+
+            // Posición inicial distribuida en un arco simulando una mano arrojando las fichas
+            var startX = Math.round(centerX - token.width / 2 + (i - (count - 1) / 2.0) * 18.0)
+            var startY = Math.round(launchY + Math.abs(i - (count - 1) / 2.0) * 3.0)
+
+            token.launch(startX, startY, vx, vy, spin)
+        }
+
+        physicsLoop.running = true
+    }
+
+    // Bucle de física sincronizado a VSync (se apaga automáticamente al reposar)
+    FrameAnimation {
+        id: physicsLoop
+        running: false
+
+        onTriggered: {
+            var tokens = root.getActiveTokens()
+            if (tokens.length === 0) {
+                running = false
+                return
+            }
+
+            var dt = Math.min(0.033, frameTime > 0 ? frameTime : 0.016)
+            var subSteps = 2
+            var subDt = dt / subSteps
+            var linearFriction = Math.pow(0.942, subDt * 60)
+            var angularFriction = Math.pow(0.92, subDt * 60)
+            var restitution = 0.55
+            var tokenRestitution = 0.60
+
+            for (var step = 0; step < subSteps; step++) {
+                // 1. Integración de movimiento y fricción
+                for (var i = 0; i < tokens.length; i++) {
+                    var t = tokens[i]
+                    if (!t.isPhysicsMoving) continue
+
+                    t.x += t.vx * subDt
+                    t.y += t.vy * subDt
+                    t.tokenRotation += t.vRot * subDt
+                    t.vx *= linearFriction
+                    t.vy *= linearFriction
+                    t.vRot *= angularFriction
+
+                    root.clampToken(t, restitution)
+                }
+
+                // 2. Colisión elástica círculo-círculo entre fichas
+                for (var a = 0; a < tokens.length; a++) {
+                    var ta = tokens[a]
+                    var caX = ta.x + ta.width / 2
+                    var caY = ta.y + ta.height / 2
+                    var ra = ta.width * 0.44
+
+                    for (var b = a + 1; b < tokens.length; b++) {
+                        var tb = tokens[b]
+                        var cbX = tb.x + tb.width / 2
+                        var cbY = tb.y + tb.height / 2
+                        var rb = tb.width * 0.44
+
+                        var dx = cbX - caX
+                        var dy = cbY - caY
+                        var distSq = dx * dx + dy * dy
+                        var minDist = ra + rb
+
+                        if (distSq < minDist * minDist) {
+                            var dist = Math.sqrt(distSq)
+                            if (dist < 0.001) {
+                                dx = 1.0
+                                dy = 0.0
+                                dist = 1.0
+                            }
+                            var nx = dx / dist
+                            var ny = dy / dist
+                            var overlap = minDist - dist
+
+                            // Separación de cuerpos
+                            if (ta.isDragging && !tb.isDragging) {
+                                tb.x += nx * overlap
+                                tb.y += ny * overlap
+                                tb.isPhysicsMoving = true
+                                root.clampToken(tb, restitution)
+                            } else if (!ta.isDragging && tb.isDragging) {
+                                ta.x -= nx * overlap
+                                ta.y -= ny * overlap
+                                ta.isPhysicsMoving = true
+                                root.clampToken(ta, restitution)
+                            } else {
+                                ta.x -= nx * overlap * 0.5
+                                ta.y -= ny * overlap * 0.5
+                                tb.x += nx * overlap * 0.5
+                                tb.y += ny * overlap * 0.5
+                                ta.isPhysicsMoving = true
+                                tb.isPhysicsMoving = true
+                                root.clampToken(ta, restitution)
+                                root.clampToken(tb, restitution)
+                            }
+
+                            // Intercambio elástico de momento
+                            var rvx = tb.vx - ta.vx
+                            var rvy = tb.vy - ta.vy
+                            var velNormal = rvx * nx + rvy * ny
+
+                            if (velNormal < 0) {
+                                var impulse = -(1 + tokenRestitution) * velNormal / 2
+                                if (ta.isDragging) {
+                                    tb.vx += impulse * 2 * nx
+                                    tb.vy += impulse * 2 * ny
+                                    tb.isPhysicsMoving = true
+                                } else if (tb.isDragging) {
+                                    ta.vx -= impulse * 2 * nx
+                                    ta.vy -= impulse * 2 * ny
+                                    ta.isPhysicsMoving = true
+                                } else {
+                                    ta.vx -= impulse * nx
+                                    ta.vy -= impulse * ny
+                                    tb.vx += impulse * nx
+                                    tb.vy += impulse * ny
+                                }
+
+                                // Transferencia de spin tangencial
+                                var tx = -ny
+                                var ty = nx
+                                var relTangential = rvx * tx + rvy * ty
+                                var spinTrans = relTangential * 0.2
+                                ta.vRot += spinTrans
+                                tb.vRot -= spinTrans
+                            }
+                        }
+                    }
+                }
+            }
+
+            // 3. Verificación de reposo
+            var stillActive = false
+            for (var k = 0; k < tokens.length; k++) {
+                var tk = tokens[k]
+                if (tk.isDragging) {
+                    stillActive = true
+                    continue
+                }
+                if (tk.isPhysicsMoving) {
+                    if (Math.hypot(tk.vx, tk.vy) < 4.0 && Math.abs(tk.vRot) < 2.0) {
+                        tk.vx = 0
+                        tk.vy = 0
+                        tk.vRot = 0
+                        tk.isPhysicsMoving = false
+                        tk.updateNormalizedPos()
+                    } else {
+                        stillActive = true
+                    }
+                }
+            }
+
+            if (!stillActive) {
+                running = false
+            }
         }
     }
 
@@ -439,11 +761,15 @@ Item {
             Layout.fillHeight: true
             clip: false
 
-            // Clic en superficie vacía de la mesa deselecciona / desancla tooltip
+            onWidthChanged: root.syncTokensToDeskSize()
+            onHeightChanged: root.syncTokensToDeskSize()
+
+            // Clic en superficie vacía de la mesa deselecciona / desancla tooltip; doble clic vuelve a lanzar fichas
             MouseArea {
                 anchors.fill: parent
                 z: 0
                 onClicked: root.activePinnedId = ""
+                onDoubleClicked: root.launchTokensPhysics()
             }
 
             scale: root.deskScale
@@ -1009,16 +1335,18 @@ Item {
 
             // ── Tokens de Hardware sobre la mesa (Íconos SVG puros) ─────
             Repeater {
+                id: tokensRepeater
                 model: root.deviceList
 
                 delegate: ThisPCToken {
                     required property var modelData
                     required property int index
 
-                    tokenId:       "token_" + index
-                    pinned:        root.activePinnedId === ("token_" + index)
-                    contextMenu:   sharedContextMenu
-                    onTogglePin:   root.activePinnedId = (root.activePinnedId === ("token_" + index) ? "" : ("token_" + index))
+                    tokenId:          "token_" + index
+                    pinned:           root.activePinnedId === ("token_" + index)
+                    contextMenu:      sharedContextMenu
+                    onTogglePin:      root.activePinnedId = (root.activePinnedId === ("token_" + index) ? "" : ("token_" + index))
+                    onRequestPhysics: root.startPhysics()
 
                     tokenIcon:     modelData.icon
                     tokenTitle:    modelData.title
@@ -1041,23 +1369,18 @@ Item {
                     obsLeftFn:     root.obstacleLeftAt
                     obsRightFn:    root.obstacleRightAt
 
-                    // Distribución orgánica normalizada sobre la superficie de la mesa
-                    normU: {
-                        var slot = root.scatterSlots[index % root.scatterSlots.length]
-                        var jitterU = Math.cos((index + 1) * 43.1) * 0.035
-                        return Math.max(0.04, Math.min(0.96, slot.u + jitterU))
-                    }
+                    // Coordenadas iniciales base (sobreescritas dinámicamente por la física al reposar)
+                    normU: root.scatterSlots[index % root.scatterSlots.length].u
+                    normV: root.scatterSlots[index % root.scatterSlots.length].v
+                    targetRot: root.scatterSlots[index % root.scatterSlots.length].rot
+                }
+            }
 
-                    normV: {
-                        var slot = root.scatterSlots[index % root.scatterSlots.length]
-                        var jitterV = Math.sin((index + 1) * 31.7) * 0.035
-                        return Math.max(0.04, Math.min(0.96, slot.v + jitterV))
-                    }
-
-                    targetRot: {
-                        var slot = root.scatterSlots[index % root.scatterSlots.length]
-                        var jitterRot = Math.sin((index + 1) * 19.3) * 6
-                        return Math.round(slot.rot + jitterRot)
+            Connections {
+                target: tokensRepeater
+                function onItemAdded(index, item) {
+                    if (root.tokensReady && item && !item.tossFinished) {
+                        Qt.callLater(root.launchTokensPhysics)
                     }
                 }
             }
