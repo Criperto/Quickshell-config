@@ -722,7 +722,10 @@
     "dotfiles_discussions": "",
     "dotfiles_donate": "",
     "dev_mode_unlocked": "",
-    "dev_mode_locked": ""
+    "dev_mode_locked": "",
+    "laptop_screen": "",
+    "status": "",
+    "status_active": ""
   },
   "recording": {
     "title": "",

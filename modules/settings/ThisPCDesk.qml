@@ -161,6 +161,9 @@ Item {
     // Color de la superficie sólida de la mesa
     readonly property color deskColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
 
+    // ID del único elemento fijado actualmente ("station", "token_0", etc.)
+    property string activePinnedId: ""
+
     // Distribución orgánica de tirada ("Handful Scatter")
     // Descentralizada y desordenada para simular que alguien arrojó los tokens sobre la mesa
     readonly property var scatterSlots: [
@@ -384,7 +387,7 @@ Item {
                 font { pixelSize: 20; bold: true; family: Theme.fontFamilyDisplay }
             }
             Text {
-                text: I18n.t("config.about.pc_desk_subtitle", "Mesa interactiva — arrastrá con clic izq., rotá con clic der., clic para fijar datos")
+                text: I18n.t("config.about.pc_subtitle", "Especificaciones de hardware del sistema")
                 color: Theme.muted
                 font { pixelSize: 11; family: Theme.fontFamily }
                 visible: root.height > 380
@@ -397,6 +400,13 @@ Item {
             Layout.fillWidth: true
             Layout.fillHeight: true
             clip: false
+
+            // Clic en superficie vacía de la mesa deselecciona / desancla tooltip
+            MouseArea {
+                anchors.fill: parent
+                z: 0
+                onClicked: root.activePinnedId = ""
+            }
 
             scale: root.deskScale
             opacity: root.deskOpacity
@@ -482,9 +492,9 @@ Item {
                 height: root.isLaptop ? Math.round(screenH * 1.35) : Math.round(screenH * 1.32)
                 x: (parent.width - width) / 2
                 y: Math.max(6, deskContainer.topY - (root.isLaptop ? Math.round(screenH * 0.62) : (screenH + 4)))
-                z: (monMa.containsMouse || stationContainer.stationPinned) ? 2500 : 60
+                z: stationPinned ? 10000 : (monMa.containsMouse ? 3000 : 60)
 
-                property bool stationPinned: false
+                readonly property bool stationPinned: root.activePinnedId === "station"
 
                 // ── Variante A: Monitor de Escritorio ────────────────────
                 Item {
@@ -720,24 +730,93 @@ Item {
                     anchors.fill: parent
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: stationContainer.stationPinned = !stationContainer.stationPinned
+                    onClicked: root.activePinnedId = (root.activePinnedId === "station" ? "" : "station")
                 }
 
                 // Tooltip de Pantallas (debajo de la pantalla sobre la mesa, sin cortes)
                 Item {
-                    visible: (monMa.containsMouse || stationContainer.stationPinned)
-                    z: 500
+                    id: monTooltipContainer
+                    visible: opacity > 0.001
+                    z: stationContainer.stationPinned ? 10000 : 500
                     x: (parent.width - width) / 2
                     y: parent.height + 10
                     width: 250
                     height: monSpecCol.implicitHeight + 18
 
+                    // Cálculo del punto de pivote más cercano al cursor al momento de abrirse
+                    property int calculatedPivot: Item.Top
+
+                    function computePivot() {
+                        var cx = monMa.containsMouse ? monMa.mouseX : (stationContainer.width / 2)
+                        var cy = monMa.containsMouse ? monMa.mouseY : (stationContainer.height / 2)
+                        var relX = cx - monTooltipContainer.x
+                        var relY = cy - monTooltipContainer.y
+                        var w = monTooltipContainer.width
+                        var h = monTooltipContainer.height
+
+                        if (relY <= h * 0.25) {
+                            if (relX < w * 0.35) return Item.TopLeft
+                            if (relX > w * 0.65) return Item.TopRight
+                            return Item.Top
+                        } else if (relY >= h * 0.75) {
+                            if (relX < w * 0.35) return Item.BottomLeft
+                            if (relX > w * 0.65) return Item.BottomRight
+                            return Item.Bottom
+                        } else {
+                            if (relX < w * 0.35) return Item.Left
+                            if (relX > w * 0.65) return Item.Right
+                            return Item.Center
+                        }
+                    }
+
+                    Connections {
+                        target: stationContainer
+                        function onStationPinnedChanged() {
+                            if (stationContainer.stationPinned) {
+                                monTooltipContainer.calculatedPivot = monTooltipContainer.computePivot()
+                            }
+                        }
+                    }
+                    Connections {
+                        target: monMa
+                        function onContainsMouseChanged() {
+                            if (monMa.containsMouse && !stationContainer.stationPinned) {
+                                monTooltipContainer.calculatedPivot = monTooltipContainer.computePivot()
+                            }
+                        }
+                    }
+
+                    transformOrigin: calculatedPivot
+
+                    property bool isExpanded: monMa.containsMouse || stationContainer.stationPinned
+
+                    opacity: isExpanded ? 1.0 : 0.0
+                    scale: isExpanded ? 1.0 : 0.001
+
+                    Behavior on scale {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        SpringAnimation {
+                            spring:  10.00
+                            damping: 0.65
+                            mass:    1.00
+                            epsilon: 0.005
+                        }
+                    }
+
+                    Behavior on opacity {
+                        enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                        NumberAnimation {
+                            duration: monTooltipContainer.isExpanded ? 160 : 120
+                            easing.type: Easing.OutCubic
+                        }
+                    }
+
                     Rectangle {
                         anchors.fill: parent
                         radius: 10
                         color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
-                        border.color: Theme.accent
-                        border.width: 1
+                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)
+                        border.width: stationContainer.stationPinned ? 1.5 : 1
 
                         layer.enabled: true
                         layer.effect: MultiEffect {
@@ -747,17 +826,53 @@ Item {
                             shadowVerticalOffset: 4
                         }
 
+                        // Deshabilita hitboxes y absorbe todos los eventos de mouse de objetos por debajo
+                        MouseArea {
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            preventStealing: true
+                            acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                            onPressed: (mouse) => mouse.accepted = true
+                            onReleased: (mouse) => mouse.accepted = true
+                            onClicked: (mouse) => mouse.accepted = true
+                            onDoubleClicked: (mouse) => mouse.accepted = true
+                        }
+
                         ColumnLayout {
                             id: monSpecCol
                             anchors.fill: parent
                             anchors.margins: 10
                             spacing: 4
 
-                            Text {
+                            TextEdit {
+                                Layout.fillWidth: true
                                 text: root.isLaptop ? I18n.t("config.about.laptop_screen", "Pantalla de Laptop") : I18n.t("config.about.displays", "Pantallas")
                                 color: Theme.accent
+                                readOnly: true
+                                selectByMouse: stationContainer.stationPinned
+                                activeFocusOnPress: stationContainer.stationPinned
+                                wrapMode: TextEdit.NoWrap
+                                selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                selectedTextColor: Theme.accent
                                 font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
+
+                                cursorDelegate: Component {
+                                    Rectangle { width: 2; radius: 1; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
+                                }
+
+                                MouseArea {
+                                    anchors.fill: parent
+                                    acceptedButtons: Qt.RightButton
+                                    enabled: stationContainer.stationPinned
+                                    cursorShape: stationContainer.stationPinned ? Qt.IBeamCursor : Qt.ArrowCursor
+                                    onClicked: (mouse) => {
+                                        if (mouse.button === Qt.RightButton && sharedContextMenu) {
+                                            sharedContextMenu.open(parent)
+                                        }
+                                    }
+                                }
                             }
+
                             Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
 
                             Repeater {
@@ -771,15 +886,49 @@ Item {
                                             out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
                                         }
                                     } else {
-                                        out.push({ label: "Estado", value: "Activo" })
+                                        out.push({ label: I18n.t("config.about.status", "Estado"), value: I18n.t("config.about.status_active", "Activo") })
                                     }
                                     return out
                                 }
                                 delegate: RowLayout {
                                     required property var modelData
                                     Layout.fillWidth: true
-                                    Text { Layout.preferredWidth: 80; text: modelData.label; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
-                                    Text { Layout.fillWidth: true; text: modelData.value; color: Theme.text; font { pixelSize: 10; family: Theme.fontFamilyMonospace } }
+                                    spacing: 8
+                                    Text {
+                                        Layout.preferredWidth: 80
+                                        text: modelData.label
+                                        color: Theme.muted
+                                        font { pixelSize: 10; family: Theme.fontFamily }
+                                        elide: Text.ElideRight
+                                    }
+                                    TextEdit {
+                                        Layout.fillWidth: true
+                                        text: modelData.value
+                                        color: Theme.text
+                                        readOnly: true
+                                        selectByMouse: stationContainer.stationPinned
+                                        activeFocusOnPress: stationContainer.stationPinned
+                                        wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                                        selectedTextColor: Theme.text
+                                        font { pixelSize: 10; family: Theme.fontFamilyMonospace }
+
+                                        cursorDelegate: Component {
+                                            Rectangle { width: 2; radius: 1; color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65) }
+                                        }
+
+                                        MouseArea {
+                                            anchors.fill: parent
+                                            acceptedButtons: Qt.RightButton
+                                            enabled: stationContainer.stationPinned
+                                            cursorShape: stationContainer.stationPinned ? Qt.IBeamCursor : Qt.ArrowCursor
+                                            onClicked: (mouse) => {
+                                                if (mouse.button === Qt.RightButton && sharedContextMenu) {
+                                                    sharedContextMenu.open(parent)
+                                                }
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
@@ -794,6 +943,11 @@ Item {
                 delegate: ThisPCToken {
                     required property var modelData
                     required property int index
+
+                    tokenId:       "token_" + index
+                    pinned:        root.activePinnedId === ("token_" + index)
+                    contextMenu:   sharedContextMenu
+                    onTogglePin:   root.activePinnedId = (root.activePinnedId === ("token_" + index) ? "" : ("token_" + index))
 
                     tokenIcon:     modelData.icon
                     tokenTitle:    modelData.title
@@ -830,5 +984,9 @@ Item {
                 }
             }
         }
+    }
+
+    ContextMenu {
+        id: sharedContextMenu
     }
 }

@@ -39,6 +39,9 @@ Item {
     property bool isDragging: dragArea.drag.active
     property bool isRotating: false
     property bool pinned: false
+    property string tokenId: ""
+    property var contextMenu: null
+    signal togglePin()
 
     // Rotación del ícono sobre el plano de la mesa
     property real tokenRotation: 0
@@ -91,9 +94,9 @@ Item {
     x: root.parent ? Math.round((root.parent.width - root.width) / 2) : 200
     y: root.parent ? Math.round(root.parent.height + 60) : 600
     scale: 0.35
-    z: (isDragging || isRotating) ? 2000
-       : (isHovered ? 1500
-       : (pinned ? 1000
+    z: pinned ? 10000
+       : ((isDragging || isRotating) ? 4000
+       : (isHovered ? 3000
        : (10 + Math.round(root.y))))
 
     // ── Animación de tirada agrupada ("Handful Toss") ───────────────────────
@@ -348,7 +351,7 @@ Item {
 
         onClicked: (mouse) => {
             if (mouse.button === Qt.LeftButton) {
-                root.pinned = !root.pinned
+                root.togglePin()
             }
         }
     }
@@ -357,8 +360,10 @@ Item {
     // Presentación vertical nítida (billboard), con clamp horizontal y auto-flip vertical
     Item {
         id: tooltipContainer
-        visible: (root.isHovered || root.pinned) && !root.isDragging && !root.isRotating
-        z: 300
+
+        property bool isExpanded: (root.isHovered || root.pinned) && !root.isDragging && !root.isRotating
+        visible: opacity > 0.001
+        z: root.pinned ? 10000 : 500
 
         width: Math.max(200, specCol.implicitWidth + 20)
         height: specCol.implicitHeight + 18
@@ -393,17 +398,68 @@ Item {
             }
             return idealY
         }
-        transformOrigin: showBelow ? Item.Top : Item.Bottom
 
-        opacity: visible ? 1.0 : 0.0
-        scale: visible ? 1.0 : 0.94
-        Behavior on opacity {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 140 }
+        // Cálculo del punto de pivote más cercano al cursor al momento de abrirse
+        property int calculatedPivot: Item.Top
+
+        function computePivot() {
+            var cx = dragArea.containsMouse ? dragArea.mouseX : (root.width / 2)
+            var cy = dragArea.containsMouse ? dragArea.mouseY : (root.height / 2)
+            var relX = cx - tooltipContainer.x
+            var relY = cy - tooltipContainer.y
+            var w = tooltipContainer.width
+            var h = tooltipContainer.height
+
+            if (relY <= h * 0.25) {
+                if (relX < w * 0.35) return Item.TopLeft
+                if (relX > w * 0.65) return Item.TopRight
+                return Item.Top
+            } else if (relY >= h * 0.75) {
+                if (relX < w * 0.35) return Item.BottomLeft
+                if (relX > w * 0.65) return Item.BottomRight
+                return Item.Bottom
+            } else {
+                if (relX < w * 0.35) return Item.Left
+                if (relX > w * 0.65) return Item.Right
+                return Item.Center
+            }
         }
+
+        Connections {
+            target: root
+            function onIsHoveredChanged() {
+                if (root.isHovered && !root.pinned) {
+                    tooltipContainer.calculatedPivot = tooltipContainer.computePivot()
+                }
+            }
+            function onPinnedChanged() {
+                if (root.pinned) {
+                    tooltipContainer.calculatedPivot = tooltipContainer.computePivot()
+                }
+            }
+        }
+
+        transformOrigin: calculatedPivot
+
+        opacity: isExpanded ? 1.0 : 0.0
+        scale: isExpanded ? 1.0 : 0.001
+
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 140; easing.type: Easing.OutQuad }
+            SpringAnimation {
+                spring:  10.00
+                damping: 0.65
+                mass:    1.00
+                epsilon: 0.005
+            }
+        }
+
+        Behavior on opacity {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation {
+                duration: tooltipContainer.isExpanded ? 160 : 120
+                easing.type: Easing.OutCubic
+            }
         }
 
         Rectangle {
@@ -423,35 +479,63 @@ Item {
                 shadowVerticalOffset: 4
             }
 
+            // Deshabilita hitboxes y absorbe todos los eventos de mouse de objetos por debajo
+            MouseArea {
+                anchors.fill: parent
+                hoverEnabled: true
+                preventStealing: true
+                acceptedButtons: Qt.LeftButton | Qt.RightButton | Qt.MiddleButton
+                onPressed: (mouse) => mouse.accepted = true
+                onReleased: (mouse) => mouse.accepted = true
+                onClicked: (mouse) => mouse.accepted = true
+                onDoubleClicked: (mouse) => mouse.accepted = true
+            }
+
             ColumnLayout {
                 id: specCol
                 anchors.fill: parent
                 anchors.margins: 10
                 spacing: 5
 
-                // Cabecera del Tooltip
+                // Cabecera del Tooltip (sin el texto de fijado)
                 RowLayout {
                     Layout.fillWidth: true
                     spacing: 6
 
-                    Text {
+                    TextEdit {
+                        id: headerTitleText
                         Layout.fillWidth: true
                         text: root.tokenTitle
                         color: Theme.accent
+                        readOnly: true
+                        selectByMouse: root.pinned
+                        activeFocusOnPress: root.pinned
+                        wrapMode: TextEdit.NoWrap
+                        selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                        selectedTextColor: Theme.accent
                         font {
                             pixelSize: 11
                             bold: true
                             family: Theme.fontFamilyDisplay
                         }
-                        elide: Text.ElideRight
-                    }
 
-                    Text {
-                        text: root.pinned ? I18n.t("config.about.pinned", "Fijado") : I18n.t("config.about.click_to_pin", "Clic fija")
-                        color: Theme.muted
-                        font {
-                            pixelSize: 9
-                            family: Theme.fontFamily
+                        cursorDelegate: Component {
+                            Rectangle {
+                                width: 2; radius: 1
+                                color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                            }
+                        }
+
+                        MouseArea {
+                            anchors.fill: parent
+                            acceptedButtons: Qt.RightButton
+                            enabled: root.pinned
+                            cursorShape: root.pinned ? Qt.IBeamCursor : Qt.ArrowCursor
+                            onClicked: (mouse) => {
+                                if (mouse.button === Qt.RightButton && root.contextMenu) {
+                                    root.contextMenu.open(parent)
+                                }
+                            }
                         }
                     }
                 }
@@ -482,14 +566,40 @@ Item {
                             }
                         }
 
-                        Text {
+                        TextEdit {
+                            id: valEdit
                             Layout.fillWidth: true
                             text: modelData.value || "—"
                             color: Theme.text
-                            wrapMode: Text.WrapAtWordBoundaryOrAnywhere
+                            readOnly: true
+                            selectByMouse: root.pinned
+                            activeFocusOnPress: root.pinned
+                            wrapMode: TextEdit.WrapAtWordBoundaryOrAnywhere
+                            selectionColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
+                            selectedTextColor: Theme.text
+
                             font {
                                 pixelSize: 10
                                 family: Theme.fontFamilyMonospace
+                            }
+
+                            cursorDelegate: Component {
+                                Rectangle {
+                                    width: 2; radius: 1
+                                    color: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.65)
+                                }
+                            }
+
+                            MouseArea {
+                                anchors.fill: parent
+                                acceptedButtons: Qt.RightButton
+                                enabled: root.pinned
+                                cursorShape: root.pinned ? Qt.IBeamCursor : Qt.ArrowCursor
+                                onClicked: (mouse) => {
+                                    if (mouse.button === Qt.RightButton && root.contextMenu) {
+                                        root.contextMenu.open(parent)
+                                    }
+                                }
                             }
                         }
                     }
