@@ -635,7 +635,10 @@
     "dotfiles_discussions": "Discussions",
     "dotfiles_donate": "Faire un don",
     "dev_mode_unlocked": "Menus développeur déverrouillés",
-    "dev_mode_locked": "Options développeur verrouillées"
+    "dev_mode_locked": "Options développeur verrouillées",
+    "laptop_screen": "Écran d'ordinateur portable",
+    "status": "État",
+    "status_active": "Actif"
   },
   "wallpaper": {
     "header_parallax": "Parallaxe",

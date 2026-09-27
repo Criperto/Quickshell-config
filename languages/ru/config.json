@@ -635,7 +635,10 @@
     "dotfiles_discussions": "Обсуждения",
     "dotfiles_donate": "Поддержать",
     "dev_mode_unlocked": "Developer menus unlocked",
-    "dev_mode_locked": "Developer options locked"
+    "dev_mode_locked": "Developer options locked",
+    "laptop_screen": "Экран ноутбука",
+    "status": "Статус",
+    "status_active": "Активен"
   },
   "wallpaper": {
     "header_parallax": "Параллакс",

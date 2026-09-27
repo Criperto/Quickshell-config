@@ -723,7 +723,10 @@
     "dotfiles_discussions": "Discusiones",
     "dotfiles_donate": "Donar",
     "dev_mode_unlocked": "Se desbloquearon los menús de desarrollador",
-    "dev_mode_locked": "Se bloquearon las opciones de desarrollador"
+    "dev_mode_locked": "Se bloquearon las opciones de desarrollador",
+    "laptop_screen": "Pantalla de portátil",
+    "status": "Estado",
+    "status_active": "Activo"
   },
   "recording": {
     "title": "Grabación de pantalla",

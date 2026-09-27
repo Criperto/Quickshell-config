@@ -635,7 +635,10 @@
     "dotfiles_discussions": "社区讨论",
     "dotfiles_donate": "赞助支持",
     "dev_mode_unlocked": "Developer menus unlocked",
-    "dev_mode_locked": "Developer options locked"
+    "dev_mode_locked": "Developer options locked",
+    "laptop_screen": "笔记本屏幕",
+    "status": "状态",
+    "status_active": "活跃"
   },
   "wallpaper": {
     "header_parallax": "视差",

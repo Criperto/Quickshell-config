@@ -635,7 +635,10 @@
     "dotfiles_discussions": "ディスカッション",
     "dotfiles_donate": "寄付",
     "dev_mode_unlocked": "Developer menus unlocked",
-    "dev_mode_locked": "Developer options locked"
+    "dev_mode_locked": "Developer options locked",
+    "laptop_screen": "ノートPCディスプレイ",
+    "status": "ステータス",
+    "status_active": "アクティブ"
   },
   "wallpaper": {
     "header_parallax": "視差",

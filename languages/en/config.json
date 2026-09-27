@@ -742,7 +742,10 @@
     "dotfiles_discussions": "Discussions",
     "dotfiles_donate": "Donate",
     "dev_mode_unlocked": "Developer menus unlocked",
-    "dev_mode_locked": "Developer options locked"
+    "dev_mode_locked": "Developer options locked",
+    "laptop_screen": "Laptop display",
+    "status": "Status",
+    "status_active": "Active"
   },
   "recording": {
     "title": "Screen recording",
