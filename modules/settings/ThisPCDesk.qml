@@ -19,6 +19,16 @@ Item {
     function _ghz(mhz) { return mhz > 0 ? (mhz / 1000).toFixed(2) + " GHz" : "—" }
     function _dash(s)  { return (s === undefined || s === null || s === "") ? "—" : s }
 
+    // Límites laterales analíticos del trapecio de la mesa según Y
+    function deskLeftAt(curY) {
+        var t = Math.max(0, Math.min(1, (curY - deskContainer.topY) / Math.max(1, (deskContainer.botY - deskContainer.topY))))
+        return deskContainer.topX1 + t * (deskContainer.botX1 - deskContainer.topX1)
+    }
+    function deskRightAt(curY) {
+        var t = Math.max(0, Math.min(1, (curY - deskContainer.topY) / Math.max(1, (deskContainer.botY - deskContainer.topY))))
+        return deskContainer.topX2 + t * (deskContainer.botX2 - deskContainer.topX2)
+    }
+
     // Disparar detección de hardware
     Component.onCompleted: {
         HardwareInfo.load()
@@ -255,7 +265,7 @@ Item {
             id: deskContainer
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
+            clip: false
 
             scale: root.deskScale
             opacity: root.deskOpacity
@@ -265,6 +275,7 @@ Item {
             readonly property real topY: Math.round(height * 0.28)
             readonly property real botY: Math.round(height * 0.88)
             readonly property real bevelH: 18
+            readonly property real bevelTaper: 14
             readonly property real topX1: Math.round(width * 0.15)
             readonly property real topX2: Math.round(width * 0.85)
             readonly property real botX1: Math.round(width * 0.03)
@@ -272,11 +283,11 @@ Item {
 
             // Sombra ambiental proyectada por la mesa
             Rectangle {
-                x: deskContainer.botX1 + 10
+                x: deskContainer.botX1 + deskContainer.bevelTaper + 6
                 y: deskContainer.botY + deskContainer.bevelH
-                width: deskContainer.botX2 - deskContainer.botX1 - 20
-                height: 14
-                radius: 7
+                width: (deskContainer.botX2 - deskContainer.bevelTaper) - (deskContainer.botX1 + deskContainer.bevelTaper) - 12
+                height: 12
+                radius: 6
                 color: Qt.rgba(0, 0, 0, 0.45)
                 layer.enabled: true
                 layer.effect: MultiEffect {
@@ -314,8 +325,8 @@ Item {
                     startX: deskContainer.topX1
                     startY: deskContainer.topY
                     PathLine { x: deskContainer.botX1; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX1 - 2; y: deskContainer.botY + deskContainer.bevelH }
-                    PathLine { x: deskContainer.topX1 - 3; y: deskContainer.topY + 5 }
+                    PathLine { x: deskContainer.botX1 + deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.topX1 - 2; y: deskContainer.topY + 5 }
                     PathLine { x: deskContainer.topX1; y: deskContainer.topY }
                 }
 
@@ -328,12 +339,12 @@ Item {
                     startX: deskContainer.topX2
                     startY: deskContainer.topY
                     PathLine { x: deskContainer.botX2; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX2 + 2; y: deskContainer.botY + deskContainer.bevelH }
-                    PathLine { x: deskContainer.topX2 + 3; y: deskContainer.topY + 5 }
+                    PathLine { x: deskContainer.botX2 - deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.topX2 + 2; y: deskContainer.topY + 5 }
                     PathLine { x: deskContainer.topX2; y: deskContainer.topY }
                 }
 
-                // Bisel Frontal Principal (Grosor 3D de frente)
+                // Bisel Frontal Principal (Grosor 3D de frente: línea inferior más corta por perspectiva)
                 ShapePath {
                     strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
                     strokeWidth: 1.5
@@ -342,8 +353,8 @@ Item {
                     startX: deskContainer.botX1
                     startY: deskContainer.botY
                     PathLine { x: deskContainer.botX2; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX2 + 2; y: deskContainer.botY + deskContainer.bevelH }
-                    PathLine { x: deskContainer.botX1 - 2; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.botX2 - deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.botX1 + deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
                     PathLine { x: deskContainer.botX1; y: deskContainer.botY }
                 }
 
@@ -408,59 +419,39 @@ Item {
                         width: stationContainer.screenW
                         height: stationContainer.screenH
                         radius: 8
-                        color: monMa.containsMouse
-                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.10), 0.95)
-                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.85)
-                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.95)
+                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
-                        ColumnLayout {
+                        // Cristal de pantalla elegante y oscuro
+                        Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 2
+                            anchors.margins: 5
+                            radius: 5
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.12), 0.98)
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) return mons[0].name || "Monitor"
-                                    if (Quickshell.screens && Quickshell.screens.length > 0) return Quickshell.screens[0].name || "Monitor"
-                                    return "Monitor"
+                            // Reflejo diagonal sutil
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: parent.height * 0.45
+                                radius: 4
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, monMa.containsMouse ? 0.09 : 0.04) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
-                                color: Theme.accent
-                                font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
-                                elide: Text.ElideRight
                             }
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) {
-                                        var m = mons[0]
-                                        return (m.model || m.make) ? (m.make + " " + m.model).trim() : m.description
-                                    }
-                                    return "Pantalla principal"
-                                }
-                                color: Theme.muted
-                                font { pixelSize: 9; family: Theme.fontFamily }
-                                elide: Text.ElideRight
-                            }
-
-                            Item { Layout.fillHeight: true }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) {
-                                        return mons[0].width + "x" + mons[0].height + " @ " + mons[0].refresh + "Hz"
-                                    }
-                                    return "Resolución activa"
-                                }
-                                color: Theme.text
-                                font { pixelSize: 9; family: Theme.fontFamilyMonospace }
-                                elide: Text.ElideRight
+                            // LED indicador sutil en el bisel inferior
+                            Rectangle {
+                                anchors.bottom: parent.bottom
+                                anchors.bottomMargin: 3
+                                anchors.horizontalCenter: parent.horizontalCenter
+                                width: 5
+                                height: 3
+                                radius: 1.5
+                                color: (monMa.containsMouse || stationContainer.stationPinned) ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                             }
                         }
                     }
@@ -480,10 +471,8 @@ Item {
                         width: stationContainer.screenW
                         height: stationContainer.screenH
                         radius: 7
-                        color: monMa.containsMouse
-                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.10), 0.95)
-                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.88)
-                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.95)
+                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
                         // Cámara web en el marco superior
@@ -495,37 +484,25 @@ Item {
                             color: Qt.rgba(0, 0, 0, 0.7)
                         }
 
-                        ColumnLayout {
+                        // Cristal de pantalla laptop
+                        Rectangle {
                             anchors.fill: parent
-                            anchors.margins: 7
-                            anchors.topMargin: 9
-                            spacing: 1
+                            anchors.margins: 5
+                            anchors.topMargin: 8
+                            radius: 4
+                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.12), 0.98)
 
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) return mons[0].name || "Laptop Display"
-                                    if (Quickshell.screens && Quickshell.screens.length > 0) return Quickshell.screens[0].name || "eDP-1"
-                                    return "Laptop Display"
+                            // Reflejo diagonal sutil
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.right: parent.right
+                                height: parent.height * 0.45
+                                radius: 3
+                                gradient: Gradient {
+                                    GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, monMa.containsMouse ? 0.09 : 0.04) }
+                                    GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
-                                color: Theme.accent
-                                font { pixelSize: 10; bold: true; family: Theme.fontFamilyDisplay }
-                                elide: Text.ElideRight
-                            }
-
-                            Text {
-                                Layout.fillWidth: true
-                                text: {
-                                    var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) {
-                                        return mons[0].width + "x" + mons[0].height + " @ " + mons[0].refresh + "Hz"
-                                    }
-                                    return "Display integrado"
-                                }
-                                color: Theme.text
-                                font { pixelSize: 9; family: Theme.fontFamilyMonospace }
-                                elide: Text.ElideRight
                             }
                         }
                     }
@@ -584,13 +561,13 @@ Item {
                     onClicked: stationContainer.stationPinned = !stationContainer.stationPinned
                 }
 
-                // Tooltip de Pantallas
+                // Tooltip de Pantallas (debajo de la pantalla sobre la mesa, sin cortes)
                 Item {
                     visible: (monMa.containsMouse || stationContainer.stationPinned)
-                    z: 400
+                    z: 500
                     x: (parent.width - width) / 2
-                    y: -height - 10
-                    width: 240
+                    y: parent.height + 10
+                    width: 250
                     height: monSpecCol.implicitHeight + 18
 
                     Rectangle {
@@ -655,38 +632,46 @@ Item {
                     tokenIndex:    index
                     tossTrigger:   root.tokensReady
 
-                    // Distribución limpia de los íconos de 60x60 sobre la superficie
-                    targetX: {
-                        var total = Math.max(1, root.deviceList.length)
-                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
-                        var col = index % colCount
+                    deskLeftFn:    root.deskLeftAt
+                    deskRightFn:   root.deskRightAt
+                    deskTopY:      deskContainer.topY
+                    deskBotY:      deskContainer.botY
 
-                        var spanX = deskContainer.width - 200
-                        var stepX = spanX / Math.max(1, colCount - 1)
-                        var baseX = 100 + (col * stepX)
-
-                        var pseudoRandom = Math.sin((index + 1) * 31.7) * 24
-                        return Math.max(30, Math.min(deskContainer.width - 90, baseX + pseudoRandom))
-                    }
-
+                    // Distribución limpia y contenida dentro del trapecio
                     targetY: {
                         var total = Math.max(1, root.deviceList.length)
                         var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
                         var row = Math.floor(index / colCount)
                         var maxRows = Math.ceil(total / colCount)
 
-                        var startY = deskContainer.topY + 35
-                        var endY = deskContainer.botY - 75
-                        var stepY = (endY - startY) / Math.max(1, maxRows)
-                        var baseY = startY + (row * stepY)
+                        var minY = deskContainer.topY + 30
+                        var maxY = deskContainer.botY - 75
+                        var stepY = (maxY - minY) / Math.max(1, maxRows)
+                        var baseY = minY + (row * stepY)
 
-                        var pseudoRandom = Math.cos((index + 1) * 23.3) * 18
-                        return Math.max(deskContainer.topY + 25, Math.min(deskContainer.botY - 70, baseY + pseudoRandom))
+                        var pseudoRandom = Math.cos((index + 1) * 23.3) * 12
+                        return Math.round(Math.max(minY, Math.min(maxY, baseY + pseudoRandom)))
+                    }
+
+                    targetX: {
+                        var total = Math.max(1, root.deviceList.length)
+                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
+                        var col = index % colCount
+
+                        var curY = targetY
+                        var lX = root.deskLeftAt(curY) + 24
+                        var rX = root.deskRightAt(curY) - 84
+                        var spanX = Math.max(20, rX - lX)
+                        var stepX = spanX / Math.max(1, colCount - 1)
+                        var baseX = lX + (col * stepX)
+
+                        var pseudoRandom = Math.sin((index + 1) * 31.7) * 16
+                        return Math.round(Math.max(lX, Math.min(rX, baseX + pseudoRandom)))
                     }
 
                     // Rotación aleatoria inicial simulando tirada sobre la mesa
                     targetRot: {
-                        var seedAngle = Math.sin((index + 2) * 17.9) * 18
+                        var seedAngle = Math.sin((index + 2) * 17.9) * 20
                         return Math.round(seedAngle)
                     }
                 }
