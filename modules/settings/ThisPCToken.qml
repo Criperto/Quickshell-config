@@ -260,19 +260,6 @@ Item {
                 NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
             }
         }
-
-        // Indicador sutil de fijado (pin) en la esquina del ícono
-        Rectangle {
-            visible: root.pinned
-            anchors.top: parent.top
-            anchors.right: parent.right
-            width: 8
-            height: 8
-            radius: 4
-            color: Theme.accent
-            border.color: Theme.surface
-            border.width: 1
-        }
     }
 
     // ── Área interactiva: Clic Izquierdo (Mover/Pin) y Clic Derecho (Rotar) ─
