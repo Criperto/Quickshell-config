@@ -1,6 +1,6 @@
-// ThisPCToken.qml — Token de componente de hardware para la mesa 2.5D.
-// Soporta animación de tirada (toss), arrastre (drag & drop), tooltip
-// en hover y fijación permanente (pin) con clic.
+// ThisPCToken.qml — Ícono SVG puro sobre la mesa 2.5D.
+// Sin fondos de tarjeta ni textos estáticos. Arrastrable con clic izquierdo,
+// rotable en 360° con clic derecho sostenido, y tooltip fijable con clic izquierdo.
 
 import QtQuick
 import QtQuick.Controls
@@ -25,11 +25,16 @@ Item {
 
     property bool isHovered: dragArea.containsMouse
     property bool isDragging: dragArea.drag.active
+    property bool isRotating: false
     property bool pinned: false
 
-    width: 116
-    height: 84
-    z: isDragging ? 200 : (pinned ? 150 : (isHovered ? 100 : (10 + tokenIndex)))
+    // Estado interno para rotación con clic derecho
+    property real _rotStartAngle: 0
+    property real _mouseStartAngle: 0
+
+    width: 60
+    height: 60
+    z: (isDragging || isRotating) ? 200 : (pinned ? 150 : (isHovered ? 100 : (10 + tokenIndex)))
 
     // Animación de tirada inicial (toss)
     ParallelAnimation {
@@ -38,7 +43,7 @@ Item {
 
         SequentialAnimation {
             PauseAnimation {
-                duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Math.min(500, root.tokenIndex * 55) : 0
+                duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? Math.min(500, root.tokenIndex * 50) : 0
             }
             ParallelAnimation {
                 NumberAnimation {
@@ -78,147 +83,113 @@ Item {
     onTossTriggerChanged: {
         if (tossTrigger) {
             root.x = root.targetX
-            root.y = root.targetY + 220
+            root.y = root.targetY + 200
             root.scale = 0.35
-            root.rotation = root.targetRot - 40
+            root.rotation = root.targetRot - 45
             root.opacity = 0
             tossAnim.restart()
         }
     }
 
-    // Tarjeta visual del token
-    Rectangle {
-        id: cardBg
+    // ── Ícono SVG Puro (Literalmente solo el SVG) ───────────────────────────
+    Image {
+        id: iconImg
         anchors.fill: parent
-        radius: 14
+        source: root.tokenIcon
+        sourceSize: Qt.size(64, 64)
+        fillMode: Image.PreserveAspectFit
 
-        color: root.isDragging
-            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.12), 0.95)
-            : root.pinned
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.22)
-                : root.isHovered
-                    ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.85)
-                    : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.65)
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            colorization: 1
+            colorizationColor: (root.isHovered || root.pinned || root.isDragging || root.isRotating)
+                ? Theme.accent
+                : Theme.text
 
-        border.color: root.isDragging || root.pinned
-            ? Theme.accent
-            : root.isHovered
-                ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
-                : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.16)
-        border.width: root.pinned || root.isDragging ? 1.5 : 1
+            shadowEnabled: true
+            shadowBlur: (root.isDragging || root.isRotating) ? 0.75 : (root.isHovered ? 0.55 : 0.35)
+            shadowVerticalOffset: (root.isDragging || root.isRotating) ? 6 : 2
+            shadowHorizontalOffset: 0
+            shadowColor: Qt.rgba(0, 0, 0, (root.isDragging || root.isRotating) ? 0.6 : 0.35)
+        }
 
-        scale: root.isDragging ? 1.08 : (root.isHovered ? 1.04 : 1.0)
+        scale: (root.isDragging || root.isRotating) ? 1.15 : (root.isHovered ? 1.08 : 1.0)
         Behavior on scale {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 140; easing.type: Easing.OutQuad }
-        }
-        Behavior on color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 140 }
-        }
-        Behavior on border.color {
-            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            ColorAnimation { duration: 140 }
-        }
-
-        // Sombra de elevación sutil
-        layer.enabled: root.isDragging || root.isHovered || root.pinned
-        layer.effect: MultiEffect {
-            shadowEnabled: true
-            shadowColor: Qt.rgba(0, 0, 0, root.isDragging ? 0.55 : 0.35)
-            shadowBlur: root.isDragging ? 0.8 : 0.5
-            shadowVerticalOffset: root.isDragging ? 6 : 3
-            shadowHorizontalOffset: 0
-        }
-
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: 8
-            spacing: 3
-
-            // Ícono + Indicador de Pin
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: 6
-
-                Image {
-                    Layout.preferredWidth: 32
-                    Layout.preferredHeight: 32
-                    source: root.tokenIcon
-                    sourceSize: Qt.size(32, 32)
-                    fillMode: Image.PreserveAspectFit
-                    layer.enabled: true
-                    layer.effect: MultiEffect {
-                        colorization: 1
-                        colorizationColor: root.pinned ? Theme.accent : Theme.text
-                    }
-                }
-
-                Item { Layout.fillWidth: true }
-
-                // Indicador cuando está fijado (pinned)
-                Rectangle {
-                    visible: root.pinned
-                    width: 7
-                    height: 7
-                    radius: 3.5
-                    color: Theme.accent
-                }
-            }
-
-            // Título
-            Text {
-                Layout.fillWidth: true
-                text: root.tokenTitle
-                color: root.pinned ? Theme.accent : Theme.text
-                elide: Text.ElideRight
-                font {
-                    pixelSize: 11
-                    bold: true
-                    family: Theme.fontFamilyDisplay
-                }
-            }
-
-            // Subtítulo
-            Text {
-                Layout.fillWidth: true
-                text: root.tokenSubtitle
-                color: Theme.muted
-                elide: Text.ElideRight
-                font {
-                    pixelSize: 9
-                    family: Theme.fontFamily
-                }
-            }
+            NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
         }
     }
 
-    // Área interactiva de arrastre y clic
+    // Indicador sutil de fijado (pin) en la esquina
+    Rectangle {
+        visible: root.pinned
+        anchors.top: parent.top
+        anchors.right: parent.right
+        width: 8
+        height: 8
+        radius: 4
+        color: Theme.accent
+        border.color: Theme.surface
+        border.width: 1
+    }
+
+    // ── Área interactiva: Clic Izquierdo (Mover/Pin) y Clic Derecho (Rotar) ─
     MouseArea {
         id: dragArea
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
 
-        drag.target: root
+        cursorShape: root.isRotating
+            ? Qt.SizeAllCursor
+            : (drag.active ? Qt.ClosedHandCursor : Qt.PointingHandCursor)
+
+        drag.target: (pressedButtons & Qt.LeftButton) ? root : null
         drag.axis: Drag.XAndYAxis
         drag.minimumX: 10
         drag.maximumX: root.parent ? Math.max(10, root.parent.width - root.width - 10) : 1000
         drag.minimumY: 10
         drag.maximumY: root.parent ? Math.max(10, root.parent.height - root.height - 10) : 800
 
-        onClicked: {
-            root.pinned = !root.pinned
+        onPressed: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                root.isRotating = true
+                root._rotStartAngle = root.rotation
+                var cx = root.width / 2
+                var cy = root.height / 2
+                root._mouseStartAngle = Math.atan2(mouse.y - cy, mouse.x - cx) * 180 / Math.PI
+            }
+        }
+
+        onPositionChanged: (mouse) => {
+            if (root.isRotating && (mouse.buttons & Qt.RightButton)) {
+                var cx = root.width / 2
+                var cy = root.height / 2
+                var curAngle = Math.atan2(mouse.y - cy, mouse.x - cx) * 180 / Math.PI
+                var delta = curAngle - root._mouseStartAngle
+                root.rotation = Math.round(root._rotStartAngle + delta)
+            }
+        }
+
+        onReleased: (mouse) => {
+            if (mouse.button === Qt.RightButton) {
+                root.isRotating = false
+            }
+        }
+
+        onClicked: (mouse) => {
+            if (mouse.button === Qt.LeftButton) {
+                root.pinned = !root.pinned
+            }
         }
     }
 
     // ── Tooltip Flotante de Especificaciones ────────────────────────────────
     Item {
         id: tooltipContainer
-        visible: (root.isHovered || root.pinned) && !root.isDragging
+        visible: (root.isHovered || root.pinned) && !root.isDragging && !root.isRotating
         z: 300
 
-        // Se ancla arriba del token y se contra-rota para que quede siempre horizontal y legible
         x: (root.width - width) / 2
         y: -height - 10
         width: Math.max(200, specCol.implicitWidth + 20)
@@ -230,7 +201,7 @@ Item {
         opacity: visible ? 1.0 : 0.0
         Behavior on opacity {
             enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
-            NumberAnimation { duration: 150 }
+            NumberAnimation { duration: 140 }
         }
 
         Rectangle {
