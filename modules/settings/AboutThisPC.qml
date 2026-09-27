@@ -26,12 +26,20 @@ Item {
     }
 
     // Disparar la detección de hardware al instanciar la vista (carga lazy:
-    // los 6 procesos de HardwareInfo solo corren al abrir esta sección).
+    // los procesos de HardwareInfo solo corren al abrir esta sección).
     Component.onCompleted: HardwareInfo.load()
 
+    // ── Vista de Mesa Interactiva 2.5D (por defecto) ────────────────────────
+    ThisPCDesk {
+        anchors.fill: parent
+        visible: !GeneralConfig.effectiveClassicThisPc
+    }
+
+    // ── Vista Clásica Suelta (con switch en General o Gamemode activo) ───────
     Flickable {
         id: scroll
         anchors.fill: parent
+        visible: GeneralConfig.effectiveClassicThisPc
         contentHeight: col.implicitHeight
         clip: true
         boundsBehavior: Flickable.StopAtBounds

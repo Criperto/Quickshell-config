@@ -1111,7 +1111,9 @@
     "hide_scrollbars": "Disable scrollbars",
     "hide_scrollbars_comment": "Visually hides scrollbars across the interface without affecting mouse wheel or gesture scrolling",
     "icon_radius": "Icon clipping",
-    "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping."
+    "icon_radius_comment": "0 = no clipping (natural square), 100 = circular clipping.",
+    "classic_thispc": "Classic 'This PC' view",
+    "classic_thispc_comment": "Use traditional list-based specifications instead of the interactive 2.5D desk"
   },
   "weather": {
     "title": "Weather",

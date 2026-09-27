@@ -17,11 +17,10 @@ Rectangle {
     property var rows: [] // [{ label, value }]
 
     Layout.fillWidth: true
-    implicitHeight: visible ? (col.implicitHeight + 20) : 0
-    radius: 12
-    color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
-    border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
-    border.width: 1
+    implicitHeight: visible ? (col.implicitHeight + 8) : 0
+    color: "transparent"
+    border.color: "transparent"
+    border.width: 0
 
     ColumnLayout {
         id: col
@@ -32,7 +31,7 @@ Rectangle {
             left: parent.left
             right: parent.right
             top: parent.top
-            margins: 10
+            margins: 4
         }
 
         // Header
@@ -41,8 +40,8 @@ Rectangle {
             spacing: 8
 
             Image {
-                width: 14
-                height: 14
+                width: 15
+                height: 15
                 source: Theme.iconsPath + card.icon
                 sourceSize: Qt.size(24, 24)
                 layer.enabled: true
@@ -62,32 +61,29 @@ Rectangle {
                 font {
                     pixelSize: 13
                     bold: true
-                    family: Theme.fontFamily
+                    family: Theme.fontFamilyDisplay
                 }
 
             }
 
         }
 
-        // Filas label/value (Card L2 nested)
-        Rectangle {
+        // Filas label/value (layout suelto)
+        Item {
             Layout.fillWidth: true
-            implicitHeight: rowsCol.implicitHeight + 16
-            radius: 8
-            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.09), 0.25)
-            border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.06)
-            border.width: 1
+            implicitHeight: rowsCol.implicitHeight + 4
 
             ColumnLayout {
                 id: rowsCol
 
-                spacing: 6
+                spacing: 5
 
                 anchors {
                     left: parent.left
                     right: parent.right
                     top: parent.top
-                    margins: 8
+                    leftMargin: 23
+                    rightMargin: 4
                 }
 
                 Repeater {
