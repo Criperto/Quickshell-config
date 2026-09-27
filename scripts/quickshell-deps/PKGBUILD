@@ -27,4 +27,5 @@ depends=(
   'python-evdev'
   'pam'
   'hypridle'
+  'qt6-quick3d'
 )
