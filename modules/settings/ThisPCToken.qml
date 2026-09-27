@@ -1,7 +1,7 @@
 // ThisPCToken.qml — Ícono SVG puro sobre la mesa 2.5D.
 // Sin fondos de tarjeta ni textos estáticos. Arrastrable con clic izquierdo dentro del trapecio,
 // rotable en 360° con clic derecho sostenido, y tooltip fijable con clic izquierdo.
-// Cuenta con perspectiva 2.5D ajustada para apoyarse sobre el plano de la mesa.
+// Cuenta con perspectiva 2.5D calibrada para apoyarse sobre el plano de la mesa con sombra física.
 
 import QtQuick
 import QtQuick.Controls
@@ -43,20 +43,37 @@ Item {
     property real _rotStartAngle: 0
     property real _mouseStartAngle: 0
 
+    // Escala natural por profundidad Z (los objetos más al fondo son ligeramente más pequeños)
+    readonly property real depthScale: {
+        if (!deskTopY || !deskBotY || deskBotY <= deskTopY) return 1.0
+        var t = Math.max(0, Math.min(1, (root.y - root.deskTopY) / (root.deskBotY - root.deskTopY)))
+        return 0.88 + 0.18 * t
+    }
+
     width: 60
     height: 60
-    z: (isDragging || isRotating) ? 250 : (pinned ? 180 : (isHovered ? 140 : (10 + Math.round(root.y))))
+
+    // ESTADO INICIAL OCULTO: Evita flash en (0, 0) antes de la animación
+    visible: root.opacity > 0.001
+    opacity: 0.0
+    x: root.parent ? Math.round((root.parent.width - root.width) / 2) : 200
+    y: root.parent ? Math.round(root.parent.height + 60) : 600
+    scale: 0.35
+    z: (isDragging || isRotating) ? 2000
+       : (isHovered ? 1500
+       : (pinned ? 1000
+       : (10 + Math.round(root.y))))
 
     // ── Animación de tirada agrupada ("Handful Toss") ───────────────────────
-    // Todos los tokens parten del centro inferior y se dispersan juntos con micro-jitter
     ParallelAnimation {
         id: tossAnim
         running: false
 
         SequentialAnimation {
             PauseAnimation {
+                // Micro-dispersión simultánea (0 a 35ms), todos salen juntos
                 duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive)
-                    ? Math.round(Math.abs(Math.sin((root.tokenIndex + 1) * 14.7)) * 40)
+                    ? Math.round(Math.abs(Math.sin((root.tokenIndex + 1) * 14.7)) * 35)
                     : 0
             }
             ParallelAnimation {
@@ -64,14 +81,14 @@ Item {
                     target: root
                     property: "x"
                     to: root.targetX
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 600 : 0
+                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 620 : 0
                     easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: root
                     property: "y"
                     to: root.targetY
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 620 : 0
+                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 640 : 0
                     easing.type: Easing.OutBack
                     easing.overshoot: 1.35
                 }
@@ -80,7 +97,7 @@ Item {
                     property: "scale"
                     from: 0.35
                     to: 1.0
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 580 : 0
+                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 600 : 0
                     easing.type: Easing.OutBack
                     easing.overshoot: 1.25
                 }
@@ -88,14 +105,14 @@ Item {
                     target: root
                     property: "tokenRotation"
                     to: root.targetRot
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 620 : 0
+                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 640 : 0
                     easing.type: Easing.OutCubic
                 }
                 NumberAnimation {
                     target: root
                     property: "opacity"
                     to: 1.0
-                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 220 : 0
+                    duration: (Theme.animationsEnabled && !GamemodeService.gamemodeActive) ? 240 : 0
                     easing.type: Easing.OutQuad
                 }
             }
@@ -106,28 +123,50 @@ Item {
         if (tossTrigger) {
             // Origen conjunto: centro inferior del escritorio
             root.x = root.parent ? Math.round((root.parent.width - root.width) / 2) : 200
-            root.y = root.parent ? Math.round(root.parent.height + 40) : 600
+            root.y = root.parent ? Math.round(root.parent.height + 60) : 600
             root.scale = 0.35
-            root.tokenRotation = root.targetRot - 75
-            root.opacity = 0
+            root.tokenRotation = root.targetRot - 60
+            root.opacity = 0.0
             tossAnim.restart()
         }
     }
 
-    // ── Contenedor del Ícono SVG con Perspectiva 2.5D ────────────────────────
-    // PerspectiveTransform proyecta el ícono sobre el plano inclinado de la mesa
+    // ── Sombra de contacto elíptica en la mesa ──────────────────────────────
+    // Ancla visualmente el ícono a la madera/superficie de la mesa
+    Rectangle {
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: -3
+        width: parent.width * 0.72
+        height: 10
+        radius: 5
+        color: Qt.rgba(0, 0, 0, (root.isDragging || root.isRotating) ? 0.20 : 0.42)
+        layer.enabled: true
+        layer.effect: MultiEffect {
+            blurEnabled: true
+            blur: 0.65
+        }
+        scale: (root.isDragging || root.isRotating) ? 0.75 : 1.0
+        Behavior on scale {
+            enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+            NumberAnimation { duration: 120 }
+        }
+    }
+
+    // ── Contenedor del Ícono SVG con Perspectiva 2.5D Calibrada ──────────────
     Item {
         id: iconHolder
         anchors.fill: parent
         rotation: root.tokenRotation
         transformOrigin: Item.Center
 
+        // Inclinación suave de 18° para apoyarse en el plano sin aplastar groseramente los SVG
         transform: PerspectiveTransform {
             originX: iconHolder.width / 2
             originY: iconHolder.height / 2
             perspX: 0.0
-            perspY: 48.0
-            focalDistance: 700.0
+            perspY: 18.0
+            focalDistance: 800.0
         }
 
         Image {
@@ -151,7 +190,7 @@ Item {
                 shadowColor: Qt.rgba(0, 0, 0, (root.isDragging || root.isRotating) ? 0.6 : 0.35)
             }
 
-            scale: (root.isDragging || root.isRotating) ? 1.15 : (root.isHovered ? 1.08 : 1.0)
+            scale: ((root.isDragging || root.isRotating) ? 1.15 : (root.isHovered ? 1.08 : 1.0)) * root.depthScale
             Behavior on scale {
                 enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
                 NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
@@ -276,7 +315,7 @@ Item {
         Rectangle {
             anchors.fill: parent
             radius: 10
-            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.07), 0.96)
+            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
             border.color: root.pinned
                 ? Theme.accent
                 : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.20)

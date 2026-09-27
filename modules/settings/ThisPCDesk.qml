@@ -11,6 +11,8 @@ import QtQuick.Effects
 import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
+import Quickshell.Io
+import Quickshell.Hyprland
 import quickshell 1.0
 
 Item {
@@ -35,18 +37,136 @@ Item {
         deskEntranceAnim.restart()
     }
 
-    // ── Relación de aspecto real del monitor principal ───────────────────
+    // ── Detección reactiva de la pantalla donde reside la ventana ────────
+    readonly property var currentScreen: {
+        var w = (root.Window && root.Window.window) || (typeof QsWindow !== "undefined" ? QsWindow.window : null)
+        if (w && w.screen) return w.screen
+        return null
+    }
+
+    readonly property string currentScreenName: {
+        if (currentScreen && currentScreen.name) {
+            return currentScreen.name
+        }
+        if (typeof Hyprland !== "undefined" && Hyprland.toplevels && Hyprland.toplevels.values) {
+            var tls = Hyprland.toplevels.values
+            for (var i = 0; i < tls.length; i++) {
+                if (tls[i].title === "qs-config" || tls[i].initialTitle === "qs-config") {
+                    if (tls[i].workspace && tls[i].workspace.monitor && tls[i].workspace.monitor.name) {
+                        return tls[i].workspace.monitor.name
+                    }
+                }
+            }
+        }
+        if (typeof Hyprland !== "undefined" && Hyprland.focusedMonitor && Hyprland.focusedMonitor.name) {
+            return Hyprland.focusedMonitor.name
+        }
+        if (DisplaysState.monitors && DisplaysState.monitors.length > 0 && DisplaysState.monitors[0].name) {
+            return DisplaysState.monitors[0].name
+        }
+        if (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].name) {
+            return Quickshell.screens[0].name
+        }
+        return ""
+    }
+
+    // ── Relación de aspecto real del monitor actual ───────────────────────
     readonly property real monitorAspect: {
+        if (currentScreen && currentScreen.width > 0 && currentScreen.height > 0)
+            return Math.max(1.2, Math.min(2.5, currentScreen.width / currentScreen.height))
         var mons = DisplaysState.monitors
-        if (mons && mons.length > 0 && mons[0].width > 0 && mons[0].height > 0)
-            return Math.max(1.2, Math.min(2.5, mons[0].width / mons[0].height))
+        if (mons && mons.length > 0) {
+            for (var i = 0; i < mons.length; i++) {
+                if (mons[i].name === root.currentScreenName && mons[i].width > 0 && mons[i].height > 0)
+                    return Math.max(1.2, Math.min(2.5, mons[i].width / mons[i].height))
+            }
+            if (mons[0].width > 0 && mons[0].height > 0)
+                return Math.max(1.2, Math.min(2.5, mons[0].width / mons[0].height))
+        }
         if (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].width > 0 && Quickshell.screens[0].height > 0)
             return Math.max(1.2, Math.min(2.5, Quickshell.screens[0].width / Quickshell.screens[0].height))
         return 16.0 / 9.0
     }
 
+    // Lector reactivo del wallpaper del monitor actual
+    FileView {
+        id: monWallpaperCache
+        path: root.currentScreenName !== ""
+            ? (Quickshell.env("HOME") + "/.cache/qs-wallpaper/current_" + root.currentScreenName)
+            : ""
+        preload: true
+        watchChanges: true
+        printErrors: false
+        property string pathValue: ""
+        onLoaded: {
+            var raw = text() || ""
+            pathValue = raw.trim()
+        }
+        onFileChanged: reload()
+    }
+
+    FileView {
+        id: defaultWallpaperCache
+        path: Quickshell.env("HOME") + "/.cache/qs-wallpaper/current"
+        preload: true
+        watchChanges: true
+        printErrors: false
+        property string pathValue: ""
+        onLoaded: {
+            var raw = text() || ""
+            pathValue = raw.trim()
+        }
+        onFileChanged: reload()
+    }
+
+    readonly property string currentWallpaperPath: {
+        var p = monWallpaperCache.pathValue
+        if (!p) {
+            try { p = (monWallpaperCache.text() || "").trim() } catch(e) {}
+        }
+        if (p && p !== "") return p
+
+        if (root.currentScreenName !== "" && typeof WallpaperConfig !== "undefined") {
+            try {
+                var wp = WallpaperConfig.getWallpaperForMonitor(root.currentScreenName) || ""
+                if (wp && wp !== "") return wp
+            } catch(e) {}
+        }
+
+        p = defaultWallpaperCache.pathValue
+        if (!p) {
+            try { p = (defaultWallpaperCache.text() || "").trim() } catch(e) {}
+        }
+        if (p && p !== "") return p
+
+        if (typeof ThemeConfig !== "undefined") {
+            try {
+                var tp = ThemeConfig.getThemeWallpaperPath() || ""
+                if (tp && tp !== "") return tp
+            } catch(e) {}
+        }
+        return ""
+    }
+
     // Detección de laptop
     readonly property bool isLaptop: HardwareInfo.isLaptop || BatteryState.hasBattery
+
+    // Distribución orgánica de tirada ("Handful Scatter")
+    // Descentralizada y desordenada para simular que alguien arrojó los tokens sobre la mesa
+    readonly property var scatterSlots: [
+        { u: 0.16, v: 0.30, rot: -18 }, // Izquierda fondo
+        { u: 0.48, v: 0.22, rot:   8 }, // Centro fondo (cerca del monitor)
+        { u: 0.82, v: 0.32, rot:  18 }, // Derecha fondo
+        { u: 0.30, v: 0.52, rot: -12 }, // Centro-izquierda medio
+        { u: 0.68, v: 0.48, rot:  15 }, // Centro-derecha medio
+        { u: 0.14, v: 0.74, rot:  22 }, // Izquierda frente
+        { u: 0.52, v: 0.76, rot:  -8 }, // Centro frente
+        { u: 0.84, v: 0.70, rot: -16 }, // Derecha frente
+        { u: 0.24, v: 0.42, rot:  10 }, // Intermedio 1
+        { u: 0.60, v: 0.64, rot: -10 }, // Intermedio 2
+        { u: 0.42, v: 0.38, rot:   6 }, // Centro
+        { u: 0.74, v: 0.82, rot:  14 }  // Esquina frontal der
+    ]
 
     // ── Construcción Dinámica de Componentes ─────────────────────────────
     property var deviceList: {
@@ -302,11 +422,11 @@ Item {
                 layer.enabled: true
                 layer.samples: 4
 
-                // Cara Superior (Superficie del escritorio)
+                // Cara Superior (Superficie sólida y elegante del escritorio)
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
-                    strokeWidth: 2
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.42)
+                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
+                    strokeWidth: 1.5
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
 
                     startX: deskContainer.topX1
                     startY: deskContainer.topY
@@ -316,39 +436,11 @@ Item {
                     PathLine { x: deskContainer.topX1; y: deskContainer.topY }
                 }
 
-                // Bisel Lateral Izquierdo (Grosor 3D)
+                // Bisel Frontal Principal (Grosor 3D sólido de frente, línea inferior más estrecha por perspectiva)
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                    strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.60)
-
-                    startX: deskContainer.topX1
-                    startY: deskContainer.topY
-                    PathLine { x: deskContainer.botX1; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX1 + deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
-                    PathLine { x: deskContainer.topX1 - 2; y: deskContainer.topY + 5 }
-                    PathLine { x: deskContainer.topX1; y: deskContainer.topY }
-                }
-
-                // Bisel Lateral Derecho (Grosor 3D)
-                ShapePath {
-                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
-                    strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.60)
-
-                    startX: deskContainer.topX2
-                    startY: deskContainer.topY
-                    PathLine { x: deskContainer.botX2; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX2 - deskContainer.bevelTaper; y: deskContainer.botY + deskContainer.bevelH }
-                    PathLine { x: deskContainer.topX2 + 2; y: deskContainer.topY + 5 }
-                    PathLine { x: deskContainer.topX2; y: deskContainer.topY }
-                }
-
-                // Bisel Frontal Principal (Grosor 3D de frente: línea inferior más corta por perspectiva)
-                ShapePath {
-                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
-                    strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.05), 0.75)
+                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.15)
+                    strokeWidth: 1
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.06), 0.98)
 
                     startX: deskContainer.botX1
                     startY: deskContainer.botY
@@ -358,10 +450,10 @@ Item {
                     PathLine { x: deskContainer.botX1; y: deskContainer.botY }
                 }
 
-                // Línea de arista frontal resaltada
+                // Línea de arista frontal resaltada (brillo del borde)
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.70)
-                    strokeWidth: 1.5
+                    strokeColor: Theme.accent
+                    strokeWidth: 2
                     fillColor: "transparent"
 
                     startX: deskContainer.botX1
@@ -378,8 +470,8 @@ Item {
                 width: Math.max(140, screenW + 16)
                 height: root.isLaptop ? 120 : 115
                 x: (parent.width - width) / 2
-                y: Math.max(8, deskContainer.topY - (root.isLaptop ? 80 : (screenH + 28)))
-                z: 60
+                y: Math.max(8, deskContainer.topY - (root.isLaptop ? 56 : (screenH + 4)))
+                z: (monMa.containsMouse || stationContainer.stationPinned) ? 2500 : 60
 
                 property bool stationPinned: false
 
@@ -388,6 +480,22 @@ Item {
                     id: desktopMonitorView
                     visible: !root.isLaptop
                     anchors.fill: parent
+
+                    // Sombra de contacto del pedestal sobre la mesa
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: -2
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(75, parent.width * 0.48)
+                        height: 7
+                        radius: 3.5
+                        color: Qt.rgba(0, 0, 0, 0.45)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: true
+                            blur: 0.65
+                        }
+                    }
 
                     // Pedestal en la mesa
                     Rectangle {
@@ -418,40 +526,48 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW
                         height: stationContainer.screenH
-                        radius: 8
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.95)
-                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
+                        radius: 6
+                        color: "#0a0a0d"
+                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.rgba(1, 1, 1, 0.15))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
-                        // Cristal de pantalla elegante y oscuro
-                        Rectangle {
+                        // Pantalla interior con biseles finos negros
+                        Item {
+                            id: monScreenArea
                             anchors.fill: parent
-                            anchors.margins: 5
-                            radius: 5
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.12), 0.98)
+                            anchors.margins: 3.5
+                            clip: true
 
-                            // Reflejo diagonal sutil
+                            // Panel LCD oscuro por defecto
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 3
+                                color: "#06070a"
+                            }
+
+                            // Wallpaper del monitor actual en baja resolución
+                            Image {
+                                id: monWallpaperImg
+                                anchors.fill: parent
+                                source: root.currentWallpaperPath !== "" ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: true
+                                sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
+                                visible: status === Image.Ready
+                            }
+
+                            // Reflejo diagonal sutil de vidrio
                             Rectangle {
                                 anchors.top: parent.top
                                 anchors.left: parent.left
                                 anchors.right: parent.right
                                 height: parent.height * 0.45
-                                radius: 4
+                                radius: 3
                                 gradient: Gradient {
                                     GradientStop { position: 0.0; color: Qt.rgba(1, 1, 1, monMa.containsMouse ? 0.09 : 0.04) }
                                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
-                            }
-
-                            // LED indicador sutil en el bisel inferior
-                            Rectangle {
-                                anchors.bottom: parent.bottom
-                                anchors.bottomMargin: 3
-                                anchors.horizontalCenter: parent.horizontalCenter
-                                width: 5
-                                height: 3
-                                radius: 1.5
-                                color: (monMa.containsMouse || stationContainer.stationPinned) ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                             }
                         }
                     }
@@ -470,27 +586,47 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW
                         height: stationContainer.screenH
-                        radius: 7
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.95)
-                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
+                        radius: 6
+                        color: "#0a0a0d"
+                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.rgba(1, 1, 1, 0.15))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
                         // Cámara web en el marco superior
                         Rectangle {
                             anchors.top: parent.top
-                            anchors.topMargin: 3
+                            anchors.topMargin: 2
                             anchors.horizontalCenter: parent.horizontalCenter
-                            width: 4; height: 4; radius: 2
-                            color: Qt.rgba(0, 0, 0, 0.7)
+                            width: 3; height: 3; radius: 1.5
+                            color: Qt.rgba(0, 0, 0, 0.8)
+                            z: 2
                         }
 
-                        // Cristal de pantalla laptop
-                        Rectangle {
+                        // Pantalla interior con bordes finos negros
+                        Item {
+                            id: lapScreenArea
                             anchors.fill: parent
-                            anchors.margins: 5
-                            anchors.topMargin: 8
-                            radius: 4
-                            color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.12), 0.98)
+                            anchors.margins: 3.5
+                            anchors.topMargin: 5
+                            clip: true
+
+                            // Panel LCD oscuro por defecto
+                            Rectangle {
+                                anchors.fill: parent
+                                radius: 3
+                                color: "#06070a"
+                            }
+
+                            // Wallpaper del monitor actual en baja resolución
+                            Image {
+                                id: lapWallpaperImg
+                                anchors.fill: parent
+                                source: root.currentWallpaperPath !== "" ? ((root.currentWallpaperPath.indexOf("://") !== -1 ? "" : "file://") + root.currentWallpaperPath) : ""
+                                fillMode: Image.PreserveAspectCrop
+                                asynchronous: true
+                                cache: true
+                                sourceSize: Qt.size(Math.round(stationContainer.screenW * 2), Math.round(stationContainer.screenH * 2))
+                                visible: status === Image.Ready
+                            }
 
                             // Reflejo diagonal sutil
                             Rectangle {
@@ -504,6 +640,22 @@ Item {
                                     GradientStop { position: 1.0; color: Qt.rgba(1, 1, 1, 0.0) }
                                 }
                             }
+                        }
+                    }
+
+                    // Sombra de contacto de la base de la laptop en la mesa
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: -3
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: stationContainer.screenW + 18
+                        height: 10
+                        radius: 5
+                        color: Qt.rgba(0, 0, 0, 0.45)
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            blurEnabled: true
+                            blur: 0.65
                         }
                     }
 
@@ -573,9 +725,17 @@ Item {
                     Rectangle {
                         anchors.fill: parent
                         radius: 10
-                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.96)
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
                         border.color: Theme.accent
                         border.width: 1
+
+                        layer.enabled: true
+                        layer.effect: MultiEffect {
+                            shadowEnabled: true
+                            shadowColor: Qt.rgba(0, 0, 0, 0.5)
+                            shadowBlur: 0.6
+                            shadowVerticalOffset: 4
+                        }
 
                         ColumnLayout {
                             id: monSpecCol
@@ -637,42 +797,29 @@ Item {
                     deskTopY:      deskContainer.topY
                     deskBotY:      deskContainer.botY
 
-                    // Distribución limpia y contenida dentro del trapecio
+                    // Distribución orgánica calculada dentro de los límites del trapecio
                     targetY: {
-                        var total = Math.max(1, root.deviceList.length)
-                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
-                        var row = Math.floor(index / colCount)
-                        var maxRows = Math.ceil(total / colCount)
-
-                        var minY = deskContainer.topY + 30
+                        var slot = root.scatterSlots[index % root.scatterSlots.length]
+                        var minY = deskContainer.topY + 45
                         var maxY = deskContainer.botY - 75
-                        var stepY = (maxY - minY) / Math.max(1, maxRows)
-                        var baseY = minY + (row * stepY)
-
-                        var pseudoRandom = Math.cos((index + 1) * 23.3) * 12
-                        return Math.round(Math.max(minY, Math.min(maxY, baseY + pseudoRandom)))
+                        var jitterY = Math.sin((index + 1) * 31.7) * 12
+                        return Math.round(Math.max(minY, Math.min(maxY, minY + slot.v * (maxY - minY) + jitterY)))
                     }
 
                     targetX: {
-                        var total = Math.max(1, root.deviceList.length)
-                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
-                        var col = index % colCount
-
+                        var slot = root.scatterSlots[index % root.scatterSlots.length]
                         var curY = targetY
                         var lX = root.deskLeftAt(curY) + 24
                         var rX = root.deskRightAt(curY) - 84
-                        var spanX = Math.max(20, rX - lX)
-                        var stepX = spanX / Math.max(1, colCount - 1)
-                        var baseX = lX + (col * stepX)
-
-                        var pseudoRandom = Math.sin((index + 1) * 31.7) * 16
-                        return Math.round(Math.max(lX, Math.min(rX, baseX + pseudoRandom)))
+                        var span = Math.max(20, rX - lX)
+                        var jitterX = Math.cos((index + 1) * 43.1) * 14
+                        return Math.round(Math.max(lX, Math.min(rX, lX + slot.u * span + jitterX)))
                     }
 
-                    // Rotación aleatoria inicial simulando tirada sobre la mesa
                     targetRot: {
-                        var seedAngle = Math.sin((index + 2) * 17.9) * 20
-                        return Math.round(seedAngle)
+                        var slot = root.scatterSlots[index % root.scatterSlots.length]
+                        var jitterRot = Math.sin((index + 1) * 19.3) * 6
+                        return Math.round(slot.rot + jitterRot)
                     }
                 }
             }
