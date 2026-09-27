@@ -40,6 +40,9 @@ Singleton {
         { key: "iconRadius", type: "int", min: 0, max: 100, default: 45,
           label: I18n.t("config.general.icon_radius"),
           comment: I18n.t("config.general.icon_radius_comment") },
+        { key: "classicThisPc", type: "bool", default: false,
+          label: I18n.t("config.general.classic_thispc"),
+          comment: I18n.t("config.general.classic_thispc_comment") },
     ]
 
     // ── Properties tunables ──────────────────────────────────────────────
@@ -50,7 +53,9 @@ Singleton {
     property int appletOpacity: 75
     property bool hideScrollbars: false
     property int iconRadius: 45
+    property bool classicThisPc: false
 
+    readonly property bool effectiveClassicThisPc: classicThisPc || GamemodeService.gamemodeActive
     readonly property real effectiveAppletOpacity: GamemodeService.gamemodeActive ? 1.0 : (appletOpacity / 100.0)
 
     readonly property int effectiveOsdRadius: {
