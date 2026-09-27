@@ -168,7 +168,7 @@ Item {
     // Descentralizada y desordenada para simular que alguien arrojó los tokens sobre la mesa
     readonly property var scatterSlots: [
         { u: 0.16, v: 0.30, rot: -18 }, // Izquierda fondo
-        { u: 0.48, v: 0.22, rot:   8 }, // Centro fondo (cerca del monitor)
+        { u: 0.48, v: root.isLaptop ? 0.44 : 0.22, rot:   8 }, // Centro fondo (cerca del monitor/laptop)
         { u: 0.82, v: 0.32, rot:  18 }, // Derecha fondo
         { u: 0.30, v: 0.52, rot: -12 }, // Centro-izquierda medio
         { u: 0.68, v: 0.48, rot:  15 }, // Centro-derecha medio
@@ -180,6 +180,32 @@ Item {
         { u: 0.42, v: 0.38, rot:   6 }, // Centro
         { u: 0.74, v: 0.82, rot:  14 }  // Esquina frontal der
     ]
+
+    // ── Hitbox del Chasis / Teclado de la Estación ───────────────────────────
+    readonly property bool hasStationObstacle: true
+    readonly property real obstacleTopY: stationContainer.y + (root.isLaptop ? (stationContainer.screenH - 1) : (stationContainer.height - 12))
+    readonly property real obstacleBotY: stationContainer.y + stationContainer.height + 6
+    readonly property real obstacleMargin: 6
+
+    function obstacleLeftAt(y) {
+        var cx = deskContainer.width / 2
+        if (!root.isLaptop) {
+            return cx - (stationContainer.screenW * 0.28)
+        }
+        var t = Math.max(0, Math.min(1, (y - obstacleTopY) / Math.max(1, obstacleBotY - obstacleTopY)))
+        var w = stationContainer.screenW + (12 * t)
+        return cx - (w / 2)
+    }
+
+    function obstacleRightAt(y) {
+        var cx = deskContainer.width / 2
+        if (!root.isLaptop) {
+            return cx + (stationContainer.screenW * 0.28)
+        }
+        var t = Math.max(0, Math.min(1, (y - obstacleTopY) / Math.max(1, obstacleBotY - obstacleTopY)))
+        var w = stationContainer.screenW + (12 * t)
+        return cx + (w / 2)
+    }
 
     // ── Propiedades reactivas de batería (aisladas para evitar re-evaluar deviceList) ──
     readonly property string liveBatterySubtitle: {
@@ -500,10 +526,10 @@ Item {
                 id: stationContainer
                 readonly property real screenH: Math.round(Math.min(84, Math.max(44, deskContainer.height * 0.185)))
                 readonly property real screenW: Math.round(Math.round(screenH * root.monitorAspect) / 2) * 2
-                width: Math.max(100, screenW + 16)
-                height: root.isLaptop ? Math.round(screenH * 1.35) : Math.round(screenH * 1.32)
+                width: Math.max(100, screenW + 20)
+                height: root.isLaptop ? Math.round(screenH * 1.55) : Math.round(screenH * 1.32)
                 x: (parent.width - width) / 2
-                y: Math.max(6, deskContainer.topY - (root.isLaptop ? Math.round(screenH * 0.62) : (screenH + 4)))
+                y: Math.max(6, deskContainer.topY - (root.isLaptop ? Math.round(screenH * 0.70) : (screenH + 4)))
                 z: stationPinned ? 10000 : (monMa.containsMouse ? 3000 : 60)
 
                 readonly property bool stationPinned: root.activePinnedId === "station"
@@ -619,9 +645,12 @@ Item {
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW
                         height: stationContainer.screenH
-                        radius: 6
+                        topLeftRadius: 6
+                        topRightRadius: 6
+                        bottomLeftRadius: 1
+                        bottomRightRadius: 1
                         color: "#0a0a0d"
-                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.rgba(1, 1, 1, 0.15))
+                        border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
                         // Cámara web en el marco superior
@@ -678,10 +707,10 @@ Item {
                     // Sombra de contacto de la base de la laptop en la mesa
                     Rectangle {
                         anchors.bottom: parent.bottom
-                        anchors.bottomMargin: -3
+                        anchors.bottomMargin: -2
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: stationContainer.screenW + 16
-                        height: Math.round(Math.max(6, stationContainer.screenH * 0.11))
+                        width: stationContainer.screenW + 14
+                        height: Math.round(Math.max(6, stationContainer.screenH * 0.12))
                         radius: height / 2
                         color: Qt.rgba(0, 0, 0, 0.45)
                         layer.enabled: true
@@ -691,50 +720,78 @@ Item {
                         }
                     }
 
-                    // Base / Deck con teclado y trackpad en perspectiva
+                    // Base / Deck en perspectiva 2.5D con teclado y trackpad deformados en perspectiva
                     Shape {
                         id: lapBaseShape
+                        anchors.top: lapScreen.bottom
+                        anchors.topMargin: -1
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
-                        width: stationContainer.screenW + 14
-                        height: Math.round(Math.max(20, stationContainer.screenH * 0.36))
+                        width: stationContainer.screenW + 12
+                        readonly property real taper: 6
 
+                        // Proyecciones en perspectiva 2.5D calculadas paramétricamente
+                        readonly property real kbY1: 3
+                        readonly property real kbY2: Math.round(height * 0.53)
+                        readonly property real kbX1: Math.round(taper + stationContainer.screenW * 0.07)
+                        readonly property real kbX2: width - kbX1
+                        readonly property real kbX3: Math.round(kbX1 - (kbY2 - kbY1) * (taper / height))
+                        readonly property real kbX4: width - kbX3
+
+                        readonly property real tpY1: Math.round(height * 0.58)
+                        readonly property real tpY2: height - 3
+                        readonly property real tpW1: Math.round(Math.max(22, stationContainer.screenW * 0.34))
+                        readonly property real tpX1: Math.round((width - tpW1) / 2)
+                        readonly property real tpX2: width - tpX1
+                        readonly property real tpX3: Math.round(tpX1 - (tpY2 - tpY1) * (taper / height))
+                        readonly property real tpX4: width - tpX3
+
+                        // 1. Deck base de la laptop
                         ShapePath {
-                            strokeColor: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3))
-                            strokeWidth: 1.5
+                            strokeColor: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25))
+                            strokeWidth: stationContainer.stationPinned ? 2 : 1.5
                             joinStyle: ShapePath.RoundJoin
                             fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.95)
 
-                            startX: 7
+                            startX: lapBaseShape.taper
                             startY: 0
-                            PathLine { x: lapBaseShape.width - 7; y: 0 }
-                            PathLine { x: lapBaseShape.width; y: lapBaseShape.height }
-                            PathLine { x: 0; y: lapBaseShape.height }
-                            PathLine { x: 7; y: 0 }
+                            PathLine { x: lapBaseShape.width - lapBaseShape.taper; y: 0 }
+                            PathLine { x: lapBaseShape.width; y: lapBaseShape.height - 2 }
+                            PathQuad { x: lapBaseShape.width - 2; y: lapBaseShape.height; controlX: lapBaseShape.width; controlY: lapBaseShape.height }
+                            PathLine { x: 2; y: lapBaseShape.height }
+                            PathQuad { x: 0; y: lapBaseShape.height - 2; controlX: 0; controlY: lapBaseShape.height }
+                            PathLine { x: lapBaseShape.taper; y: 0 }
                         }
-                    }
 
-                    // Receso de Teclado y Trackpad en la base
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: Math.round(Math.max(9, stationContainer.screenH * 0.16))
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: stationContainer.screenW - 16
-                        height: Math.round(Math.max(8, stationContainer.screenH * 0.14))
-                        radius: 2
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.06), 0.85)
-                    }
+                        // 2. Teclado deformado en perspectiva 2.5D
+                        ShapePath {
+                            strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                            strokeWidth: 1
+                            joinStyle: ShapePath.RoundJoin
+                            fillColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.08), 0.90)
 
-                    Rectangle {
-                        anchors.bottom: parent.bottom
-                        anchors.bottomMargin: 3
-                        anchors.horizontalCenter: parent.horizontalCenter
-                        width: Math.round(Math.max(18, stationContainer.screenW * 0.16))
-                        height: Math.round(Math.max(6, stationContainer.screenH * 0.10))
-                        radius: 2
-                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.6)
-                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
-                        border.width: 1
+                            startX: lapBaseShape.kbX1
+                            startY: lapBaseShape.kbY1
+                            PathLine { x: lapBaseShape.kbX2; y: lapBaseShape.kbY1 }
+                            PathLine { x: lapBaseShape.kbX4; y: lapBaseShape.kbY2 }
+                            PathLine { x: lapBaseShape.kbX3; y: lapBaseShape.kbY2 }
+                            PathLine { x: lapBaseShape.kbX1; y: lapBaseShape.kbY1 }
+                        }
+
+                        // 3. Trackpad deformado en perspectiva 2.5D
+                        ShapePath {
+                            strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                            strokeWidth: 1
+                            joinStyle: ShapePath.RoundJoin
+                            fillColor: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.min(1, Theme.surface.hsvValue + 0.04), 0.65)
+
+                            startX: lapBaseShape.tpX1
+                            startY: lapBaseShape.tpY1
+                            PathLine { x: lapBaseShape.tpX2; y: lapBaseShape.tpY1 }
+                            PathLine { x: lapBaseShape.tpX4; y: lapBaseShape.tpY2 }
+                            PathLine { x: lapBaseShape.tpX3; y: lapBaseShape.tpY2 }
+                            PathLine { x: lapBaseShape.tpX1; y: lapBaseShape.tpY1 }
+                        }
                     }
                 }
 
@@ -976,6 +1033,13 @@ Item {
                     deskBotY:      deskContainer.botY
                     tokenSize:     root.responsiveTokenSize
                     deskColor:     root.deskColor
+
+                    hasObstacle:   root.hasStationObstacle
+                    obsTopY:       root.obstacleTopY
+                    obsBotY:       root.obstacleBotY
+                    obsMargin:     root.obstacleMargin
+                    obsLeftFn:     root.obstacleLeftAt
+                    obsRightFn:    root.obstacleRightAt
 
                     // Distribución orgánica normalizada sobre la superficie de la mesa
                     normU: {
