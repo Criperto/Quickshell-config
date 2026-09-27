@@ -1111,7 +1111,9 @@
     "hide_scrollbars": "Desactivar barras de desplazamiento",
     "hide_scrollbars_comment": "Oculta visualmente las barras de desplazamiento (scrollbars) en toda la interfaz sin afectar el desplazamiento con mouse o gestos",
     "icon_radius": "Recorte de íconos",
-    "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular."
+    "icon_radius_comment": "0 = sin recorte (cuadrado natural), 100 = recorte circular.",
+    "classic_thispc": "Vista clásica de Esta PC",
+    "classic_thispc_comment": "Usa la lista tradicional de especificaciones en lugar de la mesa interactiva 2.5D"
   },
   "weather": {
     "title": "Clima",
