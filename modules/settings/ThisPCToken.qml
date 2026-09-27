@@ -35,6 +35,14 @@ Item {
     property real tokenSize: 60
     property color deskColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
 
+    // Hitbox de obstáculo central (teclado de la laptop o pedestal del monitor)
+    property bool hasObstacle: false
+    property real obsTopY: 0
+    property real obsBotY: 0
+    property real obsMargin: 6
+    property var  obsLeftFn: null
+    property var  obsRightFn: null
+
     property bool isHovered: dragArea.containsMouse
     property bool isDragging: dragArea.drag.active
     property bool isRotating: false
@@ -60,8 +68,60 @@ Item {
     width: tokenSize
     height: tokenSize
 
-    // Coordenadas calculadas paramétricamente dentro del trapecio
-    readonly property real calculatedY: {
+    // ── Función de Confinamiento y Colisión con Hitbox de la Laptop ─────────
+    function clampPosition(px, py) {
+        // 1. Clamping vertical dentro del trapecio de la mesa
+        if (deskTopY && deskBotY && deskBotY > deskTopY) {
+            var minY = Math.round(deskTopY + Math.max(10, (deskBotY - deskTopY) * 0.08))
+            var maxY = Math.round(deskBotY - root.height - Math.max(8, (deskBotY - deskTopY) * 0.06))
+            if (py < minY) py = minY
+            else if (py > maxY) py = maxY
+        }
+
+        // 2. Colisión física con la hitbox del teclado / estación central
+        if (hasObstacle && obsLeftFn && obsRightFn && obsBotY > obsTopY) {
+            var obsB = obsBotY + obsMargin
+            var obsT = obsTopY - obsMargin
+
+            // Verificar si el token entra en el rango vertical del obstáculo
+            if (py < obsB && (py + root.height) > obsT) {
+                var checkY = Math.max(obsTopY, Math.min(obsBotY, py + root.height * 0.5))
+                var obsL = obsLeftFn(checkY) - obsMargin
+                var obsR = obsRightFn(checkY) + obsMargin
+
+                // Verificar superposición horizontal con el chasis/teclado
+                if ((px + root.width) > obsL && px < obsR) {
+                    var overlapL = (px + root.width) - obsL
+                    var overlapR = obsR - px
+                    var overlapB = obsB - py
+
+                    var minOv = Math.min(overlapL, overlapR, overlapB)
+                    if (minOv === overlapB) {
+                        py = Math.round(obsB)
+                    } else if (minOv === overlapL) {
+                        px = Math.round(obsL - root.width)
+                    } else {
+                        px = Math.round(obsR)
+                    }
+                }
+            }
+        }
+
+        // 3. Clamping horizontal estricto dentro de los bordes laterales del trapecio de la mesa
+        if (deskLeftFn && deskRightFn) {
+            var curMinX = Math.round(deskLeftFn(py) + 10)
+            var curMaxX = Math.round(deskRightFn(py) - root.width - 10)
+            if (curMaxX > curMinX) {
+                if (px < curMinX) px = curMinX
+                else if (px > curMaxX) px = curMaxX
+            }
+        }
+
+        return { x: px, y: py }
+    }
+
+    // Coordenadas calculadas paramétricamente dentro del trapecio (respetando la hitbox del teclado)
+    readonly property real rawCalculatedY: {
         if (!deskTopY || !deskBotY || deskBotY <= deskTopY) return 0
         var minY = deskTopY + Math.max(10, Math.round((deskBotY - deskTopY) * 0.08))
         var maxY = deskBotY - root.height - Math.max(8, Math.round((deskBotY - deskTopY) * 0.06))
@@ -69,14 +129,18 @@ Item {
         return Math.round(minY + Math.max(0, Math.min(1, normV)) * (maxY - minY))
     }
 
-    readonly property real calculatedX: {
+    readonly property real rawCalculatedX: {
         if (!deskLeftFn || !deskRightFn) return 0
-        var curY = calculatedY
+        var curY = rawCalculatedY
         var minX = Math.round(deskLeftFn(curY) + 10)
         var maxX = Math.round(deskRightFn(curY) - root.width - 10)
         if (maxX < minX) maxX = minX
         return Math.round(minX + Math.max(0, Math.min(1, normU)) * (maxX - minX))
     }
+
+    readonly property var clampedTarget: root.clampPosition(rawCalculatedX, rawCalculatedY)
+    readonly property real calculatedX: clampedTarget.x
+    readonly property real calculatedY: clampedTarget.y
 
     // Sincronización instantánea ante redimensionamiento de ventana
     function syncPositionToDesk() {
@@ -304,13 +368,10 @@ Item {
                 var delta = curAngle - root._mouseStartAngle
                 root.tokenRotation = Math.round(root._rotStartAngle + delta)
             } else if (drag.active) {
-                // Confinamiento estricto en tiempo real dentro del trapecio
-                if (root.deskLeftFn && root.deskRightFn) {
-                    var minX = Math.round(root.deskLeftFn(root.y) + 10)
-                    var maxX = Math.round(root.deskRightFn(root.y) - root.width - 10)
-                    if (root.x < minX) root.x = minX
-                    else if (root.x > maxX) root.x = maxX
-                }
+                // Confinamiento estricto en tiempo real contra los límites de la mesa y la hitbox del teclado
+                var clamped = root.clampPosition(root.x, root.y)
+                root.x = clamped.x
+                root.y = clamped.y
             }
         }
 
@@ -318,6 +379,11 @@ Item {
             if (mouse.button === Qt.RightButton) {
                 root.isRotating = false
             } else if (mouse.button === Qt.LeftButton) {
+                // Confinamiento final garantizado fuera del teclado y dentro de la mesa
+                var finalClamped = root.clampPosition(root.x, root.y)
+                root.x = finalClamped.x
+                root.y = finalClamped.y
+
                 // Actualizar normU y normV relativas a la superficie al soltar
                 if (root.deskTopY && root.deskBotY && root.deskBotY > root.deskTopY) {
                     var minY = root.deskTopY + Math.max(10, Math.round((root.deskBotY - root.deskTopY) * 0.08))
