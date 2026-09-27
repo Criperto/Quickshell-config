@@ -41,7 +41,14 @@ Item {
     onVisibleChanged: {
         if (visible) {
             root.tokensReady = false
+            root.lastWinX = NaN
+            root.lastWinY = NaN
+            root.lastWinVx = 0.0
+            root.lastWinVy = 0.0
+            root.winIdleCount = 0
             deskEntranceAnim.restart()
+        } else {
+            winTrackerProc.running = false
         }
     }
 
@@ -728,6 +735,201 @@ Item {
                 running = false
             }
         }
+    }
+
+    // ── Detección y Seguimiento Inercial de Ventana Hyprland ─────────────
+    property bool windowShakeEnabled: true
+    property real lastWinX: NaN
+    property real lastWinY: NaN
+    property real lastWinVx: 0.0
+    property real lastWinVy: 0.0
+    property real lastWinTime: 0.0
+    property int winIdleCount: 0
+
+    function applyWindowShakeImpulse(impX, impY) {
+        var tokens = root.getActiveTokens()
+        if (tokens.length === 0) return
+
+        var anyWoken = false
+        var impMag = Math.hypot(impX, impY)
+
+        for (var i = 0; i < tokens.length; i++) {
+            var tk = tokens[i]
+            if (!tk || tk.isDragging || !tk.tossFinished) continue
+
+            // Impulso inercial lineal
+            tk.vx += impX
+            tk.vy += impY
+
+            // Límite de seguridad de velocidad por ficha
+            var maxV = 1600.0
+            var vMag = Math.hypot(tk.vx, tk.vy)
+            if (vMag > maxV) {
+                var scale = maxV / vMag
+                tk.vx *= scale
+                tk.vy *= scale
+            }
+
+            // Torque angular inducido por la sacudida y fricción asimétrica
+            var pseudoRand = Math.sin((i + 1) * 23.45 + root.launchSeed)
+            var torque = -impX * 0.08 + pseudoRand * impMag * 0.06
+            tk.vRot += torque
+
+            tk.isPhysicsMoving = true
+            anyWoken = true
+        }
+
+        if (anyWoken) {
+            root.startPhysics()
+        }
+    }
+
+    function processWindowPos(text) {
+        if (!text || text.length === 0) return
+        var clients
+        try {
+            clients = JSON.parse(text)
+        } catch(e) {
+            return
+        }
+        if (!Array.isArray(clients)) return
+
+        // Localizar qs-config en la lista de clientes de Hyprland
+        var qsClient = null
+        for (var i = 0; i < clients.length; i++) {
+            var c = clients[i]
+            if (c.initialTitle === "qs-config" || c.title === "qs-config") {
+                qsClient = c
+                break
+            }
+        }
+
+        if (!qsClient || !qsClient.at || qsClient.at.length < 2) {
+            root.lastWinX = NaN
+            root.lastWinY = NaN
+            root.lastWinVx = 0.0
+            root.lastWinVy = 0.0
+            root.winIdleCount = 10
+            return
+        }
+
+        var curX = qsClient.at[0]
+        var curY = qsClient.at[1]
+        var now = Date.now()
+
+        // Primera lectura o reinicio tras inactividad/desenfoque
+        if (isNaN(root.lastWinX) || isNaN(root.lastWinY) || root.lastWinTime <= 0) {
+            root.lastWinX = curX
+            root.lastWinY = curY
+            root.lastWinVx = 0.0
+            root.lastWinVy = 0.0
+            root.lastWinTime = now
+            root.winIdleCount = 0
+            return
+        }
+
+        var dt = (now - root.lastWinTime) / 1000.0
+        if (dt < 0.015) return // Evitar cálculos espurios si el intervalo es demasiado pequeño
+
+        var dx = curX - root.lastWinX
+        var dy = curY - root.lastWinY
+        var distMoved = Math.hypot(dx, dy)
+
+        // Filtro de teletransportación (cambio de workspace o monitor sin arrastre)
+        if (distMoved > 750) {
+            root.lastWinX = curX
+            root.lastWinY = curY
+            root.lastWinVx = 0.0
+            root.lastWinVy = 0.0
+            root.lastWinTime = now
+            root.winIdleCount = 0
+            return
+        }
+
+        // Ventana quieta en este tick
+        if (dx === 0 && dy === 0) {
+            root.winIdleCount++
+            // Desaceleración suave de la velocidad de ventana registrada
+            root.lastWinVx *= 0.5
+            root.lastWinVy *= 0.5
+            if (Math.hypot(root.lastWinVx, root.lastWinVy) < 10) {
+                root.lastWinVx = 0.0
+                root.lastWinVy = 0.0
+            }
+            root.lastWinTime = now
+            return
+        }
+
+        // La ventana se está moviendo
+        root.winIdleCount = 0
+        var curVx = dx / dt
+        var curVy = dy / dt
+
+        // Aceleración inercial efectiva (cambio de velocidad del marco de referencia)
+        var dVx = curVx - root.lastWinVx
+        var dVy = curVy - root.lastWinVy
+        var accelMagnitude = Math.hypot(dVx, dVy)
+
+        root.lastWinX = curX
+        root.lastWinY = curY
+        root.lastWinVx = curVx
+        root.lastWinVy = curVy
+        root.lastWinTime = now
+
+        // Umbral de fricción estática: movimientos suaves y recolocaciones lentas no perturban las fichas
+        var staticThreshold = 140.0 // px/s
+        if (accelMagnitude < staticThreshold && Math.hypot(curVx, curVy) < 160.0) return
+
+        // Coeficiente de transferencia inercial: dirección opuesta a la aceleración
+        var transferCoeff = 0.55
+        var maxImpulse = 950.0
+
+        var impX = -Math.max(-maxImpulse, Math.min(maxImpulse, dVx * transferCoeff))
+        var impY = -Math.max(-maxImpulse, Math.min(maxImpulse, dVy * transferCoeff))
+
+        root.applyWindowShakeImpulse(impX, impY)
+    }
+
+    Process {
+        id: winTrackerProc
+        command: ["hyprctl", "clients", "-j"]
+        running: false
+        stdout: StdioCollector {
+            onStreamFinished: {
+                if (!root.visible || !ConfigAppState.visible) return
+                root.processWindowPos(text)
+            }
+        }
+    }
+
+    Timer {
+        id: winTrackerTimer
+        interval: (root.winIdleCount < 5) ? 33 : 140
+        repeat: true
+        running: root.visible && ConfigAppState.visible && (ConfigAppState.activeModuleId === "thispc") && root.tokensReady && root.windowShakeEnabled
+        onTriggered: {
+            if (winTrackerProc.running) {
+                winTrackerProc.running = false
+            }
+            winTrackerProc.running = true
+        }
+    }
+
+    Connections {
+        target: HyprlandEvents
+        function onWindowChanged() {
+            if (winTrackerTimer.running) {
+                root.winIdleCount = 0
+                if (winTrackerProc.running) {
+                    winTrackerProc.running = false
+                }
+                winTrackerProc.running = true
+            }
+        }
+    }
+
+    Component.onDestruction: {
+        winTrackerProc.running = false
     }
 
     // ── Layout Principal ────────────────────────────────────────────────
