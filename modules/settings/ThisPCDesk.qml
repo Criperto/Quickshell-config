@@ -157,6 +157,9 @@ Item {
         return Math.round(Math.min(58, Math.max(38, h * 0.115)))
     }
 
+    // Color de la superficie sólida de la mesa
+    readonly property color deskColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
+
     // Distribución orgánica de tirada ("Handful Scatter")
     // Descentralizada y desordenada para simular que alguien arrojó los tokens sobre la mesa
     readonly property var scatterSlots: [
@@ -305,7 +308,7 @@ Item {
                    : I18n.t("config.about.discharging", "Descargando")
             list.push({
                 type: "battery",
-                icon: Theme.iconsPath + "battery-full.svg",
+                icon: Theme.iconsPath + "thispc/laptop-battery.svg",
                 title: HardwareInfo.batModel || I18n.t("config.about.battery", "Batería"),
                 subtitle: Math.round(BatteryState.percentage) + "% · " + st,
                 rows: [
@@ -433,7 +436,7 @@ Item {
                 ShapePath {
                     strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.45)
                     strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
+                    fillColor: root.deskColor
 
                     startX: deskContainer.topX1
                     startY: deskContainer.topY
@@ -473,7 +476,7 @@ Item {
             Item {
                 id: stationContainer
                 readonly property real screenH: Math.round(Math.min(84, Math.max(44, deskContainer.height * 0.185)))
-                readonly property real screenW: Math.round(screenH * root.monitorAspect)
+                readonly property real screenW: Math.round(Math.round(screenH * root.monitorAspect) / 2) * 2
                 width: Math.max(100, screenW + 16)
                 height: root.isLaptop ? Math.round(screenH * 1.35) : Math.round(screenH * 1.32)
                 x: (parent.width - width) / 2
@@ -538,11 +541,14 @@ Item {
                         border.color: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.rgba(1, 1, 1, 0.15))
                         border.width: stationContainer.stationPinned ? 2 : 1
 
-                        // Pantalla interior con biseles finos negros
+                        // Pantalla interior con biseles finos negros estrictamente simétricos
                         Item {
                             id: monScreenArea
                             anchors.fill: parent
-                            anchors.margins: 3.5
+                            anchors.leftMargin: 3
+                            anchors.rightMargin: 3
+                            anchors.topMargin: 3
+                            anchors.bottomMargin: 3
                             clip: true
 
                             // Panel LCD oscuro por defecto
@@ -608,12 +614,14 @@ Item {
                             z: 2
                         }
 
-                        // Pantalla interior con bordes finos negros
+                        // Pantalla interior con bordes finos negros simétricos
                         Item {
                             id: lapScreenArea
                             anchors.fill: parent
-                            anchors.margins: 3.5
+                            anchors.leftMargin: 3
+                            anchors.rightMargin: 3
                             anchors.topMargin: 5
+                            anchors.bottomMargin: 3
                             clip: true
 
                             // Panel LCD oscuro por defecto
@@ -804,6 +812,7 @@ Item {
                     deskTopY:      deskContainer.topY
                     deskBotY:      deskContainer.botY
                     tokenSize:     root.responsiveTokenSize
+                    deskColor:     root.deskColor
 
                     // Distribución orgánica normalizada sobre la superficie de la mesa
                     normU: {

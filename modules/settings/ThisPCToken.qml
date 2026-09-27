@@ -33,6 +33,7 @@ Item {
     property real deskTopY: 0
     property real deskBotY: 0
     property real tokenSize: 60
+    property color deskColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation * 0.85), Math.min(1, Theme.surface.hsvValue + 0.08), 1.0)
 
     property bool isHovered: dragArea.containsMouse
     property bool isDragging: dragArea.drag.active
@@ -206,11 +207,34 @@ Item {
             focalDistance: 800.0
         }
 
+        // Relleno interior sólido con el color de la mesa (oculta tokens por debajo)
+        Image {
+            id: iconFillImg
+            anchors.fill: parent
+            source: root.tokenIcon ? root.tokenIcon.replace(/\.svg$/, "_fill.svg") : ""
+            sourceSize: Qt.size(Math.round(parent.width * 2), Math.round(parent.height * 2))
+            fillMode: Image.PreserveAspectFit
+            visible: status === Image.Ready
+
+            layer.enabled: true
+            layer.effect: MultiEffect {
+                colorization: 1.0
+                colorizationColor: root.deskColor
+            }
+
+            scale: ((root.isDragging || root.isRotating) ? 1.15 : (root.isHovered ? 1.08 : 1.0)) * root.depthScale
+            Behavior on scale {
+                enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                NumberAnimation { duration: 120; easing.type: Easing.OutQuad }
+            }
+        }
+
+        // Líneas SVG del ícono en primer plano
         Image {
             id: iconImg
             anchors.fill: parent
             source: root.tokenIcon
-            sourceSize: Qt.size(64, 64)
+            sourceSize: Qt.size(Math.round(parent.width * 2), Math.round(parent.height * 2))
             fillMode: Image.PreserveAspectFit
 
             layer.enabled: true
