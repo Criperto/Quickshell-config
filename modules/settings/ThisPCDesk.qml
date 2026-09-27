@@ -453,7 +453,10 @@ Item {
 
     function clampToken(token, restitution) {
         if (!token) return
-        if (restitution === undefined) restitution = 0.55
+        if (restitution === undefined) restitution = 0.70
+
+        var effRestitution = (token.slingshotBounces && token.slingshotBounces > 0) ? 0.88 : restitution
+        var hadCollision = false
 
         // Límites verticales del trapecio de la mesa
         var topY = deskContainer.topY
@@ -463,12 +466,14 @@ Item {
             var maxY = botY - token.height - Math.max(8, Math.round((botY - topY) * 0.06))
             if (token.y < minY) {
                 token.y = minY
-                token.vy = Math.abs(token.vy) * restitution
+                token.vy = Math.abs(token.vy) * effRestitution
                 token.vRot = -token.vRot * 0.4 + token.vx * 0.15
+                hadCollision = true
             } else if (token.y > maxY) {
                 token.y = maxY
-                token.vy = -Math.abs(token.vy) * restitution
+                token.vy = -Math.abs(token.vy) * effRestitution
                 token.vRot = -token.vRot * 0.4 - token.vx * 0.15
+                hadCollision = true
             }
         }
 
@@ -488,21 +493,22 @@ Item {
                     var minOv = Math.min(overlapL, overlapR, overlapT, overlapB)
                     if (minOv === overlapB) {
                         token.y = obsB
-                        token.vy = Math.abs(token.vy) * restitution
+                        token.vy = Math.abs(token.vy) * effRestitution
                         token.vRot += token.vx * 0.15
                     } else if (minOv === overlapT) {
                         token.y = obsT - token.height
-                        token.vy = -Math.abs(token.vy) * restitution
+                        token.vy = -Math.abs(token.vy) * effRestitution
                         token.vRot -= token.vx * 0.15
                     } else if (minOv === overlapL) {
                         token.x = obsL - token.width
-                        token.vx = -Math.abs(token.vx) * restitution
+                        token.vx = -Math.abs(token.vx) * effRestitution
                         token.vRot -= token.vy * 0.15
                     } else {
                         token.x = obsR
-                        token.vx = Math.abs(token.vx) * restitution
+                        token.vx = Math.abs(token.vx) * effRestitution
                         token.vRot += token.vy * 0.15
                     }
+                    hadCollision = true
                 }
             }
         }
@@ -514,14 +520,20 @@ Item {
             if (curMaxX > curMinX) {
                 if (token.x < curMinX) {
                     token.x = curMinX
-                    token.vx = Math.abs(token.vx) * restitution
+                    token.vx = Math.abs(token.vx) * effRestitution
                     token.vRot = -token.vRot * 0.4 + token.vy * 0.15
+                    hadCollision = true
                 } else if (token.x > curMaxX) {
                     token.x = curMaxX
-                    token.vx = -Math.abs(token.vx) * restitution
+                    token.vx = -Math.abs(token.vx) * effRestitution
                     token.vRot = -token.vRot * 0.4 - token.vy * 0.15
+                    hadCollision = true
                 }
             }
+        }
+
+        if (hadCollision && token.slingshotBounces && token.slingshotBounces > 0) {
+            token.slingshotBounces--
         }
     }
 
@@ -605,8 +617,8 @@ Item {
             var subDt = dt / subSteps
             var linearFriction = Math.pow(0.942, subDt * 60)
             var angularFriction = Math.pow(0.92, subDt * 60)
-            var restitution = 0.55
-            var tokenRestitution = 0.60
+            var restitution = 0.70
+            var baseTokenRestitution = 0.76
 
             for (var step = 0; step < subSteps; step++) {
                 // 1. Integración de movimiento y fricción
@@ -681,7 +693,9 @@ Item {
                             var velNormal = rvx * nx + rvy * ny
 
                             if (velNormal < 0) {
-                                var impulse = -(1 + tokenRestitution) * velNormal / 2
+                                var isSuperBounce = (ta.slingshotBounces > 0 || tb.slingshotBounces > 0)
+                                var currentTokenRestitution = isSuperBounce ? 0.92 : baseTokenRestitution
+                                var impulse = -(1 + currentTokenRestitution) * velNormal / 2
                                 if (ta.isDragging) {
                                     tb.vx += impulse * 2 * nx
                                     tb.vy += impulse * 2 * ny
@@ -696,6 +710,9 @@ Item {
                                     tb.vx += impulse * nx
                                     tb.vy += impulse * ny
                                 }
+
+                                if (ta.slingshotBounces > 0) ta.slingshotBounces--
+                                if (tb.slingshotBounces > 0) tb.slingshotBounces--
 
                                 // Transferencia de spin tangencial
                                 var tx = -ny

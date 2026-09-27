@@ -58,6 +58,15 @@ Item {
     property bool isPhysicsMoving: false
     signal requestPhysics()
 
+    // ── Estado de resortera y súper-rebote ──────────────────────────────────
+    property int  slingshotBounces: 0
+    property real slingshotPullDist: 0
+    property real slingshotPullX: 0
+    property real slingshotPullY: 0
+    property real slingshotAnchorX: 0
+    property real slingshotAnchorY: 0
+    readonly property bool isSlingshotActive: isDragging && slingshotPullDist > 12
+
     // Sincroniza normU y normV a la posición actual de reposo tras lanzamiento o arrastre
     function updateNormalizedPos() {
         if (root.deskTopY && root.deskBotY && root.deskBotY > root.deskTopY) {
@@ -325,16 +334,10 @@ Item {
 
         drag.target: (pressedButtons & Qt.LeftButton) ? root : null
         drag.axis: Drag.XAndYAxis
-        drag.minimumY: {
-            if (!root.deskTopY || !root.deskBotY || root.deskBotY <= root.deskTopY) return 10
-            return Math.round(root.deskTopY + Math.max(10, (root.deskBotY - root.deskTopY) * 0.08))
-        }
-        drag.maximumY: {
-            if (!root.deskTopY || !root.deskBotY || root.deskBotY <= root.deskTopY) return (root.parent ? root.parent.height - root.height - 10 : 800)
-            return Math.round(root.deskBotY - root.height - Math.max(8, (root.deskBotY - root.deskTopY) * 0.06))
-        }
-        drag.minimumX: root.deskLeftFn ? Math.round(root.deskLeftFn(root.y) + 10) : 10
-        drag.maximumX: root.deskRightFn ? Math.round(root.deskRightFn(root.y) - root.width - 10) : (root.parent ? root.parent.width - root.width - 10 : 800)
+        drag.minimumY: -150
+        drag.maximumY: root.parent ? root.parent.height + 150 : 1500
+        drag.minimumX: -150
+        drag.maximumX: root.parent ? root.parent.width + 150 : 2000
 
         property real _lastDragX: 0
         property real _lastDragY: 0
@@ -355,6 +358,9 @@ Item {
                 root.vx = 0
                 root.vy = 0
                 root.vRot = 0
+                root.slingshotPullDist = 0
+                root.slingshotPullX = 0
+                root.slingshotPullY = 0
                 _lastDragX = root.x
                 _lastDragY = root.y
                 _lastDragTime = Date.now()
@@ -386,10 +392,36 @@ Item {
                     _lastDragTime = now
                 }
 
-                // Confinamiento estricto en tiempo real contra los límites de la mesa y la hitbox del teclado
+                // Cálculo de resortera: ¿está el cursor/token fuera de los límites de la mesa?
                 var clamped = root.clampPosition(root.x, root.y)
-                root.x = clamped.x
-                root.y = clamped.y
+                var pullDx = root.x - clamped.x
+                var pullDy = root.y - clamped.y
+                var pullDist = Math.hypot(pullDx, pullDy)
+
+                if (pullDist > 8) {
+                    // Modo Resortera: el token se estira elásticamente con resistencia física
+                    root.slingshotAnchorX = clamped.x
+                    root.slingshotAnchorY = clamped.y
+                    root.slingshotPullX = pullDx
+                    root.slingshotPullY = pullDy
+                    root.slingshotPullDist = pullDist
+
+                    // Resistencia elástica tipo goma de resortera (tensión física no lineal)
+                    var maxStretch = 75.0
+                    var elasticStretch = Math.min(maxStretch, pullDist * 0.38)
+                    var dirX = pullDx / pullDist
+                    var dirY = pullDy / pullDist
+                    root.x = Math.round(clamped.x + dirX * elasticStretch)
+                    root.y = Math.round(clamped.y + dirY * elasticStretch)
+                } else {
+                    // Dentro de la mesa: confinado normalmente
+                    root.slingshotPullDist = 0
+                    root.slingshotPullX = 0
+                    root.slingshotPullY = 0
+                    root.x = clamped.x
+                    root.y = clamped.y
+                }
+
                 root.requestPhysics()
             }
         }
@@ -398,38 +430,69 @@ Item {
             if (mouse.button === Qt.RightButton) {
                 root.isRotating = false
             } else if (mouse.button === Qt.LeftButton) {
-                // Confinamiento final garantizado fuera del teclado y dentro de la mesa
-                var finalClamped = root.clampPosition(root.x, root.y)
-                root.x = finalClamped.x
-                root.y = finalClamped.y
+                if (root.slingshotPullDist > 14) {
+                    // ── Disparo de Resortera (Slingshot) ────────────────────
+                    var pullD = root.slingshotPullDist
+                    var pX = root.slingshotPullX
+                    var pY = root.slingshotPullY
+                    var shootDirX = -pX / pullD
+                    var shootDirY = -pY / pullD
 
-                // Si estuvo detenido más de 80ms antes de soltar, se considera soltado en reposo (no tiro)
-                var dtSinceLastMove = (Date.now() - _lastDragTime) / 1000.0
-                if (dtSinceLastMove > 0.08) {
-                    _smoothVx = 0
-                    _smoothVy = 0
-                }
+                    // Velocidad de resortera proporcional al estiramiento
+                    var slingshotSpeed = Math.min(2600, Math.max(750, pullD * 15.0 + 450))
+                    root.vx = shootDirX * slingshotSpeed
+                    root.vy = shootDirY * slingshotSpeed
+                    root.vRot = (Math.random() > 0.5 ? 1 : -1) * Math.min(800, slingshotSpeed * 0.35)
 
-                var flingSpeed = Math.hypot(_smoothVx, _smoothVy)
-                if (flingSpeed > 50) {
-                    root.vx = _smoothVx * 0.95
-                    root.vy = _smoothVy * 0.95
-                    var maxSpd = 1600
-                    var spd = Math.hypot(root.vx, root.vy)
-                    if (spd > maxSpd) {
-                        root.vx = (root.vx / spd) * maxSpd
-                        root.vy = (root.vy / spd) * maxSpd
-                    }
-                    root.vRot = Math.max(-400, Math.min(400, (_smoothVx * 0.18 - _smoothVy * 0.12)))
+                    // Activar modo Súper-Rebote para los próximos 4 impactos
+                    root.slingshotBounces = 4
                     root.isPhysicsMoving = true
+
+                    // Retornar posición dentro de la mesa para iniciar el vuelo
+                    root.x = root.slingshotAnchorX
+                    root.y = root.slingshotAnchorY
+
+                    root.slingshotPullDist = 0
+                    root.slingshotPullX = 0
+                    root.slingshotPullY = 0
                     root.requestPhysics()
                 } else {
-                    root.vx = 0
-                    root.vy = 0
-                    root.vRot = 0
-                    root.isPhysicsMoving = false
-                    root.updateNormalizedPos()
-                    root.requestPhysics()
+                    // ── Soltado / Tiro Inercial Normal ───────────────────────
+                    root.slingshotPullDist = 0
+                    root.slingshotPullX = 0
+                    root.slingshotPullY = 0
+
+                    var finalClamped = root.clampPosition(root.x, root.y)
+                    root.x = finalClamped.x
+                    root.y = finalClamped.y
+
+                    var dtSinceLastMove = (Date.now() - _lastDragTime) / 1000.0
+                    if (dtSinceLastMove > 0.08) {
+                        _smoothVx = 0
+                        _smoothVy = 0
+                    }
+
+                    var flingSpeed = Math.hypot(_smoothVx, _smoothVy)
+                    if (flingSpeed > 50) {
+                        root.vx = _smoothVx * 0.95
+                        root.vy = _smoothVy * 0.95
+                        var maxSpd = 1600
+                        var spd = Math.hypot(root.vx, root.vy)
+                        if (spd > maxSpd) {
+                            root.vx = (root.vx / spd) * maxSpd
+                            root.vy = (root.vy / spd) * maxSpd
+                        }
+                        root.vRot = Math.max(-400, Math.min(400, (_smoothVx * 0.18 - _smoothVy * 0.12)))
+                        root.isPhysicsMoving = true
+                        root.requestPhysics()
+                    } else {
+                        root.vx = 0
+                        root.vy = 0
+                        root.vRot = 0
+                        root.isPhysicsMoving = false
+                        root.updateNormalizedPos()
+                        root.requestPhysics()
+                    }
                 }
             }
         }
@@ -438,6 +501,46 @@ Item {
             if (mouse.button === Qt.LeftButton) {
                 root.togglePin()
             }
+        }
+    }
+
+    // ── Banda Elástica Visual de la Resortera ───────────────────────────────
+    Item {
+        id: slingshotBandVisual
+        visible: root.isSlingshotActive
+        z: -2
+
+        readonly property real ax: root.slingshotAnchorX - root.x + root.width / 2
+        readonly property real ay: root.slingshotAnchorY - root.y + root.height / 2
+        readonly property real cx: root.width / 2
+        readonly property real cy: root.height / 2
+        readonly property real bandLen: Math.hypot(ax - cx, ay - cy)
+        readonly property real bandAngle: Math.atan2(ay - cy, ax - cx) * 180 / Math.PI
+
+        // Punto de anclaje luminoso en el borde de la mesa
+        Rectangle {
+            x: slingshotBandVisual.ax - width / 2
+            y: slingshotBandVisual.ay - height / 2
+            width: 8
+            height: 8
+            radius: 4
+            color: Theme.primary
+            opacity: Math.min(1.0, 0.4 + root.slingshotPullDist / 100.0)
+            border.width: 1
+            border.color: Qt.lighter(Theme.primary, 1.4)
+        }
+
+        // Tira de goma tensada
+        Rectangle {
+            x: slingshotBandVisual.cx
+            y: slingshotBandVisual.cy - height / 2
+            width: slingshotBandVisual.bandLen
+            height: Math.max(1.8, Math.min(4.0, 4.0 - root.slingshotPullDist * 0.025))
+            radius: height / 2
+            color: Theme.primary
+            opacity: Math.min(0.85, 0.35 + root.slingshotPullDist / 120.0)
+            transformOrigin: Item.Left
+            rotation: slingshotBandVisual.bandAngle
         }
     }
 
