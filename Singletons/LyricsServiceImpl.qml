@@ -3,6 +3,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Mpris
 import quickshell 1.0
+
 Item {
     id: impl
 
@@ -26,10 +27,14 @@ Item {
     property var    _cache:      ({})
     property string _currentKey: ""
     property var    _xhr:        null
+    property int    _retryCount: 0
+    property var    _pendingFetch: null
 
     // ── _sync(): decide si buscar letras ─────────────────────────────────
     function _sync() {
         if (!impl.enabled) {
+            retryTimer.stop()
+            impl._pendingFetch = null
             impl.state = "disabled"
             impl.lines = []
             impl._currentKey = ""
@@ -37,6 +42,8 @@ Item {
         }
         if (!impl._cacheReady) return
         if (!impl.player || !impl.hasCover) {
+            retryTimer.stop()
+            impl._pendingFetch = null
             impl.state = "idle"
             impl.lines = []
             impl._currentKey = ""
@@ -45,6 +52,8 @@ Item {
         var title  = impl.player.trackTitle  || ""
         var artist = impl.player.trackArtist || ""
         if (!title || !artist) {
+            retryTimer.stop()
+            impl._pendingFetch = null
             impl.state = "idle"
             impl.lines = []
             impl._currentKey = ""
@@ -57,15 +66,31 @@ Item {
         impl._load(artist, title, album, length)
     }
 
-    // ── Helpers de letras ────────────────────────────────────────────────
+    // ── Helpers de letras y títulos ──────────────────────────────────────
     function _key(artist, title) {
         return (artist + "|" + title).toLowerCase()
     }
 
+    function _cleanTitle(title) {
+        if (!title) return ""
+        var s = title
+        // Eliminar "(feat. ...)", "[feat. ...]", "(with ...)", etc.
+        s = s.replace(/\s*[\(\[](?:feat\.|featuring|with|ft\.)[^\)\]]*[\)\]]/gi, "")
+        // Eliminar " - Remaster...", "(Remaster...)", etc.
+        s = s.replace(/\s*-\s*remaster(?:ed)?(?:\s*\d+)?/gi, "")
+        s = s.replace(/\s*[\(\[](?:remaster(?:ed)?(?:\s*\d+)?|live|official(?:\s*(?:audio|video))?|radio\s*edit|bonus\s*track|version)[^\)\]]*[\)\]]/gi, "")
+        return s.replace(/\s+/g, " ").trim()
+    }
+
     function _saveCache() {
-        var json = JSON.stringify(impl._cache)
+        var toSave = {}
+        for (var k in impl._cache) {
+            if (impl._cache[k] && impl._cache[k].state === "ok") {
+                toSave[k] = impl._cache[k]
+            }
+        }
+        var json = JSON.stringify(toSave)
         // Atomic: escribe a .tmp y mv. Evita JSON corrupto si shell muere mid-write.
-        // JSON va por $1 (positional) — sh no re-parsea contenido, evita inyección.
         cacheWriter.command = [
             "sh", "-c",
             "printf '%s' \"$1\" > \"$2.tmp\" && mv \"$2.tmp\" \"$2\"",
@@ -78,6 +103,8 @@ Item {
 
     function _load(artist, title, album, length) {
         if (!title || !artist) {
+            retryTimer.stop()
+            impl._pendingFetch = null
             impl._currentKey = ""
             impl.state       = "idle"
             impl.lines       = []
@@ -86,28 +113,72 @@ Item {
         var key = impl._key(artist, title)
         if (key === impl._currentKey) return
         impl._currentKey = key
+        retryTimer.stop()
+        impl._retryCount = 0
+        impl._pendingFetch = null
 
         if (impl._cache[key]) {
             var c = impl._cache[key]
-            impl.state = c.state
             impl.lines = c.lines || []
+            impl.state = c.state
             return
         }
 
-        impl.state = "loading"
         impl.lines = []
-        impl._fetch(key, artist, title, album, length, true)
+        impl.state = "loading"
+        var clean = impl._cleanTitle(title)
+        impl._fetchStep(key, 0, artist, title, album, length, clean)
     }
 
-    function _fetch(key, artist, title, album, length, retryWithoutAlbum) {
+    // ── Cascada de resolución multietapa (Waterfall Resolver) ─────────────
+    function _fetchStep(key, step, artist, title, album, length, cleanTitle) {
+        if (key !== impl._currentKey) return
+
+        var url = ""
+        var isSearch = false
+
+        if (step === 0) {
+            // Paso 0: Exacto con album y duración si existen
+            url = "https://lrclib.net/api/get?artist_name=" + encodeURIComponent(artist)
+                + "&track_name=" + encodeURIComponent(title)
+            if (album)  url += "&album_name=" + encodeURIComponent(album)
+            if (length) url += "&duration="   + Math.round(length)
+        } else if (step === 1) {
+            // Paso 1: Sin album pero con duración (si había duración)
+            if (!length) {
+                impl._fetchStep(key, 2, artist, title, album, length, cleanTitle)
+                return
+            }
+            url = "https://lrclib.net/api/get?artist_name=" + encodeURIComponent(artist)
+                + "&track_name=" + encodeURIComponent(title)
+                + "&duration="   + Math.round(length)
+        } else if (step === 2) {
+            // Paso 2: Sin album y sin duración (solo artista y título original)
+            url = "https://lrclib.net/api/get?artist_name=" + encodeURIComponent(artist)
+                + "&track_name=" + encodeURIComponent(title)
+        } else if (step === 3) {
+            // Paso 3: Título limpio (si difiere del original)
+            if (!cleanTitle || cleanTitle.toLowerCase() === title.toLowerCase()) {
+                impl._fetchStep(key, 4, artist, title, album, length, cleanTitle)
+                return
+            }
+            url = "https://lrclib.net/api/get?artist_name=" + encodeURIComponent(artist)
+                + "&track_name=" + encodeURIComponent(cleanTitle)
+        } else if (step === 4) {
+            // Paso 4: Búsqueda difusa (/api/search)
+            isSearch = true
+            var q = (artist + " " + (cleanTitle || title)).trim()
+            url = "https://lrclib.net/api/search?q=" + encodeURIComponent(q)
+        } else {
+            impl._cache[key] = { state: "notfound", lines: [] }
+            impl.lines = []
+            impl.state = "notfound"
+            return
+        }
+
         if (impl._xhr) { try { impl._xhr.abort() } catch(e) {} }
         var xhr = new XMLHttpRequest()
         impl._xhr = xhr
-        var url = "https://lrclib.net/api/get"
-                + "?artist_name=" + encodeURIComponent(artist)
-                + "&track_name="  + encodeURIComponent(title)
-        if (album)  url += "&album_name=" + encodeURIComponent(album)
-        if (length) url += "&duration="   + Math.round(length)
 
         xhr.open("GET", url)
         xhr.setRequestHeader("User-Agent", "quickshell-lyrics-service")
@@ -116,41 +187,76 @@ Item {
             if (key !== impl._currentKey) return
 
             if (xhr.status === 200) {
+                impl._retryCount = 0
+                impl._pendingFetch = null
                 try {
-                    var j = JSON.parse(xhr.responseText)
-                    var parsed = impl._parseLrc(j.syncedLyrics || "")
-                    if (parsed.length === 0) {
-                        if (retryWithoutAlbum && album) {
-                            impl._fetch(key, artist, title, "", length, false)
-                            return
+                    var parsed = []
+                    if (isSearch) {
+                        var list = JSON.parse(xhr.responseText)
+                        if (Array.isArray(list)) {
+                            for (var i = 0; i < list.length; i++) {
+                                var item = list[i]
+                                if (item && item.syncedLyrics && item.syncedLyrics.trim().length > 0) {
+                                    parsed = impl._parseLrc(item.syncedLyrics)
+                                    if (parsed.length > 0) break
+                                }
+                            }
                         }
-                        impl._cache[key] = { state: "notfound", lines: [] }
-                        impl.state = "notfound"
-                        impl.lines = []
-                        impl._saveCache()
+                    } else {
+                        var j = JSON.parse(xhr.responseText)
+                        parsed = impl._parseLrc(j.syncedLyrics || "")
+                    }
+
+                    if (parsed.length === 0) {
+                        // Respuesta sin letras sincronizadas -> avanzar al siguiente paso
+                        impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
                     } else {
                         impl._cache[key] = { state: "ok", lines: parsed }
-                        impl.state = "ok"
                         impl.lines = parsed
+                        impl.state = "ok"
                         impl._saveCache()
                     }
                 } catch(e) {
-                    impl.state = "loading"
+                    impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
                 }
             } else if (xhr.status === 404) {
-                if (retryWithoutAlbum && album) {
-                    impl._fetch(key, artist, title, "", length, false)
-                    return
+                impl._retryCount = 0
+                impl._pendingFetch = null
+                impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
+            } else if (xhr.status === 503 || xhr.status === 429) {
+                // Sobrecarga temporal de servidor -> reintento con backoff
+                if (impl._retryCount < 2) {
+                    impl._retryCount++
+                    impl._pendingFetch = {
+                        key: key, step: step, artist: artist,
+                        title: title, album: album, length: length,
+                        cleanTitle: cleanTitle
+                    }
+                    retryTimer.restart()
+                } else {
+                    impl._retryCount = 0
+                    impl._pendingFetch = null
+                    impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
                 }
-                impl._cache[key] = { state: "notfound", lines: [] }
-                impl.state = "notfound"
-                impl.lines = []
-                impl._saveCache()
             } else {
-                impl.state = "loading"
+                impl._retryCount = 0
+                impl._pendingFetch = null
+                impl._fetchStep(key, step + 1, artist, title, album, length, cleanTitle)
             }
         }
         xhr.send()
+    }
+
+    Timer {
+        id: retryTimer
+        interval: 1500
+        repeat: false
+        onTriggered: {
+            if (impl._pendingFetch) {
+                var p = impl._pendingFetch
+                impl._fetchStep(p.key, p.step, p.artist, p.title, p.album, p.length, p.cleanTitle)
+            }
+        }
     }
 
     function _parseLrc(text) {
@@ -183,11 +289,12 @@ Item {
         target:  impl.player
         enabled: impl.player !== null
         ignoreUnknownSignals: true
-        function onTrackTitleChanged()  { impl._sync() }
-        function onTrackArtistChanged() { impl._sync() }
-        function onTrackAlbumChanged()  { impl._sync() }
-        function onTrackArtUrlChanged() { impl._sync() }
-        function onLengthChanged()      { impl._sync() }
+        function onTrackTitleChanged()    { impl._sync() }
+        function onTrackArtistChanged()   { impl._sync() }
+        function onTrackAlbumChanged()    { impl._sync() }
+        function onTrackArtUrlChanged()   { impl._sync() }
+        function onLengthChanged()        { impl._sync() }
+        function onPlaybackStateChanged() { impl._sync() }
     }
 
     Connections {
@@ -217,7 +324,15 @@ Item {
         blockLoading: true
         onLoaded: {
             try {
-                impl._cache = JSON.parse(text()) || {}
+                var raw = JSON.parse(text()) || {}
+                // Purgar entradas antiguas que hayan quedado con "notfound"
+                var cleaned = {}
+                for (var k in raw) {
+                    if (raw[k] && raw[k].state === "ok" && raw[k].lines && raw[k].lines.length > 0) {
+                        cleaned[k] = raw[k]
+                    }
+                }
+                impl._cache = cleaned
             } catch(e) {
                 impl._cache = {}
             }
