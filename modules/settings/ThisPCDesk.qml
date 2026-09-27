@@ -1,9 +1,9 @@
 // ThisPCDesk.qml — Mesa interactiva 2.5D de "Esta PC".
 //
-// Muestra una mesa en perspectiva con animación de zoom e inclinación al abrirse.
-// Los componentes detectados aparecen con animación de "tirada" (toss),
-// se distribuyen orgánicamente, son arrastrables con el cursor,
-// y despliegan tooltips detallados en hover o clic (fijables).
+// Muestra una mesa en perspectiva tridimensional (bordes y biseles 3D).
+// En el fondo se ubica el monitor (con su relación de aspecto real) o una laptop 2.5D
+// si se detecta chasis portátil/batería. Los componentes son íconos SVG puros arrojados
+// sobre la mesa, arrastrables y rotables en 360° con clic derecho.
 
 import QtQuick
 import QtQuick.Controls
@@ -24,6 +24,19 @@ Item {
         HardwareInfo.load()
         deskEntranceAnim.restart()
     }
+
+    // ── Relación de aspecto real del monitor principal ───────────────────
+    readonly property real monitorAspect: {
+        var mons = DisplaysState.monitors
+        if (mons && mons.length > 0 && mons[0].width > 0 && mons[0].height > 0)
+            return Math.max(1.2, Math.min(2.5, mons[0].width / mons[0].height))
+        if (Quickshell.screens && Quickshell.screens.length > 0 && Quickshell.screens[0].width > 0 && Quickshell.screens[0].height > 0)
+            return Math.max(1.2, Math.min(2.5, Quickshell.screens[0].width / Quickshell.screens[0].height))
+        return 16.0 / 9.0
+    }
+
+    // Detección de laptop
+    readonly property bool isLaptop: HardwareInfo.isLaptop || BatteryState.hasBattery
 
     // ── Construcción Dinámica de Componentes ─────────────────────────────
     property var deviceList: {
@@ -91,7 +104,7 @@ Item {
             })
         }
 
-        // 4. Memoria RAM (módulos individuales o total)
+        // 4. Memoria RAM
         if (HardwareInfo.ramModules && HardwareInfo.ramModules.length > 0) {
             for (var rIdx = 0; rIdx < HardwareInfo.ramModules.length; rIdx++) {
                 var m = HardwareInfo.ramModules[rIdx]
@@ -125,7 +138,7 @@ Item {
             })
         }
 
-        // 5. Almacenamiento (Discos individuales)
+        // 5. Almacenamiento (Discos individuales con su respectivo SVG)
         if (HardwareInfo.disks && HardwareInfo.disks.length > 0) {
             for (var dIdx = 0; dIdx < HardwareInfo.disks.length; dIdx++) {
                 var d = HardwareInfo.disks[dIdx]
@@ -174,14 +187,6 @@ Item {
         return list
     }
 
-    // ── Semilla aleatoria para distribución de tokens ────────────────────
-    property int scatterSeed: 1
-    function retoss() {
-        scatterSeed = (scatterSeed * 37 + 19) % 1000 + 1
-        tokensReady = false
-        deskEntranceAnim.restart()
-    }
-
     // ── Estado de animación de la mesa ──────────────────────────────────
     property bool tokensReady: false
     property real deskScale: 0.85
@@ -226,67 +231,22 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: 10
-        spacing: 8
+        spacing: 6
 
-        // Header Superior
-        RowLayout {
+        // Header Superior (limpio, sin botón de volver a tirar)
+        ColumnLayout {
             Layout.fillWidth: true
-            spacing: 10
+            spacing: 2
 
-            ColumnLayout {
-                spacing: 2
-                Text {
-                    text: I18n.t("config.about.pc_title", "Esta PC")
-                    color: Theme.text
-                    font { pixelSize: 20; bold: true; family: Theme.fontFamilyDisplay }
-                }
-                Text {
-                    text: I18n.t("config.about.pc_desk_subtitle", "Mesa interactiva de hardware — arrastrá o hacé clic en los componentes")
-                    color: Theme.muted
-                    font { pixelSize: 11; family: Theme.fontFamily }
-                }
+            Text {
+                text: I18n.t("config.about.pc_title", "Esta PC")
+                color: Theme.text
+                font { pixelSize: 20; bold: true; family: Theme.fontFamilyDisplay }
             }
-
-            Item { Layout.fillWidth: true }
-
-            // Botón: Volver a tirar tokens
-            Rectangle {
-                Layout.preferredHeight: 30
-                Layout.preferredWidth: 120
-                radius: 8
-                color: retossMa.containsMouse
-                    ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.20)
-                    : Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.05, 0.5)
-                border.color: retossMa.containsMouse ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.12)
-                border.width: 1
-
-                RowLayout {
-                    anchors.centerIn: parent
-                    spacing: 6
-                    Image {
-                        width: 14; height: 14
-                        source: Theme.iconsPath + "refresh.svg"
-                        sourceSize: Qt.size(14, 14)
-                        layer.enabled: true
-                        layer.effect: MultiEffect {
-                            colorization: 1
-                            colorizationColor: Theme.accent
-                        }
-                    }
-                    Text {
-                        text: I18n.t("config.about.retoss", "Volver a tirar")
-                        color: Theme.text
-                        font { pixelSize: 11; family: Theme.fontFamily; bold: true }
-                    }
-                }
-
-                MouseArea {
-                    id: retossMa
-                    anchors.fill: parent
-                    hoverEnabled: true
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: root.retoss()
-                }
+            Text {
+                text: I18n.t("config.about.pc_desk_subtitle", "Mesa interactiva — arrastrá con clic izq., rotá con clic der., clic para fijar datos")
+                color: Theme.muted
+                font { pixelSize: 11; family: Theme.fontFamily }
             }
         }
 
@@ -297,7 +257,6 @@ Item {
             Layout.fillHeight: true
             clip: true
 
-            // Transformaciones de la animación de acercamiento/inclinación
             scale: root.deskScale
             opacity: root.deskOpacity
             y: root.deskOffsetY
@@ -305,12 +264,28 @@ Item {
             // Geometría del trapecio en perspectiva
             readonly property real topY: Math.round(height * 0.28)
             readonly property real botY: Math.round(height * 0.88)
-            readonly property real topX1: Math.round(width * 0.16)
-            readonly property real topX2: Math.round(width * 0.84)
-            readonly property real botX1: Math.round(width * 0.05)
-            readonly property real botX2: Math.round(width * 0.95)
+            readonly property real bevelH: 18
+            readonly property real topX1: Math.round(width * 0.15)
+            readonly property real topX2: Math.round(width * 0.85)
+            readonly property real botX1: Math.round(width * 0.03)
+            readonly property real botX2: Math.round(width * 0.97)
 
-            // ── Superficie de la Mesa (Trapecio) ─────────────────────────
+            // Sombra ambiental proyectada por la mesa
+            Rectangle {
+                x: deskContainer.botX1 + 10
+                y: deskContainer.botY + deskContainer.bevelH
+                width: deskContainer.botX2 - deskContainer.botX1 - 20
+                height: 14
+                radius: 7
+                color: Qt.rgba(0, 0, 0, 0.45)
+                layer.enabled: true
+                layer.effect: MultiEffect {
+                    blurEnabled: true
+                    blur: 0.8
+                }
+            }
+
+            // ── Superficie y Bordes 3D de la Mesa ───────────────────────
             Shape {
                 anchors.fill: parent
                 layer.enabled: true
@@ -318,9 +293,9 @@ Item {
 
                 // Cara Superior (Superficie del escritorio)
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.35)
-                    strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.40)
+                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                    strokeWidth: 2
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.03), 0.42)
 
                     startX: deskContainer.topX1
                     startY: deskContainer.topY
@@ -330,203 +305,334 @@ Item {
                     PathLine { x: deskContainer.topX1; y: deskContainer.topY }
                 }
 
-                // Bisel / Borde frontal de grosor 3D
+                // Bisel Lateral Izquierdo (Grosor 3D)
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
                     strokeWidth: 1.5
-                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.06), 0.65)
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.60)
+
+                    startX: deskContainer.topX1
+                    startY: deskContainer.topY
+                    PathLine { x: deskContainer.botX1; y: deskContainer.botY }
+                    PathLine { x: deskContainer.botX1 - 2; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.topX1 - 3; y: deskContainer.topY + 5 }
+                    PathLine { x: deskContainer.topX1; y: deskContainer.topY }
+                }
+
+                // Bisel Lateral Derecho (Grosor 3D)
+                ShapePath {
+                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.18)
+                    strokeWidth: 1.5
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.08), 0.60)
+
+                    startX: deskContainer.topX2
+                    startY: deskContainer.topY
+                    PathLine { x: deskContainer.botX2; y: deskContainer.botY }
+                    PathLine { x: deskContainer.botX2 + 2; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.topX2 + 3; y: deskContainer.topY + 5 }
+                    PathLine { x: deskContainer.topX2; y: deskContainer.topY }
+                }
+
+                // Bisel Frontal Principal (Grosor 3D de frente)
+                ShapePath {
+                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.40)
+                    strokeWidth: 1.5
+                    fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.max(0, Theme.surface.hsvValue - 0.05), 0.75)
 
                     startX: deskContainer.botX1
                     startY: deskContainer.botY
                     PathLine { x: deskContainer.botX2; y: deskContainer.botY }
-                    PathLine { x: deskContainer.botX2 + 2; y: deskContainer.botY + 14 }
-                    PathLine { x: deskContainer.botX1 - 2; y: deskContainer.botY + 14 }
+                    PathLine { x: deskContainer.botX2 + 2; y: deskContainer.botY + deskContainer.bevelH }
+                    PathLine { x: deskContainer.botX1 - 2; y: deskContainer.botY + deskContainer.bevelH }
                     PathLine { x: deskContainer.botX1; y: deskContainer.botY }
                 }
 
-                // Líneas decorativas sutiles en perspectiva
+                // Línea de arista frontal resaltada
                 ShapePath {
-                    strokeColor: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.05)
-                    strokeWidth: 1
+                    strokeColor: Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.70)
+                    strokeWidth: 1.5
                     fillColor: "transparent"
 
-                    startX: (deskContainer.topX1 + deskContainer.topX2) / 2
-                    startY: deskContainer.topY
-                    PathLine { x: (deskContainer.botX1 + deskContainer.botX2) / 2; y: deskContainer.botY }
+                    startX: deskContainer.botX1
+                    startY: deskContainer.botY
+                    PathLine { x: deskContainer.botX2; y: deskContainer.botY }
                 }
             }
 
-            // ── Estación de Monitores al Fondo ──────────────────────────
+            // ── Estación al Fondo: Monitor o Laptop 2.5D ─────────────────
             Item {
-                id: monitorStation
+                id: stationContainer
+                readonly property real screenH: 84
+                readonly property real screenW: Math.round(screenH * root.monitorAspect)
+                width: Math.max(140, screenW + 16)
+                height: root.isLaptop ? 120 : 115
                 x: (parent.width - width) / 2
-                y: Math.max(10, deskContainer.topY - height + 18)
-                width: Math.min(300, parent.width * 0.45)
-                height: 110
+                y: Math.max(8, deskContainer.topY - (root.isLaptop ? 80 : (screenH + 28)))
                 z: 60
 
-                // Pedestal en la mesa
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 60
-                    height: 10
-                    radius: 5
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.95)
-                    border.color: Theme.accent
-                    border.width: 1
-                }
-                // Cuello del pedestal
-                Rectangle {
-                    anchors.bottom: parent.bottom
-                    anchors.bottomMargin: 8
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: 14
-                    height: 22
-                    radius: 3
-                    color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.95)
-                }
+                property bool stationPinned: false
 
-                // Pantalla / Marco del monitor
-                Rectangle {
-                    id: screenFrame
-                    anchors.top: parent.top
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    width: parent.width - 20
-                    height: 80
-                    radius: 8
-                    color: monMa.containsMouse
-                        ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.10), 0.95)
-                        : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.85)
-                    border.color: monPinned ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.5)
-                    border.width: monPinned ? 2 : 1
+                // ── Variante A: Monitor de Escritorio ────────────────────
+                Item {
+                    id: desktopMonitorView
+                    visible: !root.isLaptop
+                    anchors.fill: parent
 
-                    property bool monPinned: false
+                    // Pedestal en la mesa
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: Math.min(65, parent.width * 0.45)
+                        height: 9
+                        radius: 4.5
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.95)
+                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.25)
+                        border.width: 1
+                    }
+                    // Cuello del pedestal
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 7
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 12
+                        height: 24
+                        radius: 3
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.08, 0.95)
+                    }
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        anchors.margins: 8
-                        spacing: 2
+                    // Marco de la Pantalla (con relación de aspecto real)
+                    Rectangle {
+                        id: monFrame
+                        anchors.top: parent.top
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: stationContainer.screenW
+                        height: stationContainer.screenH
+                        radius: 8
+                        color: monMa.containsMouse
+                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.10), 0.95)
+                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.85)
+                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.55)
+                        border.width: stationContainer.stationPinned ? 2 : 1
 
-                        RowLayout {
-                            Layout.fillWidth: true
-                            spacing: 6
-                            Image {
-                                width: 16; height: 16
-                                source: Theme.iconsPath + "monitor.svg"
-                                sourceSize: Qt.size(24, 24)
-                                layer.enabled: true
-                                layer.effect: MultiEffect {
-                                    colorization: 1
-                                    colorizationColor: Theme.accent
-                                }
-                            }
+                        ColumnLayout {
+                            anchors.fill: parent
+                            anchors.margins: 8
+                            spacing: 2
+
                             Text {
                                 Layout.fillWidth: true
                                 text: {
                                     var mons = DisplaysState.monitors
-                                    if (mons && mons.length > 0) return mons[0].name || "Monitor 1"
-                                    if (Quickshell.screens && Quickshell.screens.length > 0) return Quickshell.screens[0].name || "Monitor 1"
-                                    return "Monitor 1"
+                                    if (mons && mons.length > 0) return mons[0].name || "Monitor"
+                                    if (Quickshell.screens && Quickshell.screens.length > 0) return Quickshell.screens[0].name || "Monitor"
+                                    return "Monitor"
                                 }
-                                color: Theme.text
+                                color: Theme.accent
                                 font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
                                 elide: Text.ElideRight
                             }
-                        }
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: {
-                                var mons = DisplaysState.monitors
-                                if (mons && mons.length > 0) {
-                                    var m = mons[0]
-                                    var desc = (m.model || m.make) ? (m.make + " " + m.model).trim() : m.description
-                                    return desc || (m.width + "x" + m.height + " @ " + m.refresh + "Hz")
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    var mons = DisplaysState.monitors
+                                    if (mons && mons.length > 0) {
+                                        var m = mons[0]
+                                        return (m.model || m.make) ? (m.make + " " + m.model).trim() : m.description
+                                    }
+                                    return "Pantalla principal"
                                 }
-                                if (Quickshell.screens && Quickshell.screens.length > 0) {
-                                    return Quickshell.screens[0].width + "x" + Quickshell.screens[0].height
-                                }
-                                return "Pantalla principal"
+                                color: Theme.muted
+                                font { pixelSize: 9; family: Theme.fontFamily }
+                                elide: Text.ElideRight
                             }
-                            color: Theme.muted
-                            font { pixelSize: 10; family: Theme.fontFamily }
-                            elide: Text.ElideRight
-                        }
 
-                        Text {
-                            Layout.fillWidth: true
-                            text: {
-                                var mons = DisplaysState.monitors
-                                if (mons && mons.length > 0) {
-                                    return mons[0].width + "x" + mons[0].height + " @ " + mons[0].refresh + "Hz" + (mons[0].vrr ? " · VRR" : "")
+                            Item { Layout.fillHeight: true }
+
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    var mons = DisplaysState.monitors
+                                    if (mons && mons.length > 0) {
+                                        return mons[0].width + "x" + mons[0].height + " @ " + mons[0].refresh + "Hz"
+                                    }
+                                    return "Resolución activa"
                                 }
-                                return "Resolución activa"
+                                color: Theme.text
+                                font { pixelSize: 9; family: Theme.fontFamilyMonospace }
+                                elide: Text.ElideRight
                             }
-                            color: Theme.accent
-                            font { pixelSize: 9; family: Theme.fontFamilyMonospace }
-                            elide: Text.ElideRight
                         }
                     }
+                }
 
-                    MouseArea {
-                        id: monMa
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: screenFrame.monPinned = !screenFrame.monPinned
-                    }
+                // ── Variante B: Laptop 2.5D ──────────────────────────────
+                Item {
+                    id: laptopView
+                    visible: root.isLaptop
+                    anchors.fill: parent
 
-                    // Tooltip de Pantallas
-                    Item {
-                        visible: (monMa.containsMouse || screenFrame.monPinned)
-                        z: 400
-                        x: (parent.width - width) / 2
-                        y: -height - 10
-                        width: 240
-                        height: monSpecCol.implicitHeight + 18
+                    // Pantalla de la laptop (inclinada hacia arriba desde la bisagra)
+                    Rectangle {
+                        id: lapScreen
+                        anchors.top: parent.top
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: stationContainer.screenW
+                        height: stationContainer.screenH
+                        radius: 7
+                        color: monMa.containsMouse
+                            ? Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.10), 0.95)
+                            : Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.05), 0.88)
+                        border.color: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.6)
+                        border.width: stationContainer.stationPinned ? 2 : 1
 
+                        // Cámara web en el marco superior
                         Rectangle {
+                            anchors.top: parent.top
+                            anchors.topMargin: 3
+                            anchors.horizontalCenter: parent.horizontalCenter
+                            width: 4; height: 4; radius: 2
+                            color: Qt.rgba(0, 0, 0, 0.7)
+                        }
+
+                        ColumnLayout {
                             anchors.fill: parent
-                            radius: 10
-                            color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.96)
-                            border.color: Theme.accent
-                            border.width: 1
+                            anchors.margins: 7
+                            anchors.topMargin: 9
+                            spacing: 1
 
-                            ColumnLayout {
-                                id: monSpecCol
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 4
-
-                                Text {
-                                    text: I18n.t("config.about.displays", "Pantallas")
-                                    color: Theme.accent
-                                    font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    var mons = DisplaysState.monitors
+                                    if (mons && mons.length > 0) return mons[0].name || "Laptop Display"
+                                    if (Quickshell.screens && Quickshell.screens.length > 0) return Quickshell.screens[0].name || "eDP-1"
+                                    return "Laptop Display"
                                 }
-                                Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
+                                color: Theme.accent
+                                font { pixelSize: 10; bold: true; family: Theme.fontFamilyDisplay }
+                                elide: Text.ElideRight
+                            }
 
-                                Repeater {
-                                    model: {
-                                        var out = []
-                                        var mons = DisplaysState.monitors
-                                        if (mons && mons.length > 0) {
-                                            for (var i = 0; i < mons.length; i++) {
-                                                var m = mons[i]
-                                                out.push({ label: m.name, value: m.width + "x" + m.height + " @ " + m.refresh + "Hz" })
-                                                out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
-                                            }
-                                        } else {
-                                            out.push({ label: "Estado", value: "Activo" })
+                            Text {
+                                Layout.fillWidth: true
+                                text: {
+                                    var mons = DisplaysState.monitors
+                                    if (mons && mons.length > 0) {
+                                        return mons[0].width + "x" + mons[0].height + " @ " + mons[0].refresh + "Hz"
+                                    }
+                                    return "Display integrado"
+                                }
+                                color: Theme.text
+                                font { pixelSize: 9; family: Theme.fontFamilyMonospace }
+                                elide: Text.ElideRight
+                            }
+                        }
+                    }
+
+                    // Base / Deck con teclado y trackpad en perspectiva
+                    Shape {
+                        anchors.bottom: parent.bottom
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: stationContainer.screenW + 14
+                        height: 32
+
+                        ShapePath {
+                            strokeColor: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                            strokeWidth: 1.5
+                            fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.95)
+
+                            startX: 7
+                            startY: 0
+                            PathLine { x: width - 7; y: 0 }
+                            PathLine { x: width; y: height }
+                            PathLine { x: 0; y: height }
+                            PathLine { x: 7; y: 0 }
+                        }
+                    }
+
+                    // Receso de Teclado y Trackpad en la base
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 14
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: stationContainer.screenW - 16
+                        height: 12
+                        radius: 2
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Math.max(0, Theme.surface.hsvValue - 0.06), 0.85)
+                    }
+
+                    Rectangle {
+                        anchors.bottom: parent.bottom
+                        anchors.bottomMargin: 3
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        width: 24
+                        height: 9
+                        radius: 2
+                        color: Qt.hsva(Theme.surface.hsvHue, Theme.surface.hsvSaturation, Theme.surface.hsvValue + 0.12, 0.6)
+                        border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.2)
+                        border.width: 1
+                    }
+                }
+
+                // MouseArea interactivo para hover/clic en monitor o laptop
+                MouseArea {
+                    id: monMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: stationContainer.stationPinned = !stationContainer.stationPinned
+                }
+
+                // Tooltip de Pantallas
+                Item {
+                    visible: (monMa.containsMouse || stationContainer.stationPinned)
+                    z: 400
+                    x: (parent.width - width) / 2
+                    y: -height - 10
+                    width: 240
+                    height: monSpecCol.implicitHeight + 18
+
+                    Rectangle {
+                        anchors.fill: parent
+                        radius: 10
+                        color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.96)
+                        border.color: Theme.accent
+                        border.width: 1
+
+                        ColumnLayout {
+                            id: monSpecCol
+                            anchors.fill: parent
+                            anchors.margins: 10
+                            spacing: 4
+
+                            Text {
+                                text: root.isLaptop ? I18n.t("config.about.laptop_screen", "Pantalla de Laptop") : I18n.t("config.about.displays", "Pantallas")
+                                color: Theme.accent
+                                font { pixelSize: 11; bold: true; family: Theme.fontFamilyDisplay }
+                            }
+                            Rectangle { Layout.fillWidth: true; height: 1; color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.1) }
+
+                            Repeater {
+                                model: {
+                                    var out = []
+                                    var mons = DisplaysState.monitors
+                                    if (mons && mons.length > 0) {
+                                        for (var i = 0; i < mons.length; i++) {
+                                            var m = mons[i]
+                                            out.push({ label: m.name, value: m.width + "x" + m.height + " @ " + m.refresh + "Hz" })
+                                            out.push({ label: "  " + I18n.t("config.about.scale", "Escala"), value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "") })
                                         }
-                                        return out
+                                    } else {
+                                        out.push({ label: "Estado", value: "Activo" })
                                     }
-                                    delegate: RowLayout {
-                                        required property var modelData
-                                        Layout.fillWidth: true
-                                        Text { Layout.preferredWidth: 80; text: modelData.label; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
-                                        Text { Layout.fillWidth: true; text: modelData.value; color: Theme.text; font { pixelSize: 10; family: Theme.fontFamilyMonospace } }
-                                    }
+                                    return out
+                                }
+                                delegate: RowLayout {
+                                    required property var modelData
+                                    Layout.fillWidth: true
+                                    Text { Layout.preferredWidth: 80; text: modelData.label; color: Theme.muted; font { pixelSize: 10; family: Theme.fontFamily } }
+                                    Text { Layout.fillWidth: true; text: modelData.value; color: Theme.text; font { pixelSize: 10; family: Theme.fontFamilyMonospace } }
                                 }
                             }
                         }
@@ -534,7 +640,7 @@ Item {
                 }
             }
 
-            // ── Tokens de Hardware sobre la mesa ────────────────────────
+            // ── Tokens de Hardware sobre la mesa (Íconos SVG puros) ─────
             Repeater {
                 model: root.deviceList
 
@@ -549,41 +655,38 @@ Item {
                     tokenIndex:    index
                     tossTrigger:   root.tokensReady
 
-                    // Cálculo orgánico de posiciones dispersas sobre la mesa
+                    // Distribución limpia de los íconos de 60x60 sobre la superficie
                     targetX: {
                         var total = Math.max(1, root.deviceList.length)
-                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.5))))
+                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
                         var col = index % colCount
-                        var row = Math.floor(index / colCount)
-                        var maxRows = Math.ceil(total / colCount)
 
-                        var spanX = deskContainer.width - 240
+                        var spanX = deskContainer.width - 200
                         var stepX = spanX / Math.max(1, colCount - 1)
-                        var baseX = 120 + (col * stepX)
+                        var baseX = 100 + (col * stepX)
 
-                        // Jitter pseudo-aleatorio basado en la semilla y el índice
-                        var pseudoRandom = Math.sin((index + 1) * root.scatterSeed * 9.8) * 28
-                        return Math.max(40, Math.min(deskContainer.width - 150, baseX + pseudoRandom))
+                        var pseudoRandom = Math.sin((index + 1) * 31.7) * 24
+                        return Math.max(30, Math.min(deskContainer.width - 90, baseX + pseudoRandom))
                     }
 
                     targetY: {
                         var total = Math.max(1, root.deviceList.length)
-                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.5))))
+                        var colCount = Math.min(4, Math.max(2, Math.ceil(Math.sqrt(total * 1.6))))
                         var row = Math.floor(index / colCount)
                         var maxRows = Math.ceil(total / colCount)
 
-                        var startY = deskContainer.topY + 30
-                        var endY = deskContainer.botY - 100
+                        var startY = deskContainer.topY + 35
+                        var endY = deskContainer.botY - 75
                         var stepY = (endY - startY) / Math.max(1, maxRows)
                         var baseY = startY + (row * stepY)
 
-                        var pseudoRandom = Math.cos((index + 1) * root.scatterSeed * 7.3) * 20
-                        return Math.max(deskContainer.topY + 20, Math.min(deskContainer.botY - 95, baseY + pseudoRandom))
+                        var pseudoRandom = Math.cos((index + 1) * 23.3) * 18
+                        return Math.max(deskContainer.topY + 25, Math.min(deskContainer.botY - 70, baseY + pseudoRandom))
                     }
 
-                    // Rotación aleatoria simulando tirada de cartas / chips
+                    // Rotación aleatoria inicial simulando tirada sobre la mesa
                     targetRot: {
-                        var seedAngle = Math.sin((index + 3) * root.scatterSeed * 13.7) * 16
+                        var seedAngle = Math.sin((index + 2) * 17.9) * 18
                         return Math.round(seedAngle)
                     }
                 }
