@@ -181,6 +181,29 @@ Item {
         { u: 0.74, v: 0.82, rot:  14 }  // Esquina frontal der
     ]
 
+    // ── Propiedades reactivas de batería (aisladas para evitar re-evaluar deviceList) ──
+    readonly property string liveBatterySubtitle: {
+        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
+               : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
+               : I18n.t("config.about.discharging", "Descargando")
+        return Math.round(BatteryState.percentage) + "% · " + st
+    }
+
+    readonly property var liveBatteryRows: {
+        var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
+               : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
+               : I18n.t("config.about.discharging", "Descargando")
+        return [
+            { label: I18n.t("config.about.model", "Modelo"),              value: [HardwareInfo.batVendor, HardwareInfo.batModel].filter(Boolean).join(" ") || "—" },
+            { label: I18n.t("config.about.technology", "Tecnología"),     value: HardwareInfo.batTech || "—" },
+            { label: I18n.t("config.about.battery_level", "Nivel actual"),value: Math.round(BatteryState.percentage) + "% (" + st + ")" },
+            { label: I18n.t("config.about.battery_health", "Salud"),      value: BatteryState.healthPercentage >= 0 ? Math.round(BatteryState.healthPercentage) + "%" : "—" },
+            { label: I18n.t("config.about.energy_capacity", "Capacidad"), value: BatteryState.energyCapacity > 0 ? (BatteryState.energyCapacity.toFixed(1) + " Wh") : "—" },
+            { label: I18n.t("config.about.power_draw", "Consumo"),        value: BatteryState.changeRate !== 0 ? (Math.abs(BatteryState.changeRate).toFixed(1) + " W") : "—" },
+            { label: I18n.t("config.about.cycle_count", "Ciclos"),        value: HardwareInfo.batCycles || "—" }
+        ]
+    }
+
     // ── Construcción Dinámica de Componentes ─────────────────────────────
     property var deviceList: {
         var list = []
@@ -307,23 +330,12 @@ Item {
 
         // 6. Batería (si existe)
         if (BatteryState.hasBattery) {
-            var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
-                   : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
-                   : I18n.t("config.about.discharging", "Descargando")
             list.push({
                 type: "battery",
                 icon: Theme.iconsPath + "thispc/laptop-battery.svg",
                 title: HardwareInfo.batModel || I18n.t("config.about.battery", "Batería"),
-                subtitle: Math.round(BatteryState.percentage) + "% · " + st,
-                rows: [
-                    { label: I18n.t("config.about.model", "Modelo"),              value: [HardwareInfo.batVendor, HardwareInfo.batModel].filter(Boolean).join(" ") || "—" },
-                    { label: I18n.t("config.about.technology", "Tecnología"),     value: HardwareInfo.batTech || "—" },
-                    { label: I18n.t("config.about.battery_level", "Nivel actual"),value: Math.round(BatteryState.percentage) + "% (" + st + ")" },
-                    { label: I18n.t("config.about.battery_health", "Salud"),      value: BatteryState.healthPercentage >= 0 ? Math.round(BatteryState.healthPercentage) + "%" : "—" },
-                    { label: I18n.t("config.about.energy_capacity", "Capacidad"), value: BatteryState.energyCapacity > 0 ? (BatteryState.energyCapacity.toFixed(1) + " Wh") : "—" },
-                    { label: I18n.t("config.about.power_draw", "Consumo"),        value: BatteryState.changeRate !== 0 ? (Math.abs(BatteryState.changeRate).toFixed(1) + " W") : "—" },
-                    { label: I18n.t("config.about.cycle_count", "Ciclos"),        value: HardwareInfo.batCycles || "—" }
-                ]
+                subtitle: "",
+                rows: []
             })
         }
 
@@ -681,21 +693,23 @@ Item {
 
                     // Base / Deck con teclado y trackpad en perspectiva
                     Shape {
+                        id: lapBaseShape
                         anchors.bottom: parent.bottom
                         anchors.horizontalCenter: parent.horizontalCenter
                         width: stationContainer.screenW + 14
                         height: Math.round(Math.max(20, stationContainer.screenH * 0.36))
 
                         ShapePath {
-                            strokeColor: stationContainer.stationPinned ? Theme.accent : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3)
+                            strokeColor: stationContainer.stationPinned ? Theme.accent : (monMa.containsMouse ? Qt.hsva(Theme.accent.hsvHue, Theme.accent.hsvSaturation, Theme.accent.hsvValue, 0.7) : Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.3))
                             strokeWidth: 1.5
+                            joinStyle: ShapePath.RoundJoin
                             fillColor: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.08), 0.95)
 
                             startX: 7
                             startY: 0
-                            PathLine { x: width - 7; y: 0 }
-                            PathLine { x: width; y: height }
-                            PathLine { x: 0; y: height }
+                            PathLine { x: lapBaseShape.width - 7; y: 0 }
+                            PathLine { x: lapBaseShape.width; y: lapBaseShape.height }
+                            PathLine { x: 0; y: lapBaseShape.height }
                             PathLine { x: 7; y: 0 }
                         }
                     }
@@ -951,8 +965,8 @@ Item {
 
                     tokenIcon:     modelData.icon
                     tokenTitle:    modelData.title
-                    tokenSubtitle: modelData.subtitle
-                    tokenRows:     modelData.rows
+                    tokenSubtitle: modelData.type === "battery" ? root.liveBatterySubtitle : (modelData.subtitle || "")
+                    tokenRows:     modelData.type === "battery" ? root.liveBatteryRows : (modelData.rows || [])
                     tokenIndex:    index
                     tossTrigger:   root.tokensReady
 
