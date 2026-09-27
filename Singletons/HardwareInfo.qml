@@ -29,12 +29,24 @@ Singleton {
         ramProc.running = true
         ramModulesProc.running = true
         disksProc.running = true
+        batProc.running = true
     }
 
-    // ── Motherboard ──────────────────────────────────────────────────────
-    property string moboVendor: ""
-    property string moboName:   ""
+    // ── Motherboard & Firmware ───────────────────────────────────────────
+    property string moboVendor:  ""
+    property string moboName:    ""
     property string moboProduct: ""
+    property string biosVendor:  ""
+    property string biosVersion: ""
+    property string biosDate:    ""
+    property string bootMode:    ""
+    property string secureBoot:  ""
+
+    // ── Battery (specs estáticas) ────────────────────────────────────────
+    property string batVendor:   ""
+    property string batModel:    ""
+    property string batTech:     ""
+    property string batCycles:   ""
 
     // ── CPU ──────────────────────────────────────────────────────────────
     property string cpuModel:    ""
@@ -62,21 +74,31 @@ Singleton {
 
     // ── Loaders ──────────────────────────────────────────────────────────
 
-    // Mobo: 3 archivos del DMI virtual filesystem
+    // Mobo & Firmware: DMI virtual filesystem + EFI check + Secure Boot efivar
     Process {
         id: moboProc
         running: false
         command: ["sh", "-c",
             "cat /sys/devices/virtual/dmi/id/board_vendor 2>/dev/null; echo '---'; " +
             "cat /sys/devices/virtual/dmi/id/board_name   2>/dev/null; echo '---'; " +
-            "cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null"]
+            "cat /sys/devices/virtual/dmi/id/product_name 2>/dev/null; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/bios_vendor  2>/dev/null; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/bios_version 2>/dev/null; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/bios_date    2>/dev/null; echo '---'; " +
+            "if [ -d /sys/firmware/efi ]; then echo 'UEFI'; else echo 'BIOS (Legacy)'; fi; echo '---'; " +
+            "sb=$(od -An -j4 -N1 -t u1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | tr -d ' '); " +
+            "if [ \"$sb\" = \"1\" ]; then echo 'Habilitado'; elif [ \"$sb\" = \"0\" ]; then echo 'Deshabilitado'; else echo '—'; fi"]
         stdout: StdioCollector {
             onStreamFinished: {
-                // log de debug de removido (ruido en producción)
                 var parts = text.split("---")
                 root.moboVendor  = (parts[0] || "").trim()
                 root.moboName    = (parts[1] || "").trim()
                 root.moboProduct = (parts[2] || "").trim()
+                root.biosVendor  = (parts[3] || "").trim()
+                root.biosVersion = (parts[4] || "").trim()
+                root.biosDate    = (parts[5] || "").trim()
+                root.bootMode    = (parts[6] || "").trim()
+                root.secureBoot  = (parts[7] || "").trim()
             }
         }
     }
@@ -212,6 +234,30 @@ Singleton {
                 } catch (e) {
                     console.warn("[HardwareInfo] lsblk parse error:", e)
                 }
+            }
+        }
+    }
+
+    // Batería: specs estáticas desde /sys/class/power_supply/
+    Process {
+        id: batProc
+        running: false
+        command: ["sh", "-c",
+            "for b in /sys/class/power_supply/BAT* /sys/class/power_supply/battery; do " +
+            "  [ -d \"$b\" ] || continue; " +
+            "  cat \"$b/manufacturer\" 2>/dev/null; echo '---'; " +
+            "  cat \"$b/model_name\"   2>/dev/null; echo '---'; " +
+            "  cat \"$b/technology\"   2>/dev/null; echo '---'; " +
+            "  cat \"$b/cycle_count\"  2>/dev/null; " +
+            "  break; " +
+            "done"]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                var parts = text.split("---")
+                root.batVendor = (parts[0] || "").trim()
+                root.batModel  = (parts[1] || "").trim()
+                root.batTech   = (parts[2] || "").trim()
+                root.batCycles = (parts[3] || "").trim()
             }
         }
     }

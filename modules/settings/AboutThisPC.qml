@@ -71,18 +71,22 @@ Item {
             // ── Placa madre ─────────────────────────────────────────────
             SpecCard {
                 title: I18n.t("config.about.motherboard", "Placa madre")
-                icon:  "settings.svg"
+                icon:  "thispc/motherboard.svg"
                 rows: [
-                    { label: I18n.t("config.about.vendor", "Fabricante"), value: root._dash(HardwareInfo.moboVendor) },
-                    { label: I18n.t("config.about.model", "Modelo"),     value: root._dash(HardwareInfo.moboName) },
-                    { label: I18n.t("config.about.product", "Producto"),   value: root._dash(HardwareInfo.moboProduct) },
+                    { label: I18n.t("config.about.vendor", "Fabricante"),          value: root._dash(HardwareInfo.moboVendor) },
+                    { label: I18n.t("config.about.model", "Modelo"),              value: root._dash(HardwareInfo.moboName) },
+                    { label: I18n.t("config.about.product", "Producto"),            value: root._dash(HardwareInfo.moboProduct) },
+                    { label: I18n.t("config.about.bios_version", "Versión BIOS"),  value: root._dash(HardwareInfo.biosVersion) + (HardwareInfo.biosDate ? " (" + HardwareInfo.biosDate + ")" : "") },
+                    { label: I18n.t("config.about.bios_vendor", "Vendor BIOS"),    value: root._dash(HardwareInfo.biosVendor) },
+                    { label: I18n.t("config.about.boot_mode", "Modo de arranque"), value: root._dash(HardwareInfo.bootMode) },
+                    { label: I18n.t("config.about.secure_boot", "Secure Boot"),    value: root._dash(HardwareInfo.secureBoot) },
                 ]
             }
 
             // ── CPU ─────────────────────────────────────────────────────
             SpecCard {
                 title: I18n.t("config.about.processor", "Procesador")
-                icon:  "bolt.svg"
+                icon:  "thispc/cpu.svg"
                 rows: [
                     { label: I18n.t("config.about.model", "Modelo"),          value: root._dash(HardwareInfo.cpuModel) },
                     { label: I18n.t("config.about.architecture", "Arquitectura"),    value: root._dash(HardwareInfo.cpuArch) },
@@ -97,7 +101,7 @@ Item {
             // ── GPU ─────────────────────────────────────────────────────
             SpecCard {
                 title: I18n.t("config.about.graphics", "Gráfica") + (HardwareInfo.gpus.length > 1 ? "s" : "")
-                icon:  "image.svg"
+                icon:  "thispc/gpu.svg"
                 rows: {
                     var out = []
                     if (HardwareInfo.gpus.length === 0) {
@@ -114,10 +118,56 @@ Item {
                 }
             }
 
+            // ── Pantallas ───────────────────────────────────────────────
+            SpecCard {
+                title: {
+                    var count = (DisplaysState.monitors && DisplaysState.monitors.length > 0)
+                        ? DisplaysState.monitors.length
+                        : (Quickshell.screens ? Quickshell.screens.length : 1);
+                    return I18n.t("config.about.displays", "Pantalla") + (count > 1 ? "s" : "");
+                }
+                icon: "monitor.svg"
+                rows: {
+                    var out = [];
+                    var mons = DisplaysState.monitors;
+                    if (mons && mons.length > 0) {
+                        for (var i = 0; i < mons.length; i++) {
+                            var m = mons[i];
+                            var prefix = (mons.length > 1) ? " #" + (i + 1) : "";
+                            var modelName = (m.model || m.make) ? ((m.make ? m.make + " " : "") + (m.model || "")).trim() : m.description;
+                            out.push({
+                                label: (m.name || I18n.t("config.about.display", "Monitor")) + prefix,
+                                value: modelName || "—"
+                            });
+                            out.push({
+                                label: I18n.t("config.about.resolution", "Resolución") + prefix,
+                                value: m.width + "x" + m.height + " @ " + (m.refresh ? m.refresh + " Hz" : "—")
+                            });
+                            out.push({
+                                label: I18n.t("config.about.scale", "Escala") + prefix,
+                                value: Math.round(m.scale * 100) + "%" + (m.vrr ? " · VRR" : "")
+                            });
+                        }
+                    } else if (Quickshell.screens && Quickshell.screens.length > 0) {
+                        for (var j = 0; j < Quickshell.screens.length; j++) {
+                            var s = Quickshell.screens[j];
+                            var p = (Quickshell.screens.length > 1) ? " #" + (j + 1) : "";
+                            out.push({
+                                label: (s.name || I18n.t("config.about.display", "Monitor")) + p,
+                                value: s.width + "x" + s.height
+                            });
+                        }
+                    } else {
+                        out.push({ label: I18n.t("config.about.displays", "Pantallas"), value: "—" });
+                    }
+                    return out;
+                }
+            }
+
             // ── RAM ─────────────────────────────────────────────────────
             SpecCard {
                 title: I18n.t("config.about.ram", "Memoria RAM")
-                icon:  "chart-line.svg"
+                icon:  "thispc/ram.svg"
                 rows: {
                     var out = []
                     out.push({ label: I18n.t("config.about.total", "Total"), value: HardwareInfo.ramTotalGB > 0 ? HardwareInfo.ramTotalGB + " GB" : "—" })
@@ -145,7 +195,7 @@ Item {
             // ── Almacenamiento ─────────────────────────────────────────
             SpecCard {
                 title: I18n.t("config.about.storage", "Almacenamiento")
-                icon:  "folder.svg"
+                icon:  HardwareInfo.disks.some(d => d.transport === "nvme") ? "thispc/nvme.svg" : (HardwareInfo.disks.some(d => d.isSSD) ? "thispc/ssd.svg" : "thispc/hdd.svg")
                 rows: {
                     var out = []
                     if (HardwareInfo.disks.length === 0) {
@@ -159,6 +209,63 @@ Item {
                         }
                     }
                     return out
+                }
+            }
+
+            // ── Batería ─────────────────────────────────────────────────
+            SpecCard {
+                visible: BatteryState.hasBattery
+                title: I18n.t("config.about.battery", "Batería")
+                icon: "battery-full.svg"
+                rows: {
+                    var out = [];
+                    if (!BatteryState.hasBattery) return out;
+
+                    var modelStr = [HardwareInfo.batVendor, HardwareInfo.batModel].filter(Boolean).join(" ");
+                    if (modelStr) {
+                        out.push({ label: I18n.t("config.about.model", "Modelo"), value: modelStr });
+                    }
+                    if (HardwareInfo.batTech) {
+                        out.push({ label: I18n.t("config.about.technology", "Tecnología"), value: HardwareInfo.batTech });
+                    }
+
+                    var st = BatteryState.state === 1 ? I18n.t("config.about.charging", "Cargando")
+                           : BatteryState.state === 4 ? I18n.t("config.about.full", "Cargada")
+                           : I18n.t("config.about.discharging", "Descargando");
+
+                    out.push({
+                        label: I18n.t("config.about.battery_level", "Nivel actual"),
+                        value: Math.round(BatteryState.percentage) + "% (" + st + ")"
+                    });
+
+                    if (BatteryState.healthPercentage >= 0) {
+                        out.push({
+                            label: I18n.t("config.about.battery_health", "Salud"),
+                            value: Math.round(BatteryState.healthPercentage) + "%"
+                        });
+                    }
+                    if (BatteryState.energyCapacity > 0) {
+                        out.push({
+                            label: I18n.t("config.about.energy_capacity", "Capacidad"),
+                            value: BatteryState.energyCapacity.toFixed(1) + " Wh"
+                        });
+                    }
+                    if (BatteryState.changeRate !== 0) {
+                        var wattLabel = BatteryState.state === 1
+                            ? I18n.t("config.about.charge_rate", "Tasa de carga")
+                            : I18n.t("config.about.power_draw", "Consumo");
+                        out.push({
+                            label: wattLabel,
+                            value: Math.abs(BatteryState.changeRate).toFixed(1) + " W"
+                        });
+                    }
+                    if (HardwareInfo.batCycles && HardwareInfo.batCycles !== "0") {
+                        out.push({
+                            label: I18n.t("config.about.cycle_count", "Ciclos de carga"),
+                            value: HardwareInfo.batCycles
+                        });
+                    }
+                    return out;
                 }
             }
         }
