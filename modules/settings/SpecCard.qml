@@ -17,7 +17,7 @@ Rectangle {
     property var rows: [] // [{ label, value }]
 
     Layout.fillWidth: true
-    implicitHeight: col.implicitHeight + 20
+    implicitHeight: visible ? (col.implicitHeight + 20) : 0
     radius: 12
     color: Qt.hsva(Theme.surface.hsvHue, Math.min(1, Theme.surface.hsvSaturation), Math.min(1, Theme.surface.hsvValue + 0.04), 0.35)
     border.color: Qt.hsva(Theme.text.hsvHue, Theme.text.hsvSaturation, Theme.text.hsvValue, 0.08)
@@ -44,7 +44,7 @@ Rectangle {
                 width: 14
                 height: 14
                 source: Theme.iconsPath + card.icon
-                sourceSize: Qt.size(14, 14)
+                sourceSize: Qt.size(24, 24)
                 layer.enabled: true
 
                 layer.effect: MultiEffect {
