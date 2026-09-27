@@ -41,6 +41,8 @@ Singleton {
     property string biosDate:    ""
     property string bootMode:    ""
     property string secureBoot:  ""
+    property string chassisType: ""
+    readonly property bool isLaptop: ["8", "9", "10", "11", "14", "31", "32"].indexOf(chassisType) >= 0 || BatteryState.hasBattery
 
     // ── Battery (specs estáticas) ────────────────────────────────────────
     property string batVendor:   ""
@@ -87,18 +89,20 @@ Singleton {
             "cat /sys/devices/virtual/dmi/id/bios_date    2>/dev/null; echo '---'; " +
             "if [ -d /sys/firmware/efi ]; then echo 'UEFI'; else echo 'BIOS (Legacy)'; fi; echo '---'; " +
             "sb=$(od -An -j4 -N1 -t u1 /sys/firmware/efi/efivars/SecureBoot-* 2>/dev/null | tr -d ' '); " +
-            "if [ \"$sb\" = \"1\" ]; then echo 'Habilitado'; elif [ \"$sb\" = \"0\" ]; then echo 'Deshabilitado'; else echo '—'; fi"]
+            "if [ \"$sb\" = \"1\" ]; then echo 'Habilitado'; elif [ \"$sb\" = \"0\" ]; then echo 'Deshabilitado'; else echo '—'; fi; echo '---'; " +
+            "cat /sys/devices/virtual/dmi/id/chassis_type 2>/dev/null"]
         stdout: StdioCollector {
             onStreamFinished: {
                 var parts = text.split("---")
-                root.moboVendor  = (parts[0] || "").trim()
-                root.moboName    = (parts[1] || "").trim()
-                root.moboProduct = (parts[2] || "").trim()
-                root.biosVendor  = (parts[3] || "").trim()
-                root.biosVersion = (parts[4] || "").trim()
-                root.biosDate    = (parts[5] || "").trim()
-                root.bootMode    = (parts[6] || "").trim()
-                root.secureBoot  = (parts[7] || "").trim()
+                root.moboVendor   = (parts[0] || "").trim()
+                root.moboName     = (parts[1] || "").trim()
+                root.moboProduct  = (parts[2] || "").trim()
+                root.biosVendor   = (parts[3] || "").trim()
+                root.biosVersion  = (parts[4] || "").trim()
+                root.biosDate     = (parts[5] || "").trim()
+                root.bootMode     = (parts[6] || "").trim()
+                root.secureBoot   = (parts[7] || "").trim()
+                root.chassisType  = (parts[8] || "").trim()
             }
         }
     }
