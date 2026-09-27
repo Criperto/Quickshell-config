@@ -31,3 +31,4 @@ depend = python
 depend = python-evdev
 depend = pam
 depend = hypridle
+depend = qt6-quick3d
