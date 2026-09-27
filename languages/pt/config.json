@@ -635,7 +635,10 @@
     "dotfiles_discussions": "Discussões",
     "dotfiles_donate": "Doar",
     "dev_mode_unlocked": "Menus de desenvolvedor desbloqueados",
-    "dev_mode_locked": "Opções de desenvolvedor bloqueadas"
+    "dev_mode_locked": "Opções de desenvolvedor bloqueadas",
+    "laptop_screen": "Tela do laptop",
+    "status": "Status",
+    "status_active": "Ativo"
   },
   "wallpaper": {
     "header_parallax": "Parallax",
