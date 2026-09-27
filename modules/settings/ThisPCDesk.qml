@@ -465,15 +465,21 @@ Item {
             var minY = topY + Math.max(10, Math.round((botY - topY) * 0.08))
             var maxY = botY - token.height - Math.max(8, Math.round((botY - topY) * 0.06))
             if (token.y < minY) {
-                token.y = minY
-                token.vy = Math.abs(token.vy) * effRestitution
-                token.vRot = -token.vRot * 0.4 + token.vx * 0.15
-                hadCollision = true
+                // Solo rebotar si se mueve alejándose de la mesa hacia arriba
+                if (token.vy < 0) {
+                    token.y = minY
+                    token.vy = Math.abs(token.vy) * effRestitution
+                    token.vRot = -token.vRot * 0.4 + token.vx * 0.15
+                    hadCollision = true
+                }
             } else if (token.y > maxY) {
-                token.y = maxY
-                token.vy = -Math.abs(token.vy) * effRestitution
-                token.vRot = -token.vRot * 0.4 - token.vx * 0.15
-                hadCollision = true
+                // Solo rebotar si se mueve alejándose de la mesa hacia abajo
+                if (token.vy > 0) {
+                    token.y = maxY
+                    token.vy = -Math.abs(token.vy) * effRestitution
+                    token.vRot = -token.vRot * 0.4 - token.vx * 0.15
+                    hadCollision = true
+                }
             }
         }
 
@@ -519,15 +525,21 @@ Item {
             var curMaxX = Math.round(root.deskRightAt(token.y) - token.width - 10)
             if (curMaxX > curMinX) {
                 if (token.x < curMinX) {
-                    token.x = curMinX
-                    token.vx = Math.abs(token.vx) * effRestitution
-                    token.vRot = -token.vRot * 0.4 + token.vy * 0.15
-                    hadCollision = true
+                    // Solo rebotar si se mueve alejándose de la mesa hacia la izquierda
+                    if (token.vx < 0) {
+                        token.x = curMinX
+                        token.vx = Math.abs(token.vx) * effRestitution
+                        token.vRot = -token.vRot * 0.4 + token.vy * 0.15
+                        hadCollision = true
+                    }
                 } else if (token.x > curMaxX) {
-                    token.x = curMaxX
-                    token.vx = -Math.abs(token.vx) * effRestitution
-                    token.vRot = -token.vRot * 0.4 - token.vy * 0.15
-                    hadCollision = true
+                    // Solo rebotar si se mueve alejándose de la mesa hacia la derecha
+                    if (token.vx > 0) {
+                        token.x = curMaxX
+                        token.vx = -Math.abs(token.vx) * effRestitution
+                        token.vRot = -token.vRot * 0.4 - token.vy * 0.15
+                        hadCollision = true
+                    }
                 }
             }
         }
@@ -613,7 +625,7 @@ Item {
             }
 
             var dt = Math.min(0.033, frameTime > 0 ? frameTime : 0.016)
-            var subSteps = 2
+            var subSteps = 6
             var subDt = dt / subSteps
             var linearFriction = Math.pow(0.942, subDt * 60)
             var angularFriction = Math.pow(0.92, subDt * 60)
@@ -657,8 +669,9 @@ Item {
                         if (distSq < minDist * minDist) {
                             var dist = Math.sqrt(distSq)
                             if (dist < 0.001) {
-                                dx = 1.0
-                                dy = 0.0
+                                var vDir = Math.hypot(ta.vx, ta.vy) > 10 ? Math.atan2(ta.vy, ta.vx) : 0
+                                dx = Math.cos(vDir)
+                                dy = Math.sin(vDir)
                                 dist = 1.0
                             }
                             var nx = dx / dist

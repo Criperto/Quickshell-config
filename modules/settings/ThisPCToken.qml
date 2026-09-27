@@ -448,10 +448,6 @@ Item {
                     root.slingshotBounces = 4
                     root.isPhysicsMoving = true
 
-                    // Retornar posición dentro de la mesa para iniciar el vuelo
-                    root.x = root.slingshotAnchorX
-                    root.y = root.slingshotAnchorY
-
                     root.slingshotPullDist = 0
                     root.slingshotPullX = 0
                     root.slingshotPullY = 0
