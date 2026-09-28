@@ -1,10 +1,10 @@
-// shell.qml — ShellRoot del módulo anime.
+// shell.qml — ShellRoot del módulo wallpaper_searcher.
 //
-// Soporta 2 modos según AnimeConfig.animeWindowMode:
+// Soporta 2 modos según WallpaperSearcherConfig.searcherWindowMode:
 //   window     → FloatingWindow (XDG toplevel normal)
 //   panel-left / panel-right → PanelWindow layer-shell con slide lateral
 //
-// Lanzar:  qs --no-duplicate -p ~/.config/quickshell/anime/shell.qml
+// Lanzar:  qs --no-duplicate -p ~/.config/quickshell/wallpaper_searcher/shell.qml
 
 import "."
 import QtQuick
@@ -20,11 +20,11 @@ ShellRoot {
 
     readonly property string lockFile: {
         var runtimeDir = Quickshell.env("XDG_RUNTIME_DIR");
-        if (runtimeDir) return runtimeDir + "/qs-anime.lock";
+        if (runtimeDir) return runtimeDir + "/qs-wallpaper-searcher.lock";
         var user = Quickshell.env("USER") || "user";
-        return "/dev/shm/qs-anime-" + user + ".lock";
+        return "/dev/shm/qs-wallpaper-searcher-" + user + ".lock";
     }
-    readonly property string winTitle: "qs-anime"
+    readonly property string winTitle: "qs-wallpaper-searcher"
 
     // Monitor activo y dimensiones lógicas escaladas
     readonly property var  activeMonitor:    Hyprland.focusedMonitor ?? null
@@ -38,12 +38,12 @@ ShellRoot {
     // ── Lock + toggle (PID-aware, mode-aware) ────────────────────────────
     Process {
         id: lockCheck
-        running: AnimeConfig._loaded
+        running: WallpaperSearcherConfig._loaded
         command: ["/bin/sh", "-c",
             "L='" + lockFile + "'; " +
-            "MODE=$(grep -oP '(?<=animeWindowMode = )\\S+' \"$HOME/.config/quickshell/config/anime.conf\" 2>/dev/null || echo window); " +
+            "MODE=$(grep -oP '(?<=(?:searcherWindowMode|windowMode|animeWindowMode) = )\\S+' \"$HOME/.config/quickshell/config/wallpaper_searcher.conf\" 2>/dev/null || echo window); " +
             "if [ -f \"$L\" ] && PID=$(cat \"$L\" 2>/dev/null) && [ -n \"$PID\" ] " +
-            "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'anime/shell.qml' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
+            "&& kill -0 \"$PID\" 2>/dev/null && grep -q 'wallpaper_searcher/shell.qml' \"/proc/$PID/cmdline\" 2>/dev/null; then " +
             "  if [ \"$MODE\" = window ]; then " +
             "    WIN=$(hyprctl clients -j 2>/dev/null | jq -r --arg P \"$PID\" " +
             "      '.[] | select(.pid == ($P|tonumber)) | \"\\(.address) \\(.workspace.id)\"' | head -1); " +
@@ -111,7 +111,7 @@ ShellRoot {
     Loader {
         id: winLoader
         active: showDelayTimer._fired
-        sourceComponent: AnimeConfig.animeWindowMode === "window"
+        sourceComponent: WallpaperSearcherConfig.searcherWindowMode === "window"
             ? floatWinComp : panelWinComp
     }
 
@@ -144,7 +144,7 @@ ShellRoot {
                 if (_wasShown) lockRemove.running = true
             }
 
-            AnimeContent {
+            WallpaperSearcherContent {
                 anchors.fill: parent
                 onCloseRequested: lockRemove.running = true
             }
@@ -192,13 +192,13 @@ ShellRoot {
                 width: shellRoot.cardW
 
                 // Ancla según el lado elegido
-                anchors.left:  AnimeConfig.animeWindowMode === "panel-left"  ? parent.left  : undefined
-                anchors.right: AnimeConfig.animeWindowMode === "panel-right" ? parent.right : undefined
+                anchors.left:  WallpaperSearcherConfig.searcherWindowMode === "panel-left"  ? parent.left  : undefined
+                anchors.right: WallpaperSearcherConfig.searcherWindowMode === "panel-right" ? parent.right : undefined
 
                 // Offset de entrada: empieza fuera de pantalla, anima a 0
-                anchors.leftMargin: AnimeConfig.animeWindowMode === "panel-left"
+                anchors.leftMargin: WallpaperSearcherConfig.searcherWindowMode === "panel-left"
                     ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
-                anchors.rightMargin: AnimeConfig.animeWindowMode === "panel-right"
+                anchors.rightMargin: WallpaperSearcherConfig.searcherWindowMode === "panel-right"
                     ? (panelWin._panelOpen ? 0 : -shellRoot.cardW) : 0
 
                 Behavior on anchors.leftMargin  {
@@ -211,9 +211,9 @@ ShellRoot {
                 // Absorbe clics para que no lleguen al backdrop
                 MouseArea { anchors.fill: parent; z: -1 }
 
-                AnimeContent {
+                WallpaperSearcherContent {
                     anchors.fill: parent
-                    squareSide: AnimeConfig.animeWindowMode === "panel-left" ? "left" : "right"
+                    squareSide: WallpaperSearcherConfig.searcherWindowMode === "panel-left" ? "left" : "right"
                     onCloseRequested: panelWin.closePanel()
                 }
             }

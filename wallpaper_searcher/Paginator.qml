@@ -95,7 +95,7 @@ RowLayout {
             visible: !root.editing
             text: BooruService.loading
                 ? I18n.t("common.actions.loading", "Cargando…")
-                : I18n.t("anime.paginator.page", "Página") + " " + BooruService.currentPage
+                : I18n.t("wallpaper_searcher.paginator.page", "Página") + " " + BooruService.currentPage
             color: labelHov.hovered ? Theme.accent : Theme.text
             Behavior on color {
                 enabled: Theme.animationsEnabled
