@@ -28,6 +28,8 @@ WidgetWrapper {
     contentHeight: Math.max(16, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
+    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
     touchWidth: Math.max(16, Math.round(contentWidth))
     touchHeight: Math.max(16, Math.round(contentHeight))
     objectDisplayName: (root.iconData && root.iconData.name) ? root.iconData.name : "Icono de Clima"
@@ -89,9 +91,11 @@ WidgetWrapper {
 
         Image {
             id: iconImage
-            anchors.fill: parent
+            anchors.centerIn: parent
+            width: root.visualGraphicWidth
+            height: root.visualGraphicHeight
             source: WeatherService.iconPath
-            sourceSize: Qt.size(Math.max(32, Math.round(visualContainer.width * 2)), Math.max(32, Math.round(visualContainer.height * 2)))
+            sourceSize: Qt.size(Math.max(32, Math.round(root.visualGraphicWidth * 2)), Math.max(32, Math.round(root.visualGraphicHeight * 2)))
             fillMode: Image.PreserveAspectFit
             smooth: true
             mipmap: true

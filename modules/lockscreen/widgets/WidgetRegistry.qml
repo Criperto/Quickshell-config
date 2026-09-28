@@ -111,4 +111,24 @@ QtObject {
         if (type === "password_submit" || isPowerButton(type)) return { width: 44, height: 44 }
         return { width: 320, height: 130 }
     }
+
+    function getVisualGraphicDimensions(obj) {
+        if (!obj) return { width: 100, height: 100 }
+        var bw = (obj.activeContentWidth > 0 ? obj.activeContentWidth : (obj.baseWidth || 200))
+        var bh = (obj.activeContentHeight > 0 ? obj.activeContentHeight : (obj.baseHeight || 100))
+        var sx = (obj.scaleX || 1.0) * (obj.uniformScale || 1.0)
+        var sy = (obj.scaleY || 1.0) * (obj.uniformScale || 1.0)
+        var w = Math.max(10, bw * sx)
+        var h = Math.max(10, bh * sy)
+
+        if (isMediaButton(obj.type)) {
+            var side = Math.max(12, Math.round(Math.min(w, h) * 0.55))
+            return { width: side, height: side }
+        }
+        if (isPowerButton(obj.type) || isPasswordSubmit(obj.type) || isWeatherIcon(obj.type)) {
+            var side = Math.max(12, Math.round(Math.min(w, h)))
+            return { width: side, height: side }
+        }
+        return { width: w, height: h }
+    }
 }
