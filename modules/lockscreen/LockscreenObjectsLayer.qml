@@ -608,13 +608,17 @@ Item {
                 return (itemContainer.modelData.posY_ratio ?? 0.5) * sH
             }
             readonly property real elemWidth: {
+                if (itemLoader.item && itemLoader.item.visualGraphicWidth !== undefined) return itemLoader.item.visualGraphicWidth
                 if (itemLoader.item && itemLoader.item.contentW !== undefined) return itemLoader.item.contentW
+                if (typeof WidgetRegistry !== "undefined") return WidgetRegistry.getVisualGraphicDimensions(itemContainer.modelData).width
                 var bw = itemContainer.modelData.activeContentWidth || itemContainer.modelData.baseWidth || 200
                 var sx = (itemContainer.modelData.scaleX || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
                 return Math.max(10, bw * sx)
             }
             readonly property real elemHeight: {
+                if (itemLoader.item && itemLoader.item.visualGraphicHeight !== undefined) return itemLoader.item.visualGraphicHeight
                 if (itemLoader.item && itemLoader.item.contentH !== undefined) return itemLoader.item.contentH
+                if (typeof WidgetRegistry !== "undefined") return WidgetRegistry.getVisualGraphicDimensions(itemContainer.modelData).height
                 var bh = itemContainer.modelData.activeContentHeight || itemContainer.modelData.baseHeight || 100
                 var sy = (itemContainer.modelData.scaleY || 1.0) * (itemContainer.modelData.uniformScale || 1.0)
                 return Math.max(10, bh * sy)

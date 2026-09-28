@@ -23,6 +23,8 @@ WidgetWrapper {
     contentHeight: Math.max(16, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
+    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
 
     readonly property string powerAction: {
         if (effectiveData && effectiveData.powerAction) return effectiveData.powerAction

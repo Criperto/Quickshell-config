@@ -50,6 +50,8 @@ WidgetWrapper {
     contentHeight: Math.max(16, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
+    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
+    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight) * 0.55))
 
     readonly property string mediaAction: {
         if (effectiveData && effectiveData.mediaAction) return effectiveData.mediaAction
@@ -188,8 +190,8 @@ WidgetWrapper {
             Image {
                 id: buttonIcon
                 anchors.centerIn: parent
-                width: Math.max(12, Math.round(root.contentWidth * 0.55))
-                height: Math.max(12, Math.round(root.contentHeight * 0.55))
+                width: root.visualGraphicWidth
+                height: root.visualGraphicHeight
                 source: Theme.iconsPath + root.currentIconName
                 sourceSize: Qt.size(width, height)
                 fillMode: Image.PreserveAspectFit

@@ -29,6 +29,8 @@ WidgetWrapper {
     contentHeight: Math.max(16, Math.round(baseH * effScaleY))
     unscaledContentWidth: baseW
     unscaledContentHeight: baseH
+    visualGraphicWidth: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
+    visualGraphicHeight: Math.max(12, Math.round(Math.min(contentWidth, contentHeight)))
 
     readonly property string iconName: (effectiveData && effectiveData.iconName) ? effectiveData.iconName : "send.svg"
     readonly property bool hoverPressEffects: effectiveData ? (effectiveData.hoverPressEffects ?? true) : true

@@ -3,6 +3,7 @@ import QtQuick.Layouts
 import quickshell 1.0
 import "../controls"
 import "../.."
+import "../../widgets"
 
 ColumnLayout {
     id: root
@@ -60,8 +61,9 @@ ColumnLayout {
                 if (o.groupId === grpId && o.visible !== false) {
                     var ox = o.posX_ratio ?? 0.5
                     var oy = o.posY_ratio ?? 0.5
-                    var ow = ((o.activeContentWidth > 0 ? o.activeContentWidth : (o.baseWidth || 200)) * (o.scaleX || 1.0) * (o.uniformScale || 1.0)) / sW
-                    var oh = ((o.activeContentHeight > 0 ? o.activeContentHeight : (o.baseHeight || 100)) * (o.scaleY || 1.0) * (o.uniformScale || 1.0)) / sH
+                    var dims = WidgetRegistry.getVisualGraphicDimensions(o)
+                    var ow = dims.width / sW
+                    var oh = dims.height / sH
                     minU = Math.min(minU, ox - ow / 2)
                     maxU = Math.max(maxU, ox + ow / 2)
                     minV = Math.min(minV, oy - oh / 2)
@@ -76,12 +78,9 @@ ColumnLayout {
 
         var rx = root.stateRef.posX_ratio ?? 0.5
         var ry = root.stateRef.posY_ratio ?? 0.5
-        var baseW = (root.stateRef.activeContentWidth > 0 ? root.stateRef.activeContentWidth : (root.stateRef.baseWidth || 200))
-        var baseH = (root.stateRef.activeContentHeight > 0 ? root.stateRef.activeContentHeight : (root.stateRef.baseHeight || 100))
-        var sx = (root.stateRef.scaleX || 1.0) * (root.stateRef.uniformScale || 1.0)
-        var sy = (root.stateRef.scaleY || 1.0) * (root.stateRef.uniformScale || 1.0)
-        var nw = (baseW * sx) / sW
-        var nh = (baseH * sy) / sH
+        var dims = WidgetRegistry.getVisualGraphicDimensions(root.stateRef)
+        var nw = dims.width / sW
+        var nh = dims.height / sH
 
         var u0 = rx - nw / 2
         var u1 = rx + nw / 2
