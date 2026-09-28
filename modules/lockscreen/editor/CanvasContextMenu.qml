@@ -490,6 +490,20 @@ Item {
                 iconSource: Theme.iconsPath + "alert.svg"
                 onTriggered: root.stateRef.addNewObject("auth_feedback")
             }
+
+            ContextMenuItem {
+                visible: !root.hasTarget
+                label: I18n.t("lockscreen.editor.new_weather_temp") || "Temperatura"
+                iconSource: Theme.iconsPath + "weather/thermostat.svg"
+                onTriggered: root.stateRef.addNewObject("weather_temp")
+            }
+
+            ContextMenuItem {
+                visible: !root.hasTarget
+                label: I18n.t("lockscreen.editor.new_weather_icon") || "Icono de Clima"
+                iconSource: Theme.iconsPath + "weather/sunny.svg"
+                onTriggered: root.stateRef.addNewObject("weather_icon")
+            }
         }
             }
         }
