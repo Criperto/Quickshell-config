@@ -255,19 +255,19 @@
     "enable_bangs": "Включить быстрый поиск (Bangs)",
     "enable_bangs_comment": "Позволяет искать с помощью !префикса прямо на веб-сервисах (напр., !g, !yt)"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Режим открытия",
-    "comment": "Как открывается браузер аниме (окно | панель-слева | панель-справа)",
+    "comment": "Как открывается поиск обоев (window | panel-left | panel-right)",
     "label_window": "Окно",
     "label_panel_left": "Левая панель",
     "label_panel_right": "Правая панель",
     "disable_notifications": "Отключить уведомления",
     "disable_notifications_comment": "Не показывать уведомления о завершении загрузки изображения",
     "sfw_dir": "Папка загрузок SFW",
-    "sfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Папка загрузок NSFW",
-    "nsfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Аниме — постоянная конфигурация"
+    "nsfw_dir_comment": "Поддерживает переменные окружения, такие как $XDG_PICTURES_DIR, $HOME и т. д. (По умолчанию $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Поиск обоев — Постоянная конфигурация"
   },
   "dock": {
     "enabled": "Включить док",
@@ -462,7 +462,7 @@
     "bar": "Панель",
     "icontheme": "Иконки",
     "applauncher": "Запуск приложений",
-    "anime": "Аниме",
+    "wallpaper_searcher": "Поиск обоев",
     "dock": "Док",
     "thispc": "Этот ПК",
     "distro": "Дистрибутив",
@@ -975,7 +975,7 @@
     "qsreload": "Перезапустить графическую среду Quickshell.",
     "quickterminal": "Открыть консоль быстрых команд.",
     "wlogout": "Открыть меню выхода / выключения.",
-    "anime": "Открыть плеер и выбор аниме.",
+    "wallpaper_searcher": "Открыть поиск обоев.",
     "viewer": "Открыть список сочетаний клавиш.",
     "screenrecord": "Запустить / остановить запись экрана.",
     "screenrecord_region": "Запустить / остановить запись области экрана.",

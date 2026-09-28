@@ -211,7 +211,7 @@ Cada idioma tiene 14 archivos:
 | `wallpaper.json`   | Selector de wallpapers                                      |
 | `emoji.json`       | Picker de emojis                                            |
 | `wlogout.json`     | Menú de logout / lock / shutdown                            |
-| `anime.json`       | Browser de booru (anime)                                    |
+| `wallpaper_searcher.json` | Buscador de wallpapers online (booru / wallhaven)       |
 | `designs.json`     | Demo `Designs/kitchen-sink.qml` (no UI productiva)          |
 
 ### Convención de claves

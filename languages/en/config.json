@@ -255,19 +255,19 @@
     "bang_save": "Save",
     "bang_cancel": "Cancel"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Opening mode",
-    "comment": "How the anime browser opens (window | panel-left | panel-right)",
+    "comment": "How the wallpaper searcher opens (window | panel-left | panel-right)",
     "label_window": "Window",
     "label_panel_left": "Left panel",
     "label_panel_right": "Right panel",
     "disable_notifications": "Disable notifications",
     "disable_notifications_comment": "Suppress notifications when an image has finished downloading",
     "sfw_dir": "SFW Downloads Folder",
-    "sfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "NSFW Downloads Folder",
-    "nsfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Anime — Persistent configuration"
+    "nsfw_dir_comment": "Supports environment variables like $XDG_PICTURES_DIR, $HOME, etc. (Defaults to $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Wallpaper Searcher — Persistent configuration"
   },
   "dock": {
     "enabled": "Enable dock",
@@ -464,7 +464,7 @@
     "fonts": "Fonts",
     "wallpaper": "Wallpaper",
     "applauncher": "App launcher",
-    "anime": "Anime",
+    "wallpaper_searcher": "Wallpaper Searcher",
     "dock": "Dock",
     "thispc": "This PC",
     "distro": "Distribution",
@@ -1033,7 +1033,7 @@
     "qsreload": "Restart Quickshell graphical environment.",
     "quickterminal": "Open quick command runner.",
     "wlogout": "Open power / logout menu.",
-    "anime": "Open anime player and selector.",
+    "wallpaper_searcher": "Open wallpaper searcher.",
     "viewer": "Open keyboard shortcuts viewer.",
     "screenrecord": "Start / stop full screen recording.",
     "screenrecord_region": "Start / stop region screen recording.",

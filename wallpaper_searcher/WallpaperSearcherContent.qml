@@ -1,4 +1,4 @@
-// AnimeContent.qml — Contenido de la tarjeta del browser de anime con diseño premium.
+// WallpaperSearcherContent.qml — Contenido de la tarjeta del buscador de wallpapers con diseño premium.
 //
 // Reutilizable en modo ventana (FloatingWindow) y modo panel (PanelWindow).
 // Rediseñado con:
@@ -253,12 +253,12 @@ Item {
                 ColumnLayout {
                     spacing: 0
                     Text {
-                        text: I18n.t("anime.header.title", "ANIME BROWSER")
+                        text: I18n.t("wallpaper_searcher.header.title", "WALLPAPER SEARCHER")
                         color: Theme.text
                         font { pixelSize: 14; bold: true; family: Theme.fontFamilyDisplay; letterSpacing: 0.5 }
                     }
                     Text {
-                        text: I18n.t("anime.header.subtitle", "Interactive Booru Artwork Explorer")
+                        text: I18n.t("wallpaper_searcher.header.subtitle", "Interactive Online Wallpaper Explorer")
                         color: Theme.muted
                         font { pixelSize: 9; family: Theme.fontFamily }
                     }

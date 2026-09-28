@@ -255,19 +255,19 @@
     "bang_save": "Guardar",
     "bang_cancel": "Cancelar"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Modo de apertura",
-    "comment": "Cómo se abre el browser de anime (window | panel-left | panel-right)",
+    "comment": "Cómo se abre el buscador de fondos (window | panel-left | panel-right)",
     "label_window": "Ventana",
     "label_panel_left": "Panel izquierdo",
     "label_panel_right": "Panel derecho",
     "disable_notifications": "Desactivar notificaciones",
     "disable_notifications_comment": "Suprimir notificaciones cuando termina de descargar una imagen",
     "sfw_dir": "Carpeta descargas SFW",
-    "sfw_dir_comment": "Soporta variables de entorno como $XDG_PICTURES_DIR, $HOME, etc. (Por defecto $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Soporta variables de entorno como $XDG_PICTURES_DIR, $HOME, etc. (Por defecto $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Carpeta descargas NSFW",
-    "nsfw_dir_comment": "Soporta variables de entorno como $XDG_PICTURES_DIR, $HOME, etc. (Por defecto $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Anime — Configuración Persistente"
+    "nsfw_dir_comment": "Soporta variables de entorno como $XDG_PICTURES_DIR, $HOME, etc. (Por defecto $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Buscador de Fondos — Configuración Persistente"
   },
   "dock": {
     "enabled": "Habilitar dock",
@@ -464,7 +464,7 @@
     "fonts": "Fuentes",
     "wallpaper": "Fondo de pantalla",
     "applauncher": "Lanzador de aplicaciones",
-    "anime": "Anime",
+    "wallpaper_searcher": "Buscador de Fondos",
     "dock": "Dock",
     "thispc": "Esta PC",
     "distro": "Distribución",
@@ -1014,7 +1014,7 @@
     "qsreload": "Reiniciar entorno gráfico Quickshell.",
     "quickterminal": "Abrir consola de comandos rápidos.",
     "wlogout": "Abrir menú de apagado / cerrar sesión.",
-    "anime": "Abrir reproductor y selector de anime.",
+    "wallpaper_searcher": "Abrir buscador de fondos de pantalla.",
     "viewer": "Abrir visor de atajos de teclado.",
     "screenrecord": "Iniciar / detener grabación de pantalla completa.",
     "screenrecord_region": "Iniciar / detener grabación de pantalla por región.",

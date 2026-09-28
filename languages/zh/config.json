@@ -255,19 +255,19 @@
     "enable_bangs": "启用快捷搜索 (Bangs)",
     "enable_bangs_comment": "允许直接通过 !前缀 在 Web 服务上搜索（例如 !g、!yt）"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "打开模式",
-    "comment": "动漫浏览器打开方式 (window | panel-left | panel-right)",
+    "comment": "壁纸搜索器打开方式 (window | panel-left | panel-right)",
     "label_window": "窗口",
     "label_panel_left": "左面板",
     "label_panel_right": "右面板",
     "disable_notifications": "禁用通知",
     "disable_notifications_comment": "图片下载完成后不显示通知",
     "sfw_dir": "SFW 下载文件夹",
-    "sfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/anime/SFW）",
+    "sfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/Wallpapers/SFW）",
     "nsfw_dir": "NSFW 下载文件夹",
-    "nsfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/anime/NSFW）",
-    "config_header": "动漫 — 持久化配置"
+    "nsfw_dir_comment": "支持环境变量，如 $XDG_PICTURES_DIR、$HOME 等（默认为 $XDG_PICTURES_DIR/Wallpapers/NSFW）",
+    "config_header": "壁纸搜索器 — 持久配置"
   },
   "dock": {
     "enabled": "启用 Dock",
@@ -425,7 +425,7 @@
     "bar": "状态栏配置",
     "icontheme": "图标与光标",
     "applauncher": "应用启动器",
-    "anime": "动漫浏览器",
+    "wallpaper_searcher": "壁纸搜索器",
     "dock": "程序坞",
     "thispc": "这台电脑",
     "distro": "系统版本",
@@ -975,7 +975,7 @@
     "qsreload": "重启 Quickshell 图形环境。",
     "quickterminal": "打开快速命令运行器。",
     "wlogout": "打开注销/关机菜单。",
-    "anime": "打开动漫播放器和选择器。",
+    "wallpaper_searcher": "打开壁纸搜索器。",
     "viewer": "打开键盘快捷键查看器。",
     "screenrecord": "开始/停止全屏录屏。",
     "screenrecord_region": "开始/停止选区录屏。",

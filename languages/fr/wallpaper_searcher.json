@@ -1,7 +1,7 @@
 {
   "header": {
-    "title": "Navigateur Anime",
-    "subtitle": "Explorateur interactif d'art booru"
+    "title": "Chercheur de Wallpapers",
+    "subtitle": "Explorateur interactif de wallpapers et d'art"
   },
   "search": {
     "placeholder": "Rechercher des tags (séparés par des espaces)…"

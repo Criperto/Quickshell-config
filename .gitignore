@@ -3,7 +3,7 @@ config/*.conf
 .instrucciones.md
 test/
 clima_iconos_guia.txt
-anime/state.json
+wallpaper_searcher/state.json
 # Archivo de prueba de SchemaForm
 config/test.conf
 **/__pycache__/

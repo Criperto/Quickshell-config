@@ -255,19 +255,19 @@
     "enable_bangs": "クイック検索 (Bangs) を有効化",
     "enable_bangs_comment": "Webサービスで !プレフィックスを使って直接検索可能 (例: !g, !yt)"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "表示モード",
-    "comment": "アニメブラウザの開き方 (window | panel-left | panel-right)",
+    "comment": "壁紙サーチャーの開き方 (window | panel-left | panel-right)",
     "label_window": "ウィンドウ",
     "label_panel_left": "左パネル",
     "label_panel_right": "右パネル",
     "disable_notifications": "通知を無効にする",
     "disable_notifications_comment": "画像のダウンロード完了時に通知を表示しない",
     "sfw_dir": "SFWダウンロードフォルダ",
-    "sfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "NSFWダウンロードフォルダ",
-    "nsfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "アニメ — 永続構成"
+    "nsfw_dir_comment": "$XDG_PICTURES_DIR や $HOME などの環境変数をサポートします (デフォルトは $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "壁紙サーチャー — 永続設定"
   },
   "dock": {
     "enabled": "ドックを有効化",
@@ -425,7 +425,7 @@
     "bar": "ステータスバー",
     "icontheme": "アイコン設定",
     "applauncher": "アプリランチャー",
-    "anime": "アニメ設定",
+    "wallpaper_searcher": "壁紙サーチャー",
     "dock": "ドック",
     "thispc": "このPC",
     "distro": "ディストリビューション",
@@ -975,7 +975,7 @@
     "qsreload": "Quickshellグラフィカル環境を再起動する。",
     "quickterminal": "クイックコマンドランナーを開く。",
     "wlogout": "ログアウト/終了メニューを開く。",
-    "anime": "アニメプレーヤーとセレクターを開く。",
+    "wallpaper_searcher": "壁紙サーチャーを開く。",
     "viewer": "キーボードショートカットビューアーを開く。",
     "screenrecord": "画面全体の録画を開始/停止する。",
     "screenrecord_region": "範囲指定 of 画面録画を開始/停止する。",

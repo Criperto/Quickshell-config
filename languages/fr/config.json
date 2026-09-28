@@ -255,19 +255,19 @@
     "enable_bangs": "Activer les recherches rapides (Bangs)",
     "enable_bangs_comment": "Permet de chercher avec !préfixe directement sur des services web (ex. !g, !yt)"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Mode d'ouverture",
-    "comment": "Comment s'ouvre le navigateur d'anime (window | panel-left | panel-right)",
+    "comment": "Comment s'ouvre le chercheur de wallpapers (window | panel-left | panel-right)",
     "label_window": "Fenêtre",
     "label_panel_left": "Panneau gauche",
     "label_panel_right": "Panneau droit",
     "disable_notifications": "Désactiver les notifications",
     "disable_notifications_comment": "Ne pas afficher de notification lorsqu'une image a fini de télécharger",
     "sfw_dir": "Dossier de téléchargements SFW",
-    "sfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Dossier de téléchargements NSFW",
-    "nsfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Anime — Configuration persistante"
+    "nsfw_dir_comment": "Prend en charge les variables d'environnement comme $XDG_PICTURES_DIR, $HOME, etc. (Par défaut $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Chercheur de Wallpapers — Configuration persistante"
   },
   "dock": {
     "enabled": "Activer le dock",
@@ -425,7 +425,7 @@
     "bar": "Barre",
     "icontheme": "Icônes",
     "applauncher": "Lanceur d'applis",
-    "anime": "Anime",
+    "wallpaper_searcher": "Chercheur de Wallpapers",
     "dock": "Dock",
     "thispc": "Ce PC",
     "distro": "Distribution",
@@ -975,7 +975,7 @@
     "qsreload": "Redémarrer l'environnement graphique Quickshell.",
     "quickterminal": "Ouvrir le lanceur de commandes rapides.",
     "wlogout": "Ouvrir le menu de déconnexion / extinction.",
-    "anime": "Ouvrir le lecteur et sélecteur d'animes.",
+    "wallpaper_searcher": "Ouvrir le chercheur de wallpapers.",
     "viewer": "Ouvrir le visualiseur de raccourcis clavier.",
     "screenrecord": "Démarrer / arrêter l'enregistrement plein écran.",
     "screenrecord_region": "Démarrer / arrêter l'enregistrement d'une région.",

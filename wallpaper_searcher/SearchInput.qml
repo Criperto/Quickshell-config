@@ -74,7 +74,7 @@ Item {
 
                 Text {
                     visible: tagsInput.text === "" && !tagsInput.activeFocus
-                    text: I18n.t("anime.search.placeholder", "Buscar tags (espacios separan)…")
+                    text: I18n.t("wallpaper_searcher.search.placeholder", "Buscar tags (espacios separan)…")
                     color: Theme.muted
                     anchors.verticalCenter: parent.verticalCenter
                     font { pixelSize: 12; family: Theme.fontFamily }

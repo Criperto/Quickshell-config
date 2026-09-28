@@ -255,19 +255,19 @@
     "enable_bangs": "Ativar pesquisas rápidas (Bangs)",
     "enable_bangs_comment": "Permite pesquisar com !prefixo diretamente em serviços web (ex: !g, !yt)"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Modo de abertura",
-    "comment": "Como o navegador de anime abre (window | panel-left | panel-right)",
+    "comment": "Como o buscador de papéis de parede abre (window | panel-left | panel-right)",
     "label_window": "Janela",
     "label_panel_left": "Painel esquerdo",
     "label_panel_right": "Painel direito",
     "disable_notifications": "Desativar notificações",
     "disable_notifications_comment": "Suprimir notificações quando o download de uma imagem for concluído",
     "sfw_dir": "Pasta de downloads SFW",
-    "sfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "Pasta de downloads NSFW",
-    "nsfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Anime — Configuração persistente"
+    "nsfw_dir_comment": "Suporta variáveis de ambiente como $XDG_PICTURES_DIR, $HOME, etc. (Padrão: $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Buscador de Wallpapers — Configuração persistente"
   },
   "dock": {
     "enabled": "Ativar dock",
@@ -425,7 +425,7 @@
     "bar": "Barra",
     "icontheme": "Ícones",
     "applauncher": "Lançador de apps",
-    "anime": "Anime",
+    "wallpaper_searcher": "Buscador de Wallpapers",
     "dock": "Dock",
     "thispc": "Este PC",
     "distro": "Distribuição",
@@ -975,7 +975,7 @@
     "qsreload": "Reiniciar o ambiente gráfico Quickshell.",
     "quickterminal": "Abrir console de comandos rápidos.",
     "wlogout": "Abrir o menu de desligar / encerrar sessão.",
-    "anime": "Abrir o reprodutor e seletor de anime.",
+    "wallpaper_searcher": "Abrir buscador de papéis de parede.",
     "viewer": "Abrir o visualizador de atalhos de teclado.",
     "screenrecord": "Iniciar / parar gravação de tela cheia.",
     "screenrecord_region": "Iniciar / parar gravação de tela por região.",

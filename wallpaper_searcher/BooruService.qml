@@ -5,7 +5,7 @@
 //   • Mantener estado del proveedor actual, tags, página, toggle NSFW.
 //   • Disparar `curl` contra `post.json` para listar imágenes.
 //   • Disparar `curl` contra `tag.json` (con debounce) para autocompletar tags.
-//   • Resolver xdg-user-dir PICTURES → rutas `anime/SFW` y `anime/NSFW`.
+//   • Resolver xdg-user-dir PICTURES → rutas `Wallpapers/SFW` y `Wallpapers/NSFW`.
 //   • Lanzar descargas detached con notificación.
 //
 // Patrón de Process+SplitParser tomado de Singletons/RecordingState.qml.
@@ -79,11 +79,11 @@ Singleton {
 
     // ── Rutas de descarga ─────────────────────────────────────────────────────
     property string picturesDir: ""
-    readonly property string sfwPath:  resolveConfiguredPath(AnimeConfig.sfwDir, "/anime/SFW")
-    readonly property string nsfwPath: resolveConfiguredPath(AnimeConfig.nsfwDir, "/anime/NSFW")
+    readonly property string sfwPath:  resolveConfiguredPath(WallpaperSearcherConfig.sfwDir, "/Wallpapers/SFW")
+    readonly property string nsfwPath: resolveConfiguredPath(WallpaperSearcherConfig.nsfwDir, "/Wallpapers/NSFW")
 
     // ── Persistencia simple del toggle NSFW ───────────────────────────────────
-    readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/anime/state.json"
+    readonly property string statePath: Quickshell.env("HOME") + "/.config/quickshell/wallpaper_searcher/state.json"
     property bool stateLoaded: false
 
     FileView {
@@ -183,7 +183,7 @@ Singleton {
         errorMessage = ""
         loading = true
         postsProc._buf = ""
-        postsProc.command = ["curl", "-sSL", "-m", "20", "-A", "quickshell-anime", _postsUrl(tagsStr, currentPage)]
+        postsProc.command = ["curl", "-sSL", "-m", "20", "-A", "quickshell-wallpaper-searcher", _postsUrl(tagsStr, currentPage)]
         postsProc.running = true
     }
 
@@ -204,7 +204,7 @@ Singleton {
                 if (txt === "") {
                     root.posts = []
                     root.lastPageWasEmpty = true
-                    root.errorMessage = I18n.t("anime.error.no_response", "Sin respuesta (¿sin red?)")
+                    root.errorMessage = I18n.t("wallpaper_searcher.error.no_response", "Sin respuesta (¿sin red?)")
                 } else {
                     const arr = JSON.parse(txt)
                     let items = []
@@ -230,7 +230,7 @@ Singleton {
 
                         if (isWallhaven) {
                             fileUrl = p.path || ""
-                            previewUrl = p.thumbs?.original || p.thumbs?.large || p.thumbs?.small || ""
+                            previewUrl = (p.thumbs && (p.thumbs.original || p.thumbs.large || p.thumbs.small)) || ""
                             sampleUrl = fileUrl
                             sourceUrl = p.source || p.url || ""
                             ratingVal = p.purity === "sfw" ? "s" : "q"
@@ -295,7 +295,7 @@ Singleton {
                 }
             } catch (e) {
                 root.posts = []
-                root.errorMessage = I18n.t("anime.error.parse", "Error parseando respuesta")
+                root.errorMessage = I18n.t("wallpaper_searcher.error.parse", "Error parseando respuesta")
                 console.warn("BooruService parse error:", e, postsProc._buf.substring(0, 200))
             }
             root.loading = false
@@ -313,7 +313,7 @@ Singleton {
                 return
             }
             tagsProc._buf = ""
-            tagsProc.command = ["curl", "-sSL", "-m", "8", "-A", "quickshell-anime", _tagUrl(root._tagPrefix)]
+            tagsProc.command = ["curl", "-sSL", "-m", "8", "-A", "quickshell-wallpaper-searcher", _tagUrl(root._tagPrefix)]
             tagsProc.running = true
         }
     }
@@ -368,14 +368,14 @@ Singleton {
         try { fname = decodeURIComponent(fname) } catch (e) { /* keep raw */ }
         // Saneo ligero: ' y / fuera del nombre
         fname = fname.replace(/'/g, "_").replace(/\//g, "_")
-        const baseCmd = "mkdir -p '" + baseDir + "' && curl -L -sS -A quickshell-anime '" + post.file_url + "' -o '" + baseDir + "/" + fname + "'"
-        if (AnimeConfig.disableNotifications) {
+        const baseCmd = "mkdir -p '" + baseDir + "' && curl -L -sS -A quickshell-wallpaper-searcher '" + post.file_url + "' -o '" + baseDir + "/" + fname + "'"
+        if (WallpaperSearcherConfig.disableNotifications) {
             Quickshell.execDetached(["bash", "-c", baseCmd])
         } else {
-            const titleOk = I18n.t("anime.notify.downloaded_title", "Imagen descargada")
-            const bodyOk = I18n.t("anime.notify.downloaded_body_prefix", "Guardado") + ": " + fname
-            const titleErr = I18n.t("anime.notify.error_title", "Error al descargar")
-            const cmd = baseCmd + " && notify-send -a 'anime' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || notify-send -a 'anime' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
+            const titleOk = I18n.t("wallpaper_searcher.notify.downloaded_title", "Imagen descargada")
+            const bodyOk = I18n.t("wallpaper_searcher.notify.downloaded_body_prefix", "Guardado") + ": " + fname
+            const titleErr = I18n.t("wallpaper_searcher.notify.error_title", "Error al descargar")
+            const cmd = baseCmd + " && notify-send -a 'wallpaper_searcher' '" + titleOk.replace(/'/g, "'\\''") + "' '" + bodyOk.replace(/'/g, "'\\''") + "' || notify-send -a 'wallpaper_searcher' -u critical '" + titleErr.replace(/'/g, "'\\''") + "' '" + fname.replace(/'/g, "'\\''") + "'"
             Quickshell.execDetached(["bash", "-c", cmd])
         }
     }
@@ -442,16 +442,16 @@ Singleton {
         
         curlProc.command = [
             "bash", "-c",
-            "mkdir -p '" + dirPath + "' && curl -L -A quickshell-anime --progress-bar -o '" + escapedDest + "' '" + escapedUrl + "' 2>&1 | tr '\\r' '\\n'"
+            "mkdir -p '" + dirPath + "' && curl -L -A quickshell-wallpaper-searcher --progress-bar -o '" + escapedDest + "' '" + escapedUrl + "' 2>&1 | tr '\\r' '\\n'"
         ]
         curlProc.running = true
     }
 
     function _updateProgress(pct) {
-        if (AnimeConfig.disableNotifications) return
+        if (WallpaperSearcherConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
-                "notify-send", "-a", "anime",
+                "notify-send", "-a", "wallpaper_searcher",
                 "--replace-id=" + notifInitProc.notifId,
                 "--urgency=normal",
                 "-h", "int:value:" + pct,
@@ -468,10 +468,10 @@ Singleton {
     }
 
     function _showSuccess() {
-        if (AnimeConfig.disableNotifications) return
+        if (WallpaperSearcherConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
-                "notify-send", "-a", "anime",
+                "notify-send", "-a", "wallpaper_searcher",
                 "--replace-id=" + notifInitProc.notifId,
                 "--urgency=normal", "--expire-time=3000",
                 "-h", "int:value:100",
@@ -482,17 +482,17 @@ Singleton {
     }
 
     function _showError() {
-        if (AnimeConfig.disableNotifications) return
+        if (WallpaperSearcherConfig.disableNotifications) return
         if (notifInitProc.notifId !== "") {
             Quickshell.execDetached([
-                "notify-send", "-a", "anime",
+                "notify-send", "-a", "wallpaper_searcher",
                 "--replace-id=" + notifInitProc.notifId,
                 "-u", "critical",
                 curlProc.titleError, curlProc.filename
             ])
         } else {
             Quickshell.execDetached([
-                "notify-send", "-a", "anime",
+                "notify-send", "-a", "wallpaper_searcher",
                 "-u", "critical",
                 curlProc.titleError, curlProc.filename
             ])
@@ -512,18 +512,18 @@ Singleton {
         curlProc.url = post.file_url
         curlProc.dest = fullPath
         curlProc.filename = fname
-        curlProc.titleProgress = I18n.t("anime.notify.wallpaper_progress", "Descargando y aplicando fondo de pantalla...")
-        curlProc.titleSuccess = I18n.t("anime.notify.wallpaper_title", "Fondo de pantalla aplicado")
-        curlProc.bodySuccessPrefix = I18n.t("anime.notify.downloaded_body_prefix", "Guardado")
-        curlProc.titleError = I18n.t("anime.notify.error_title", "Error al descargar")
+        curlProc.titleProgress = I18n.t("wallpaper_searcher.notify.wallpaper_progress", "Descargando y aplicando fondo de pantalla...")
+        curlProc.titleSuccess = I18n.t("wallpaper_searcher.notify.wallpaper_title", "Fondo de pantalla aplicado")
+        curlProc.bodySuccessPrefix = I18n.t("wallpaper_searcher.notify.downloaded_body_prefix", "Guardado")
+        curlProc.titleError = I18n.t("wallpaper_searcher.notify.error_title", "Error al descargar")
 
-        if (AnimeConfig.disableNotifications) {
+        if (WallpaperSearcherConfig.disableNotifications) {
             root._startDownload()
             return
         }
         notifInitProc.notifId = ""
         notifInitProc.command = [
-            "notify-send", "-a", "anime", "--print-id", "--urgency=normal",
+            "notify-send", "-a", "wallpaper_searcher", "--print-id", "--urgency=normal",
             "-h", "int:value:0", curlProc.titleProgress, "0%"
         ]
         notifInitProc.running = true

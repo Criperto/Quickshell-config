@@ -69,7 +69,7 @@ Item {
     readonly property string cachedPreviewPath: {
         if (!root.post || !root.post.preview_url) return ""
         let fname = root.post.preview_url.split("/").pop().split("?")[0]
-        return Quickshell.env("HOME") + "/.cache/quickshell/anime/" + fname
+        return Quickshell.env("HOME") + "/.cache/quickshell/wallpaper_searcher/" + fname
     }
 
     onPostChanged: {
@@ -91,9 +91,9 @@ Item {
         id: cacheLoader
         running: false
         command: ["bash", "-c",
-            "mkdir -p \"$HOME/.cache/quickshell/anime\" && " +
+            "mkdir -p \"$HOME/.cache/quickshell/wallpaper_searcher\" && " +
             "L=\"" + cachedPreviewPath + "\"; " +
-            "[ -f \"$L\" ] && [ -s \"$L\" ] || (curl --fail -L -sS -A \"quickshell-anime\" \"" + root.post.preview_url + "\" -o \"$L\" || (rm -f \"$L\"; exit 1))"]
+            "[ -f \"$L\" ] && [ -s \"$L\" ] || (curl --fail -L -sS -A \"quickshell-wallpaper-searcher\" \"" + root.post.preview_url + "\" -o \"$L\" || (rm -f \"$L\"; exit 1))"]
         onExited: (exitCode, exitStatus) => {
             if (exitCode === 0) {
                 root.imageSource = "file://" + cachedPreviewPath
@@ -276,7 +276,7 @@ Item {
                 Text {
                     id: nsfwLbl
                     anchors.centerIn: parent
-                    text: I18n.t("anime.card.nsfw_badge", "NSFW")
+                    text: I18n.t("wallpaper_searcher.card.nsfw_badge", "NSFW")
                     color: Theme.textOn(parent.color)
                     font {
                         pixelSize: 9
@@ -298,7 +298,7 @@ Item {
                 Text {
                     id: videoLbl
                     anchors.centerIn: parent
-                    text: I18n.t("anime.card.video_badge", "VIDEO")
+                    text: I18n.t("wallpaper_searcher.card.video_badge", "VIDEO")
                     color: Theme.textOn(parent.color)
                     font {
                         pixelSize: 9
@@ -333,14 +333,14 @@ Item {
 
                 FrostedAction {
                     backdrop: thumb
-                    tooltip:  I18n.t("anime.card.open_original", "Abrir original")
+                    tooltip:  I18n.t("wallpaper_searcher.card.open_original", "Abrir original")
                     iconSource: Theme.iconsPath + "external-link.svg"
                     onTriggered: if (root.post.file_url) Qt.openUrlExternally(root.post.file_url)
                 }
 
                 FrostedAction {
                     backdrop: thumb
-                    tooltip:  root.hasSource ? root.sourceLabel : I18n.t("anime.card.no_source", "Sin fuente")
+                    tooltip:  root.hasSource ? root.sourceLabel : I18n.t("wallpaper_searcher.card.no_source", "Sin fuente")
                     enabledBtn: root.hasSource
                     iconSource: Theme.iconsPath + "link.svg"
                     onTriggered: if (root.hasSource) Qt.openUrlExternally(root.sourceUrl)
@@ -348,7 +348,7 @@ Item {
 
                 FrostedAction {
                     backdrop: thumb
-                    tooltip:  I18n.t("anime.card.download", "Descargar")
+                    tooltip:  I18n.t("wallpaper_searcher.card.download", "Descargar")
                     iconSource: Theme.iconsPath + "download.svg"
                     onTriggered: BooruService.downloadImage(root.post)
                 }
@@ -356,8 +356,8 @@ Item {
                 FrostedAction {
                     backdrop: thumb
                     tooltip:  root.post.is_video
-                        ? I18n.t("anime.card.set_wallpaper_video_disabled", "Solo disponible para imágenes")
-                        : I18n.t("anime.card.set_wallpaper", "Establecer como fondo")
+                        ? I18n.t("wallpaper_searcher.card.set_wallpaper_video_disabled", "Solo disponible para imágenes")
+                        : I18n.t("wallpaper_searcher.card.set_wallpaper", "Establecer como fondo")
                     enabledBtn: !root.post.is_video
                     iconSource: Theme.iconsPath + "wallpaper.svg"
                     onTriggered: BooruService.downloadAndSetWallpaper(root.post)
