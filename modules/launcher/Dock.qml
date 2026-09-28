@@ -21,6 +21,7 @@
 
 import quickshell 1.0
 import QtQuick
+import QtQuick.Shapes
 import QtQuick.Layouts
 import QtQuick.Effects
 import Quickshell
@@ -987,6 +988,10 @@ Scope {
                 NumberAnimation { duration: 240; easing.type: Easing.OutCubic }
             }
 
+            readonly property bool _dockBorderIsGradient: DockConfig.borderEnabled
+                && DockConfig.borderGradientEnabled
+                && DockConfig.borderColorMode !== "ambient"
+
             readonly property color _dockBorderColor: {
                 if (!DockConfig.borderEnabled) return "transparent"
                 var mode = DockConfig.borderColorMode || "ambient"
@@ -997,14 +1002,10 @@ Scope {
                 }
 
                 if (mode === "accent") {
-                    var acc = Theme.accent
+                    var accKey = DockConfig.borderAccentColor1 || "color1"
+                    var acc = Theme[accKey] || Theme.accent
                     var a = Math.min(1.0, (Theme.isDark ? 0.35 : 0.45) + 0.30 * prox)
                     return Qt.rgba(acc.r, acc.g, acc.b, a)
-                }
-
-                if (mode === "glass") {
-                    var glassAlpha = Math.min(1.0, (Theme.isDark ? 0.22 : 0.40) + 0.25 * prox)
-                    return Qt.rgba(1.0, 1.0, 1.0, glassAlpha)
                 }
 
                 // Modo "ambient" (macOS Sonoma / Sequoia light bounce)
@@ -1013,6 +1014,36 @@ Scope {
                 var baseV = Math.min(1.0, (Theme.isDark ? 0.85 : 0.92) + 0.15 * prox)
                 var baseA = Math.min(1.0, (Theme.isDark ? 0.22 : 0.35) + 0.28 * prox)
                 return Qt.hsva(baseH, baseS, baseV, baseA)
+            }
+
+            readonly property color _dockBorderColor1: {
+                if (!DockConfig.borderEnabled) return "transparent"
+                var mode = DockConfig.borderColorMode || "ambient"
+                if (mode === "custom") {
+                    return DockConfig.customBorderColor
+                }
+                if (mode === "accent") {
+                    var c1Key = DockConfig.borderAccentColor1 || "color1"
+                    var c1 = Theme[c1Key] || Theme.accent
+                    var a1 = Math.min(1.0, (Theme.isDark ? 0.35 : 0.45) + 0.30 * screenScope._windowProximity)
+                    return Qt.rgba(c1.r, c1.g, c1.b, a1)
+                }
+                return screenScope._dockBorderColor
+            }
+
+            readonly property color _dockBorderColor2: {
+                if (!DockConfig.borderEnabled) return "transparent"
+                var mode = DockConfig.borderColorMode || "ambient"
+                if (mode === "custom") {
+                    return DockConfig.customBorderColor2
+                }
+                if (mode === "accent") {
+                    var c2Key = DockConfig.borderAccentColor2 || "color2"
+                    var c2 = Theme[c2Key] || Theme.color2
+                    var a2 = Math.min(1.0, (Theme.isDark ? 0.35 : 0.45) + 0.30 * screenScope._windowProximity)
+                    return Qt.rgba(c2.r, c2.g, c2.b, a2)
+                }
+                return screenScope._dockBorderColor
             }
 
             // ── Auto-hide inteligente ────────────────────────────────────
@@ -1387,7 +1418,7 @@ Scope {
                                                Math.min(1, Theme.surface.hsvSaturation * 1.05),
                                                Math.min(1, Theme.surface.hsvValue + 0.1),
                                                DockConfig.effectiveBgOpacity)
-                                border.width: DockConfig.borderEnabled ? DockConfig.borderWidth : 0
+                                border.width: (DockConfig.borderEnabled && !screenScope._dockBorderIsGradient) ? DockConfig.borderWidth : 0
                                 border.color: screenScope._dockBorderColor
                                 Behavior on color {
                                     enabled: Theme.animationsEnabled
@@ -1408,6 +1439,70 @@ Scope {
                                 anchors.top:    surfaceRoot.myPosition === "top"    ? parent.top    : undefined
                                 anchors.left:   surfaceRoot.myPosition === "left"   ? parent.left   : undefined
                                 anchors.right:  surfaceRoot.myPosition === "right"  ? parent.right  : undefined
+
+                                readonly property var _gradientGeom: {
+                                    var w = width
+                                    var h = height
+                                    var ang = (DockConfig.borderGradientAngle !== undefined ? DockConfig.borderGradientAngle : 90) % 360
+                                    var rad = ang * Math.PI / 180.0
+                                    var ux = Math.cos(rad)
+                                    var uy = Math.sin(rad)
+                                    var cx = w / 2.0
+                                    var cy = h / 2.0
+                                    return {
+                                        x1: cx - ux * (w / 2.0),
+                                        y1: cy - uy * (h / 2.0),
+                                        x2: cx + ux * (w / 2.0),
+                                        y2: cy + uy * (h / 2.0)
+                                    }
+                                }
+
+                                Shape {
+                                    id: cardBorderGradient
+                                    anchors.fill: parent
+                                    visible: DockConfig.borderEnabled && screenScope._dockBorderIsGradient
+                                    layer.enabled: true
+                                    layer.samples: 4
+
+                                    ShapePath {
+                                        strokeWidth: 0
+                                        strokeColor: "transparent"
+                                        fillRule: ShapePath.OddEvenFill
+                                        fillGradient: LinearGradient {
+                                            x1: card._gradientGeom.x1
+                                            y1: card._gradientGeom.y1
+                                            x2: card._gradientGeom.x2
+                                            y2: card._gradientGeom.y2
+                                            GradientStop {
+                                                position: 0.0
+                                                color: screenScope._dockBorderColor1
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 220 }
+                                                }
+                                            }
+                                            GradientStop {
+                                                position: 1.0
+                                                color: screenScope._dockBorderColor2
+                                                Behavior on color {
+                                                    enabled: Theme.animationsEnabled && !GamemodeService.gamemodeActive
+                                                    ColorAnimation { duration: 220 }
+                                                }
+                                            }
+                                        }
+                                        PathRectangle {
+                                            x: 0; y: 0
+                                            width: card.width; height: card.height
+                                            radius: card.radius
+                                        }
+                                        PathRectangle {
+                                            x: DockConfig.borderWidth; y: DockConfig.borderWidth
+                                            width: Math.max(0, card.width - 2 * DockConfig.borderWidth)
+                                            height: Math.max(0, card.height - 2 * DockConfig.borderWidth)
+                                            radius: Math.max(0, card.radius - DockConfig.borderWidth)
+                                        }
+                                    }
+                                }
                             }
 
                             // ── Layout dinámico para los slots de los iconos ───
