@@ -147,10 +147,10 @@ QtObject {
             "title": I18n.t("config.categories.launcher"),
             "icon": "apps.svg",
             "modules": [{
-                "id": "anime",
-                "title": I18n.t("config.modules.anime"),
-                "singleton": AnimeConfig,
-                "icon": "smile.svg"
+                "id": "wallpaper_searcher",
+                "title": I18n.t("config.modules.wallpaper_searcher"),
+                "singleton": WallpaperSearcherConfig,
+                "icon": "wallpaper.svg"
             }, {
                 "id": "applauncher",
                 "title": I18n.t("config.modules.applauncher"),

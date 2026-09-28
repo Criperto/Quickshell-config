@@ -255,7 +255,7 @@
     "enable_bangs": "Enable quick searches (Bangs)",
     "enable_bangs_comment": "Allows searching with !prefix directly on web sites"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "",
     "comment": "",
     "label_window": "",
@@ -464,7 +464,7 @@
     "fonts": "",
     "wallpaper": "",
     "applauncher": "",
-    "anime": "",
+    "wallpaper_searcher": "",
     "dock": "",
     "thispc": "",
     "distro": "",
@@ -1013,7 +1013,7 @@
     "qsreload": "",
     "quickterminal": "",
     "wlogout": "",
-    "anime": "",
+    "wallpaper_searcher": "",
     "viewer": "",
     "screenrecord": "",
     "screenrecord_region": "",

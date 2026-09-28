@@ -255,19 +255,19 @@
     "enable_bangs": "Schnellsuche aktivieren (Bangs)",
     "enable_bangs_comment": "Ermöglicht die Suche mit !präfix direkt auf Webdiensten (z. B. !g, !yt)"
   },
-  "anime": {
+  "wallpaper_searcher": {
     "title": "Öffnungsmodus",
-    "comment": "Wie sich der Anime-Browser öffnet (Fenster | linke Leiste | rechte Leiste)",
+    "comment": "Wie sich der Wallpaper-Sucher öffnet (Fenster | linke Leiste | rechte Leiste)",
     "label_window": "Fenster",
     "label_panel_left": "Linke Leiste",
     "label_panel_right": "Rechte Leiste",
     "disable_notifications": "Benachrichtigungen deaktivieren",
     "disable_notifications_comment": "Keine Benachrichtigung beim Abschluss eines Bild-Downloads anzeigen",
     "sfw_dir": "SFW Download-Ordner",
-    "sfw_dir_comment": "Unterstützt Umgebungsvariablen wie $XDG_PICTURES_DIR, $HOME usw. (Standard: $XDG_PICTURES_DIR/anime/SFW)",
+    "sfw_dir_comment": "Unterstützt Umgebungsvariablen wie $XDG_PICTURES_DIR, $HOME usw. (Standard: $XDG_PICTURES_DIR/Wallpapers/SFW)",
     "nsfw_dir": "NSFW Download-Ordner",
-    "nsfw_dir_comment": "Unterstützt Umgebungsvariablen wie $XDG_PICTURES_DIR, $HOME usw. (Standard: $XDG_PICTURES_DIR/anime/NSFW)",
-    "config_header": "Anime — dauerhafte Konfiguration"
+    "nsfw_dir_comment": "Unterstützt Umgebungsvariablen wie $XDG_PICTURES_DIR, $HOME usw. (Standard: $XDG_PICTURES_DIR/Wallpapers/NSFW)",
+    "config_header": "Wallpaper-Sucher — dauerhafte Konfiguration"
   },
   "dock": {
     "enabled": "Dock aktivieren",
@@ -425,7 +425,7 @@
     "bar": "Leiste",
     "icontheme": "Symbole",
     "applauncher": "App-Launcher",
-    "anime": "Anime",
+    "wallpaper_searcher": "Wallpaper-Sucher",
     "dock": "Dock",
     "thispc": "Dieser PC",
     "distro": "Distribution",
@@ -975,7 +975,7 @@
     "qsreload": "Grafische Umgebung Quickshell neu starten.",
     "quickterminal": "Schnellbefehlskonsole öffnen.",
     "wlogout": "Abmelde- / Ausschaltmenü öffnen.",
-    "anime": "Anime-Player und -Auswahl öffnen.",
+    "wallpaper_searcher": "Wallpaper-Sucher öffnen.",
     "viewer": "Tastaturkürzelliste öffnen.",
     "screenrecord": "Bildschirmaufnahme starten / stoppen.",
     "screenrecord_region": "Bereichsaufnahme starten / stoppen.",

@@ -35,26 +35,26 @@ Singleton {
     property var _aOverview:    ({})
     property var _aLauncher:    ({})
     property var _aGameoverlay: ({})
-    property var _aWallpaper:   ({})
-    property var _aEmoji:       ({})
-    property var _aDesigns:     ({})
-    property var _aWlogout:     ({})
-    property var _aAnime:       ({})
+    property var _aWallpaper:          ({})
+    property var _aEmoji:              ({})
+    property var _aDesigns:            ({})
+    property var _aWlogout:            ({})
+    property var _aWallpaperSearcher:   ({})
 
-    property var _fCommon:      ({})
-    property var _fBar:         ({})
-    property var _fApplets:     ({})
-    property var _fConfig:      ({})
-    property var _fLockscreen:  ({})
-    property var _fOsd:         ({})
-    property var _fOverview:    ({})
-    property var _fLauncher:    ({})
-    property var _fGameoverlay: ({})
-    property var _fWallpaper:   ({})
-    property var _fEmoji:       ({})
-    property var _fDesigns:     ({})
-    property var _fWlogout:     ({})
-    property var _fAnime:       ({})
+    property var _fCommon:             ({})
+    property var _fBar:                ({})
+    property var _fApplets:            ({})
+    property var _fConfig:             ({})
+    property var _fLockscreen:         ({})
+    property var _fOsd:                ({})
+    property var _fOverview:           ({})
+    property var _fLauncher:           ({})
+    property var _fGameoverlay:        ({})
+    property var _fWallpaper:          ({})
+    property var _fEmoji:              ({})
+    property var _fDesigns:            ({})
+    property var _fWlogout:            ({})
+    property var _fWallpaperSearcher:  ({})
 
     property var availableLanguages: []
 
@@ -65,37 +65,39 @@ Singleton {
 
     // ── Catálogos agregados (bindings sobre properties → reactivos) ─────
     readonly property var strings: ({
-        common:      _aCommon,
-        bar:         _aBar,
-        applets:     _aApplets,
-        config:      _aConfig,
-        lockscreen:  _aLockscreen,
-        osd:         _aOsd,
-        overview:    _aOverview,
-        launcher:    _aLauncher,
-        gameoverlay: _aGameoverlay,
-        wallpaper:   _aWallpaper,
-        emoji:       _aEmoji,
-        designs:     _aDesigns,
-        wlogout:     _aWlogout,
-        anime:       _aAnime
+        common:             _aCommon,
+        bar:                _aBar,
+        applets:            _aApplets,
+        config:             _aConfig,
+        lockscreen:         _aLockscreen,
+        osd:                _aOsd,
+        overview:           _aOverview,
+        launcher:           _aLauncher,
+        gameoverlay:        _aGameoverlay,
+        wallpaper:          _aWallpaper,
+        emoji:              _aEmoji,
+        designs:            _aDesigns,
+        wlogout:            _aWlogout,
+        wallpaper_searcher: _aWallpaperSearcher,
+        anime:              _aWallpaperSearcher
     })
 
     readonly property var stringsFallback: ({
-        common:      _fCommon,
-        bar:         _fBar,
-        applets:     _fApplets,
-        config:      _fConfig,
-        lockscreen:  _fLockscreen,
-        osd:         _fOsd,
-        overview:    _fOverview,
-        launcher:    _fLauncher,
-        gameoverlay: _fGameoverlay,
-        wallpaper:   _fWallpaper,
-        emoji:       _fEmoji,
-        designs:     _fDesigns,
-        wlogout:     _fWlogout,
-        anime:       _fAnime
+        common:             _fCommon,
+        bar:                _fBar,
+        applets:            _fApplets,
+        config:             _fConfig,
+        lockscreen:         _fLockscreen,
+        osd:                _fOsd,
+        overview:           _fOverview,
+        launcher:           _fLauncher,
+        gameoverlay:        _fGameoverlay,
+        wallpaper:          _fWallpaper,
+        emoji:              _fEmoji,
+        designs:            _fDesigns,
+        wlogout:            _fWlogout,
+        wallpaper_searcher: _fWallpaperSearcher,
+        anime:              _fWallpaperSearcher
     })
 
     function _lookupAny(tree, parts) {
@@ -167,22 +169,22 @@ Singleton {
     FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._aWallpaper   = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/emoji.json";       watchChanges: true; onFileChanged: reload(); onLoaded: root._aEmoji       = root._parse(text()) }
     FileView { path: root.langDir + "/" + root.currentLanguage + "/designs.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._aDesigns     = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._aWlogout     = root._parse(text()) }
-    FileView { path: root.langDir + "/" + root.currentLanguage + "/anime.json";       watchChanges: true; onFileChanged: reload(); onLoaded: root._aAnime       = root._parse(text()) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._aWlogout            = root._parse(text()) }
+    FileView { path: root.langDir + "/" + root.currentLanguage + "/wallpaper_searcher.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._aWallpaperSearcher   = root._parse(text()) }
 
     // Fallback fijo (en)
-    FileView { path: root.langDir + "/en/common.json";      watchChanges: true; onFileChanged: reload(); onLoaded: root._fCommon      = root._parse(text()) }
-    FileView { path: root.langDir + "/en/bar.json";         watchChanges: true; onFileChanged: reload(); onLoaded: root._fBar         = root._parse(text()) }
-    FileView { path: root.langDir + "/en/applets.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._fApplets     = root._parse(text()) }
-    FileView { path: root.langDir + "/en/config.json";      watchChanges: true; onFileChanged: reload(); onLoaded: root._fConfig      = root._parse(text()) }
-    FileView { path: root.langDir + "/en/lockscreen.json";  watchChanges: true; onFileChanged: reload(); onLoaded: root._fLockscreen  = root._parse(text()) }
-    FileView { path: root.langDir + "/en/osd.json";         watchChanges: true; onFileChanged: reload(); onLoaded: root._fOsd         = root._parse(text()) }
-    FileView { path: root.langDir + "/en/overview.json";    watchChanges: true; onFileChanged: reload(); onLoaded: root._fOverview    = root._parse(text()) }
-    FileView { path: root.langDir + "/en/launcher.json";    watchChanges: true; onFileChanged: reload(); onLoaded: root._fLauncher    = root._parse(text()) }
-    FileView { path: root.langDir + "/en/gameoverlay.json"; watchChanges: true; onFileChanged: reload(); onLoaded: root._fGameoverlay = root._parse(text()) }
-    FileView { path: root.langDir + "/en/wallpaper.json";   watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaper   = root._parse(text()) }
-    FileView { path: root.langDir + "/en/emoji.json";       watchChanges: true; onFileChanged: reload(); onLoaded: root._fEmoji       = root._parse(text()) }
-    FileView { path: root.langDir + "/en/designs.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._fDesigns     = root._parse(text()) }
-    FileView { path: root.langDir + "/en/wlogout.json";     watchChanges: true; onFileChanged: reload(); onLoaded: root._fWlogout     = root._parse(text()) }
-    FileView { path: root.langDir + "/en/anime.json";       watchChanges: true; onFileChanged: reload(); onLoaded: root._fAnime       = root._parse(text()) }
+    FileView { path: root.langDir + "/en/common.json";             watchChanges: true; onFileChanged: reload(); onLoaded: root._fCommon             = root._parse(text()) }
+    FileView { path: root.langDir + "/en/bar.json";                watchChanges: true; onFileChanged: reload(); onLoaded: root._fBar                = root._parse(text()) }
+    FileView { path: root.langDir + "/en/applets.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fApplets            = root._parse(text()) }
+    FileView { path: root.langDir + "/en/config.json";             watchChanges: true; onFileChanged: reload(); onLoaded: root._fConfig             = root._parse(text()) }
+    FileView { path: root.langDir + "/en/lockscreen.json";         watchChanges: true; onFileChanged: reload(); onLoaded: root._fLockscreen         = root._parse(text()) }
+    FileView { path: root.langDir + "/en/osd.json";                watchChanges: true; onFileChanged: reload(); onLoaded: root._fOsd                = root._parse(text()) }
+    FileView { path: root.langDir + "/en/overview.json";           watchChanges: true; onFileChanged: reload(); onLoaded: root._fOverview           = root._parse(text()) }
+    FileView { path: root.langDir + "/en/launcher.json";           watchChanges: true; onFileChanged: reload(); onLoaded: root._fLauncher           = root._parse(text()) }
+    FileView { path: root.langDir + "/en/gameoverlay.json";        watchChanges: true; onFileChanged: reload(); onLoaded: root._fGameoverlay        = root._parse(text()) }
+    FileView { path: root.langDir + "/en/wallpaper.json";          watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaper          = root._parse(text()) }
+    FileView { path: root.langDir + "/en/emoji.json";              watchChanges: true; onFileChanged: reload(); onLoaded: root._fEmoji              = root._parse(text()) }
+    FileView { path: root.langDir + "/en/designs.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fDesigns            = root._parse(text()) }
+    FileView { path: root.langDir + "/en/wlogout.json";            watchChanges: true; onFileChanged: reload(); onLoaded: root._fWlogout            = root._parse(text()) }
+    FileView { path: root.langDir + "/en/wallpaper_searcher.json";  watchChanges: true; onFileChanged: reload(); onLoaded: root._fWallpaperSearcher = root._parse(text()) }
 }
